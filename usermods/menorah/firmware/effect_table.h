@@ -5,13 +5,15 @@ struct Effect { uint8_t id; void (*run)(); const char* data; };
 // id = the effect's number on the homepage
 static const Effect EFFECTS[] = {
   {1, mode_bumper, _data_BUMPER}, {2, mode_bounce, _data_BOUNCE}, {5, mode_ball, _data_BALL},
-  {7, mode_pendulum, _data_PENDULUM}, {9, mode_solid, _data_SOLID}, {10, mode_breathe, _data_BREATHE},
-  {11, mode_golden, _data_GOLDEN}, {14, mode_sides, _data_SIDES}, {15, mode_aurora, _data_AURORA},
-  {18, mode_rise, _data_RISE}, {19, mode_count, _data_COUNT}, {21, mode_charge, _data_CHARGE},
-  {24, mode_travel, _data_TRAVEL}, {25, mode_paint, _data_PAINT}, {26, mode_twins, _data_TWINS},
-  {28, mode_spin, _data_SPIN}, {41, mode_diamond, _data_DIAMOND}, {44, mode_flip, _data_FLIP},
-  {45, mode_kaleido, _data_KALEIDO}, {48, mode_dreidel, _data_DREIDEL}, {65, mode_rrays, _data_RRAYS},
-  {66, mode_lighthouse, _data_LIGHTHOUSE}, {71, mode_bonfire, _data_BONFIRE}, {92, mode_jswirl, _data_JSWIRL},
+  {7, mode_pendulum, _data_PENDULUM}, {8, mode_stack, _data_STACK}, {9, mode_solid, _data_SOLID},
+  {10, mode_breathe, _data_BREATHE}, {11, mode_golden, _data_GOLDEN}, {14, mode_sides, _data_SIDES},
+  {15, mode_aurora, _data_AURORA}, {18, mode_rise, _data_RISE}, {19, mode_count, _data_COUNT},
+  {21, mode_charge, _data_CHARGE}, {24, mode_travel, _data_TRAVEL}, {25, mode_paint, _data_PAINT},
+  {26, mode_twins, _data_TWINS}, {28, mode_spin, _data_SPIN}, {35, mode_comets, _data_COMETS},
+  {39, mode_america, _data_AMERICA}, {41, mode_diamond, _data_DIAMOND}, {44, mode_flip, _data_FLIP},
+  {45, mode_kaleido, _data_KALEIDO}, {47, mode_blobs, _data_BLOBS}, {48, mode_dreidel, _data_DREIDEL},
+  {50, mode_orbit, _data_ORBIT}, {65, mode_rrays, _data_RRAYS}, {66, mode_lighthouse, _data_LIGHTHOUSE},
+  {68, mode_search, _data_SEARCH}, {71, mode_bonfire, _data_BONFIRE}, {92, mode_jswirl, _data_JSWIRL},
   {95, mode_north, _data_NORTH}, {101, mode_rdiag, _data_RDIAG}, {103, mode_rpin, _data_RPIN},
   {104, mode_rarms, _data_RARMS}, {105, mode_rnest, _data_RNEST}, {107, mode_rzig, _data_RZIG},
   {109, mode_colors_fading, _data_COLORS_FADING}, {110, mode_colors_steps, _data_COLORS_STEPS}, {111, mode_sup, _data_SUP},
@@ -21,7 +23,7 @@ static const Effect EFFECTS[] = {
   {121, mode_sud, _data_SUD}, {122, mode_sudb, _data_SUDB}, {123, mode_cout, _data_COUT},
   {124, mode_coutb, _data_COUTB}, {125, mode_cin, _data_CIN}, {126, mode_cinb, _data_CINB},
   {127, mode_aup, _data_AUP}, {128, mode_aupb, _data_AUPB}, {129, mode_adn, _data_ADN},
-  {130, mode_adnb, _data_ADNB}, {132, mode_glitter, _data_GLITTER},
+  {130, mode_adnb, _data_ADNB}, {131, mode_confetti, _data_CONFETTI}, {132, mode_glitter, _data_GLITTER},
 };
 constexpr uint8_t SOLID = 9;
 constexpr uint8_t MAX_NUMBER = 132;    // the highest effect number. Raise it when adding effects

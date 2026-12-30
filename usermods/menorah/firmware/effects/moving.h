@@ -101,3 +101,157 @@ static void mode_dreidel(void) {
   });
 }
 static const char _data_DREIDEL[] PROGMEM = "Spinning dreidel@!,!;!,!;;1;sx=128,ix=128";
+
+// Falling blocks: how each arm is cut into blocks, and when each step starts. One block per step comes down the stem.
+// Once the stack passes a joint, that pair of arms gets a block from each tip on the same step.
+constexpr int MOST_BLOCKS = 60;
+struct Blocks {
+  struct Cut { int n, from; float size, length; } cut[9];
+  int steps = 0;
+  float at[MOST_BLOCKS + 1], end, period;
+  explicit Blocks(float block) {
+    auto cutUp = [&](float length, int from) { const int n = max(2, (int)(length / block + 0.5f)); return Cut{n, from, length / n, length}; };
+    cut[4] = cutUp(armLen[4], 0);
+    for (int a = 0; a < 9; a++) {
+      if (a != 4) cut[a] = cutUp(armLen[a], (int)ceilf(armStart[a] / cut[4].size));
+      steps = max(steps, cut[a].from + cut[a].n);
+    }
+    steps = min(steps, (int)MOST_BLOCKS);
+    at[0] = 0;
+    for (int m = 0; m < steps; m++) at[m + 1] = at[m] + max(0.34f, 0.9f - 0.6f * m / steps); // speeds up like the game
+    end = at[steps] + 0.5f;
+    period = at[steps] + 3.2f;
+  }
+};
+
+// 8. Blocks drop down the stem and stack up over B. When the stack reaches a branch, blocks fall from both tips too. Intensity makes smaller blocks.
+static void mode_stack(void) {
+  const Blocks blocks(9.5f - fxIntensity() * 6);
+  const double t = fxTime();
+  const float c = (float)fmod(t, blocks.period);
+  const uint32_t B = colorB(), white = RGBW32(255, 255, 255, 0);
+  uint32_t color[6]; // the theme without the background color
+  int colors = 0, now = 0;
+  for (int i = 0; i < themeSize; i++) if (themeStep(i) != B) color[colors++] = themeStep(i);
+  if (!colors) color[colors++] = colorA();
+  const int first = (int)fmod(floor(t / blocks.period) * 3, colors);
+  while (now < blocks.steps && c >= blocks.at[now + 1]) now++;
+  paint([&](const Pixel& p) {
+    const Blocks::Cut& arm = blocks.cut[p.arm];
+    const float h = p.u * arm.length, gravity = p.arm == 4 ? 430 : 330;
+    auto fall = [&](int k) { return sqrtf(2 * max(0.0f, arm.length - k * arm.size) / gravity); }; // seconds until block k lands
+    uint32_t o = B;
+    auto piece = [&](float low, int step) { o = colorMix(o, color[(step + first) % colors], (min(h - low, low + arm.size - h) - 0.35f) * 2 + 0.5f); };
+    const int mine = min((int)(h / arm.size), arm.n - 1), step = min(mine + arm.from, blocks.steps - 1), falling = now - arm.from;
+    const float age = c - blocks.at[step] - fall(mine);
+    if (step < now || (step == now && age >= 0)) {
+      piece(mine * arm.size, step);
+      o = colorAdd(o, dim(white, 0.45f * expf(-age * 9)));
+    }
+    if (now < blocks.steps && falling >= 0 && falling < arm.n) {
+      const float e = c - blocks.at[now];
+      if (e < fall(falling)) piece(arm.length - 0.5f * gravity * e * e, now);
+    }
+    if (c > blocks.end) { // full: a flash wipes it away from the bottom up
+      const float w = (c - blocks.end) / 1.1f - p.q;
+      o = colorMix(o, B, smooth(w * 5));
+      if (w > 0) o = colorAdd(o, dim(white, expf(-w * 7) * 0.8f));
+    }
+    return o;
+  });
+}
+static const char _data_STACK[] PROGMEM = "Falling blocks@!,!;!,!;;1;sx=128,ix=128";
+
+// 35. Each arm launches its own shooting light in A, over B. Intensity makes longer tails.
+static void mode_comets(void) {
+  const double t = fxTime();
+  const float length = 0.2f + fxIntensity() * 0.5f;
+  float head[9];
+  for (int a = 0; a < 9; a++) { const float r = hashOf(a + 3); head[a] = frac(t * (0.35f + r * 0.25f) + r * 5) * 1.5f; }
+  const uint32_t A = colorA(), B = colorB();
+  paint([&](const Pixel& p) {
+    const float d = head[p.arm] - p.u;
+    return colorMix(B, A, d >= 0 && d < length ? squared(1 - d / length) : 0);
+  });
+}
+static const char _data_COMETS[] PROGMEM = "Comets@!,!;!,!;;1;sx=128,ix=128";
+
+// 39. A waving flag: stars on blue at the upper left, red and white stripes. Fixed colors. Intensity makes more stars twinkle.
+static void mode_america(void) {
+  const double t = fxTime();
+  const float stars = 0.1f + fxIntensity() * 0.2f, wind = turn(t * 2.4);
+  const uint32_t white = RGBW32(255, 255, 255, 0), red = RGBW32(255, 0, 0, 0), blue = RGBW32(0, 20, 255, 0);
+  paintEach([&](const Pixel& p, unsigned i) {
+    const float w = 0.72f + 0.28f * sinf(p.x * 5 - wind + p.y * 2);
+    if (p.x < -0.02f && p.y > 0.62f) {
+      const float r = randomAt(i, 1), twinkle = randomAt(i, 2) < stars ? max(0.0f, sinf(frac(t * (0.25f + r * 0.3f) + r * 9) * (float)TWO_PI)) : 0;
+      return colorMix(dim(blue, w), white, twinkle * twinkle);
+    }
+    return dim(((int)floorf((p.y + 0.012f * sinf(p.x * 5 - wind)) * 13) & 1) ? white : red, w);
+  });
+}
+static const char _data_AMERICA[] PROGMEM = "God Bless America@!,!;;;1;sx=128,ix=128";
+
+// 47. Big soft blobs of A rise, merge and split in B.
+static void mode_blobs(void) {
+  const double t = fxTime();
+  const float z = fxIntensity();
+  float x[5], y[5], size[5];
+  for (int i = 0; i < 5; i++) {
+    x[i] = 0.27f * sinf(turn(t * (0.23 + i * 0.05) + i * 2.1));
+    y[i] = 0.5f + 0.5f * sinf(turn(t * (0.31 + i * 0.04) + i * 1.7));
+    size[i] = squared(0.07f + 0.05f * hashOf(i + 3) + z * 0.05f);
+  }
+  const uint32_t A = colorA(), B = colorB();
+  paint([&](const Pixel& p) {
+    float v = 0;
+    for (int i = 0; i < 5; i++) v += size[i] / (squared(p.x * WIDE - x[i]) + squared(p.y - y[i]) + 0.0004f);
+    return colorMix(B, A, edge(v - 1, 0.25f));
+  });
+}
+static const char _data_BLOBS[] PROGMEM = "Lava lamp@!,!;!,!;;1;sx=128,ix=128";
+
+// 50. Two lights chase each other in a figure eight, over a dim B. Intensity makes them bigger.
+static void mode_orbit(void) {
+  const double t = fxTime();
+  const float w = 0.05f + fxIntensity() * 0.05f;
+  float x[11], y[11]; // the light and 10 fading copies behind it. The other light is the same, upside down and mirrored
+  for (int i = 0; i < 11; i++) { const float q = turn(t * 1.2 - i * 0.085); x[i] = 0.33f * sinf(q); y[i] = 0.26f * sinf(2 * q); }
+  const uint32_t A = colorA(), other = colorMix(colorB(), RGBW32(255, 255, 255, 0), 0.5f), back = dim(colorB(), 0.16f);
+  paint([&](const Pixel& p) {
+    const float px = p.x * WIDE, py = p.y - 0.62f;
+    float a = 0, b = 0;
+    for (int i = 0; i < 11; i++) {
+      const float d1 = (squared(px - x[i]) + squared(py - y[i])) / (w * w), d2 = (squared(px + x[i]) + squared(py + y[i])) / (w * w), f = 1 - i / 11.0f;
+      if (d1 < 8) a = max(a, f * expf(-d1));
+      if (d2 < 8) b = max(b, f * expf(-d2));
+    }
+    return colorAdd(back, colorAdd(dim(A, a), dim(other, b)));
+  });
+}
+static const char _data_ORBIT[] PROGMEM = "Orbiting lights@!,!;!,!;;1;sx=128,ix=128";
+
+// 68. Two beams of A from the ground sway and cross over the menorah, over B. Intensity makes them wider.
+static void mode_search(void) {
+  const double t = fxTime();
+  const float w = 0.07f + fxIntensity() * 0.12f, a = 1.05f + 0.42f * sinf(turn(t * 0.8)), b = (float)PI - 1.05f + 0.42f * sinf(turn(t * 0.63 + 1));
+  const uint32_t A = colorA(), B = colorB();
+  paint([&](const Pixel& p) { return colorMix(B, A, max(beam(p, -1.3f, -0.1f, a, w), beam(p, 1.3f, -0.1f, b, w))); });
+}
+static const char _data_SEARCH[] PROGMEM = "Searchlights@!,!;!,!;;1;sx=128,ix=128";
+
+// 131. Soft spots pop up all over, each in a color of the theme. Intensity adds more.
+static void mode_confetti(void) {
+  const double t = fxTime();
+  const float many = 0.25f + 0.7f * fxIntensity();
+  const uint32_t back = dim(themeStep(0), 0.07f);
+  paint([&](const Pixel& p) {
+    const float q = p.u * armLen[p.arm] / 2.2f; // a spot is 2.2 inches
+    const int c = (int)q, spot = p.arm * 97 + c;
+    const double e = t * (0.22f + 0.2f * randomAt(spot, 0)) + randomAt(spot, 1) * 9;
+    const int n = (int)floor(e);
+    if (randomAt(spot, n * 2 + 2) >= many) return back;
+    return colorMix(back, themeStep((int)(randomAt(spot, n * 2 + 3) * 60)), squared(sinf((float)PI * frac(e))) * smooth(2.4f - fabsf(q - c - 0.5f) * 4));
+  });
+}
+static const char _data_CONFETTI[] PROGMEM = "Confetti@!,!;!,!;;1;sx=128,ix=128";
