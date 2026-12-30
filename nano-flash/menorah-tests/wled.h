@@ -7,6 +7,19 @@
 #include <cstdio>
 using std::max;using std::min;typedef uint8_t byte;
 #define PROGMEM
+// names that Arduino already uses, so that a clash shows up here and not only in the real build
+#define LOW 0
+#define HIGH 1
+#define INPUT 1
+#define OUTPUT 3
+#define DISABLED 0
+#define RISING 1
+#define FALLING 2
+#define CHANGE 3
+#define DEFAULT 1
+#define EXTERNAL 0
+#define EULER 2.718281828459045
+class Print{public:virtual void write()=0;};class Stream:public Print{};class Client_;class Printable;class Server;class Ticker;
 #define F(x) x
 #define DEG_TO_RAD 0.017453292519943295
 #define BLACK 0u

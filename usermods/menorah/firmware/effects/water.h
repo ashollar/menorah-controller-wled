@@ -34,7 +34,7 @@ static void mode_crash(void) {
   const float c = frac(t * 0.13), z = fxIntensity(), k = (c - 0.45f) / 0.55f;
   const bool coming = c < 0.45f;
   const float front = coming ? -1.4f + 3 * powf(c / 0.45f, 1.5f) : 1.6f - 3 * smooth(k), lean = coming ? 0.5f : -0.3f;
-  const Stream water(-t * 3), foam(t * 1.5);
+  const Flow water(-t * 3), foam(t * 1.5);
   const float wet = frac(t);
   const int32_t wetBase = (int32_t)floor(t);
   paint([&](const Pixel& p) {
@@ -52,7 +52,7 @@ static const char _data_CRASH[] PROGMEM = "Crashing wave@!,!;;;1;sx=128,ix=128";
 // 80. Water pours from every tip, joins in the stem and foams at the base. Intensity adds water.
 static void mode_falls(void) {
   const double t = fxTime();
-  const Stream wide(t * 2.3), fine(t * 4.6);
+  const Flow wide(t * 2.3), fine(t * 4.6);
   const float k = 0.4f + fxIntensity() * 0.45f, splash = frac(t * 3);
   const int32_t splashBase = (int32_t)floor(t * 3);
   paint([&](const Pixel& p) {

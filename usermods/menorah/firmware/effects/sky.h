@@ -94,13 +94,13 @@ struct Shell {
   Star  star[10][9];
 };
 static Shell shells[3];                                         // too big for the stack
-constexpr float RISING = 1.15f;                                 // seconds
+constexpr float CLIMB = 1.15f;                                 // seconds
 
 static void launch(Shell& s, int n, float time, int stars) {
   static const Rgb BRIGHT[7] = {{255,20,30}, {30,90,255}, {20,255,70}, {170,40,255}, {255,60,150}, {0,220,255}, {255,130,10}};
   auto pick = [&](float k) { const Rgb& c = BRIGHT[(int)k % 7]; return RGBW32(c.r, c.g, c.b, 0); };
   s.flying = time >= 0 && time <= 5.2f;
-  s.burst = s.flying && time >= RISING;
+  s.burst = s.flying && time >= CLIMB;
   s.time = time;
   if (!s.flying) return;
   s.kind = n & 3;
@@ -113,7 +113,7 @@ static void launch(Shell& s, int n, float time, int stars) {
   const float drag = willow ? 2.1f : 3.1f;
   for (int g = 0; g < 10; g++) {
     const bool down = g == 9;
-    const float q = s.since[g] = time - RISING - (g == 4 || down ? 0 : fabsf(armStart[g] / armLen[4] - s.top) * 0.16f);
+    const float q = s.since[g] = time - CLIMB - (g == 4 || down ? 0 : fabsf(armStart[g] / armLen[4] - s.top) * 0.16f);
     if (q < 0) continue;
     const float x = expf(-drag * q), drop = (willow ? 6.5f : 3.2f) * q * q * (down ? -1 : 1);
     for (int j = 0; j < stars; j++) {
@@ -136,10 +136,10 @@ static uint32_t shellAt(const Shell& s, const Pixel& p, float r, float r2, int s
   if (!s.flying) return BLACK;
   if (!s.burst) { // the shell climbs the stem, with sparks behind it
     if (p.arm != 4) return BLACK;
-    const float k = s.time / RISING, d = (s.top * (1 - squared(1 - k)) - p.u) * armLen[4];
+    const float k = s.time / CLIMB, d = (s.top * (1 - squared(1 - k)) - p.u) * armLen[4];
     if (d < -1) return BLACK;
     const float age = k - (1 - sqrtf(max(0.0f, 1 - p.u / s.top))); // time since it passed here
-    return colorAdd(dim(RGBW32(255, 205, 140, 0), bell(d, 1.1f) * 0.95f), dim(RGBW32(255, 150, 40, 0), expf(-age * RISING * 5) * (r < 0.45f ? 0.75f * r2 + 0.15f : 0.08f)));
+    return colorAdd(dim(RGBW32(255, 205, 140, 0), bell(d, 1.1f) * 0.95f), dim(RGBW32(255, 150, 40, 0), expf(-age * CLIMB * 5) * (r < 0.45f ? 0.75f * r2 + 0.15f : 0.08f)));
   }
   float D = p.arm == 4 ? (p.u - s.top) * armLen[4] : p.u * armLen[p.arm]; // distance from where this arm's stars start
   const int g = D < 0 ? 9 : p.arm;

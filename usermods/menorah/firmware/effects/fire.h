@@ -10,14 +10,14 @@ static uint32_t fireColor(float h) { // 0 = black, then red, orange, yellow, 1 =
 }
 
 // Noise that streams along: where = position, plus time times speed. Keeps the whole and the broken part of time apart
-struct Stream {
+struct Flow {
   float part;
   int32_t whole;
-  explicit Stream(double v) : part(frac(v)), whole((int32_t)floor(v)) {}
+  explicit Flow(double v) : part(frac(v)), whole((int32_t)floor(v)) {}
   float operator()(float x, float y) const { return noise(x + part, whole, y); }
 };
 struct Flames { // a wide fire and a fine one on top, rising from the foot
-  Stream wide, fine;
+  Flow wide, fine;
   explicit Flames(double t) : wide(-t * 2.4), fine(-t * 4.6) {}
   float operator()(const Pixel& p) const { return 0.65f * wide(p.q * 9, p.x * 4) + 0.35f * fine(p.q * 22, p.x * 9 + 7); }
 };
@@ -34,7 +34,7 @@ static const char _data_BONFIRE[] PROGMEM = "Bonfire@!,!;;;1;sx=128,ix=128";
 static void mode_volcano(void) {
   const double t = fxTime();
   const float c = frac(t * 0.1), build = c < 0.42f ? smooth(c / 0.42f) : c < 0.62f ? 1 : 1 - smooth((c - 0.62f) / 0.2f);
-  const Stream slow(-t * 0.8), burst(-t * 5), sliding(t * 1.6);
+  const Flow slow(-t * 0.8), burst(-t * 5), sliding(t * 1.6);
   const float front = 0.4f + (c - 0.42f) / 0.22f * 1.5f, cool = 1 - (c - 0.64f) / 0.36f, left = c >= 0.64f ? powf(max(0.0f, cool), 1.2f) : 0;
   paint([&](const Pixel& p) {
     float h = smooth((0.14f + 0.32f * build - p.q) * 9) * (0.42f + 0.3f * build + 0.25f * slow(p.q * 8, p.x * 4) * (0.5f + build));
@@ -52,7 +52,7 @@ static const char _data_VOLCANO[] PROGMEM = "Volcano@!;;;1;sx=128";
 // 72. Flames start at each joint and lick up toward the tip. Fixed colors.
 static void mode_armfire(void) {
   const double t = fxTime();
-  const Stream wide(-t * 2.6), fine(-t * 5);
+  const Flow wide(-t * 2.6), fine(-t * 5);
   const float k = 1.05f - fxIntensity() * 0.6f;
   paint([&](const Pixel& p) {
     const float q = p.arm == 4 ? p.q : p.u, n = 0.65f * wide(q * 6, p.arm * 5.3f) + 0.35f * fine(q * 15, p.arm * 3.1f);
@@ -64,7 +64,7 @@ static const char _data_ARMFIRE[] PROGMEM = "Every arm burning@!,!;;;1;sx=128,ix
 // 73. Molten lava oozes down from the tips, with dark crust breaking apart. Fixed colors.
 static void mode_lava(void) {
   const double t = fxTime();
-  const Stream wide(t * 0.45), fine(t * 0.6);
+  const Flow wide(t * 0.45), fine(t * 0.6);
   const float z = fxIntensity() * 0.3f - 0.5f;
   paint([&](const Pixel& p) {
     return fireColor(0.16f + smooth((wide(p.y * 7, p.x * 5) * 0.75f + fine(p.y * 19, p.x * 11 + 3) * 0.35f + z) * 2.6f) * 0.72f);
