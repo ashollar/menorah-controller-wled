@@ -28,6 +28,7 @@
 #include "firmware/effects/moving.h"
 #include "firmware/effects/fire.h"
 #include "firmware/effects/water.h"
+#include "firmware/effects/sky.h"
 #include "firmware/effect_table.h"
 #include "firmware/portal.h"
 #include "firmware/remote.h"

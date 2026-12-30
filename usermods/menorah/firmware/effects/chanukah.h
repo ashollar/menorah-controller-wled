@@ -57,7 +57,8 @@ struct Route {
     return p.arm == 4 ? top + stem - h : in[p.arm] + 2 * armLen[p.arm] - h;
   }
   float glow(float at, float head, float tail) const { // of a light at "head", for an LED at "at"
-    float d = fmodf(head - at + length, length);
+    float d = head - at; // both are 0 to length
+    if (d < 0) d += length;
     return d >= length - 2 ? 1 - (length - d) / 2 : d < tail * 5 ? expf(-d / tail) : 0;
   }
 };

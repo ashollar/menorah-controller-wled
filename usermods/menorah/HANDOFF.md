@@ -34,7 +34,7 @@ make_page.py joins the parts:
 - python make_page.py check: says whether both files are up to date.
 menorah.cpp runs the menorah. The rest of the firmware is in firmware/:
 - shape.h, led_map.h: sizes and where every LED is. wiring.h: pins, strip types, calibration.
-- effects/: the effects in the same groups as the page. effect_table.h: the list of what this firmware has.
+- effects/: the effects in the same groups as the page. _shared.h has what they all use: time, colors, noise, beams. effect_table.h: the list of what this firmware has.
 - remote.h, web.h, portal.h, tools.h: remote, homepage requests, the Wi-Fi pop-up, the Advanced page's tools.
 
 ## Tests, in nano-flash/menorah-tests (Linux, with Playwright)
@@ -59,7 +59,7 @@ menorah.cpp runs the menorah. The rest of the firmware is in firmware/:
 Aharon tested an earlier version with a strip: mostly works, some colors off. Color order or strip type is the likely reason, not confirmed.
 
 ## On the page but NOT in the firmware yet
-1. 75 effects. 71 of them are in the firmware on next, 4 are not. Stripes, Circles and Arrows (111-130) are written: one formula, pat(), makes all 20. They match the page, and build for the board. Not seen on a strip yet. The 6 cut ones (3, 31, 40, 62, 97, 102) are out. My effects on a new menorah is START_MINE in effect_table.h, the same list as START in js/state.js.
+1. DONE in the firmware on next, not on the board: all 75 effects, each one matching the page LED by LED (match.js). They build. Not seen on a strip, and nobody measured yet how many pictures a second the board makes: look at Fireworks first, about 5 times the work of Bonfire, then Growing tree and Traveling light, 3 times. The 6 cut ones (3, 31, 40, 62, 97, 102) are out. My effects on a new menorah is START_MINE in effect_table.h, the same list as START in js/state.js.
 2. DONE in the firmware on next, not on the board: remote S1 intensity, S2 faster, S6 slower, S5 color A, S7 color B. S5 and S7 drop the extra colors of a theme.
 3. DONE in the firmware on next, not on the board: speed and intensity in 10 steps of 10%. Speed from a tenth of normal to 4 times, 1.85 times for effects that flash. See js/speed.js, and fxRate() and flashes() in effects/_shared.h.
 4. DONE in the firmware on next, not on the board: Rainbow is a normal theme of 6 colors, the firmware has no rainbow setting anymore. Two-color effects move slowly through blended themes of 3 colors or more, see pair() in js/colors.js, colorA() and colorB() in effects/_shared.h.
