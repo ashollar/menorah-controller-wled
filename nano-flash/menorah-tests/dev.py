@@ -33,7 +33,7 @@ with sync_playwright() as p:
     def chk(n,ok,*x):print('ok ' if ok else 'FAIL',n,*x)
     chk('start',T('now')=='Rise to the flames' and not posts,T('now'),posts)
     chk('hidden',not g.is_visible('#rv') and g.is_visible('#so'))
-    chk('cards',g.locator('#all .fx').count()==FXN+1,g.inner_text('#gs [data-k=mine]'),g.locator('#all .star[aria-pressed=true]').count()==MN)
+    chk('cards',g.locator('#all .fx').count()==FXN+1,g.inner_text('#mh'),g.locator('#all .star[aria-pressed=true]').count()==MN)
     g.screenshot(path='/tmp/dev1.png');g.click('#gear');w(200);print('  settings:',g.inner_text('#setp').replace(chr(10),' | '));g.click('#ao');g.fill('#fi','250836044');g.click('#fc button');w(200);do('PRESS 19');w();do('PRESS 18');w();print('  adv:',g.inner_text('#advp').replace(chr(10),' | '));g.locator('#advp .bk').click();w(200);g.locator('#setp .bk').click();w(200)
     # remote -> page
     for code,what in [(19,'S4'),(3,'moon'),(8,'dim'),(16,'S1'),(17,'S2'),(20,'S5'),(21,'S6'),(22,'S7'),(2,'off')]:
@@ -89,7 +89,7 @@ with sync_playwright() as p:
     # add/remove in list
     g.locator('#all .star[aria-pressed=false]').nth(1).click();w();g.screenshot(path='/tmp/dev3.png');chk('mine',len(st()['mine'].split(','))==MN+1,st()['mine'])
     # My effects as a filter, the menorah has the same list and order
-    g.click('#gs [data-k=mine]');w();L=st()['mine'].split(',');N=lambda:g.evaluate("[...document.querySelectorAll('#all .fx small')].length");chk('the filter shows the list of the menorah',N()==len(L),N());g.click('#edit');g.click('[data-mv="0,1"]');w();chk('new order on the menorah',st()['mine'].split(',')==[L[1],L[0]]+L[2:],st()['mine']);g.click('[data-mv="1,-1"]');w();chk('and back',st()['mine'].split(',')==L);do('POST mine=18,1,2');w();chk('another phone changed the list',N()==3 and '3' in g.inner_text('#gs [data-k=mine]'),N());do('POST mine='+','.join(L));w();g.click('#edit');g.click('#gs [data-k=all]');w()
+    g.select_option('#gs','mine');w();L=st()['mine'].split(',');N=lambda:g.evaluate("[...document.querySelectorAll('#all .fx small')].length");chk('the filter shows the list of the menorah',N()==len(L),N());g.click('#edit');g.click('[data-mv="0,1"]');w();chk('new order on the menorah',st()['mine'].split(',')==[L[1],L[0]]+L[2:],st()['mine']);g.click('[data-mv="1,-1"]');w();chk('and back',st()['mine'].split(',')==L);do('POST mine=18,1,2');w();chk('another phone changed the list',N()==3 and '3' in g.inner_text('#mh'),N());do('POST mine='+','.join(L));w();g.click('#edit');g.select_option('#gs','all');w()
     # color wheel live
     g.locator('#pals [data-use]').nth(0).click();w();n=len(posts)
     if g.locator('#lv button').count()==0:g.locator('#pals [data-use]').nth(1).click();w()

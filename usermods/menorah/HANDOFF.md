@@ -105,6 +105,7 @@ Aharon's prototype will tell most of these.
 - Clock chip, and the warning for its empty battery.
 - Bulb setting: on/off or dimmable.
 - Building an exported setup into the firmware as a preset. Waits for the first real file.
+- Automatic update from GitHub, and joining the customer's Wi-Fi from our page, which it needs. The button is only in the preview.
 - Effects as files, QR codes, the update page and the homepage on the store.
 ### Written, never tried on a menorah
 - Everything in the firmware on next. It needs one flash by cable first: the board has WLED's old release name, so it can't be updated through the page.

@@ -1,4 +1,4 @@
-/* Advanced: the 9-digit code for the strips, the technical settings and the pins */
+/* Advanced: the 9-digit code that opens the page */
 /* only to make people think twice. The code is right here for anyone to read, and the menorah itself doesn't ask for it. To change it, change this line */
 const FACTORY_CODE='250836044'; /* 25 Kislev, 8 nights, 36 lights, 44 with the shamash */
 const codeSay=m=>{$('fm').hidden=!m;$('fm').textContent=m};

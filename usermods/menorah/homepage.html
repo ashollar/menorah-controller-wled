@@ -52,7 +52,12 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--sun)}
 .fx canvas{width:100%;height:132px;background:#03050b;margin-bottom:8px;pointer-events:none}.fx .run span{padding:0 10px}.fx .run small{display:block;font-size:13px;font-weight:400;color:var(--soft)}.fx.on small{color:#3c4a6b}
 .fx .ed,.fx .tg{margin:0 8px 8px}.ed{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ed button{padding:0;color:var(--ink)}
 .fx .tg{background:var(--sun);color:#03050b;font-weight:700}
-.ch{display:flex;gap:8px}.fl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center}.fl>span{font-weight:700}.fl .sc{margin-inline-start:0;padding-inline-start:0;scroll-padding-inline-start:0}.fl button:disabled{opacity:.45}.ch button{flex:none;white-space:nowrap;border-radius:22px}.ton .ch button[aria-pressed=false]{background:#13264f}
+.ch{display:flex;gap:8px}
+/* the two menus over the effects: one box in two halves, the whole half opens the phone's own menu */
+.fl{display:grid;grid-template-columns:1.25fr 1fr;border:1px solid var(--line);border-radius:10px}.fl label{position:relative;color:var(--soft);font-size:13px;line-height:1;padding:10px 14px 0}.fl label+label{border-inline-start:1px solid var(--line)}
+.fl select{appearance:none;-webkit-appearance:none;display:block;width:calc(100% + 28px);margin:-24px -14px 0;padding:28px 34px 10px 14px;border:0;border-radius:10px;background:none;color:var(--ink);font-family:inherit;font-size:17px;font-weight:650;line-height:1.3;text-overflow:ellipsis;cursor:pointer}[dir=rtl] .fl select{padding:28px 14px 10px 34px}.fl option{background:var(--mid);color:var(--ink)}.fl option:disabled{color:#6d7ba0}
+.fl label::after{content:"";position:absolute;inset-inline-end:16px;top:50%;width:7px;height:7px;border:solid var(--soft);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.ch button{flex:none;white-space:nowrap;border-radius:22px}.ton .ch button[aria-pressed=false]{background:#13264f}
 .txt{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px}
 /* DEMO has its name where the others have a picture */
 .dm{display:grid;place-items:center;height:132px;margin-bottom:8px;background:#03050b;color:var(--sun);font-size:38px;font-weight:900;letter-spacing:.02em;text-transform:uppercase;line-height:1}
@@ -94,6 +99,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
 :is(#wv,#whi){appearance:none;-webkit-appearance:none;height:28px;border-radius:14px;border:1px solid var(--line)}:is(#wv,#whi)::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid #03050b}:is(#wv,#whi)::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #03050b}
 #dots{display:grid;grid-template-columns:repeat(5,44px);gap:8px 14px;justify-content:center}
 #fs{display:grid;gap:16px}
+#ua{justify-self:start}#ua:disabled{opacity:1;background:#2b3448;color:#b4bccd;font-weight:400}
 </style>
 </head>
 <body>
@@ -114,7 +120,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
 </div></section>
 <section><div class="wrap">
   <div class="sh"><h2>Effects</h2><div class="row ar"><button class="a" data-by="-1" data-of="all" aria-label="Scroll effects left">←</button><button class="a" data-by="1" data-of="all" aria-label="Scroll effects right">→</button><button id="rv">Review</button></div></div>
-  <div class="fl"><span aria-hidden="true">Style</span><div class="sc ch" id="gs" role="group" aria-label="Style"></div><span aria-hidden="true">Color</span><div class="sc ch" id="gc" role="group" aria-label="Color"></div></div><p class="soft" id="gh" role="status" hidden></p>
+  <div class="fl"><label>Show<select id="gs"></select></label><label>Colors<select id="gc"></select></label></div><p class="soft" id="gh" role="status" hidden></p>
   <div id="ml" style="display:grid;gap:10px" hidden><p class="soft" id="mh"></p><div class="row"><button id="edit"></button><button id="reset" hidden>Restore original list</button></div></div>
   <div class="card" id="rl" hidden><p id="rh" role="status"></p><textarea class="txt" id="rt" rows="4" readonly aria-label="Deleted effects"></textarea><button class="go" id="rc" style="justify-self:start">Copy list</button></div>
   <div class="sc" id="all" tabindex="0" role="group" aria-label="Effects"></div>
@@ -132,9 +138,9 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
     <div class="row"><button id="prb"></button><button id="pra">Let any remote work</button></div></div>
     <p id="lkrt"></p><button id="lkr" style="justify-self:start"></button></div>
   <div class="card"><h3>Buttons on the box</h3><p id="lkbt"></p><button id="lkb" style="justify-self:start"></button></div>
-  <div class="card pre"><h3>Menorah's Wi-Fi</h3><p id="wt"></p><div class="row"><button id="wo"></button><button id="wr">Remove password</button></div>
+  <div class="card pre"><h3>Lock app</h3><p id="wt"></p><div class="row"><button id="wo"></button><button id="wr">Remove password</button></div>
     <p class="soft">Locked out? Hold the green and blue buttons on the box together for 10 seconds, until all the lights flash. This is a hard reset: it removes the password, and also erases all your settings.</p></div>
-  <div class="card"><h3>Update firmware</h3><p id="uv"></p><p>Download the update file from Beams of Light while you have internet. Then join the menorah's Wi-Fi, come back here and choose it. Keep the menorah plugged in until it restarts.</p><p class="soft">Your settings, effects and themes are kept.</p><input type="file" id="uf" accept=".bin" hidden><button id="ub" style="justify-self:start">Choose update file</button><progress id="ug" max="1" value="0" style="width:100%" aria-label="Update firmware" hidden></progress><p id="um" role="status" hidden></p></div>
+  <div class="card"><h3>Update firmware</h3><p id="uv"></p><button id="ua" class="go pre" disabled>Connect to Wi-Fi to update automatically</button><p>Download the update file from Beams of Light while you have internet. Then join the menorah's Wi-Fi, come back here and choose it. Keep the menorah plugged in until it restarts.</p><p class="soft">Your settings, effects and themes are kept.</p><input type="file" id="uf" accept=".bin" hidden><button id="ub" style="justify-self:start">Choose update file</button><progress id="ug" max="1" value="0" style="width:100%" aria-label="Update firmware" hidden></progress><p id="um" role="status" hidden></p></div>
   <p class="soft" id="later" hidden>The Wi-Fi password comes in a later update.</p>
   <div class="card" id="ab"><h3>About the software</h3><p class="soft">Made by Beams of Light from WLED 16.1.0, by Christian Schwinne and the WLED contributors, and changed since December 2026. It is open source, under the license EUPL 1.2, and comes with no warranty of its own.</p><p class="soft">Source code: github.com/ashollar/menorah-controller-wled</p><a id="lic" href="https://github.com/ashollar/menorah-controller-wled/blob/main/LICENSE" target="_blank" rel="noopener">Read the license</a></div>
   <button id="ao" class="nav"><span>Advanced<small id="as">Log, calibration, size, pins and reset</small></span></button>
@@ -143,7 +149,10 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
 <div class="rest" id="advp" hidden><section><div class="wrap">
   <div class="row" style="flex-wrap:nowrap"><button class="bk" aria-label="Back to Settings">← Back</button><h2 id="ah" tabindex="-1" style="outline:0">Advanced</h2></div>
   <p class="warn"><span><b>For setup and repairs only.</b> A wrong change here can stop some lights or buttons from working. Hard reset, at the bottom, brings back the factory pins and calibration.</span></p>
-  <div class="card"><h3>Log</h3><p>What the menorah was told to do, newest on top. Use it to check that every button on the remote gets through.</p>
+  <form class="card" id="fc"><h3>Factory settings</h3><p>Everything on this page is set at the factory. A wrong setting can stop the lights from working.</p>
+    <label class="soft" for="fi">9-digit code<input class="txt" id="fi" inputmode="numeric" autocomplete="off" maxlength="11"></label><p id="fm" role="status" hidden></p><button class="go" style="justify-self:start">Open</button></form>
+  <div id="fs" hidden>
+  <div class="card"><h3 tabindex="-1" style="outline:0">Log</h3><p>What the menorah was told to do, newest on top. Use it to check that every button on the remote gets through.</p>
     <div class="row" id="lf" role="group" aria-label="What the log shows"><button data-k="all">All</button><button data-k="remote">Remote</button><button data-k="change">Changes</button><button data-k="system">System</button></div>
     <div id="lg" tabindex="0" role="log" aria-label="Log"></div>
     <div class="row"><button id="lp">Pause</button><button id="lc">Copy</button><button id="lx">Clear</button></div></div>
@@ -153,10 +162,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
     <button id="cal" class="nav"><span>3. Line up the lights<small>Only if effects don't look level across the menorah</small></span></button>
   </div>
   <div class="card"><h3>Menorah size</h3><p>Set at the factory. Only change it if this controller was moved to a different menorah.</p><div class="row" id="fts" role="group" aria-label="Menorah size"></div><p class="soft" id="fsw" hidden>The size switch in the box decides this when the menorah starts: open is 10 ft, closed is 6 ft. To pick the size here instead, set the Size switch pin below to Not used.</p><p class="soft">LEDs in each section, not counting the bulb. A ✓ means it was counted, the rest are estimates.</p><div id="fp"></div></div>
-  <form class="card" id="fc"><h3>Factory settings</h3><p>Strip type, technical settings and pins. They are set at the factory, and a wrong one can stop the lights from working.</p>
-    <label class="soft" for="fi">9-digit code<input class="txt" id="fi" inputmode="numeric" autocomplete="off" maxlength="11"></label><p id="fm" role="status" hidden></p><button class="go" style="justify-self:start">Open</button></form>
-  <div id="fs" hidden>
-  <div class="card"><h3 tabindex="-1" style="outline:0">Strips</h3><p>These two change the lights right away.</p>
+  <div class="card"><h3>Strips</h3><p>These two change the lights right away.</p>
     <div class="row"><b>Strip type</b><select id="sk" class="sel" aria-label="Strip type"></select></div><p class="soft" id="sh1"></p>
     <div class="row"><b>Strip color order</b><select id="co" class="sel" aria-label="Strip color order"></select></div><p class="soft">If red, green and blue come out wrong in the self-test, try the others until they match.</p></div>
   <div class="card"><h3>Technical settings</h3><p>The measures and limits everything else is worked out from. The size button fills them in. Sections you counted keep their number of LEDs.</p><div id="tl"></div><p id="te" role="status" hidden></p>
@@ -165,9 +171,9 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
     <div class="row pre" id="bds" role="group" aria-label="Controller board"></div>
     <p class="soft" id="pn1" hidden>The LED data lines, the buttons, their lights and the size switch are used now. The sensor and clock chip pins are saved for a later update.</p><div id="pl"></div><p class="soft" id="pf"></p><p id="pm" role="status" hidden></p>
     <div class="row"><button class="go" id="pg">Save pins</button><button id="pu">Undo changes</button><button id="pd">Factory pins</button></div></div>
-  </div>
   <div class="card"><h3>Export setup</h3><p>Downloads this menorah's setup as a file: size, measures, LED counts, calibration, strips and pins. Use it to make this the preset for new menorahs. Save your changes first.</p><p class="soft">Effects, colors, nights and remotes are not in it. If nothing downloads, open 4.3.2.1 in your normal browser.</p><button id="ex" style="justify-self:start">Download setup file</button></div>
   <div class="card"><h3>Hard reset</h3><p>Erases everything on this menorah and starts it like new. Try this last, if nothing else fixes the problem.</p><p class="soft">Holding the green and blue buttons on the box for 10 seconds does the same thing.</p><button id="hb" style="justify-self:start">Hard reset</button></div>
+  </div>
   <p class="soft" data-lk>Preview, not connected to a menorah.</p></div></section></div>
 </main>
 <!-- Pop-up: make a theme -->
@@ -229,8 +235,8 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Scroll color themes right","גלילה קדימה בערכות הצבעים","向后滚动配色"],
 ["Review","סקירה","检查"],
 ["Demo","הדגמה","演示"],
-["Style","סגנון","风格"],
-["Color","צבע","颜色"],
+["Show","הצגה","显示"],
+["Colors","צבעים","颜色"],
 ["Deleted effects","אפקטים שנמחקו","已删除的效果"],
 ["Copy list","העתקת הרשימה","复制列表"],
 ["My effects","האפקטים שלי","我的效果"],
@@ -250,7 +256,7 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Eco","חסכוני","节能"],
 ["Dimmer at night","עמום יותר בלילה","夜间调暗"],
 ["Any Beams of Light remote works with this menorah. There is nothing to pair.","כל שלט של Beams of Light עובד עם החנוכייה הזאת. אין צורך בצימוד.","任何 Beams of Light 遥控器都能控制这座烛台，无需配对。"],
-["Menorah's Wi-Fi","ה-Wi-Fi של החנוכייה","烛台的 Wi-Fi"],
+["Lock app","נעילת האפליקציה","锁定应用"],
 ["Remove password","הסרת הסיסמה","取消密码"],
 ["Locked out? Hold the green and blue buttons on the box together for 10 seconds, until all the lights flash. This is a hard reset: it removes the password, and also erases all your settings.","ננעלת בחוץ? לחצו יחד על הכפתור הירוק והכחול שעל הקופסה במשך 10 שניות, עד שכל האורות מהבהבים. זהו איפוס מלא: הוא מסיר את הסיסמה וגם מוחק את כל ההגדרות שלך.","无法连接？同时按住控制盒上的绿色和蓝色按钮 10 秒，直到所有灯闪烁。这是恢复出厂设置：会取消密码，也会清除您的所有设置。"],
 ["About the software","על התוכנה","关于软件"],
@@ -260,7 +266,8 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Every effect, one after another","כל האפקטים, בזה אחר זה","逐个播放所有效果"],
 ["White, from candlelight to daylight","לבן, מאור נר עד אור יום","白色，从烛光到日光"],
 ["Factory settings","הגדרות יצרן","出厂设置"],
-["Strip type, technical settings and pins. They are set at the factory, and a wrong one can stop the lights from working.","סוג הפס, הגדרות טכניות ופינים. הם נקבעים במפעל, והגדרה שגויה עלולה להשבית את האורות.","灯带类型、技术设置和引脚。它们在出厂时已设定，设错可能导致灯不亮。"],
+["Everything on this page is set at the factory. A wrong setting can stop the lights from working.","כל מה שבעמוד הזה נקבע במפעל. הגדרה שגויה עלולה להשבית את האורות.","本页的所有内容都在出厂时设定。设错可能导致灯不亮。"],
+["Connect to Wi-Fi to update automatically","התחברו ל-Wi-Fi כדי לעדכן אוטומטית","连接 Wi-Fi 以自动更新"],
 ["9-digit code","קוד בן 9 ספרות","9 位代码"],
 ["Open","פתיחה","打开"],
 ["That's not the code.","זה לא הקוד.","代码不正确。"],
@@ -436,7 +443,7 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["6 ft","6 רגל","6 英尺"],
 ["Stem","קנה אמצעי","主干"],
 ["Top","חלק עליון","顶部"],
-["No effects left here. Set Style to All and Color to Any.","לא נשארו כאן אפקטים. בחרו הכול בסגנון ובצבע.","这里没有效果了。请把风格设为“全部”，颜色设为“任意”。"],
+["No effects left here. Set Show to All effects and Colors to Any.","לא נשארו כאן אפקטים. בחרו כל האפקטים בהצגה והכול בצבעים.","这里没有效果了。请把显示设为“全部效果”，颜色设为“任意”。"],
 ["Remove","הסרה","移除"],
 ["Bring back","החזרה","恢复"],
 ["Added","נוסף","已添加"],
@@ -552,6 +559,7 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Calm","רגוע","宁静"],
 ["Playful","שובב","活泼"],
 ["Patterns","דוגמאות","图案"],
+["All effects","כל האפקטים","全部效果"],
 ["Any","הכול","任意"],
 ["Deleted","נמחקו","已删除"],
 ["Two colors","שני צבעים","双色"],
@@ -1283,7 +1291,7 @@ const found=()=>kind==='mine'?S.mine.filter(i=>col==='all'||by[i].color===col).m
 function rowAll(stay){
   const mine=kind==='mine',L=found(),x=stay?$('all').scrollLeft:0,move=(f,k=S.mine.indexOf(f.id))=>`<div class="ed"><button data-mv="${k},-1" aria-label="${_`Move ${f.name} left`}" ${k?'':'disabled'}>←</button><button data-mv="${k},1" aria-label="${_`Move ${f.name} right`}" ${k<S.mine.length-1?'':'disabled'}>→</button></div>`;
   const list=kind==='all'&&col==='all'&&!rev?[by.demo,...L]:L;
-  $('all').innerHTML=list.map(f=>card(f,mine?_`${S.mine.indexOf(f.id)+1} on the remote`:f.id==='demo'?tr('Every effect, one after another'):`#${f.no} · ${tr(COL[f.color]).toLowerCase()}`,rev||cut.has(f.id)?`<button class="tg" data-tg="${f.id}"></button>`:mine&&editing?move(f):'')).join('')||`<p class="soft">${tr('No effects left here. Set Style to All and Color to Any.')}</p>`;$('all').scrollLeft=x;minis($('all'));marks();
+  $('all').innerHTML=list.map(f=>card(f,mine?_`${S.mine.indexOf(f.id)+1} on the remote`:f.id==='demo'?tr('Every effect, one after another'):`#${f.no} · ${tr(COL[f.color]).toLowerCase()}`,rev||cut.has(f.id)?`<button class="tg" data-tg="${f.id}"></button>`:mine&&editing?move(f):'')).join('')||`<p class="soft">${tr('No effects left here. Set Show to All effects and Colors to Any.')}</p>`;$('all').scrollLeft=x;minis($('all'));marks();
 }
 function marks(){
   for(const c of document.querySelectorAll('.fx'))c.classList.toggle('on',c.dataset.id===(demo?'demo':S.fx));
@@ -1294,9 +1302,10 @@ const reveal=()=>{const r=$('all'),c=r.querySelector('.on');if(c)r.scrollTo({lef
 const change=(m,fn)=>{const was=[...S.mine];fn();ui();if(m)toast(m,()=>{S.mine=was;ui()})},drop=i=>S.mine.length>1?change(_`Removed ${by[i].name} from My effects`,()=>S.mine=S.mine.filter(v=>v!==i)):toast(tr('Keep at least one effect in the list'),null);
 const run=i=>{test=null;if(i==='demo')return demoStart();demoStop('colors');S.fx=i;S.tune={};S.on=1;T=0;warm=false;ui()},step=d=>{if(test)return testAt(test.i+d);const k=S.mine.indexOf(demo?'demo':S.fx),n=S.mine.length;run(S.mine[k<0?(d>0?0:n-1):(k+d+n)%n]);reveal()};
 const mv=(L,v)=>{const[k,d]=v.split(',').map(Number);[L[k],L[k+d]]=[L[k+d],L[k]]};
-const chips=()=>{if(kind==='cut'&&!cut.size)kind='all';const row=(id,L,on,n)=>{const x=$(id).scrollLeft;$(id).innerHTML=L.map(([k,t])=>{const c=n(k);return`<button data-k="${k}" aria-pressed="${k===on}"${c||k===on?'':' disabled'}>${tr(t)} ${c}</button>`}).join('');$(id).scrollLeft=x},cnt=t=>FX.filter(t).length;
-row('gs',[['all','All'],['mine','★ My effects'],...Object.entries(STYLE),...(cut.size&&!DEV?[['cut','Deleted']]:[])],kind,k=>k==='mine'?S.mine.filter(i=>col==='all'||by[i].color===col).length:cnt(f=>inK(f,k)&&inC(f,col)));row('gc',[['all','Any'],...Object.entries(COL)],col,c=>kind==='mine'?S.mine.filter(i=>c==='all'||by[i].color===c).length:cnt(f=>inK(f,kind)&&inC(f,c)));$('gh').hidden=col==='all';$('gh').textContent=tr(HELP[col])};
-for(const id of['gs','gc'])$(id).onclick=e=>{const k=e.target.dataset.k;if(!k)return;if(id==='gs')kind=k;else col=k;editing=false;chips();rowAll();ui();const b=$(id).querySelector(`[data-k="${k}"]`);b.focus({preventScroll:true})};
+/* the two menus. Choices with nothing in them can't be picked. Only written again when something changed, so a menu that is open stays open */
+const chips=()=>{if(kind==='cut'&&!cut.size)kind='all';const menu=(id,L,on,has)=>{const h=L.map(([k,t])=>`<option value="${k}"${has(k)||k===on?'':' disabled'}>${tr(t)}</option>`).join('');if($(id).dataset.h!==h){$(id).innerHTML=h;$(id).dataset.h=h}$(id).value=on},is=(k,c)=>k==='mine'?S.mine.some(i=>c==='all'||by[i].color===c):FX.some(f=>inK(f,k)&&inC(f,c));
+menu('gs',[['all','All effects'],['mine','★ My effects'],...Object.entries(STYLE),...(cut.size&&!DEV?[['cut','Deleted']]:[])],kind,k=>is(k,col));menu('gc',[['all','Any'],...Object.entries(COL)],col,c=>is(kind,c));$('gh').hidden=col==='all';$('gh').textContent=tr(HELP[col])};
+for(const id of['gs','gc'])$(id).onchange=e=>{if(id==='gs')kind=e.target.value;else col=e.target.value;editing=false;chips();rowAll();ui()};
 document.querySelectorAll('.a').forEach(b=>b.onclick=()=>{const r=$(b.dataset.of);r.scrollBy({left:b.dataset.by*r.clientWidth*(lang==='he'?-.8:.8),behavior:still?'auto':'smooth'})});
 $('edit').onclick=()=>{editing=!editing;ui()};$('reset').onclick=()=>change(tr('Original list restored'),()=>S.mine=begin());
 $('all').onclick=e=>{const b=e.target.closest('button'),d=b?.dataset;if(!d)return;if(d.run)return run(d.run);if(d.mv){change('',()=>mv(S.mine,d.mv));return}if(d.tg)return del(d.tg,!cut.has(d.tg));const i=d.star;if(!i)return;
@@ -1502,7 +1511,7 @@ const techPut=(v,bulbs)=>{const had=SEC.map((q,i)=>q.L.length?lenOf(i):0);S.whit
 const techKeep=()=>({shape:S.shape,white:S.white,skip:S.skip,limit:S.limit,cal:S.cal&&S.cal.map(v=>[...v]),cnt:S.cnt&&{...S.cnt}}),techBack=k=>{for(const q in k)if(k[q]===undefined)delete S[q];else S[q]=k[q];useModel();techNew();ui()};
 $('tg').onclick=()=>{const v=techRead();if(techBad(v))return techMark();const was=techKeep(),b={};for(const i of secs())if('b'+i in td)b[i]=td['b'+i];else b[i]=SEC[i].bulb;if(!E.G.top!==!v.top&&!('b4'in td))delete b[4];techPut(v,b);techNew();ui();toast(tr('Technical settings saved'),()=>techBack(was))};
 $('tu').onclick=techNew;$('tp').onclick=()=>{const was=techKeep();S.shape=null;S.white=S.skip=0;S.limit=5000;delete S.cal;delete S.cnt;useModel();techNew();ui();toast(_`Back to the ${MODELS[S.ft].n} preset`,()=>techBack(was))};
-/* Advanced: the 9-digit code for the strips, the technical settings and the pins */
+/* Advanced: the 9-digit code that opens the page */
 /* only to make people think twice. The code is right here for anyone to read, and the menorah itself doesn't ask for it. To change it, change this line */
 const FACTORY_CODE='250836044'; /* 25 Kislev, 8 nights, 36 lights, 44 with the shamash */
 const codeSay=m=>{$('fm').hidden=!m;$('fm').textContent=m};
@@ -1581,7 +1590,7 @@ const speak=l=>{lang=l;const h=document.documentElement;h.lang=l==='zh'?'zh-Hans
   $('rem').innerHTML=[0,3,6,9].map(i=>`<div class="keys">${REM.slice(i,i+3).map(([a,b,,n],j)=>`<button id="k${i+j}"${n?` aria-label="${tr(n)}, ${tr(b)}"`:''}><b>${tr(a)}</b><small>${tr(b)}${BADGE[i+j]?`<em id="g${i+j}" aria-hidden="true"></em>`:''}</small></button>`).join('')}</div>`).join('');
   $('dots').innerHTML=ONE.map(([n,c],i)=>`<button class="dot" data-c="${i}" style="--c:${css(c)}" aria-label="${tr(n)}" title="${tr(n)}"></button>`).join('');
   $('bds').innerHTML=Object.entries(BOARDS).map(([k,b])=>`<button data-b="${k}">${tr(b.n)}</button>`).join('');$('fts').innerHTML=Object.entries(MODELS).map(([k,m])=>`<button data-ft="${k}">${m.n}</button>`).join('');$('sk').innerHTML=STRIP.map((q,i)=>`<option value="${i}">${tr(q[0])}</option>`).join('');
-  devText();note='';sig=csig='';logW=null;chips();pinUi();logUi();ui();rowAll();for(const i of['all','pals','gs','gc'])$(i).scrollLeft=0;size()};
+  devText();note='';sig=csig='';logW=null;chips();pinUi();logUi();ui();rowAll();for(const i of['all','pals'])$(i).scrollLeft=0;size()};
 const langMenu=on=>{$('lm').hidden=!on;$('lb').setAttribute('aria-expanded',on)};
 $('lb').onclick=()=>{const on=$('lm').hidden;langMenu(on);if(on)$('lm').querySelector('[aria-pressed=true]').focus()};
 $('lm').onclick=e=>{const l=e.target.dataset.l;if(!l)return;try{localStorage.setItem(LKEY,l)}catch(e){}speak(l);langMenu(false);$('lb').focus()};

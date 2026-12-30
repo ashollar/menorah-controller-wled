@@ -11,7 +11,12 @@
 .fx canvas{width:100%;height:132px;background:#03050b;margin-bottom:8px;pointer-events:none}.fx .run span{padding:0 10px}.fx .run small{display:block;font-size:13px;font-weight:400;color:var(--soft)}.fx.on small{color:#3c4a6b}
 .fx .ed,.fx .tg{margin:0 8px 8px}.ed{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ed button{padding:0;color:var(--ink)}
 .fx .tg{background:var(--sun);color:#03050b;font-weight:700}
-.ch{display:flex;gap:8px}.fl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center}.fl>span{font-weight:700}.fl .sc{margin-inline-start:0;padding-inline-start:0;scroll-padding-inline-start:0}.fl button:disabled{opacity:.45}.ch button{flex:none;white-space:nowrap;border-radius:22px}.ton .ch button[aria-pressed=false]{background:#13264f}
+.ch{display:flex;gap:8px}
+/* the two menus over the effects: one box in two halves, the whole half opens the phone's own menu */
+.fl{display:grid;grid-template-columns:1.25fr 1fr;border:1px solid var(--line);border-radius:10px}.fl label{position:relative;color:var(--soft);font-size:13px;line-height:1;padding:10px 14px 0}.fl label+label{border-inline-start:1px solid var(--line)}
+.fl select{appearance:none;-webkit-appearance:none;display:block;width:calc(100% + 28px);margin:-24px -14px 0;padding:28px 34px 10px 14px;border:0;border-radius:10px;background:none;color:var(--ink);font-family:inherit;font-size:17px;font-weight:650;line-height:1.3;text-overflow:ellipsis;cursor:pointer}[dir=rtl] .fl select{padding:28px 14px 10px 34px}.fl option{background:var(--mid);color:var(--ink)}.fl option:disabled{color:#6d7ba0}
+.fl label::after{content:"";position:absolute;inset-inline-end:16px;top:50%;width:7px;height:7px;border:solid var(--soft);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.ch button{flex:none;white-space:nowrap;border-radius:22px}.ton .ch button[aria-pressed=false]{background:#13264f}
 .txt{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px}
 /* DEMO has its name where the others have a picture */
 .dm{display:grid;place-items:center;height:132px;margin-bottom:8px;background:#03050b;color:var(--sun);font-size:38px;font-weight:900;letter-spacing:.02em;text-transform:uppercase;line-height:1}

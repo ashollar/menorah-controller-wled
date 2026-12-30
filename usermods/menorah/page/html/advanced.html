@@ -2,7 +2,10 @@
 <div class="rest" id="advp" hidden><section><div class="wrap">
   <div class="row" style="flex-wrap:nowrap"><button class="bk" aria-label="Back to Settings">← Back</button><h2 id="ah" tabindex="-1" style="outline:0">Advanced</h2></div>
   <p class="warn"><span><b>For setup and repairs only.</b> A wrong change here can stop some lights or buttons from working. Hard reset, at the bottom, brings back the factory pins and calibration.</span></p>
-  <div class="card"><h3>Log</h3><p>What the menorah was told to do, newest on top. Use it to check that every button on the remote gets through.</p>
+  <form class="card" id="fc"><h3>Factory settings</h3><p>Everything on this page is set at the factory. A wrong setting can stop the lights from working.</p>
+    <label class="soft" for="fi">9-digit code<input class="txt" id="fi" inputmode="numeric" autocomplete="off" maxlength="11"></label><p id="fm" role="status" hidden></p><button class="go" style="justify-self:start">Open</button></form>
+  <div id="fs" hidden>
+  <div class="card"><h3 tabindex="-1" style="outline:0">Log</h3><p>What the menorah was told to do, newest on top. Use it to check that every button on the remote gets through.</p>
     <div class="row" id="lf" role="group" aria-label="What the log shows"><button data-k="all">All</button><button data-k="remote">Remote</button><button data-k="change">Changes</button><button data-k="system">System</button></div>
     <div id="lg" tabindex="0" role="log" aria-label="Log"></div>
     <div class="row"><button id="lp">Pause</button><button id="lc">Copy</button><button id="lx">Clear</button></div></div>
@@ -12,10 +15,7 @@
     <button id="cal" class="nav"><span>3. Line up the lights<small>Only if effects don't look level across the menorah</small></span></button>
   </div>
   <div class="card"><h3>Menorah size</h3><p>Set at the factory. Only change it if this controller was moved to a different menorah.</p><div class="row" id="fts" role="group" aria-label="Menorah size"></div><p class="soft" id="fsw" hidden>The size switch in the box decides this when the menorah starts: open is 10 ft, closed is 6 ft. To pick the size here instead, set the Size switch pin below to Not used.</p><p class="soft">LEDs in each section, not counting the bulb. A ✓ means it was counted, the rest are estimates.</p><div id="fp"></div></div>
-  <form class="card" id="fc"><h3>Factory settings</h3><p>Strip type, technical settings and pins. They are set at the factory, and a wrong one can stop the lights from working.</p>
-    <label class="soft" for="fi">9-digit code<input class="txt" id="fi" inputmode="numeric" autocomplete="off" maxlength="11"></label><p id="fm" role="status" hidden></p><button class="go" style="justify-self:start">Open</button></form>
-  <div id="fs" hidden>
-  <div class="card"><h3 tabindex="-1" style="outline:0">Strips</h3><p>These two change the lights right away.</p>
+  <div class="card"><h3>Strips</h3><p>These two change the lights right away.</p>
     <div class="row"><b>Strip type</b><select id="sk" class="sel" aria-label="Strip type"></select></div><p class="soft" id="sh1"></p>
     <div class="row"><b>Strip color order</b><select id="co" class="sel" aria-label="Strip color order"></select></div><p class="soft">If red, green and blue come out wrong in the self-test, try the others until they match.</p></div>
   <div class="card"><h3>Technical settings</h3><p>The measures and limits everything else is worked out from. The size button fills them in. Sections you counted keep their number of LEDs.</p><div id="tl"></div><p id="te" role="status" hidden></p>
@@ -24,7 +24,7 @@
     <div class="row pre" id="bds" role="group" aria-label="Controller board"></div>
     <p class="soft" id="pn1" hidden>The LED data lines, the buttons, their lights and the size switch are used now. The sensor and clock chip pins are saved for a later update.</p><div id="pl"></div><p class="soft" id="pf"></p><p id="pm" role="status" hidden></p>
     <div class="row"><button class="go" id="pg">Save pins</button><button id="pu">Undo changes</button><button id="pd">Factory pins</button></div></div>
-  </div>
   <div class="card"><h3>Export setup</h3><p>Downloads this menorah's setup as a file: size, measures, LED counts, calibration, strips and pins. Use it to make this the preset for new menorahs. Save your changes first.</p><p class="soft">Effects, colors, nights and remotes are not in it. If nothing downloads, open 4.3.2.1 in your normal browser.</p><button id="ex" style="justify-self:start">Download setup file</button></div>
   <div class="card"><h3>Hard reset</h3><p>Erases everything on this menorah and starts it like new. Try this last, if nothing else fixes the problem.</p><p class="soft">Holding the green and blue buttons on the box for 10 seconds does the same thing.</p><button id="hb" style="justify-self:start">Hard reset</button></div>
+  </div>
   <p class="soft" data-lk>Preview, not connected to a menorah.</p></div></section></div>

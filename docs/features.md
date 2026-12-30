@@ -385,7 +385,7 @@ A filter on the effects, not a section of its own, and a star on every card says
 
 **Decided** · In firmware · Waits on: Next flash
 
-Sideways row of the 76 kept effects. The full list is effects.json, with notes in effects.md. Two filters that work together. Style: My effects, Chanukah, Nature and fire, Calm, Playful, Patterns. Color: two colors (A and B), full theme (every color in the theme), fixed colors (themes don't change them). No search box. No effects named after a color theme or program. New: Stripes in 6 directions, Circles and Arrows in 2, each one solid and smooth, all using the whole theme. Also Confetti and Glitter.
+Sideways row of the 76 kept effects. The full list is effects.json, with notes in effects.md. Two filters that work together, as two menus side by side, in place of rows of buttons (Aharon, Dec 30). Show: all, My effects, Chanukah, Nature and fire, Calm, Playful, Patterns. Colors: two colors (A and B), full theme (every color in the theme), fixed colors (themes don't change them). No search box. No effects named after a color theme or program. New: Stripes in 6 directions, Circles and Arrows in 2, each one solid and smooth, all using the whole theme. Also Confetti and Glitter.
 
 **Right when:** Every kept effect plays from the page.
 
@@ -485,13 +485,13 @@ A page of its own, opened from the bottom of Settings, with a warning on top. On
 
 **Decided** · In firmware · Waits on: Next flash
 
-On the Advanced page, the strips, the technical settings and the pins only open with a 9-digit code: 250836044 (25 Kislev, 8 nights, 36 lights, 44 with the shamash). Only to make people think twice, not real security (Aharon, Dec 30). Leaving the Advanced page locks them again. The log, the calibration tools, the menorah size, export and hard reset stay open.
+The whole Advanced page only opens with a 9-digit code: 250836044 (25 Kislev, 8 nights, 36 lights, 44 with the shamash). Only to make people think twice, not real security (Aharon, Dec 30). Leaving the page locks it again. The hard reset also works without the code, on the box.
 
-**Right when:** A wrong code opens nothing, the right one opens all three.
+**Right when:** A wrong code opens nothing, the right one opens the page.
 
 **In the code:** `FACTORY_CODE` in `page/js/factory_code.js`. Only the page asks for it, the menorah itself doesn't.
 
-### Optional Wi-Fi password
+### Lock app (optional Wi-Fi password)
 
 **Decided** · In preview · Waits on: Buttons
 
@@ -593,6 +593,16 @@ On the regular Settings page since Dec 30, no longer under Advanced. It shows th
 
 **In the code:** `page/js/update.js` sends the file to WLED's own /update. The version is `MENORAH_VERSION` in `version.h`.
 
+### Automatic update
+
+**Decided** · In preview, only the button · Waits on: Joining the customer's Wi-Fi
+
+A button on the Settings page that gets the newest release from GitHub and installs it (Aharon, Dec 30). While the menorah has no internet it is gray and says Connect to Wi-Fi to update automatically. The menorah itself has to be on the customer's Wi-Fi: a phone on the menorah's own Wi-Fi usually has no internet. Choosing a file stays as the other way.
+
+**Right when:** A menorah on home Wi-Fi updates with one press and keeps its settings. Without internet the button is gray.
+
+**In the code:** Not written: joining the customer's Wi-Fi from our page, and getting the file. Until then the button is hidden on the board, class `pre`. Releases under 1.0.0 are pre-releases, so releases/latest finds nothing before 1.0.0.
+
 ### Skip WLED's welcome screen
 
 **Suggested** · In firmware · Waits on: Next flash
@@ -669,7 +679,7 @@ Impossible values are refused by the page and by the menorah. Back to preset fil
 
 Not in yet, because nothing uses them: bulb type and sensor threshold. A strip chip that WLED doesn't support still needs new firmware.
 
-Strips, technical settings and pins need a 9-digit code, see Code for factory settings.
+The page needs a 9-digit code, see Code for factory settings.
 
 **Right when:** Change any setting on the page: the lights follow with no rebuild, and it survives a power loss. Back to preset fixes a bad one.
 
