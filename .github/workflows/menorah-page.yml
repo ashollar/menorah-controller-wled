@@ -1,0 +1,42 @@
+# Puts the homepage online for people to try, by itself, every time it changes on the branch next.
+#   https://ashollar.github.io/menorah-controller-wled/         the preview, for us
+#   https://ashollar.github.io/menorah-controller-wled/?demo    for customers: without our review tool and the technical pages
+# It only fills the branch gh-pages. GitHub shows that branch when Settings > Pages is set to it.
+name: Put the homepage online
+
+on:
+  push:
+    branches: [next]
+    paths: [usermods/menorah/homepage.html, LICENSE, NOTICE.md, .github/workflows/menorah-page.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: menorah-page
+
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: next
+      - run: |
+          mkdir site
+          # search engines shouldn't find the test page instead of the store
+          sed '0,/<meta charset="utf-8">/s//<meta charset="utf-8">\n<meta name="robots" content="noindex">/' usermods/menorah/homepage.html > site/index.html
+          grep -q noindex site/index.html
+          cp LICENSE NOTICE.md site/
+          touch site/.nojekyll
+          cd site
+          git init -q -b gh-pages
+          git config user.name "Menorah page bot"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "The homepage as it is in ${GITHUB_SHA::8}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" gh-pages
