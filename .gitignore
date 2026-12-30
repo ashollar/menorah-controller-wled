@@ -35,3 +35,11 @@ wled-update.sh
 /wled00/wled00.ino.cpp
 /wled00/html_*.h
 /wled00/js_*.h
+
+# Beams of Light menorah
+!/platformio_override.ini
+/Claude outputs/
+/nano-flash/tools/
+/nano-flash/old-page-test/
+/nano-flash/build-log.txt
+/nano-flash/platformio_override.old.ini

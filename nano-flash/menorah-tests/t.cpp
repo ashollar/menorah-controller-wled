@@ -1,0 +1,96 @@
+#include "/home/claude/src/WLED/usermods/menorah/menorah.cpp"
+#include <cassert>
+#include <chrono>
+Strip strip;Srv server;Wf WiFi;
+static uint8_t MAC1[6]={1,2,3,4,5,6},MAC2[6]={9,9,9,9,9,9};static uint32_t seq=5;
+static void push(uint8_t code,int copies=6,uint8_t*mac=MAC1,uint8_t first=0x81){uint8_t m[13]={first,uint8_t(seq),uint8_t(seq>>8),0,0,0x20,code,1,90,1,2,3,4};seq++;for(int i=0;i<copies;i++)assert(menorah.onEspNowMessage(mac,m,13));menorah.loop();}
+int main(){
+ buildMap(0,0);strip.s.px.assign(pixels.size(),0);menorah.setup();FILE*f=fopen("out.json","w");
+ fprintf(f,"{\"px\":[");for(size_t i=0;i<pixels.size();i++)fprintf(f,"%s[%d,%.6f,%.6f,%.6f,%d]",i?",":"",pixels[i].arm,pixels[i].x,pixels[i].y,pixels[i].q,pixels[i].bulb);fprintf(f,"]");
+ night=5;float ts[]={.3,2.1,7.7,31.4};int ix[]={128,255,51,180};
+ for(auto&e:EFFECTS){fprintf(f,",\"%d\":[",e.id);for(int k=0;k<4;k++){size_t n=strip.s.px.size();strip.s=Seg();strip.s.px.assign(n,7);strip.s.intensity=ix[k];strip.now=1000;e.run();strip.s.call=1;strip.s.step=(uint32_t)(ts[k]*16000);e.run();fprintf(f,"%s[",k?",":"");for(size_t i=0;i<n;i++)fprintf(f,"%s%u",i?",":"",strip.s.px[i]);fprintf(f,"]");}fprintf(f,"]");}
+ fprintf(f,"}");fclose(f);
+ // whole menorah through the theme: 110 = one solid color at a time, 109 = always fading
+ {auto at=[&](int id,double sec){size_t n=strip.s.px.size();uint32_t a=strip.s.colors[0],b=strip.s.colors[1];strip.s=Seg();strip.s.colors[0]=a;strip.s.colors[1]=b;strip.s.px.assign(n,7);strip.now=1000;for(auto&e:EFFECTS)if(e.id==id){e.run();strip.s.call=1;strip.s.step=(uint32_t)(sec*16000);e.run();}uint32_t c=0;for(size_t i=0;i<n;i++){if(pixels[i].bulb)assert(!strip.s.px[i]);else{if(!c)c=strip.s.px[i];assert(strip.s.px[i]==c);}}return c;};
+ strip.s.colors[0]=0xFF0000;strip.s.colors[1]=0x00FF00;moreColors[0]=0x0000FF;themeSize=3;for(int sm:{0,1}){themeSmooth=sm;
+ uint32_t want[4]={0xFF0000,0x00FF00,0x0000FF,0xFF0000};for(int i=0;i<4;i++){assert(at(110,i*2+.01)==want[i]&&at(110,i*2+1.99)==want[i]);assert(at(109,i*3)==want[i]);}assert(at(109,1.5)==0x7F8000);}
+ rainbow=true;assert(at(110,.5)==0xFF0000&&at(110,2.5)==0xFFFF00&&at(110,12.5)==0xFF0000&&at(109,3)==0xFFFF00);rainbow=false;themeSmooth=false;themeSize=2;strip.s.colors[0]=0xFFFFFF;strip.s.colors[1]=0x28FF;puts("109 and 110 ok");}
+ // long run, odd lengths, all settings
+ for(auto&e:EFFECTS)for(int len:{1,7,60,722})for(int z:{0,51,255}){strip.s=Seg();strip.s.px.assign(len,7);strip.s.intensity=z;strip.s.call=1;for(uint32_t st:{0u,4000000000u}){strip.s.step=st;e.run();}}
+ // remote, on a real-size menorah
+ night=1;strip.s=Seg();strip.s.px.assign(722,0);uint8_t junk[5]={1,2,3,4,5};assert(!menorah.onEspNowMessage(MAC1,junk,5));
+ menorah.loop();auto&s=strip.s;assert(enableESPNow&&s.mode==18&&bri==255&&s.colors[0]==0x28FF&&s.colors[1]==0xFFFFFF);
+ push(2,6);assert(bri==0);push(1,6,MAC1,0x91);assert(bri==255);
+ push(3);assert(night==2);for(int i=0;i<7;i++)push(3);assert(night==0);push(3);assert(night==1);
+ std::string order;for(int i=0;i<15;i++){push(19);order+=std::to_string(s.mode)+" ";}printf("S4 order: %s\n",order.c_str());assert(s.mode==18);push(18);assert(s.mode==11);push(19);
+ printf("S1:");for(int i=0;i<9;i++){push(16);assert(s.colors[0]!=s.colors[1]);printf(" %06X",s.colors[0]);}puts("");push(17);assert(s.colors[0]!=s.colors[1]);
+ printf("S5:");for(int i=0;i<6;i++){push(20);printf(" %d",s.speed*100/255);}printf("  S6:");for(int i=0;i<6;i++){push(21);printf(" %d",s.intensity*100/255);}printf("  S7:");for(int i=0;i<6;i++){push(22);printf(" %d",s.speed*100/255);}puts("");
+ uint8_t sp=s.speed;push(19);assert(s.speed==128);push(18);assert(s.speed==sp);
+ push(2);push(19);assert(bri==255);push(22);
+ // two remotes at once, interleaved copies
+ uint8_t a[13]={0x81,200,0,0,0,0x20,3},b[13]={0x81,77,0,0,0,0x20,3};uint8_t n0=night;for(int i=0;i<5;i++){menorah.onEspNowMessage(MAC1,a,13);menorah.onEspNowMessage(MAC2,b,13);}menorah.loop();assert(night==(n0+2)%9);
+ // brightness: bulbs stay, branches dim
+ night=3;s.px.assign(722,0xFFFFFF);menorah.handleOverlayDraw();printf("100%%: led %02X\n",s.px[5]&255);
+ for(int i=0;i<5;i++){push(8);s.px.assign(722,0xFFFFFF);menorah.handleOverlayDraw();int on=0,bl=0;for(size_t k=0;k<722;k++)if(pixels[k].bulb){bl++;on+=s.px[k]==0xFFFFFF;}printf("down: led after gamma %.0f%%, bulbs on %d of %d\n",100*pow((s.px[5]&255)/255.,2.2),on,bl);}
+ push(8);push(9);
+ // the homepage
+ auto post=[&](std::map<std::string,std::string>m){AsyncWebServerRequest q;q.a=m;server.m.at("POST /menorah")(&q);};auto get=[&]{AsyncWebServerRequest q;server.m.at("/menorah")(&q);return q.r.body;};
+ {AsyncWebServerRequest q;assert(server.hd["/"].f(&q));q.a["wled"]="";assert(!server.hd["/"].f(&q));server.m.at("/")(&q);assert(q.r.body.size()==PAGE_MENORAH_LENGTH&&q.r.h["Content-Encoding"]=="gzip"&&(uint8_t)q.r.body[0]==0x1f);}
+ post({{"on","0"}});post({{"bri","2"},{"night","6"},{"fx","97"}});post({{"c","ff0000,00ff00,0000ff"},{"sm","1"},{"rb","0"}});assert(s.mode!=97);menorah.loop();
+ assert(bri==0&&night==6&&s.mode==97&&themeSize==3&&themeSmooth&&!rainbow&&s.colors[0]==0xFF0000&&moreColors[0]==0xFF);puts(get().c_str());
+ for(int k=0;k<4;k++)printf("%06X ",themeColor(k/3.f+(k==3?-.5f:0)));puts("");
+ post({{"on","1"},{"rb","1"}});menorah.loop();assert(bri==255&&rainbow);assert(themeColor(0)==0xFF0000);push(17);assert(!rainbow&&s.colors[0]==0xFFFFFF&&s.colors[1]==0x28FF&&themeSize==2);
+ post({{"mine","40,3,999,40,62,-5,abc"}});menorah.loop();push(19);assert(s.mode==40);push(19);assert(s.mode==3);push(18);push(18);assert(s.mode==62);
+ post({{"fx","9"}});menorah.loop();assert(s.mode==9);push(20);assert(s.speed==128);strip.s.call=0;strip.fx[9]();
+ post({{"fx","55"},{"bri","9"},{"night","-1"},{"c","ff"},{"mine",""},{"sx","300"}});std::string g0=get();menorah.loop();assert(get()==g0);
+ post({{"c","102030,405060,708090,a0b0c0,d0e0f0,ffffff,111111"},{"sx","200"},{"ix","77"},{"fx","102"}});menorah.loop();assert(themeSize==6&&s.speed==200&&s.intensity==77);puts(get().c_str());
+ post({{"rb","1"}});menorah.loop();configNeedsWrite=false;
+ // save and restore
+ assert(!configNeedsWrite);MS+=6000;menorah.loop();assert(configNeedsWrite);JsonObject r;menorah.addToConfig(r);cfgHas=true;MenorahUsermod two;JsonObject r2;assert(two.readFromConfig(r2));printf("saved: night %u level %u effect %u rainbow %u smooth %u theme %s mine %s\n",CFG["night"],CFG["level"],CFG["effect"],CFG["rainbow"],CFG["smooth"],CFGS["theme"].c_str(),CFGS["mine"].c_str());
+ std::string b4=get();s.mode=0;themeSize=2;rainbow=false;s.colors[0]=s.colors[1]=0;s.speed=s.intensity=128;{MenorahUsermod boot;rainbow=false;assert(boot.readFromConfig(r2));boot.setup();boot.loop();std::string a=get();puts(b4.c_str());puts(a.c_str());assert(themeSize==6&&rainbow&&s.colors[0]==0x102030&&s.mode==102&&moreColors[3]==0xffffff);}menorah.setup();
+ {auto keep=CFGS;CFGS.clear();CFG["effect"]=200;MenorahUsermod old;assert(!old.readFromConfig(r2));old.setup();old.loop();assert(s.mode==18&&s.colors[0]==0x28FF);CFGS=keep;menorah.setup();}
+ // bench: one strip shows the night, then one-branch mode
+ s.px.assign(60,0x102030);push(3);menorah.handleOverlayDraw();int w=0;for(int i=0;i<9;i++)w+=s.px[i]==0xFFFFFF;assert(w==night);
+ CFG["model"]=2;menorah.readFromConfig(r);menorah.loop();assert(pixels.size()==60&&pixels[0].bulb);s.px.assign(60,0);menorah.handleOverlayDraw();printf("one branch: bulb %06X at night %d\n",s.px[0],night);s.px.assign(111,0);menorah.loop();assert(pixels.size()==111);
+ AsyncWebServerRequest q;server.m.at("/remote")(&q);printf("remote page %zu bytes: %s\n",q.r.body.size(),q.r.body.substr(q.r.body.find("<table>"),170).c_str());FILE*h=fopen("/tmp/remote.html","w");fputs(q.r.body.c_str(),h);fclose(h);
+ // the log: every press once, with code, remote and age
+ auto lg=[&](unsigned long a){AsyncWebServerRequest q;if(a)q.a["after"]=std::to_string(a);server.m.at("/log")(&q);return q.r.body;};auto cnt=[](const std::string&x,const char*w){int n=0;for(size_t i=0;(i=x.find(w,i))!=std::string::npos;i++)n++;return n;};
+ uint32_t n1=pressCount;assert(cnt(lg(n1),"[")==1);push(16);MS+=1500;push(22,6,MAC2);std::string l2=lg(n1);puts(l2.c_str());assert(cnt(l2,"[")==3&&l2.find("[1500,16,\"040506\"")!=std::string::npos&&l2.find("[0,22,\"090909\"")!=std::string::npos);
+ menorah.onEspNowMessage(MAC1,junk,5);assert(lg(n1+2).find("[0,-1,\"040506\",\"0102030405\"]")!=std::string::npos);
+ for(int i=0;i<40;i++)push(9);assert(cnt(lg(0),"[")==33&&cnt(lg(999999),"[")==33&&cnt(lg(pressCount-2),"[")==3&&get().find("\"lg\":"+std::to_string(pressCount))!=std::string::npos);
+ // Count LEDs
+ uint8_t pin[5]={5,255,255,255,255};auto wire=[&](std::vector<int>c,int mdl){busConfigs.clear();unsigned at=0;for(int k:c){busConfigs.emplace_back(22,pin,at,k,1,false,0,0,0,55,850,0,"");at+=k;}strip.finalizeInit();CFG["model"]=mdl;menorah.readFromConfig(r);menorah.loop();};
+ auto count=[&](int s,int n){AsyncWebServerRequest q;if(s>=0)q.a={{"s",std::to_string(s)},{"n",std::to_string(n)}};server.m.at("POST /tool")(&q);menorah.loop();strip.s.px.assign(strip.s.px.size(),0x777777);menorah.handleOverlayDraw();return q.r.body;};
+ auto lit=[&](unsigned first,int n){for(unsigned i=0;i<strip.s.px.size();i++){int k=(int)i-(int)first+1;uint32_t w=k<1||k>n?0:k==n?0xFF0000:k%10?0x6E6E6E:0x003CFF;if((strip.s.px[i]&0xFFFFFF)!=w){printf("LED %u is %06X, want %06X\n",i,strip.s.px[i],w);return false;}}return true;};
+ wire({30},0);push(1);assert(count(8,1)=="{\"one\":1,\"bulb\":0}");assert(lit(0,1)&&strip.s.px.size()>=631);int in0=inits;for(int n:{2,10,11,30,31,144,600}){count(8,n);assert(lit(0,n));}count(0,25);assert(lit(0,25)&&inits==in0);puts("bench strip: counts past its set length");
+ {int e=strip.s.mode;uint8_t nn=night;std::string m0=get();push(4+15);push(3);push(2);assert(strip.s.mode==e&&night==nn&&bri==255);} // presses only go to the log
+ post({{"night","4"}});menorah.loop();assert(night==4&&lit(0,25)); configNeedsWrite=false;MS+=6000;count(0,25);menorah.loop();assert(!configNeedsWrite);
+ assert(count(-1,0)!="");assert(strip.s.px.size()==30&&BUSES[0].c.count==30&&BUSES[0].c.pins[0]==5&&strip.s.px[0]==strip.s.px[29]);menorah.loop();assert(configNeedsWrite);
+ push(2);count(8,5);assert(bri==255&&lit(0,5)&&get().find("\"on\":0")!=std::string::npos);MS+=9000;menorah.loop();assert(strip.s.px.size()>30);MS+=1500;menorah.loop();assert(strip.s.px.size()==30&&bri==0);puts("page gone: back to normal, lights off again");push(1);
+ count(3,4);post({{"on","0"}});menorah.loop();assert(bri==255);count(-1,0);assert(bri==0);push(1);
+ wire({60},2);count(8,12);assert(lit(1,12));menorah.loop();assert(lit(1,12));count(-1,0);assert(strip.s.px.size()==60&&pixels.size()==60);
+ for(int mdl:{0,1}){std::vector<int>c;for(int i=0;i<MODELS[mdl].sections;i++)c.push_back(MODELS[mdl].s[i].count+MODELS[mdl].s[i].bulb);wire(c,mdl);size_t full=strip.s.px.size();assert(full==pixels.size());
+  for(int k=0;k<MODELS[mdl].sections;k++){auto&q=MODELS[mdl].s[k];int s=q.arm==4&&k==9?9:q.arm;unsigned first=0;for(int i=0;i<k;i++)first+=c[i];for(int n:{1,(int)q.count,q.count+25,600}){count(s,n);assert(lit(first+q.bulb,n)&&BUSES[k].c.start==first&&BUSES[k].c.count>=n+q.bulb);}}
+  count(-1,0);assert(strip.s.px.size()==full);for(int i=0;i<MODELS[mdl].sections;i++)assert(BUSES[i].c.count==c[i]);
+  wire({(int)full},mdl);count(5,28);unsigned f5=c[0]+c[1]+c[2];assert(lit(f5+1,28));count(-1,0);}
+ puts("one line per section and all on one line, both sizes: right LEDs");
+ // Advanced page: one data line per section, pins, calibration, reset
+ {auto wled=[&]{menorah.loop();if(doInitBusses){doInitBusses=false;strip.finalizeInit();for(auto&b:BUSES)assert(b.c.count<=COUNT_MAX+1);}menorah.loop();strip.s.px.assign(strip.s.px.size(),0xFFFFFF);menorah.handleOverlayDraw();};
+ wire({30},0);BusManager::MAXMA=850;post({{"cal",""}});wled();assert(BUSES.size()==10&&strip.s.px.size()==722&&pixels.size()==722&&BusManager::MAXMA==0&&BUSES[0].c.maMax==LINE_MILLIAMPS&&BUSES[0].c.pins[0]==5&&BUSES[4].c.drv==1&&BUSES[0].c.colorOrder==1);
+ int i0=inits;post({{"cal","8:2:0:0:0"}});wled();assert(inits==i0&&get().find("8:2:0:0:0")!=std::string::npos); // a shift alone doesn't restart the lights
+ post({{"cal","8:0:-10:1:1,9:1:2:0:1,12:1:1:1:1"}});wled();assert(BUSES[0].c.count==101&&BUSES[9].c.count==21&&strip.s.px.size()==714&&pixels[1].u<.01f&&pixels[100].u>.99f);
+ BUSES[0].c.maMax=3000;std::string bad[]={"5,5,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,44,43,11,12","5,6","-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,1,2,3,4,13,47,48,44,43,11,12","5,6,7,8,9,10,17,18,21,99,1,2,3,4,13,47,48,44,43,11,12"};i0=inits;std::string g1=get();for(auto&b:bad){post({{"pins",b}});wled();}assert(inits==i0&&pinsText()=="5,6,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,44,43,11,12");
+ post({{"pins","6,-1,7,8,9,10,17,18,20,38,1,2,3,4,13,47,48,44,43,11,12"}});wled();menorah.loop();assert(BUSES.size()==9&&BUSES[0].c.maMax==3000&&BUSES[1].c.pins[0]==7&&pixels.size()==strip.s.px.size()&&get().find("\"bad\":16")!=std::string::npos); // night 2 not used, the stem's pin refused
+ count(7,5);for(auto c:strip.s.px)assert(!c);count(6,5);{int n=0;for(auto c:strip.s.px)n+=c!=0;assert(n==5);}count(-1,0);
+ // saved and read back
+ menorah.addToConfig(r);{std::string c0=CFGS["cal"],p0=CFGS["pins"];for(auto&a:adjust)a=Adjust();memset(pins,0,sizeof(pins));menorah.readFromConfig(r);assert(adjustText()==c0&&pinsText()==p0&&c0=="8:0:-10:1:1,9:1:2:0:1");}
+ // a save while counting: the lines go back first, then counting goes on
+ count(8,5);post({{"cal","8:0:20:0:1"}});wled();assert(BUSES[0].c.count>600&&strip.s.px[1]);count(-1,0);assert(BUSES[0].c.count==131);
+ post({{"co","2"}});wled();for(auto&b:BUSES)assert(b.c.colorOrder==2);
+ for(int k:{1,3,4,2,0}){post({{"st",std::to_string(k)}});wled();for(auto&b:BUSES)assert(b.c.type==STRIPS[k].type&&b.c.ma==STRIPS[k].milliAmps&&b.c.colorOrder==2&&b.c.maMax==3000);assert(get().find("\"st\":"+std::to_string(k))!=std::string::npos);}post({{"st","5"}});i0=inits;wled();assert(inits==i0);post({{"st","1"}});wled();
+ post({{"ft","6"}});wled();assert(BUSES.size()==8&&BUSES[0].c.ma==255&&adjustText()==""&&pixels.size()==strip.s.px.size());
+ post({{"reset","1"}});wled();assert(BUSES.size()==9&&BUSES[0].c.pins[0]==5&&BUSES[0].c.colorOrder==2&&strip.s.mode==18&&night==1);
+ // a new start with the same settings changes nothing
+ {menorah.addToConfig(r);i0=inits;MenorahUsermod boot;boot.readFromConfig(r);boot.setup();boot.loop();assert(!doInitBusses&&inits==i0);menorah.setup();}
+ puts("lines, pins, calibration, size, reset ok");}
+ puts("ALL OK");}

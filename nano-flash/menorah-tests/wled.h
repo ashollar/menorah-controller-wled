@@ -1,0 +1,76 @@
+#pragma once
+#define CONFIG_IDF_TARGET_ESP32S3
+#include <cmath>
+#include <vector>
+#include <cstdint>
+#include <algorithm>
+#include <cstdio>
+using std::max;using std::min;typedef uint8_t byte;
+#define PROGMEM
+#define F(x) x
+#define DEG_TO_RAD 0.017453292519943295
+#define BLACK 0u
+#define RGBW32(r,g,b,w) (uint32_t((byte(w)<<24)|(byte(r)<<16)|(byte(g)<<8)|(byte(b))))
+#define R(c) (byte((c)>>16))
+#define G(c) (byte((c)>>8))
+#define B(c) (byte(c))
+#define W(c) (byte((c)>>24))
+
+#include <functional>
+#include <map>
+#include <string>
+#include <cstring>
+#define TWO_PI 6.283185307179586
+#define PI 3.1415926535897932384626433832795
+#define constrain(a,l,h) ((a)<(l)?(l):((a)>(h)?(h):(a)))
+struct Seg{std::vector<uint32_t>px;uint8_t speed=128,intensity=128,palette=0,mode=0;uint32_t step=0,call=0;uint16_t aux0=0;uint32_t colors[3]={0xFFFFFF,0x0028FF,0};void setPixelColor(unsigned i,uint32_t c){px[i]=c;}Seg&setMode(uint8_t m){mode=m;call=0;return*this;}Seg&setColor(uint8_t s,uint32_t c){colors[s]=c;return*this;}uint32_t color_from_palette(uint16_t,bool,bool,uint8_t,uint8_t=255)const{return 0;}};
+typedef Seg Segment;
+struct Strip{Seg s;unsigned long now=0;std::map<int,void(*)()>fx;uint8_t addEffect(uint8_t i,void(*f)(),const char*n){fx[i]=f;return i;}unsigned getLengthTotal(){return s.px.size();}void setPixelColor(unsigned i,uint32_t c){s.px[i]=c;}uint32_t getPixelColorNoMap(unsigned i){return s.px[i];}Seg&getMainSegment(){return s;}void finalizeInit();};
+extern Strip strip;
+#define OUTPUT_MAX_PINS 5
+struct BusConfig{uint8_t type;uint8_t pins[5];uint16_t start,count;uint8_t colorOrder;bool rev;uint8_t skip,aw;uint16_t freq;uint8_t ma;uint16_t maMax;uint8_t drv;std::string text;BusConfig(uint8_t t,uint8_t*p,uint16_t st,uint16_t n,uint8_t o=0,bool r=false,uint8_t sk=0,uint8_t a=0,uint16_t f=0,uint8_t m=55,uint16_t mm=850,uint8_t d=0,std::string x=""):type(t),start(st),count(n),colorOrder(o),rev(r),skip(sk),aw(a),freq(f),ma(m),maMax(mm),drv(d),text(x){memcpy(pins,p,5);}};
+struct Bus{BusConfig c;uint8_t getType()const{return c.type&0x7F;}bool isOffRefreshRequired()const{return c.type>>7;}size_t getPins(uint8_t*p)const{p[0]=c.pins[0];return 1;}uint16_t getStart()const{return c.start;}uint16_t getLength()const{return c.count;}uint8_t getColorOrder()const{return c.colorOrder;}bool isReversed()const{return c.rev;}uint8_t skippedLeds()const{return c.skip;}uint8_t getAutoWhiteMode()const{return c.aw;}uint16_t getFrequency()const{return c.freq;}uint8_t getLEDCurrent()const{return c.ma;}uint16_t getMaxCurrent()const{return c.maMax;}uint8_t getDriverType()const{return c.drv;}std::string getCustomText()const{return c.text;}bool isOk()const{return c.pins[0]!=20;}void setColorOrder(uint8_t o){c.colorOrder=o;}};
+#define WLED_MAX_RMT_CHANNELS 4
+#define TYPE_WS2812_RGB 22
+#define TYPE_WS2811_400KHZ 24
+#define TYPE_SK6812_RGBW 30
+static bool doInitBusses=false;static std::vector<BusConfig>busConfigs;static std::vector<Bus>BUSES;static int inits=0;
+namespace BusManager{inline size_t getNumBusses(){return BUSES.size();}inline Bus*getBus(size_t i){return i<BUSES.size()?&BUSES[i]:nullptr;}inline void setBrightness(uint8_t){}static uint16_t MAXMA=850;inline void setMilliampsMax(uint16_t m){MAXMA=m;}}
+inline uint8_t scaledBri(uint8_t b){return b;}
+inline void Strip::finalizeInit(){inits++;BUSES.clear();unsigned n=0;for(auto&c:busConfigs){BUSES.push_back({c});n=max(n,(unsigned)c.start+c.count);}busConfigs.clear();s.px.assign(n,0);}
+#define SEGMENT strip.s
+#define SEGENV strip.s
+#define SEGCOLOR(x) strip.s.colors[x]
+#define SEGLEN (unsigned)strip.s.px.size()
+static std::map<std::string,uint32_t> CFG;static std::map<std::string,std::string> CFGS;static bool cfgHas=false;
+struct JsonVariant{std::string k;void operator=(uint32_t v){CFG[k]=v;}void operator=(const std::string&v){CFGS[k]=v;}};
+struct JsonObject{JsonVariant operator[](const char*n){return{n};}bool isNull(){return !cfgHas;}JsonObject createNestedObject(const char*){return{};}JsonObject(){}JsonObject(JsonVariant){}};
+template<class T>bool getJsonValue(JsonVariant v,T&d,uint32_t def){if(!CFG.count(v.k)){d=def;return false;}d=CFG[v.k];return true;}
+inline bool getJsonValue(JsonVariant v,std::string&d){if(!CFGS.count(v.k))return false;d=CFGS[v.k];return true;}
+struct Usermod{virtual void setup()=0;virtual void loop()=0;virtual void handleOverlayDraw(){}virtual void addToConfig(JsonObject&){}virtual bool readFromConfig(JsonObject&){return true;}virtual bool onEspNowMessage(uint8_t*,uint8_t*,uint8_t){return false;}};
+#define REGISTER_USERMOD(x)
+#define HTTP_GET 1
+#define HTTP_POST 2
+#define AP_BEHAVIOR_ALWAYS 2
+#define ARDUINO_EVENT_WIFI_AP_STAIPASSIGNED 17
+#define CALL_MODE_INIT 0
+#define CALL_MODE_BUTTON 2
+typedef int WiFiEvent_t;typedef std::string String;typedef int portMUX_TYPE;
+#define portMUX_INITIALIZER_UNLOCKED 0
+#define portENTER_CRITICAL(x) (void)(x)
+#define portEXIT_CRITICAL(x) (void)(x)
+struct WiFiEventInfo_t{struct{struct{uint32_t addr;}ip;}wifi_ap_staipassigned;};
+static bool showWelcomePage=true,enableESPNow=false,stateChanged=false,configNeedsWrite=false,gammaCorrectCol=true;static float gammaCorrectVal=2.2;static int apBehavior=0;static uint8_t bri=128,briLast=128;static uint32_t MS=1000;static uint32_t millis(){return MS;}
+static void toggleOnOff(){if(bri==0)bri=briLast;else{briLast=bri;bri=0;}}static void stateUpdated(uint8_t){}
+struct AsyncWebServerResponse{int code;std::string type,body;std::map<std::string,std::string>h;void addHeader(const char*a,const char*b){h[a]=b;}};
+struct IP{uint8_t b[4];uint8_t operator[](int i){return b[i];}};
+struct Client{IP ip;IP remoteIP(){return ip;}};
+struct AsyncWebServerRequest{Client c;AsyncWebServerResponse r;std::map<std::string,std::string>a;Client*client(){return&c;}bool hasArg(const char*n){return a.count(n);}bool hasParam(const char*n){return a.count(n);}const std::string&arg(const char*n){return a[n];}AsyncWebServerResponse*beginResponse(int k,const char*t="",const char*b=""){r={k,t,b,{}};return&r;}AsyncWebServerResponse*beginResponse_P(int k,const char*t,const uint8_t*b,size_t n){r={k,t,std::string((const char*)b,n),{}};return&r;}void send(AsyncWebServerResponse*){}};
+struct Hd{std::function<bool(AsyncWebServerRequest*)>f;void setFilter(std::function<bool(AsyncWebServerRequest*)>g){f=g;}};
+struct Srv{std::map<std::string,std::function<void(AsyncWebServerRequest*)>>m;std::map<std::string,Hd>hd;Hd&on(const char*p,int k,std::function<void(AsyncWebServerRequest*)>f){std::string q=(k==HTTP_POST?"POST ":"")+std::string(p);m[q]=f;return hd[q];}};extern Srv server;
+struct Wf{std::function<void(WiFiEvent_t,WiFiEventInfo_t)>f;void onEvent(std::function<void(WiFiEvent_t,WiFiEventInfo_t)>g,int){f=g;}};extern Wf WiFi;
+#define PSTR(x) x
+#define strcmp_P strcmp
+#define snprintf_P snprintf
+#define WLED_AP_SSID "Menorah"
+static char apSSID[33]="Menorah";static std::string escapedMac="f412faa1b2c3";
