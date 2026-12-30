@@ -59,7 +59,7 @@ menorah.cpp runs the menorah. The rest of the firmware is in firmware/:
 Aharon tested an earlier version with a strip: mostly works, some colors off. Color order or strip type is the likely reason, not confirmed.
 
 ## On the page but NOT in the firmware yet
-1. 75 effects. 47 of them are in the firmware on next, 28 are not. Stripes, Circles and Arrows (111-130) are written: one formula, pat(), makes all 20. They match the page, and build for the board. Not seen on a strip yet. The 6 cut ones (3, 31, 40, 62, 97, 102) are out. My effects on a new menorah is START_MINE in effect_table.h, the same list as START in js/state.js.
+1. 75 effects. 53 of them are in the firmware on next, 22 are not. Stripes, Circles and Arrows (111-130) are written: one formula, pat(), makes all 20. They match the page, and build for the board. Not seen on a strip yet. The 6 cut ones (3, 31, 40, 62, 97, 102) are out. My effects on a new menorah is START_MINE in effect_table.h, the same list as START in js/state.js.
 2. DONE in the firmware on next, not on the board: remote S1 intensity, S2 faster, S6 slower, S5 color A, S7 color B. S5 and S7 drop the extra colors of a theme.
 3. DONE in the firmware on next, not on the board: speed and intensity in 10 steps of 10%. Speed from a tenth of normal to 4 times, 1.85 times for effects that flash. See js/speed.js, and fxRate() and flashes() in effects/_shared.h.
 4. DONE in the firmware on next, not on the board: Rainbow is a normal theme of 6 colors, the firmware has no rainbow setting anymore. Two-color effects move slowly through blended themes of 3 colors or more, see pair() in js/colors.js, colorA() and colorB() in effects/_shared.h.

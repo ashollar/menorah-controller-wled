@@ -38,4 +38,5 @@ struct Pixel {
 
 static std::vector<Pixel> pixels;
 static float armLen[9], armStart[9], armY0[9]; // inches: length, distance from the foot to where it joins, height of the joint
+static float fullHeight = 120;                 // inches
 static uint8_t night = 1;                      // 0-8

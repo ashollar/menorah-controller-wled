@@ -10,6 +10,7 @@ static void buildMap(uint8_t model, unsigned total, const Adjust* adj = adjust, 
   const Section* sections = oneBranch ? &single : m.s;
   const int count = oneBranch ? 1 : m.sections;
   constexpr float foot = 5.0f;
+  fullHeight = m.height;
   const float stemTop = m.height - (m.height - m.tip) * 0.62f;
   float *y0 = armY0, *len = armLen, *start = armStart, longest = 0;
   for (int a = 0; a < 9; a++) {

@@ -88,6 +88,11 @@ template <typename F> static void paintEach(F color) {
 }
 static uint32_t dim(uint32_t c, float k) { return colorMix(BLACK, c, k); }
 
+// A beam of light from a point (x in half widths, y in heights) at an angle, w = how wide
+static float beam(const Pixel& p, float x, float y, float angle, float w) {
+  return bell(remainderf(atan2f(p.y - y, (p.x - x) * WIDE) - angle, (float)TWO_PI), w);
+}
+
 // Colors of an effect's own, in a list of n: from the first to the last for k = 0-1, or as a loop
 struct Rgb { uint8_t r, g, b; };
 static uint32_t between(const Rgb& a, const Rgb& b, float k) { return rgb(a.r + (b.r - a.r) * k, a.g + (b.g - a.g) * k, a.b + (b.b - a.b) * k); }
