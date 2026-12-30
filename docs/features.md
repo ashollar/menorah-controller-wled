@@ -375,17 +375,17 @@ Most customers have no Wi-Fi at the menorah. Every part of the page is stored on
 
 **Decided** · In firmware · Waits on: Next flash
 
-Sideways row, up to 20. Add, remove and reorder. The remote uses the same list.
+A filter on the effects, not a section of its own, and a star on every card says whether it is in the list (Aharon, Dec 30). Tap the star to put it in or take it out. Up to 20. With the filter on, Edit list changes the order. The remote uses the same list, in that order.
 
 **Right when:** Changes reach the remote and survive a restart.
 
 **In the code:** A new menorah starts with `START_MINE` in `effect_table.h`, the same list as `START` in `page/js/state.js`.
 
-### All effects
+### Effects row and its filters
 
 **Decided** · In firmware · Waits on: Next flash
 
-Sideways row of the 76 kept effects. The full list is effects.json, with notes in effects.md. Two filters that work together. Style: Chanukah, Nature and fire, Calm, Playful, Patterns. Color: two colors (A and B), full theme (every color in the theme), fixed colors (themes don't change them). No search box. No effects named after a color theme or program. New: Stripes in 6 directions, Circles and Arrows in 2, each one solid and smooth, all using the whole theme. Also Confetti and Glitter.
+Sideways row of the 76 kept effects. The full list is effects.json, with notes in effects.md. Two filters that work together. Style: My effects, Chanukah, Nature and fire, Calm, Playful, Patterns. Color: two colors (A and B), full theme (every color in the theme), fixed colors (themes don't change them). No search box. No effects named after a color theme or program. New: Stripes in 6 directions, Circles and Arrows in 2, each one solid and smooth, all using the whole theme. Also Confetti and Glitter.
 
 **Right when:** Every kept effect plays from the page.
 

@@ -20,7 +20,7 @@ def walk(g):
         for k in('two','full','fixed','all'):c(f'#gc [data-k={k}]');snap(l+' '+k)
         for k in('chanukah','nature','calm','playful','patterns','all'):c(f'#gs [data-k={k}]');snap(l+' '+k)
         for u in('Campus','Full color','Ocean to sky','Two colors'):c(f'#pals [data-use="{u}"]');snap(l+' '+u)
-        c('#edit');c('#mine [data-mv="1,1"]');snap(l+' edit');c('#edit');c('#rv');c('#rd');snap(l+' review');c('#un');c('#rv')
+        c('#rv');c('#rd');snap(l+' review');c('#un');c('#rv')
         c('#cNew');c('#cp');snap(l+' theme');g.fill('#cn','Mine '+l);c('#cf .go');snap(l+' theme saved')
         c('#lv button');snap(l+' wheel');c('#dots [data-c="4"]');c('#px');snap(l+' color')
         c('#gear');snap(l+' set');c('[data-m="24"]');c('#dp');c('[data-e=eco]');c('#prb');snap(l+' pair');c('#prt');snap(l+' paired');c('#pra')
