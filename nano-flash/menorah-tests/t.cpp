@@ -33,6 +33,10 @@ int main(){
  night=3;s.px.assign(722,0xFFFFFF);menorah.handleOverlayDraw();printf("100%%: led %02X\n",s.px[5]&255);
  for(int i=0;i<5;i++){push(8);s.px.assign(722,0xFFFFFF);menorah.handleOverlayDraw();int on=0,bl=0;for(size_t k=0;k<722;k++)if(pixels[k].bulb){bl++;on+=s.px[k]==0xFFFFFF;}printf("down: led after gamma %.0f%%, bulbs on %d of %d\n",100*pow((s.px[5]&255)/255.,2.2),on,bl);}
  push(8);push(9);
+ // Count the nights: shamash first, then one bulb at a time from night 1, never past tonight. Every other effect: tonight's number
+ {auto on=[&](double sec){s.step=(uint32_t)(sec*16000);s.px.assign(722,0);menorah.handleOverlayDraw();std::string o;for(int k=0;k<9;k++)for(size_t i=0;i<722;i++)if(pixels[i].bulb&&NIGHT_OF_ARM[pixels[i].arm]==k&&s.px[i])o+=char('0'+k);return o;};const uint8_t m0=s.mode,n0=night;
+ for(int n:{1,4,8}){s.mode=18;night=n;const std::string all=std::string("012345678").substr(0,n+1);assert(on(0)==all&&on(500)==all);s.mode=19;assert(on(0)==""&&on(1.0)==""&&on(1.05)=="0"&&on(2.6)=="0"&&on(2.63)=="01");for(int k=1;k<=n;k++)assert(on((k+.85)/.7)==all.substr(0,k+1));assert(on((n+5)/.7+.1)==all&&on(0)==all);s.mode=18;assert(on(0)==all);}
+ s.mode=19;night=0;assert(on(0)==""&&on(60)=="");s.mode=m0;night=n0;s.step=0;puts("bulbs ok");}
  // the homepage
  auto post=[&](std::map<std::string,std::string>m){AsyncWebServerRequest q;q.a=m;server.m.at("POST /menorah")(&q);};auto get=[&]{AsyncWebServerRequest q;server.m.at("/menorah")(&q);return q.r.body;};
  {AsyncWebServerRequest q;assert(server.hd["/"].f(&q));q.a["wled"]="";assert(!server.hd["/"].f(&q));server.m.at("/")(&q);assert(q.r.body.size()==PAGE_MENORAH_LENGTH&&q.r.h["Content-Encoding"]=="gzip"&&(uint8_t)q.r.body[0]==0x1f);}

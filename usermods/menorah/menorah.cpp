@@ -59,6 +59,7 @@ class MenorahUsermod : public Usermod {
   int16_t  triedFirst[SECTIONS];
   unsigned countFrom = 0;      // the first LED it counts
   int      countLine = -1;     // the data line that is made longer now
+  bool     counted = false;    // Count the nights finished its first round: all of tonight's bulbs are on
   bool     wasOff = false;     // lights were off before counting
   std::vector<BusConfig> lines; // the data lines as they are set, to go back to
 
@@ -468,9 +469,15 @@ public:
       if ((int32_t)(showNightUntil - millis()) > 0) for (unsigned i = 0; i < 9 && i < n; i++) strip.setPixelColor(i, i < night ? RGBW32(255, 255, 255, 0) : BLACK);
       return;
     }
+    const Segment& seg = strip.getMainSegment();
+    const float counting = seg.step / 16000.0f; // seconds of effect time
+    if (seg.mode != 19) counted = false;
+    else if (counting >= ((night ? night : 8) + 5) / 0.7f) counted = true;
     for (unsigned i = 0; i < n; i++) {
       if (!pixels[i].bulb) continue;
-      strip.setPixelColor(i, (night > 0 && NIGHT_OF_ARM[pixels[i].arm] <= night) ? RGBW32(255, 255, 255, 0) : BLACK);
+      const int k = NIGHT_OF_ARM[pixels[i].arm];
+      const bool waits = seg.mode == 19 && !counted && counting < countBulbAt(k);
+      strip.setPixelColor(i, (night > 0 && k <= night && !waits) ? RGBW32(255, 255, 255, 0) : BLACK);
     }
   }
 

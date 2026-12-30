@@ -12,6 +12,11 @@ static void mode_rise(void) {
 }
 static const char _data_RISE[] PROGMEM = "Rise to the flames@!,!;!,!;;1;sx=128,ix=128";
 
+// Count the nights is the only effect that changes the bulbs: during its first round they come on one by one, shamash first,
+// each when the light reaches it. After that they stay on. Seconds from its start until the bulb of this night (0 = shamash) is on.
+// The same as js/bulbs.js. The usermod draws them, never past tonight's number.
+static float countBulbAt(int k) { return (k == 0 ? 0.72f : k + 0.83f) / 0.7f; }
+
 // 19. The stem fills, then one arm per night, stopping at tonight's number. The rest stay in B. No intensity.
 static void mode_count(void) {
   const int nights = night ? night : 8;
