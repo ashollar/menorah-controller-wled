@@ -17,7 +17,7 @@ It is built on [WLED](https://github.com/wled/WLED) 16.1.0. WLED drives the LEDs
 | [usermods/menorah/HANDOFF.md](../../blob/next/usermods/menorah/HANDOFF.md) | What is done, what isn't, what was decided. Read it before starting work |
 | [nano-flash](../../tree/next/nano-flash) | Building and flashing on Windows |
 | [nano-flash/menorah-tests](../../tree/next/nano-flash/menorah-tests) | Our tests |
-| [platformio_override.ini](../../blob/next/platformio_override.ini) | Our build settings: board, names, what is left out of WLED |
+| [platformio_override.ini](../../blob/next/platformio_override.ini) | Our build settings: board and names |
 | wled00, lib, pio-scripts, tools, platformio.ini | WLED itself. Leave it alone |
 
 Never edit `homepage.html`, `menorah_page.h` or `effect_starts.h`. They are made from the parts by `make_page.py`.
@@ -137,7 +137,7 @@ The first LED of each branch is its flame bulb. The main stem of the 10 ft has n
 
 We stay on 16.1.0 and don't follow WLED's updates. Good reasons to take something from a newer version: a security problem, a bug that we have too, or a new LED chip or board. Then take that one fix if possible, not the whole version.
 
-After a whole update, run `bash tools/remove_wled_extras.sh` to take out the parts we don't use, and check the switch `WLED_DISABLE_BUILTIN_FX` in `wled00/FX.cpp`. That is our only change inside WLED.
+WLED itself is not changed. Our add-on only takes WLED's own effects off the list when the menorah starts, in `firmware/effect_table.h`. After a whole update, run `bash tools/remove_wled_extras.sh` to take out the parts we don't use, and check that our effects still come up.
 
 ## License
 
