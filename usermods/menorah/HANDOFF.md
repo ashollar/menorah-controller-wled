@@ -25,14 +25,14 @@ Read this first. The two sheets hold the decisions, this file holds how the code
 ## Where things are, in usermods/menorah
 page/ is the homepage in parts. Edit these, never homepage.html.
 - page.html lists the parts in order. css/ and html/ are the looks and the text.
-- effects.json: one line for each effect. Number, names in 3 languages, style, color type, speed and intensity yes or no. The order is the order on the page. Numbers are never used again. New effects get the next free number, from 135 (133 and 134 were used and cut).
+- effects.json: one line for each effect. Number, names in 3 languages, style, color type, speed and intensity yes or no, "start" (the speed and intensity it starts at every time it is turned on, in percent) and "top" (how many times faster than normal it is at 100%). The order is the order on the page. Numbers are never used again. New effects get the next free number, from 135 (133 and 134 were used and cut).
 - js/effects/: how each effect is drawn, grouped by how it works, not by its style on the page. patterns = a formula over the whole menorah in the theme's colors, moving = things that move in the theme's colors, own_colors = the theme doesn't change it (color "fixed" in effects.json). _shared.js explains what an effect gets. The style in effects.json is only the filter on the page.
 - js/shape.js, bulbs.js, sizes.js: the menorah. js/remote.js, pairing.js, colors.js, theme_list.js, theme_editor.js, wheel.js, speed.js, demo.js, timer.js, wifi.js and so on: one topic each. The first line of every file says what it does.
 - lang/words.json: every text in English, Hebrew, Chinese. New text on the page needs a line here, or it shows in English.
 make_page.py joins the parts:
 - python make_page.py: writes homepage.html, the preview.
-- python make_page.py board: also writes menorah_page.h, which goes on the board. Needed before every build. It refuses while the firmware has effects that the page doesn't.
-- python make_page.py check: says whether both files are up to date.
+- python make_page.py board: also writes menorah_page.h, which goes on the board, and firmware/effect_starts.h (start and top of every effect). Needed before every build. It refuses while the firmware has effects that the page doesn't.
+- python make_page.py check: says whether all three files are up to date.
 The firmware is one add-on in parts, in firmware/. How they work together (Aharon's rule, features sheet row 83):
 - Parts don't call each other to ask for something. shared.h holds everything they share: night, brightness, theme, My effects, sizes, pins and so on.
 - Inputs only leave a request, in requests.h: leave(NEXT_NIGHT) for one step like a button press, or a Change with values. Inputs now: remote.h, web.h (the page). Next: box buttons, sensor, timer, one new file each, plus its #include and a line in menorah.cpp.
@@ -70,12 +70,12 @@ Aharon tested an earlier version with a strip: mostly works, some colors off. Co
 ## Done and still to do in the firmware
 1. DONE in the firmware on next, not on the board: all 75 effects, each one matching the page LED by LED (match.js). They build. Not seen on a strip, and nobody measured yet how many pictures a second the board makes: look at Fireworks first, about 5 times the work of Bonfire, then Growing tree, 3 times. The 6 cut ones (3, 31, 40, 62, 97, 102) are out. My effects on a new menorah is START_MINE in effect_table.h, the same list as START in js/state.js.
 2. DONE in the firmware on next, not on the board: remote S1 intensity, S2 faster, S6 slower, S5 color A, S7 color B. S5 and S7 drop the extra colors of a theme.
-3. DONE in the firmware on next, not on the board: speed and intensity in 10 steps of 10%. Speed from a tenth of normal to 4 times, 1.85 times for effects that flash. See js/speed.js, and fxRate() and flashes() in effects/_shared.h.
+3. DONE in the firmware on next, not on the board: speed and intensity in 10 steps of 10%. Speed from a tenth of normal to 4 times, 5 to 8 times for slow effects, 1.85 times for effects that flash (2, 21, 60, 71, 72, 77: keep it, for people who can't take flashing). Intensity: strength(least, normal, most) in effects/_shared.js and _shared.h says what an effect does at 10%, 50% and 100%.
 4. DONE in the firmware on next, not on the board: Rainbow is a normal theme of 6 colors, the firmware has no rainbow setting anymore. Two-color effects move slowly through blended themes of 3 colors or more, see pair() in js/colors.js, colorA() and colorB() in effects/_shared.h.
 5. DONE in the firmware on next, not on the board: only Count the nights changes the bulbs. Shamash, then nights 1 to 8, right to left, during its first round.
 6. DONE in the firmware on next, not on the board: optional remote pairing, see js/pairing.js and firmware/remote.h. The list survives a power loss, other remotes are ignored but still show in the log, a hard reset clears it.
 7. Rows 69, 82 and 83 of the features sheet: DONE in the firmware on next, not on the board. Pins without the two button lights that don't exist, all technical settings on the Advanced page, and the new structure.
-8. Speed and intensity kept after a power loss: DONE in the firmware on next, not on the board. Still to do: timer, delay, saving power, Wi-Fi password, box buttons, update from the page. These parts of the page are hidden on the board (class "pre").
+8. DONE in the firmware on next, not on the board: every effect starts at its own speed and intensity each time it is turned on, changes are not remembered (Aharon, Dec 30: always go back). All start at 50% now, Aharon can set others. Still to do: timer, delay, saving power, Wi-Fi password, box buttons, update from the page. These parts of the page are hidden on the board (class "pre").
 Another name for something can already be taken by Arduino: wled.h knows some of those names, the rest only shows in the real build.
 
 ## Waiting on Aharon
