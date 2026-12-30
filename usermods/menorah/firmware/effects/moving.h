@@ -368,3 +368,116 @@ static void mode_search(void) {
   paint([&](const Pixel& p) { return colorMix(B, A, max(beam(p, -1.3f, -0.1f, a, w), beam(p, 1.3f, -0.1f, b, w))); });
 }
 static const char _data_SEARCH[] PROGMEM = "Searchlights@!,!;!,!;;1;sx=128,ix=128";
+
+// The caterpillar's way through one round, in inches. At every joint it picks one of the 3 ways that aren't back, if it can one its own body isn't on.
+// At a tip it comes out of the tip across, at the top of the stem out of the bottom, and the other way around. The same as crawl() in js/effects/moving.js
+struct Crawl {
+  struct Leg { uint8_t arm; float from, to, before; } leg[200]; // before = how far it crawled before this leg
+  struct Apple { uint8_t arm; float at, eaten, since; } apple[20];
+  int legs, apples;
+  long number = -1;
+  float height = 0, stem = 0, outer = 0; // of the menorah it was made for
+  float unit, round;                     // an inch on the 10 ft one, how long a round is
+
+  void go(int arm, float from, float to, float& d) { leg[legs++] = {(uint8_t)arm, from, to, d}; d += fabsf(to - from); }
+  Leg legAt(float x) const { for (int i = 0; i < legs; i++) if (x < leg[i].before + fabsf(leg[i].to - leg[i].from)) return leg[i]; return leg[0]; }
+  bool passed(int arm, float h, float low, float high) const {
+    for (int i = 0; i < legs; i++) {
+      const Leg& g = leg[i];
+      const float v = g.before + fabsf(h - g.from);
+      if (g.arm == arm && h >= min(g.from, g.to) && h <= max(g.from, g.to) && v > low && v < high) return true;
+    }
+    return false;
+  }
+
+  void make(long k) {
+    if (k == number && height == fullHeight && stem == armLen[4] && outer == armLen[0]) return;
+    number = k; height = fullHeight; stem = armLen[4]; outer = armLen[0];
+    unit = fullHeight / 120; round = 1100 * unit;
+    const float body = 90 * unit, *J = armStart;
+    float used[9], d = 0; // used = when it was last on each road between two joints
+    for (float& u : used) u = -1e9f;
+    legs = apples = 0;
+    int n = 0, back = 1;  // the joint it is at, the way it came from. Ways: 0 up, 1 down, 2 left, 3 right
+    auto road = [&](int way) { return way > 1 ? 5 + n : way ? (n ? n : 4) : n + 1; };
+    go(4, 0, J[0], d);
+    for (int i = 0; d < round && legs < 198; i++) {
+      const int r = (int)(hashOf((double)k * 31 + i * 7 + 2) * 4);
+      int way = -1, any = -1;
+      for (int q = 0; q < 4 && way < 0; q++) {
+        const int w = (r + q) & 3;
+        if (w == back) continue;
+        if (any < 0) any = w;
+        if (d - used[road(w)] > body) way = w;
+      }
+      if (way < 0) way = any;
+      const int id = road(way);
+      if (way > 1) { const int a = way == 2 ? n : 8 - n; go(a, 0, armLen[a], d); go(8 - a, armLen[a], 0, d); }
+      else if (!way) { if (n < 3) { go(4, J[n], J[n + 1], d); n++; } else { go(4, J[3], stem, d); go(4, 0, J[0], d); n = 0; } }
+      else if (n) { go(4, J[n], J[n - 1], d); n--; }
+      else { go(4, J[0], 0, d); go(4, stem, J[3], d); n = 3; }
+      used[id] = d;
+      back = way ^ 1;
+    }
+    float since = 0;
+    for (int i = 0; i < 20; i++) {
+      float x = 0, h = 0;
+      int a = 0;
+      for (int q = 0; q < 20; q++) { // somewhere ahead that it doesn't pass before
+        x = since + (50 + 55 * hashOf((double)k * 13 + i * 5 + 3) + q * 13) * unit;
+        const Leg g = legAt(x);
+        a = g.arm;
+        h = g.from + (x - g.before) * (g.to > g.from ? 1 : -1);
+        if (h > 3 * unit && h < armLen[a] - 3 * unit && !passed(a, h, since - body, x - 0.1f * unit)) break;
+      }
+      if (x > round - 70 * unit) break;
+      apple[apples++] = {(uint8_t)a, h, x, since};
+      since = x;
+    }
+  }
+};
+static Crawl crawl; // too big for the stack
+
+// 135. A caterpillar in the colors of the theme crawls around on light green, eats apples and gets longer, like in the old phone game. Intensity makes it grow faster.
+static void mode_worm(void) {
+  const double t = fxTime(), rounds = t * 30 / 1100;
+  crawl.make((long)floor(rounds));
+  const float U = crawl.unit, head = frac(rounds) * crawl.round, grow = strength(3, 8, 15) * U, left = clamp1((crawl.round - head) / (25 * U));
+  float length = 10 * U, eaten[20];
+  int meals = 0;
+  const Crawl::Apple* next = nullptr;
+  for (int i = 0; i < crawl.apples; i++) {
+    const Crawl::Apple& a = crawl.apple[i];
+    if (head >= a.eaten) { length += grow * smooth((head - a.eaten) / (8 * U)); eaten[meals++] = a.eaten; }
+    else if (head >= a.since) next = &a;
+  }
+  const float size = next ? 2.4f * U * smooth((head - next->since) / (6 * U)) : 0;
+  int first = crawl.legs, last = -1; // only the legs that its body is on
+  for (int i = 0; i < crawl.legs; i++) {
+    const Crawl::Leg& g = crawl.leg[i];
+    if (g.before > head + U || g.before + fabsf(g.to - g.from) < head - length - U) continue;
+    first = min(first, i);
+    last = i;
+  }
+  const uint32_t face = colorMix(themeStep(0), RGBW32(255, 255, 255, 0), 0.6f), red = RGBW32(255, 0, 0, 0), swallowed = RGBW32(255, 40, 10, 0);
+  paintEach([&](const Pixel& p, unsigned n) {
+    const float h = p.u * armLen[p.arm];
+    uint32_t o = rgb(100, 190, 80, 0.75f + 0.25f * randomAt(n, 1));
+    if (next && p.arm == next->arm) o = colorMix(o, red, (size - fabsf(h - next->at)) / (0.8f * U) + 0.5f);
+    float b = 1e9f; // how far behind its nose
+    for (int i = first; i <= last; i++) {
+      const Crawl::Leg& g = crawl.leg[i];
+      if (g.arm != p.arm || h < min(g.from, g.to) || h > max(g.from, g.to)) continue;
+      const float q = head - g.before - fabsf(h - g.from);
+      if (q > -U && q < length + U) b = min(b, q);
+    }
+    if (b > 1e8f) return o;
+    const float f = b / (3.2f * U);
+    const int piece = max(0, (int)floorf(f));
+    const float e = f - piece;
+    uint32_t c = dim(piece ? themeStep(piece) : face, 0.15f + 0.85f * smooth(min(e, 1 - e) * 5)); // round pieces, a light head
+    for (int i = 0; i < meals; i++) if (fabsf(head - b - eaten[i]) < 7 * U) c = colorMix(c, swallowed, 0.8f * bell(head - b - eaten[i], 1.6f * U) * clamp1((head - eaten[i]) / (3 * U)));
+    return colorMix(o, c, clamp1(b / (0.8f * U) + 0.5f) * clamp1((length - b) / (0.8f * U) + 0.5f) * left);
+  });
+}
+static const char _data_WORM[] PROGMEM = "Caterpillar@!,!;!,!;;1;sx=128,ix=128";

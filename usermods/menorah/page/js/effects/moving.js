@@ -83,3 +83,34 @@ DRAW.lighthouse=(p,t,s)=>mix(under(s),s.A,beam(p,0,1,-PI/2+Math.sin(t*.9)*1.35,s
 
 /* 68 Searchlights */
 DRAW.search=(p,t,s)=>{const w=strength(s,.05,.13,.32);return mix(under(s),s.A,Math.max(beam(p,-1.3,-.1,1.05+.42*Math.sin(t*.8),w),beam(p,1.3,-.1,PI-1.05+.42*Math.sin(t*.63+1),w)))};
+
+/* the caterpillar's way through one round, in inches: legs [arm, from, to, distance crawled before it]. At every joint it picks one of the 3 ways that aren't back, if it can one its own body isn't on.
+   At a tip it comes out of the tip across, at the top of the stem out of the bottom, and the other way around. Then where the apples are: [arm, height on it, eaten at, there since] */
+const CRAWL={};
+function crawl(k){
+  if(CRAWL.k===k&&CRAWL.g===LED)return CRAWL;
+  const U=G.H/120,R=1100*U,BODY=90*U,st=ARMS[4],J=[0,1,2,3].map(a=>ARMS[a].y0-st.y0),legs=[],used=Array(9).fill(-1e9),apples=[];let d=0,n=0,back=1;
+  const go=(a,x,y)=>{legs.push([a,x,y,d]);d+=Math.abs(y-x)},road=c=>c>1?5+n:c?n||4:n+1; /* c: 0 up, 1 down, 2 left, 3 right. Every road between two joints has a number */
+  go(4,0,J[0]);
+  for(let i=0;d<R&&legs.length<198;i++){
+    const r=Math.floor(hash(k*31+i*7+2)*4);let c=-1,any=-1;
+    for(let q=0;q<4&&c<0;q++){const w=(r+q)&3;if(w===back)continue;if(any<0)any=w;if(d-used[road(w)]>BODY)c=w}
+    if(c<0)c=any;const id=road(c);
+    if(c>1){const a=c===2?n:8-n;go(a,0,ARMS[a].len);go(8-a,ARMS[a].len,0)}
+    else if(!c){if(n<3){go(4,J[n],J[n+1]);n++}else{go(4,J[3],st.len);go(4,0,J[0]);n=0}}
+    else if(n){go(4,J[n],J[n-1]);n--}else{go(4,J[0],0);go(4,st.len,J[3]);n=3}
+    used[id]=d;back=c^1}
+  const place=x=>{const g=legs.find(g=>x<g[3]+Math.abs(g[2]-g[1]))||legs[0];return[g[0],g[1]+(x-g[3])*Math.sign(g[2]-g[1])]};
+  const passed=(a,h,lo,hi)=>legs.some(g=>{const v=g[3]+Math.abs(h-g[1]);return g[0]===a&&h>=Math.min(g[1],g[2])&&h<=Math.max(g[1],g[2])&&v>lo&&v<hi});
+  for(let i=0,since=0;i<20;i++){let x,a,h;for(let q=0;q<20;q++){x=since+(50+55*hash(k*13+i*5+3)+q*13)*U;[a,h]=place(x);if(h>3*U&&h<ARMS[a].len-3*U&&!passed(a,h,since-BODY,x-.1*U))break}if(x>R-70*U)break;apples.push([a,h,x,since]);since=x}
+  return Object.assign(CRAWL,{k,g:LED,U,R,legs,apples})}
+
+/* 135 Caterpillar */
+DRAW.worm=(p,t,s)=>{const k=Math.floor(t*30/1100),{U,R,legs,apples}=crawl(k),head=t*30*U-k*R,h=p.u*ARMS[p.a].len;
+  let o=mul([100,190,80],.75+.25*p.r),len=10*U;const grow=strength(s,3,8,15)*U;
+  for(const[a,y,x,since]of apples){if(head>=x)len+=grow*sm((head-x)/(8*U));else if(head>=since&&p.a===a)o=mix(o,[255,0,0],cl((2.4*U*sm((head-since)/(6*U))-Math.abs(h-y))/(.8*U)+.5))}
+  let b=1e9;for(const[a,x,y,d]of legs){if(a!==p.a||d>head+U||h<Math.min(x,y)||h>Math.max(x,y))continue;const q=head-d-Math.abs(h-x);if(q>-U&&q<len+U)b=Math.min(b,q)}
+  if(b>1e8)return o;
+  const f=b/(3.2*U),i=Math.max(0,Math.floor(f)),e=f-i;let c=mul(i?nth(i):mix(nth(0),[255,255,255],.6),.15+.85*sm(Math.min(e,1-e)*5)); /* round pieces, a light head */
+  for(const g of apples)if(head>=g[2])c=mix(c,[255,40,10],.8*gs(head-b-g[2],1.6*U)*cl((head-g[2])/(3*U))); /* the apple it swallowed */
+  return mix(o,c,cl(b/(.8*U)+.5)*cl((len-b)/(.8*U)+.5)*cl((R-head)/(25*U)))};

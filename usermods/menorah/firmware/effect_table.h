@@ -29,9 +29,10 @@ static const Effect EFFECTS[] = {
   {124, mode_coutb, _data_COUTB}, {125, mode_cin, _data_CIN}, {126, mode_cinb, _data_CINB},
   {127, mode_aup, _data_AUP}, {128, mode_aupb, _data_AUPB}, {129, mode_adn, _data_ADN},
   {130, mode_adnb, _data_ADNB}, {131, mode_confetti, _data_CONFETTI}, {132, mode_glitter, _data_GLITTER},
+  {135, mode_worm, _data_WORM},
 };
 constexpr uint8_t SOLID = 9;
-constexpr uint8_t MAX_NUMBER = 132;    // the highest effect number. Raise it when adding effects
+constexpr uint8_t MAX_NUMBER = 135;    // the highest effect number. Raise it when adding effects
 // My effects on a new menorah, in order. The same list as START in page/js/state.js. Ones that aren't in the firmware yet are skipped
 static const uint8_t START_MINE[] = {18, 127, 1, 2, 7, 5, 19, 48, 65, 71, 112, 124, 11};
 static uint8_t toNumber(uint8_t mode) { return mode == 0 ? SOLID : mode; } // 0 is WLED's own solid, there until our first effect starts

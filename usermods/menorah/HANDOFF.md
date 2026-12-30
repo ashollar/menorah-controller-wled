@@ -25,7 +25,7 @@ Read this first. The two sheets hold the decisions, this file holds how the code
 ## Where things are, in usermods/menorah
 page/ is the homepage in parts. Edit these, never homepage.html.
 - page.html lists the parts in order. css/ and html/ are the looks and the text.
-- effects.json: one line for each effect. Number, names in 3 languages, style, color type, speed and intensity yes or no, "start" (the speed and intensity it starts at every time it is turned on, in percent) and "top" (how many times faster than normal it is at 100%). The order is the order on the page. Numbers are never used again. New effects get the next free number, from 135 (133 and 134 were used and cut).
+- effects.json: one line for each effect. Number, names in 3 languages, style, color type, speed and intensity yes or no, "start" (the speed and intensity it starts at every time it is turned on, in percent) and "top" (how many times faster than normal it is at 100%). The order is the order on the page. Numbers are never used again. New effects get the next free number, from 136 (133 and 134 were used and cut).
 - js/effects/: how each effect is drawn, grouped by how it works, not by its style on the page. patterns = a formula over the whole menorah in the theme's colors, moving = things that move in the theme's colors, own_colors = the theme doesn't change it (color "fixed" in effects.json). _shared.js explains what an effect gets. The style in effects.json is only the filter on the page.
 - js/shape.js, bulbs.js, sizes.js: the menorah. js/remote.js, pairing.js, colors.js, theme_list.js, theme_editor.js, wheel.js, speed.js, demo.js, timer.js, wifi.js and so on: one topic each. The first line of every file says what it does.
 - lang/words.json: every text in English, Hebrew, Chinese. New text on the page needs a line here, or it shows in English.
@@ -35,7 +35,7 @@ make_page.py joins the parts:
 - python make_page.py check: says whether all three files are up to date.
 The firmware is one add-on in parts, in firmware/. How they work together (Aharon's rule, features sheet row 83):
 - Parts don't call each other to ask for something. shared.h holds everything they share: night, brightness, theme, My effects, sizes, pins and so on.
-- Inputs only leave a request, in requests.h: leave(NEXT_NIGHT) for one step like a button press, or a Change with values. Inputs now: remote.h, web.h (the page), buttons.h (the whole box panel, one file, because some presses are two buttons together), timer.h (24 hours), sensor.h (sunset). A new one is one new file, its #include and a line in menorah.cpp.
+- Inputs only leave a request, in requests.h: leave(NEXT_NIGHT) for one step like a button press, or a Change with values. Inputs now: remote.h, web.h (the page), buttons.h (the whole box panel, one file, because some presses are two buttons together), timer.h (24 hours), sensor.h (sunset), size_switch.h (one DIP switch: open = 10 ft, closed = 6 ft, read at every start). A new one is one new file, its #include and a line in menorah.cpp.
 - Nobody tells the button lights or the bulbs to change. buttons.h and bulbs.h read shared.h every time and show what it says. Something that shows for a moment, like the delay number on the bulbs, is an Until in shared.h that ends by itself. An empty clock battery goes before the normal button light.
 - saving.h: eco and dimmer at night. clock.h: what time it is, set by the phone each time the page opens.
 - apply.h is the one place that carries requests out and changes what the owner set.
@@ -58,6 +58,8 @@ Technical numbers are settings, not code (row 82). The page part is js/technical
 
 ## Hardware
 - Arduino Nano ESP32 (ESP32-S3), COM9. Wi-Fi Menorah-d3bd08, no password, page at 4.3.2.1. WLED's own page for testing: 4.3.2.1/?wled
+- Size switch: factory pin A7 (GPIO 14), to ground. While it has a pin it decides the size and the page's size buttons are off. Not connected = 10 ft. Pin Not used = the page decides, and a hard reset leaves that so. Another size clears the calibration.
+- The 10 ft stem is two lines: the lower part has no bulb and starts at pixel 0, data from below. The top part has the shamash as pixel 0. The 6 ft stem is one line, shamash as pixel 0.
 - Factory pins: nights 1-8 on D2-D9, stem D10, top D11. A single test strip on D2 = night 1, bulb first, data at the flame end. The first 4 lines use WLED's normal outputs (RMT), the other 6 the parallel method (LCD), never tried on hardware.
 - Current limit 5000 mA a line, by WLED's estimate.
 - Remote: GLEDOPTO 12-button, ESP-NOW. Codes: ON 1, OFF 2, moon 3, small sun 8, large sun 9, S1-S7 16-22.
@@ -71,7 +73,7 @@ Technical numbers are settings, not code (row 82). The page part is js/technical
 Aharon tested an earlier version with a strip: mostly works, some colors off. Color order or strip type is the likely reason, not confirmed.
 
 ## Done and still to do in the firmware
-1. DONE in the firmware on next, not on the board: all 75 effects, each one matching the page LED by LED (match.js). They build. Not seen on a strip, and nobody measured yet how many pictures a second the board makes: look at Fireworks first, about 5 times the work of Bonfire, then Growing tree, 3 times. The 6 cut ones (3, 31, 40, 62, 97, 102) are out. My effects on a new menorah is START_MINE in effect_table.h, the same list as START in js/state.js.
+1. DONE in the firmware on next, not on the board: all 76 effects, each one matching the page LED by LED (match.js). They build. Not seen on a strip, and nobody measured yet how many pictures a second the board makes: look at Fireworks first, about 5 times the work of Bonfire, then Growing tree, 3 times. The 6 cut ones (3, 31, 40, 62, 97, 102) are out. My effects on a new menorah is START_MINE in effect_table.h, the same list as START in js/state.js.
 2. DONE in the firmware on next, not on the board: remote S1 intensity, S2 faster, S6 slower, S5 color A, S7 color B. S5 and S7 drop the extra colors of a theme.
 3. DONE in the firmware on next, not on the board: speed and intensity in 10 steps of 10%. Speed from a tenth of normal to 4 times, 5 to 8 times for slow effects, 1.85 times for effects that flash (2, 21, 60, 71, 72, 77: keep it, for people who can't take flashing). Intensity: strength(least, normal, most) in effects/_shared.js and _shared.h says what an effect does at 10%, 50% and 100%.
 4. DONE in the firmware on next, not on the board: Rainbow is a normal theme of 6 colors, the firmware has no rainbow setting anymore. Two-color effects move slowly through blended themes of 3 colors or more, see pair() in js/colors.js, colorA() and colorB() in effects/_shared.h.

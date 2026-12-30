@@ -79,4 +79,5 @@ static const Start STARTS[] = {
   {130, 4.0f, 128, 128}, // Arrows down, smooth
   {131, 6.0f, 128, 128}, // Confetti
   {132, 4.0f, 128, 128}, // Glitter
+  {135, 4.0f, 128, 128}, // Caterpillar
 };
