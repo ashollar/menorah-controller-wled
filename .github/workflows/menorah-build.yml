@@ -1,7 +1,9 @@
 # Builds the menorah firmware on GitHub. It only runs when someone presses the button:
 # Actions > Build menorah firmware > Run workflow. It builds the branch next, unless another one is typed in.
 #   Version empty:  a test build. The file is at the bottom of the run's page for 30 days.
-#   Version 1.0.0:  also makes a release with that number: menorah-update.bin and menorah-update.json.
+#   Version 1.0.0:  a release. It also goes to the public page for customers, github.com/ashollar/menorah-firmware:
+#                   the newest update file, its details in menorah-update.json, and one release for each version.
+#   For that it needs a secret here named PUBLIC_REPO_TOKEN: a GitHub token that can write to the public page and nothing else.
 name: Build menorah firmware
 
 on:
@@ -31,6 +33,7 @@ jobs:
     env:
       VERSION: ${{ inputs.version }}
       GH_TOKEN: ${{ github.token }}
+      PUBLIC: ashollar/menorah-firmware
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,9 +41,13 @@ jobs:
 
       - name: Check the version number
         if: inputs.version != ''
+        env:
+          TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
         run: |
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::The version has to look like 1.0.0"; exit 1; }
           if gh release view "v$VERSION" >/dev/null 2>&1 || git ls-remote --exit-code --tags origin "v$VERSION" >/dev/null; then echo "::error::Version $VERSION already exists. Pick a higher one"; exit 1; fi
+          [ -n "$TOKEN" ] || { echo "::error::The secret PUBLIC_REPO_TOKEN is missing, so this can't go to the public page"; exit 1; }
+          GH_TOKEN="$TOKEN" gh repo view "$PUBLIC" >/dev/null || { echo "::error::Can't open $PUBLIC with that token"; exit 1; }
 
       - uses: actions/setup-python@v5
         with:
@@ -70,9 +77,11 @@ jobs:
 
       - name: Build
         run: |
+          if [ -n "$VERSION" ]; then export PLATFORMIO_BUILD_FLAGS="-D MENORAH_VERSION=\\\"$VERSION\\\""; fi
           npm ci
           pip install -r requirements.txt
           pio run -e menorah_nano
+          if [ -n "$VERSION" ]; then grep -aqF "$VERSION" .pio/build/menorah_nano/firmware.bin || { echo "::error::The version number is not in the firmware"; exit 1; }; fi
 
       - name: Name the files
         run: |
@@ -91,3 +100,19 @@ jobs:
       - name: Make the release
         if: inputs.version != ''
         run: gh release create "v$VERSION" out/menorah-update.bin out/menorah-update.json --target "$(git rev-parse HEAD)" --title "Menorah firmware $VERSION" --generate-notes
+
+      - name: Put it on the public page
+        if: inputs.version != ''
+        env:
+          GH_TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
+        run: |
+          gh auth setup-git
+          git clone --depth 1 "https://github.com/$PUBLIC" public || { echo "::error::Can't get $PUBLIC"; exit 1; }
+          cp out/menorah-update.bin out/menorah-update.json public/
+          cd public
+          git config user.name "Menorah build bot"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add menorah-update.bin menorah-update.json
+          git commit -m "Version $VERSION"
+          git push origin HEAD
+          gh release create "v$VERSION" menorah-update.bin menorah-update.json -R "$PUBLIC" --title "Menorah update $VERSION" --notes "Download menorah-update.bin, join the menorah's Wi-Fi, open Settings and choose it under Update firmware."
