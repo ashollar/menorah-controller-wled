@@ -23,6 +23,7 @@ class H(http.server.BaseHTTPRequestHandler):
         posts.append(b);s.out(do('POST '+b).encode(),'text/plain')
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',8099),H);threading.Thread(target=srv.serve_forever,daemon=True).start()
 st=lambda:json.loads(do('GET'))
+FXN=len(re.findall(r'\{\d+, mode_',open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'../../usermods/menorah/firmware/effect_table.h')).read()));MN=len(st()['mine'].split(','))
 with sync_playwright() as p:
     b=p.chromium.launch();c=b.new_context(viewport={'width':390,'height':844});errs=[]
     def new(c):
@@ -31,7 +32,7 @@ with sync_playwright() as p:
     def chk(n,ok,*x):print('ok ' if ok else 'FAIL',n,*x)
     chk('start',T('now')=='Rise to the flames' and not posts,T('now'),posts)
     chk('hidden',not g.is_visible('#rv') and g.is_visible('#so'))
-    chk('cards',g.locator('#all .fx').count()==32,g.locator('#mine .fx').count())
+    chk('cards',g.locator('#all .fx').count()==FXN,g.locator('#mine .fx').count())
     g.screenshot(path='/tmp/dev1.png');g.click('#gear');w(200);print('  settings:',g.inner_text('#setp').replace(chr(10),' | '));g.click('#ao');w(200);do('PRESS 19');w();do('PRESS 18');w();print('  adv:',g.inner_text('#advp').replace(chr(10),' | '));g.locator('#advp .bk').click();w(200);g.locator('#setp .bk').click();w(200)
     # remote -> page
     for code,what in [(19,'S4'),(3,'moon'),(8,'dim'),(16,'S1'),(17,'S2'),(20,'S5'),(21,'S6'),(22,'S7'),(2,'off')]:
@@ -62,7 +63,7 @@ with sync_playwright() as p:
     g.locator('#pals [data-use]').nth(6).click();w();print('  theme',st()['c'],st()['sm'],T('pos'))
     g.locator('#pals [data-use]').nth(1).click();w();chk('Rainbow is six blended colors',st()['c']=='ff0000,ffff00,00ff00,00ffff,0000ff,ff00ff' and st()['sm']==1 and 'Rainbow' in T('pos'),T('pos'))
     # add/remove in list
-    g.locator('#all .tg:not([data-in])').first.click();w();g.screenshot(path='/tmp/dev3.png');chk('mine',len(st()['mine'].split(','))==13,st()['mine'])
+    g.locator('#all .tg:not([data-in])').first.click();w();g.screenshot(path='/tmp/dev3.png');chk('mine',len(st()['mine'].split(','))==MN+1,st()['mine'])
     # color wheel live
     g.locator('#pals [data-use]').nth(0).click();w();n=len(posts)
     if g.locator('#lv button').count()==0:g.locator('#pals [data-use]').nth(1).click();w()

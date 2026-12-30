@@ -22,7 +22,7 @@ int main(){
  menorah.loop();auto&s=strip.s;assert(enableESPNow&&s.mode==18&&bri==255&&s.colors[0]==0x28FF&&s.colors[1]==0xFFFFFF);
  push(2,6);assert(bri==0);push(1,6,MAC1,0x91);assert(bri==255);
  push(3);assert(night==2);for(int i=0;i<7;i++)push(3);assert(night==0);push(3);assert(night==1);
- std::string order;for(int i=0;i<12;i++){push(19);order+=std::to_string(s.mode)+" ";}printf("S4 order: %s\n",order.c_str());assert(s.mode==18);push(18);assert(s.mode==11);push(19);
+ std::string order;int inMine=0;for(uint8_t n:START_MINE)inMine+=isEffect(n);for(int i=0;i<inMine;i++){push(19);order+=std::to_string(s.mode)+" ";}printf("S4 order: %s\n",order.c_str());assert(s.mode==18);push(18);assert(s.mode==11);push(19);
  printf("S5:");for(int i=0;i<9;i++){push(20);assert(s.colors[0]!=s.colors[1]);printf(" %06X",s.colors[0]);}puts("");push(22);assert(s.colors[0]!=s.colors[1]);
  printf("S2:");for(int i=0;i<6;i++){push(17);printf(" %d",s.speed*100/255);}printf("  S1:");for(int i=0;i<6;i++){push(16);printf(" %d",s.intensity*100/255);}printf("  S6:");for(int i=0;i<6;i++){push(21);printf(" %d",s.speed*100/255);}puts("");
  uint8_t sp=s.speed;push(19);assert(s.speed==128);push(18);assert(s.speed==sp);

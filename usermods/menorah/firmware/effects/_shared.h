@@ -1,7 +1,8 @@
 #pragma once
 // What several effects use: time, intensity, colors, math
 
-static inline float frac(double v) { return (float)(v - floor(v)); }
+static inline float frac(double v) { return (float)(v - floor(v)); }                      // for time
+static inline float frac(float v) { return v - floorf(v); }                                // for LEDs, much faster on the board
 static inline float clamp1(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 
 // How fast an effect runs. The same as js/speed.js: 10% = a tenth of normal, 50% = normal, 100% = 4 times.

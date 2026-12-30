@@ -105,3 +105,89 @@ static const char _data_ADN[] PROGMEM = "Arrows down@!,!;!,!;;1;sx=128,ix=128";
 // 130. Arrows down, smooth
 static void mode_adnb(void) { pat(pointDown, -1, true); }
 static const char _data_ADNB[] PROGMEM = "Arrows down, smooth@!,!;!,!;;1;sx=128,ix=128";
+
+// The effects below use the theme's colors as a loop, see themeColor(). angleAt() is the angle around a point, 0-1 once around
+static float angleAt(const Pixel& p, float height) { return atan2f(p.y - height, p.x * WIDE) / (float)TWO_PI; }
+static float diamonds(const Pixel& p) { return (fabsf(p.x) * WIDE + fabsf(p.y - 0.62f)) * 1.5f; }
+
+// 41. Nested diamonds grow outward in every color of the theme.
+static void mode_diamond(void) {
+  pat(diamonds, 1, false);
+}
+static const char _data_DIAMOND[] PROGMEM = "Diamonds@!,!;!,!;;1;sx=128,ix=128";
+
+// 44. The menorah is split in two colors and the dividing line turns. No intensity.
+static void mode_flip(void) {
+  const float r = turn(fxTime() * 0.8), cs = cosf(r), sn = sinf(r);
+  const uint32_t A = colorA(), B = colorB();
+  paint([&](const Pixel& p) { return colorMix(A, B, edge((p.y - 0.62f) * cs - p.x * WIDE * sn, 0.02f)); });
+}
+static const char _data_FLIP[] PROGMEM = "Turning halves@!;!,!;;1;sx=128";
+
+// 45. Mirrored patterns fold and turn around the center.
+static void mode_kaleido(void) {
+  const double t = fxTime();
+  const float z = fxIntensity(), t1 = frac(t * 0.08), t2 = turn(t * 1.8), t3 = turn(t * 0.7);
+  const uint32_t A = colorA(), B = colorB();
+  paint([&](const Pixel& p) {
+    const float a = fabsf(frac(angleAt(p, 0.62f) * 6 + t1) - 0.5f) * 2, d = hypotf(p.x * WIDE, p.y - 0.62f);
+    return colorMix(B, A, (sinf(d * (16 + z * 18) - t2 + a * 3) + cosf(a * 5 + t3)) * 1.6f + 0.5f);
+  });
+}
+static const char _data_KALEIDO[] PROGMEM = "Kaleidoscope@!,!;!,!;;1;sx=128,ix=128";
+
+// 65. Each turning ray has its own color of the theme. Intensity adds rays.
+static void mode_rrays(void) {
+  const double t = fxTime();
+  const int n = 3 + (int)(fxIntensity() * 5 + 0.5f);
+  const float r = frac(t * 0.6 / TWO_PI), slow = frac(t * 0.03);
+  paint([&](const Pixel& p) {
+    const float a = (angleAt(p, 0.6f) - r) * n, d = hypotf(p.y - 0.6f, p.x * WIDE);
+    const float ray = max(smooth(1 - d / 0.05f), powf(0.5f + 0.5f * cosf(a * (float)TWO_PI), 1.6f));
+    return dim(themeColor(floorf(a + 0.5f) / n + slow), 0.16f + 0.84f * ray);
+  });
+}
+static const char _data_RRAYS[] PROGMEM = "Palette rays@!,!;!,!;;1;sx=128,ix=128";
+
+// 92. The colors curl into a slow spiral. Intensity winds it tighter.
+static void mode_jswirl(void) {
+  const float t = frac(fxTime() * 0.07), k = 0.5f + fxIntensity() * 2;
+  paint([&](const Pixel& p) { return themeColor(angleAt(p, 0.62f) - hypotf(p.x * WIDE, p.y - 0.62f) * k - t); });
+}
+static const char _data_JSWIRL[] PROGMEM = "Colors in a spiral@!,!;!,!;;1;sx=128,ix=128";
+
+// 101. Slanted bands cross the whole menorah.
+static void mode_rdiag(void) {
+  const float t = frac(fxTime() * 0.15), k = 0.4f + fxIntensity();
+  paint([&](const Pixel& p) { return themeColor((p.x * 0.5f + p.y) * k - t); });
+}
+static const char _data_RDIAG[] PROGMEM = "Colors on a diagonal@!,!;!,!;;1;sx=128,ix=128";
+
+// 103. The theme turns around the center. Intensity repeats the colors.
+static void mode_rpin(void) {
+  const float t = frac(fxTime() * 0.12);
+  const int k = 1 + (int)(fxIntensity() * 2.99f);
+  paint([&](const Pixel& p) { return themeColor(angleAt(p, 0.6f) * k - t); });
+}
+static const char _data_RPIN[] PROGMEM = "Colors in a pinwheel@!,!;!,!;;1;sx=128,ix=128";
+
+// 104. Each arm is one color, stepping across. No intensity.
+static void mode_rarms(void) {
+  const float t = frac(fxTime() * 0.1);
+  paint([&](const Pixel& p) { return themeColor(p.arm / 9.0f - t); });
+}
+static const char _data_RARMS[] PROGMEM = "Colors arm by arm@!;!,!;;1;sx=128";
+
+// 105. Each matching pair of arms shares a color, moving outward.
+static void mode_rnest(void) {
+  const float t = frac(fxTime() * 0.12), k = 0.08f + fxIntensity() * 0.24f;
+  paint([&](const Pixel& p) { return themeColor(abs(p.arm - 4) * k - t); });
+}
+static const char _data_RNEST[] PROGMEM = "Colors in nested Vs@!,!;!,!;;1;sx=128,ix=128";
+
+// 107. Colors run up one arm and down the next.
+static void mode_rzig(void) {
+  const float t = frac(fxTime() * 0.15), k = 0.3f + fxIntensity();
+  paint([&](const Pixel& p) { return themeColor(p.u * k + ((p.arm & 1) ? t : -t)); });
+}
+static const char _data_RZIG[] PROGMEM = "Colors up and down@!,!;!,!;;1;sx=128,ix=128";

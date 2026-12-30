@@ -3,16 +3,20 @@
 
 struct Effect { uint8_t id; void (*run)(); const char* data; };
 // id = the effect's number on the homepage
-static const Effect EFFECTS[] = {
-  {1, mode_bumper, _data_BUMPER}, {2, mode_bounce, _data_BOUNCE}, {5, mode_ball, _data_BALL}, {7, mode_pendulum, _data_PENDULUM},
-  {9, mode_solid, _data_SOLID}, {11, mode_golden, _data_GOLDEN}, {18, mode_rise, _data_RISE}, {19, mode_count, _data_COUNT},
-  {48, mode_dreidel, _data_DREIDEL}, {71, mode_bonfire, _data_BONFIRE},
-  {109, mode_colors_fading, _data_COLORS_FADING}, {110, mode_colors_steps, _data_COLORS_STEPS},
-  {111, mode_sup, _data_SUP}, {112, mode_supb, _data_SUPB}, {113, mode_sdn, _data_SDN}, {114, mode_sdnb, _data_SDNB},
-  {115, mode_srt, _data_SRT}, {116, mode_srtb, _data_SRTB}, {117, mode_slt, _data_SLT}, {118, mode_sltb, _data_SLTB},
-  {119, mode_sout, _data_SOUT}, {120, mode_soutb, _data_SOUTB}, {121, mode_sud, _data_SUD}, {122, mode_sudb, _data_SUDB},
-  {123, mode_cout, _data_COUT}, {124, mode_coutb, _data_COUTB}, {125, mode_cin, _data_CIN}, {126, mode_cinb, _data_CINB},
-  {127, mode_aup, _data_AUP}, {128, mode_aupb, _data_AUPB}, {129, mode_adn, _data_ADN}, {130, mode_adnb, _data_ADNB},
+static const Effect EFFECTS[] = {  {1, mode_bumper, _data_BUMPER}, {2, mode_bounce, _data_BOUNCE}, {5, mode_ball, _data_BALL},
+  {7, mode_pendulum, _data_PENDULUM}, {9, mode_solid, _data_SOLID}, {11, mode_golden, _data_GOLDEN},
+  {18, mode_rise, _data_RISE}, {19, mode_count, _data_COUNT}, {41, mode_diamond, _data_DIAMOND},
+  {44, mode_flip, _data_FLIP}, {45, mode_kaleido, _data_KALEIDO}, {48, mode_dreidel, _data_DREIDEL},
+  {65, mode_rrays, _data_RRAYS}, {71, mode_bonfire, _data_BONFIRE}, {92, mode_jswirl, _data_JSWIRL},
+  {101, mode_rdiag, _data_RDIAG}, {103, mode_rpin, _data_RPIN}, {104, mode_rarms, _data_RARMS},
+  {105, mode_rnest, _data_RNEST}, {107, mode_rzig, _data_RZIG}, {109, mode_colors_fading, _data_COLORS_FADING},
+  {110, mode_colors_steps, _data_COLORS_STEPS}, {111, mode_sup, _data_SUP}, {112, mode_supb, _data_SUPB},
+  {113, mode_sdn, _data_SDN}, {114, mode_sdnb, _data_SDNB}, {115, mode_srt, _data_SRT},
+  {116, mode_srtb, _data_SRTB}, {117, mode_slt, _data_SLT}, {118, mode_sltb, _data_SLTB},
+  {119, mode_sout, _data_SOUT}, {120, mode_soutb, _data_SOUTB}, {121, mode_sud, _data_SUD},
+  {122, mode_sudb, _data_SUDB}, {123, mode_cout, _data_COUT}, {124, mode_coutb, _data_COUTB},
+  {125, mode_cin, _data_CIN}, {126, mode_cinb, _data_CINB}, {127, mode_aup, _data_AUP},
+  {128, mode_aupb, _data_AUPB}, {129, mode_adn, _data_ADN}, {130, mode_adnb, _data_ADNB},
 };
 constexpr uint8_t SOLID = 9;
 constexpr uint8_t MAX_NUMBER = 132;    // the highest effect number. Raise it when adding effects
