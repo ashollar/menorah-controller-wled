@@ -1,114 +1,147 @@
-<p align="center">
-  <a href="https://kno.wled.ge"><img src="https://s.wled.me/logo.svg" alt="WLED"></a><br>
-  <a href="https://github.com/wled-dev/WLED/releases"><img src="https://img.shields.io/github/release/wled-dev/WLED.svg?style=flat-square"></a>
-  <a href="https://raw.githubusercontent.com/wled-dev/WLED/main/LICENSE"><img src="https://img.shields.io/github/license/wled-dev/wled?color=blue&style=flat-square"></a>
-  <a href="https://wled.discourse.group"><img src="https://img.shields.io/discourse/topics?colorB=blue&label=forum&server=https%3A%2F%2Fwled.discourse.group%2F&style=flat-square"></a>
-  <a href="https://discord.gg/QAh7wJHrRM"><img src="https://img.shields.io/discord/473448917040758787.svg?colorB=blue&label=discord&style=flat-square"></a>
-  <a href="https://kno.wled.ge"><img src="https://img.shields.io/badge/quick_start-wiki-blue.svg?style=flat-square"></a>
-  <a href="https://github.com/Aircoookie/WLED-App"><img src="https://img.shields.io/badge/app-wled-blue.svg?style=flat-square"></a>
-  <a href="https://gitpod.io/#https://github.com/wled-dev/WLED"><img src="https://img.shields.io/badge/Gitpod-ready--to--code-blue?style=flat-square&logo=gitpod"></a>
-</p>
+# Beams of Light color menorah
 
-# Welcome to WLED! ✨
+The controller for the Beams of Light color menorah, 10 ft and 6 ft. 76 effects made for the shape of a menorah, nights that move on by themselves, and a page of its own for the phone. No internet and no app needed.
 
-A fast and feature-rich firmware for ESP32 microcontrollers to control addressable LEDs — from simple strips to large 2D matrices and HUB75 panels.
+![Eight of the effects](images/menorah.png)
 
-Originally created by [Aircoookie](https://github.com/Aircoookie), now maintained by a community of contributors under the stewardship of the Open Home Foundation.
+It is built on [WLED](https://github.com/wled/WLED) 16.1.0. WLED drives the LEDs, the Wi-Fi and the settings file. Everything that makes it a menorah is one add-on in [usermods/menorah](../../tree/next/usermods/menorah).
 
-## 🤝 Contributing
+> **Branches:** [next](../../tree/next) is where the work happens. `main` is what is on the board now, and its code is older. All links here open `next`.
 
-Want to help improve WLED? Awesome! Please skim [CONTRIBUTING.md](CONTRIBUTING.md) first - it covers how we like PRs and issues to look, including our take on AI-assisted contributions.
-If you're an AI coding agent, [AGENTS.md](AGENTS.md) is for you - please read it before modifying any files. 😊
+## What is where
 
-## ⚙️ Features
+| Folder | What it is |
+| --- | --- |
+| [usermods/menorah/firmware](../../tree/next/usermods/menorah/firmware) | Our firmware, one file for each topic |
+| [usermods/menorah/page](../../tree/next/usermods/menorah/page) | The homepage for the phone, in parts |
+| [usermods/menorah/HANDOFF.md](../../blob/next/usermods/menorah/HANDOFF.md) | What is done, what isn't, what was decided. Read it before starting work |
+| [nano-flash](../../tree/next/nano-flash) | Building and flashing on Windows |
+| [nano-flash/menorah-tests](../../tree/next/nano-flash/menorah-tests) | Our tests |
+| [platformio_override.ini](../../blob/next/platformio_override.ini) | Our build settings: board, names, what is left out of WLED |
+| wled00, lib, pio-scripts, tools, platformio.ini | WLED itself. Leave it alone |
 
-### Effects & Visuals
-- [**200+ built-in effects**](https://kno.wled.ge/features/effects/) including classic animations, audio-reactive, and 2D/matrix effects
-- [50+ color palettes](https://kno.wled.ge/features/palettes/) plus a built-in **custom palette editor** (PixelForge)
-- [**2D LED matrix support**](https://kno.wled.ge/advanced/mapping/) with dedicated 2D effects and flexible panel mapping
-- [**HUB75 RGB matrix panel support**](https://kno.wled.ge/advanced/HUB75/) (ESP32)
-- [**AudioReactive**](https://kno.wled.ge/advanced/audio-reactive/) effects — included by default, responding to sound via microphone, line-in, or network audio source
-- Effect blending for smooth transitions between animations
-- Antialiased drawing functions for smooth graphics
+Never edit `homepage.html`, `menorah_page.h` or `effect_starts.h`. They are made from the parts by `make_page.py`.
 
-### Segments & Control
-- [**Segments**](https://kno.wled.ge/features/segments/) — apply different effects, colors and palettes to independent parts of your LED setup simultaneously
-- Up to **250 presets** to save and recall colors, effects and segment configurations — supports [playlists](https://kno.wled.ge/features/presets/) for automated cycling
-- Nightlight function with configurable dimming curve
-- Configurable **Auto Brightness Limiter** (per output) for safe operation
+## How the firmware works
 
-### Hardware Support
-- **ESP32** (all variants: original, S2, S3, C3)
-- [**Up to 17 LED outputs**](https://kno.wled.ge/features/multi-strip/) on ESP32 using parallel I2S + RMT
-- [Addressable LED support](https://kno.wled.ge/basics/compatible-led-strips/): WS2812B, WS2811, WS2815, SK6812, WS2805, TM1914, APA102, WS2801, LPD8806, and many more
-- RGBW, [RGB+CCT](https://kno.wled.ge/features/cct/) and white-only strips
-- PWM outputs for analog LEDs and dimmers
-- [**Ethernet** support](https://kno.wled.ge/features/ethernet-lan/) for a wide range of boards (QuinLED, LILYGO, Olimex, and more)
-- Filesystem-based config for easy backup and restore of presets and settings
-- Full OTA firmware updates (HTTP + ArduinoOTA), password-protectable
+```mermaid
+flowchart LR
+  subgraph IN[Inputs]
+    A[Remote]
+    B[Phone page]
+    C[Box buttons]
+    D[Sunset sensor]
+    E[24-hour timer]
+    F[Size switch]
+  end
+  IN -->|leave a request| R[requests.h]
+  R --> P[apply.h<br>carries it out]
+  P --> S[(shared.h<br>how everything is set)]
+  S --> L1[Effects]
+  S --> L2[Bulbs]
+  S --> L3[Button lights]
+  S --> L4[Phone page]
+  S <--> M[settings.h<br>saved for a power loss]
+```
 
-### Connectivity & Integrations
-- **WLED app** for [Android](https://play.google.com/store/apps/details?id=ca.cgagnier.wlednativeandroid) and [iOS](https://apps.apple.com/gb/app/wled-native/id6446207239)
-- [JSON](https://kno.wled.ge/interfaces/json-api/) and [HTTP request](https://kno.wled.ge/interfaces/http-api/) APIs
-- **Multi-WiFi** — connect to up to 3 networks with automatic AP fallback
-- **ESP-NOW** wireless sync between devices (no WiFi router required)
-- [**MQTT**](https://kno.wled.ge/interfaces/mqtt/) with Home Assistant discovery
-- [**E1.31, Art-Net**](https://kno.wled.ge/interfaces/e1.31-dmx/), [DDP](https://kno.wled.ge/interfaces/ddp/) and [TPM2.net](https://kno.wled.ge/interfaces/udp-realtime/) for DMX/professional lighting control
-- [UDP realtime sync](https://kno.wled.ge/interfaces/udp-notifier/) across multiple WLED devices
-- Alexa voice control (on/off, brightness, color)
-- [Philips Hue sync](https://kno.wled.ge/interfaces/philips-hue/)
-- [diyHue](https://github.com/diyhue/diyHue) and [Hyperion](https://github.com/hyperion-project/hyperion.ng) integration
-- [Adalight / TPM2](https://kno.wled.ge/interfaces/serial/) (PC ambilight via serial)
-- [Infrared remote control](https://kno.wled.ge/interfaces/infrared/) (24-key RGB, receiver required)
-- Timers and schedules (NTP time sync, full timezone and DST support)
+1. **An input only asks.** A press on the remote leaves a note like "next night". It changes nothing by itself.
+2. **One place decides.** `apply.h` carries out the notes, so two inputs never fight over a value.
+3. **Everything else looks.** The effects, bulbs, button lights and phone page read `shared.h` all the time and show what it says. Nobody has to tell them.
 
-### Developer-Friendly
-- **Usermod system** — extend WLED with community or custom modules without modifying core code
-- Large and active [usermod library](https://kno.wled.ge/advanced/community-usermods/) including AudioReactive, temperature sensors, rotary encoders, displays, and much more
-- Well-documented [JSON API](https://kno.wled.ge/interfaces/json-api/)
-- Licensed under the **EUPL v1.2**
+So the box can change the timer, and the phone and the button light follow without knowing about the box.
 
-## 📲 Quick start guide and documentation
+**The shape.** There is no grid. From the real measures (height, width, arm angle, LED counts) the firmware works out where every LED is: how high, how far to the side, on which arm, and how far light travels to reach it. An effect is a formula that gets this place and the time, and answers with a color. Places are fractions, so the same effect fits both sizes.
 
-See the [documentation at kno.wled.ge](https://kno.wled.ge)!
+## Where do I change...
 
-[Tutorials and getting-started guides](https://kno.wled.ge/basics/tutorials/) to help you get your project running quickly.
+Paths start in `usermods/menorah`.
 
-## 🖼️ User interface
+| To change | Go to |
+| --- | --- |
+| How an effect looks | `page/js/effects/` and the same effect in `firmware/effects/` |
+| An effect's name, style, starting speed and intensity | `page/effects.json` |
+| Built-in color themes | `page/js/theme_list.js` |
+| Any text, in English, Hebrew or Chinese | `page/lang/words.json` |
+| How a screen is laid out, and its look | `page/html/`, `page/css/` |
+| What a button on the remote does | `firmware/remote.h`, and `page/js/remote.js` for the one on the page |
+| The box: presses, holds, button lights | `firmware/buttons.h` |
+| Night bulbs | `firmware/bulbs.h` |
+| Timer, sunset, saving power | `firmware/timer.h`, `sensor.h`, `saving.h` |
+| Sizes and measures | `PRESETS` in `firmware/shape.h` and `SPEC` in `page/js/shape.js`, always both |
+| Factory pins, strip types | `firmware/wiring.h`, and `page/js/pins.js`, `strip.js` |
+| The Wi-Fi pop-up | `firmware/portal.h` |
 
-<img src="/images/macbook-pro-space-gray-on-the-wooden-table.jpg" width="50%"><img src="/images/walking-with-iphone-x.jpg" width="50%">
+The effects are in three files, grouped by how they work:
 
-## 💾 Compatible hardware
+- **patterns**: a formula over the whole menorah, in the theme's colors. Stripes, circles, arrows.
+- **moving**: things that bounce, fall or travel, in the theme's colors. Caterpillar, falling blocks, dreidel.
+- **own_colors**: the theme doesn't change them. Fire, water, sky.
 
-See the [compatible hardware list](https://kno.wled.ge/basics/compatible-hardware) on the wiki.
+## How to add things
 
-## ✌️ Other
+**An effect**
 
-Licensed under the [EUPL v1.2](https://raw.githubusercontent.com/wled-dev/WLED/main/LICENSE).  
-Credits to all [contributors](https://kno.wled.ge/about/contributors/)!  
-CORS proxy by [Corsfix](https://corsfix.com/).
+1. Draw it in one of the files in `page/js/effects/`. `_shared.js` explains what an effect gets.
+2. Add its line to `page/effects.json`, with the next free number. Numbers are never used twice.
+3. Run `python make_page.py` and open `homepage.html`. Change it until it looks right. No board needed.
+4. Write the same effect in `firmware/effects/`, and add it to `firmware/effect_table.h`. Raise `MAX_NUMBER` there.
+5. Run `python make_page.py board`, then the `match` test. It compares both versions, LED by LED.
 
-![CodeRabbit Pull Request Reviews](https://img.shields.io/coderabbit/prs/github/wled/WLED?utm_source=oss&utm_medium=github&utm_campaign=wled%2FWLED&labelColor=171717&color=FF570A&link=https%3A%2F%2Fcoderabbit.ai&label=PR+Reviews+supported+by+CodeRabbit)
+Nothing may flash more than 3 times a second, for people who can't take flashing. An effect that flashes gets `"top": 1.85` in `effects.json`.
 
-Join the Discord server to discuss everything about WLED!
+**A setting**
 
-<a href="https://discord.gg/QAh7wJHrRM"><img src="https://discordapp.com/api/guilds/473448917040758787/widget.png?style=banner2" width="25%"></a>
+1. `shared.h`: the value. `requests.h`: a place in `Change` to ask for it.
+2. `apply.h`: carry it out, and put it back in `resetAll()`.
+3. `settings.h`: save it and load it. `web.h`: send it to the page and take it from there.
+4. On the page: `state.js` for its first value, `connection.js` to send and receive it, then the button in `html/` and its text in `words.json`.
 
-Check out the WLED [Discourse forum](https://wled.discourse.group)!
+What a customer needs goes on Settings. Factory and technical things go on Advanced.
 
-If you'd like to reach the original creator privately: [christian.schwinne@openhomefoundation.org](mailto:christian.schwinne@openhomefoundation.org).
+**An input**, like another sensor: one new file in `firmware/` that leaves requests, its `#include`, and one line in `menorah.cpp`.
 
-If WLED brightens up your day, you can send a gift to its individual maintainers (sponsor buttons above!) and [support the Open Home Foundation](https://www.openhomefoundation.org/structure/#support-our-work).
+## Build, test, flash
 
-<p align="center">
-  <a href="https://openhomefoundation.org"><img src="https://s.wled.me/ohf_project.png" alt="A project from the Open Home Foundation"></a>
-</p>
+**On Windows**, in `nano-flash`:
 
----
+- `AUTO BUILD AND FLASH.bat` builds, then flashes the plugged-in board. It erases the settings on the board.
+- `REMOTE FLASH.bat` waits for a request, so it can be done while nobody is there.
 
-*Disclaimer:*
+**On GitHub:** Actions, *Build menorah firmware*, *Run workflow*. With no version it makes a test build. With a version like `1.0.0` it makes a release for customers.
 
-If you are prone to photosensitive epilepsy, we recommend you do **not** use this software.  
-If you still want to try, avoid strobe, lightning or noise modes and high effect speed settings.
+**Tests**, on Linux, in `nano-flash/menorah-tests`:
 
-As per the EUPL license, no liability is assumed for any damage to you or any other person or equipment.
+```bash
+g++ -std=gnu++17 -I. t.cpp -o /tmp/t && /tmp/t                               # the firmware
+g++ -std=gnu++17 -I. inputs.cpp -o /tmp/inputs && /tmp/inputs                # timer, sensor, box buttons, locks
+g++ -std=gnu++17 -O1 -I. match.cpp -o /tmp/match && /tmp/match | node match.js   # every effect, page against firmware
+mkdir -p /tmp/host && g++ -std=gnu++17 -O1 -I. sim.cpp -o /tmp/host/sim && python dev.py   # the real page on the firmware
+```
+
+They use a stand-in for WLED, so passing them doesn't prove that it builds for the board. Build it too.
+
+## The board
+
+Arduino Nano ESP32. Join its Wi-Fi, `Menorah-` and a number, and open `4.3.2.1`. WLED's own page is at `4.3.2.1/?wled`, only for testing.
+
+| Part | Pins |
+| --- | --- |
+| Nights 1 to 8 | D2 to D9 |
+| Main stem, removable top | D10, D11 |
+| Sunset sensor | A0 |
+| Blue, green, brightness and night buttons | A1, A2, A3, A6 |
+| Blue and green button lights | D12, D13 |
+| Clock chip | A4, A5 |
+| Size switch: open 10 ft, closed 6 ft | A7 |
+
+The first LED of each branch is its flame bulb. The main stem of the 10 ft has none, its bulb is on the removable top. Every pin can be changed on the Advanced page.
+
+## WLED versions
+
+We stay on 16.1.0 and don't follow WLED's updates. Good reasons to take something from a newer version: a security problem, a bug that we have too, or a new LED chip or board. Then take that one fix if possible, not the whole version.
+
+After a whole update, run `bash tools/remove_wled_extras.sh` to take out the parts we don't use, and check the switch `WLED_DISABLE_BUILTIN_FX` in `wled00/FX.cpp`. That is our only change inside WLED.
+
+## License
+
+WLED is made by Christian Schwinne and the WLED contributors, under the [EUPL 1.2](LICENSE). This project is built on it and keeps that license.
