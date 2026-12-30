@@ -353,8 +353,6 @@
 ["Night button", "כפתור לילה", "夜数按钮"],
 ["Blue light", "אור כחול", "蓝灯"],
 ["Green light", "אור ירוק", "绿灯"],
-["Brightness light", "אור כפתור הבהירות", "亮度灯"],
-["Night light", "אור כפתור הלילה", "夜数灯"],
 ["Clock chip SDA", "שבב שעון SDA", "时钟芯片 SDA"],
 ["Clock chip SCL", "שבב שעון SCL", "时钟芯片 SCL"],
 ["LED data lines", "קווי נתונים ללדים", "LED 数据线"],

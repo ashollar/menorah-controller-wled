@@ -8,7 +8,7 @@ constexpr uint8_t ONE_BRANCH = 2;
  * What the Advanced page sets. Sections have fixed numbers, the same as on the homepage:
  * 0-8 = arms from the left, 4 = stem, 9 = top (10 ft only). Data lines run in the order of MODELS: nights 1-8, stem, top.
  */
-constexpr uint8_t SECTIONS = 10, PARTS = 21;
+constexpr uint8_t SECTIONS = 10, PARTS = 19;
 constexpr uint16_t LINE_MILLIAMPS = 5000; // by WLED's estimate of 55 mA for an LED at full white. 12 V strips really take much less
 constexpr int COUNT_MAX = 600; // LEDs in one section, not counting the bulb
 struct Adjust {
@@ -20,14 +20,14 @@ struct Adjust {
 };
 static Adjust adjust[SECTIONS];
 
-// Pins in the homepage's order: nights 1-8, stem, top, sunset sensor, 4 buttons, 4 button lights, clock chip (2). -1 = not used.
+// Pins in the homepage's order: nights 1-8, stem, top, sunset sensor, 4 buttons, 2 button lights (blue and green), clock chip (2). -1 = not used.
 // Only the first 10 do something so far. The rest are kept for when those parts are in the firmware.
 #ifdef CONFIG_IDF_TARGET_ESP32S3
 static const char BOARD[] = "nano";
-static const int8_t FACTORY_PINS[PARTS] = {5,6,7,8,9,10,17,18,21,38, 1, 2,3,4,13, 47,48,44,43, 11,12};
+static const int8_t FACTORY_PINS[PARTS] = {5,6,7,8,9,10,17,18,21,38, 1, 2,3,4,13, 47,48, 11,12};
 #else
 static const char BOARD[] = "esp32";
-static const int8_t FACTORY_PINS[PARTS] = {16,17,18,19,23,25,26,27,13,14, 36, 33,34,35,39, 4,5,32,2, 21,22};
+static const int8_t FACTORY_PINS[PARTS] = {16,17,18,19,23,25,26,27,13,14, 36, 33,34,35,39, 4,5, 21,22};
 #endif
 static int8_t pins[PARTS];
 
@@ -72,7 +72,7 @@ static String adjustText() {
   return text;
 }
 
-// All 21 or nothing: no pin twice, and at least one data line
+// All 19 or nothing: no pin twice, and at least one data line
 static bool readPins(const char* text, int8_t* to) {
   int8_t p[PARTS];
   bool lines = false;
