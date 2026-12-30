@@ -126,6 +126,11 @@ class MenorahUsermod : public Usermod {
     badLines = bad;
   }
 
+  void startMine() {
+    mineCount = 0;
+    for (uint8_t number : START_MINE) if (isEffect(number)) mine[mineCount++] = number;
+  }
+
   // Everything back to new, except the menorah size, and the strips' type and color order
   void resetAll() {
     night = 1;
@@ -134,8 +139,7 @@ class MenorahUsermod : public Usermod {
     const uint32_t start[2] = {0x0028FF, 0xFFFFFF};
     useColors(start, 2);
     memset(tune, 128, sizeof(tune));
-    mineCount = 0;
-    for (const Effect& e : EFFECTS) if (startsInMine(e.id)) mine[mineCount++] = e.id;
+    startMine();
     show(18);
     for (Adjust& a : adjust) a = Adjust();
     memcpy(pins, FACTORY_PINS, sizeof(pins));
@@ -396,7 +400,7 @@ public:
   void setup() override {
     if (!pinsRead) memcpy(pins, FACTORY_PINS, sizeof(pins));
     memset(tune, 128, sizeof(tune));
-    if (!mineCount) for (const Effect& e : EFFECTS) if (startsInMine(e.id)) mine[mineCount++] = e.id;
+    if (!mineCount) startMine();
     buildMap(model, strip.getLengthTotal());
     rebuild = false;
     // each menorah gets its own Wi-Fi name: "Menorah-" and the last 6 characters of the board's number

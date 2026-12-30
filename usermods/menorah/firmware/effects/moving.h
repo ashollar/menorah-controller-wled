@@ -58,41 +58,6 @@ static void mode_bounce(void) {
 }
 static const char _data_BOUNCE[] PROGMEM = "Bouncing lights@!,!;!,!;;1;sx=128,ix=128";
 
-// 3. The two outer arms are the fork. A light is pulled down the stem, trembles, then snaps up and bursts out of every branch.
-static void mode_sling(void) {
-  const double time = fxTime();
-  const float t = (float)fmod(time, 6), z = fxIntensity();
-  const float shake = turn(time * 38), wave = turn(time * 18);
-  const float joint = armY0[0] - armY0[4], farthest = armStart[0] + armLen[0], pw = 0.75f + z * 0.5f;
-  const uint32_t A = colorA(), B = colorB();
-  if (t < 2.75f) {
-    const float k = 1 - powf(1 - min(1.0f, t / 2.2f), 2.2f);
-    const float ball = joint - (joint - 6) * k + (t > 1.5f ? 0.7f * sinf(shake) * (t - 1.5f) : 0);
-    paint([&](const Pixel& p) {
-      const float h = p.u * armLen[4];
-      float v = 0, w = 0;
-      if (p.arm == 0 || p.arm == 8) v = clamp1(0.25f + 0.85f * k) * (1 - 0.18f * k * (0.5f + 0.5f * sinf(p.u * 30 + wave)));
-      if (p.arm == 4) {
-        if (h > ball && h < joint) v = 0.35f + 0.5f * k;
-        v = max(v, edge(3.6f - fabsf(h - ball), 1));
-        w = k * 0.35f * bell(h - ball, 1.6f);
-      }
-      return colorAdd(colorMix(B, A, v), rgb(255, 255, 255, w));
-    });
-    return;
-  }
-  const float e = t - 2.75f, front = 6 + 330 * pw * (1 - expf(-e * 1.7f)) / 1.7f * 1.15f, hit = e - 0.52f / pw;
-  const float fade = 1.9f * expf(-max(0.0f, e - 0.45f) * 1.1f), empty = 0.5f * expf(-e * 2.2f);
-  paint([&](const Pixel& p) {
-    const float d = front - (armStart[p.arm] + p.u * armLen[p.arm]);
-    float v = d > 0 ? clamp1(fade * expf(-d / (12 + 72 * z))) : d > -3 ? 1 : 0;
-    if (hit > 0) v = max(v, clamp1(2.2f * expf(-hit * 1.35f - (1 - p.u) * armLen[p.arm] / (14 + 26 * hit))));
-    if ((p.arm == 0 || p.arm == 8) && e < 1.6f) v = max(v, empty * (0.5f + 0.5f * sinf(p.u * 16 - e * 17)));
-    return colorAdd(colorMix(B, A, v), rgb(255, 255, 255, front < farthest + 8 ? 0.6f * bell(d - 1.5f, 2.2f) : 0));
-  });
-}
-static const char _data_SLING[] PROGMEM = "Slingshot@!,!;!,!;;1;sx=128,ix=128";
-
 // 5. One big ball of A bounces across a menorah lit in B.
 static void mode_ball(void) {
   const double t = fxTime();
