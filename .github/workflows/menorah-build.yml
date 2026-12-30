@@ -1,7 +1,8 @@
 # Builds the menorah firmware on GitHub. It only runs when someone presses the button:
 # Actions > Build menorah firmware > Run workflow. It builds the branch next, unless another one is typed in.
 #   Version empty:  a test build. The file is at the bottom of the run's page for 30 days.
-#   Version 1.0.0:  a release. It also goes to the public page for customers, github.com/ashollar/menorah-firmware:
+#   Version 0.5.0:  anything under 1.0.0 is a release only here, for us. Nothing goes to customers.
+#   Version 1.0.0:  and up, a release for customers. It also goes to the public page for customers, github.com/ashollar/menorah-firmware:
 #                   the newest update file, its details in menorah-update.json, and one release for each version.
 #   For that it needs a secret here named PUBLIC_REPO_TOKEN: a GitHub token that can write to the public page and nothing else.
 name: Build menorah firmware
@@ -10,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version for a release, like 1.0.0. Leave empty for a test build'
+        description: 'Version, like 0.5.0. Under 1.0.0 stays private, from 1.0.0 it goes to customers. Empty = test build'
         type: string
         default: ''
       branch:
@@ -31,7 +32,7 @@ jobs:
       run:
         shell: bash # stops at the first thing that fails, also inside a pipe
     env:
-      VERSION: ${{ inputs.version }}
+      TYPED: ${{ inputs.version }}
       GH_TOKEN: ${{ github.token }}
       PUBLIC: ashollar/menorah-firmware
     steps:
@@ -44,8 +45,12 @@ jobs:
         env:
           TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
         run: |
+          VERSION="${TYPED#v}" # v0.5.0 is fine too
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::The version has to look like 1.0.0"; exit 1; }
           if gh release view "v$VERSION" >/dev/null 2>&1 || git ls-remote --exit-code --tags origin "v$VERSION" >/dev/null; then echo "::error::Version $VERSION already exists. Pick a higher one"; exit 1; fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          if [[ "$VERSION" == 0.* ]]; then echo "Version $VERSION stays private"; exit 0; fi
+          echo "CUSTOMERS=yes" >> "$GITHUB_ENV"
           [ -n "$TOKEN" ] || { echo "::error::The secret PUBLIC_REPO_TOKEN is missing, so this can't go to the public page"; exit 1; }
           GH_TOKEN="$TOKEN" gh repo view "$PUBLIC" >/dev/null || { echo "::error::Can't open $PUBLIC with that token"; exit 1; }
 
@@ -93,16 +98,18 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: menorah-update-${{ inputs.version || 'test' }}
+          name: menorah-update-${{ env.VERSION || 'test' }}
           path: out/
           retention-days: 30
 
       - name: Make the release
         if: inputs.version != ''
-        run: gh release create "v$VERSION" out/menorah-update.bin out/menorah-update.json --target "$(git rev-parse HEAD)" --title "Menorah firmware $VERSION" --generate-notes
+        run: |
+          if [ "$CUSTOMERS" = yes ]; then kind=--latest; else kind=--prerelease; fi
+          gh release create "v$VERSION" out/menorah-update.bin out/menorah-update.json --target "$(git rev-parse HEAD)" --title "Menorah firmware $VERSION" --notes "Built from $(git rev-parse --short HEAD)." $kind
 
       - name: Put it on the public page
-        if: inputs.version != ''
+        if: env.CUSTOMERS == 'yes'
         env:
           GH_TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
         run: |

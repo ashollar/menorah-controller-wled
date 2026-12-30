@@ -104,7 +104,7 @@ What a customer needs goes on Settings. Factory and technical things go on Advan
 - `AUTO BUILD AND FLASH.bat` builds, then flashes the plugged-in board. It erases the settings on the board.
 - `REMOTE FLASH.bat` waits for a request, so it can be done while nobody is there.
 
-**On GitHub:** Actions, *Build menorah firmware*, *Run workflow*. With no version it makes a test build. With a version like `1.0.0` it makes a release for customers.
+**On GitHub:** Actions, *Build menorah firmware*, *Run workflow*. With no version it makes a test build. With a version under `1.0.0`, like `0.5.0`, it makes a release here, for us. From `1.0.0` on it also goes to customers.
 
 **Tests**, on Linux, in `nano-flash/menorah-tests`:
 
