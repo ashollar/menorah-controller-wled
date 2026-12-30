@@ -35,7 +35,9 @@ make_page.py joins the parts:
 - python make_page.py check: says whether all three files are up to date.
 The firmware is one add-on in parts, in firmware/. How they work together (Aharon's rule, features sheet row 83):
 - Parts don't call each other to ask for something. shared.h holds everything they share: night, brightness, theme, My effects, sizes, pins and so on.
-- Inputs only leave a request, in requests.h: leave(NEXT_NIGHT) for one step like a button press, or a Change with values. Inputs now: remote.h, web.h (the page). Next: box buttons, sensor, timer, one new file each, plus its #include and a line in menorah.cpp.
+- Inputs only leave a request, in requests.h: leave(NEXT_NIGHT) for one step like a button press, or a Change with values. Inputs now: remote.h, web.h (the page), buttons.h (the whole box panel, one file, because some presses are two buttons together), timer.h (24 hours), sensor.h (sunset). A new one is one new file, its #include and a line in menorah.cpp.
+- Nobody tells the button lights or the bulbs to change. buttons.h and bulbs.h read shared.h every time and show what it says. Something that shows for a moment, like the delay number on the bulbs, is an Until in shared.h that ends by itself. An empty clock battery goes before the normal button light.
+- saving.h: eco and dimmer at night. clock.h: what time it is, set by the phone each time the page opens.
 - apply.h is the one place that carries requests out and changes what the owner set.
 - The lights read shared.h: effects/ (the same three files as the page: patterns, moving, own_colors, _shared.h has what they all use, effect_table.h is the list), bulbs.h (dimming and the 9 bulbs), tools.h (Count LEDs, self-test, line up).
 - settings.h: saving and loading. lines.h: the data lines in WLED. shape.h, led_map.h: sizes and where every LED is. wiring.h: strip types and factory pins. portal.h: the Wi-Fi pop-up.
@@ -48,6 +50,7 @@ Technical numbers are settings, not code (row 82). The page part is js/technical
 
 ## Tests, in nano-flash/menorah-tests (Linux, with Playwright)
 - t.cpp: the firmware by itself. g++ -std=gnu++17 -fsanitize=address,undefined -I. t.cpp -o /tmp/t && /tmp/t
+- inputs.cpp: timer, clock, sensor, power saving and box buttons, with made-up time and pins. Built like t.cpp.
 - sim.cpp + dev.py: the real page against the firmware. g++ -std=gnu++17 -O1 -I. sim.cpp -o /tmp/host/sim, then python dev.py. Run it alone, it depends on timing.
 - match.cpp + match.js: every firmware effect against the page's own drawing code, LED by LED. g++ -std=gnu++17 -O1 -I. match.cpp -o /tmp/match && /tmp/match | node match.js. It gives the page's code the board's random numbers, so random effects match too.
 - ts.py: the preview. compare.py old.html new.html: proves two versions of the page look and act the same, for when code is only moved.
@@ -75,7 +78,14 @@ Aharon tested an earlier version with a strip: mostly works, some colors off. Co
 5. DONE in the firmware on next, not on the board: only Count the nights changes the bulbs. Shamash, then nights 1 to 8, right to left, during its first round.
 6. DONE in the firmware on next, not on the board: optional remote pairing, see js/pairing.js and firmware/remote.h. The list survives a power loss, other remotes are ignored but still show in the log, a hard reset clears it.
 7. Rows 69, 82 and 83 of the features sheet: DONE in the firmware on next, not on the board. Pins without the two button lights that don't exist, all technical settings on the Advanced page, and the new structure.
-8. DONE in the firmware on next, not on the board: every effect starts at its own speed and intensity each time it is turned on, changes are not remembered (Aharon, Dec 30: always go back). All start at 50% now, Aharon can set others. Still to do: timer, delay, saving power, Wi-Fi password, box buttons, update from the page. These parts of the page are hidden on the board (class "pre").
+8. DONE in the firmware on next, not on the board: every effect starts at its own speed and intensity each time it is turned on, changes are not remembered (Aharon, Dec 30: always go back). All start at 50% now, Aharon can set others.
+9. DONE in the firmware on next, not on the board, never tried with real parts: 24-hour timer with delay, eco, dimmer at night, the 4 box buttons and 2 lights, hard reset from the box. After night 8 it stays on night 8, everything on (Aharon, Dec 30).
+   - Sunset sensor: the code is there but off. It needs the threshold from Aharon's logger (sunLevel in shared.h, POST /menorah sl=mV). Without it, "At sunset", eco and dimmer do nothing. The 10 minutes and the 1.2 in sensor.h are guesses.
+   - Clock chip: readChip() and writeChip() in clock.h are empty until the chip is known. Until then, after a power loss the 24 hours start again, unless a phone opens the page: then it goes on where it was. Nothing catches up on missed sunsets yet.
+   - The buttons connect to ground, the lights are on when the pin is high. That is an assumption.
+   - On a regular ESP32 pins 34 and up are skipped for buttons, they would press by themselves without a resistor. The Nano is fine.
+10. DONE in the firmware on next, not on the board: Export setup on the Advanced page, js/export.js. "settings" in the file has the names of POST /menorah. To make a file the built-in preset: not written yet, wait for the first real file. The presets are PRESETS in shape.h and SPEC in js/shape.js, and there is no place yet for a built-in calibration, strip type or pins.
+Still to do: Wi-Fi password, update from the page, version number. Those parts of the page are hidden on the board (class "pre").
 Another name for something can already be taken by Arduino: wled.h knows some of those names, the rest only shows in the real build.
 
 ## Waiting on Aharon
