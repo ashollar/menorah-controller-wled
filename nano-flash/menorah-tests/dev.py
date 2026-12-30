@@ -1,6 +1,6 @@
 import subprocess,threading,json,re,time,http.server,urllib.parse
 from playwright.sync_api import sync_playwright
-P=subprocess.Popen(['/tmp/host/sim'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True);K=threading.Lock();down=False;posts=[];counts=[]
+P=subprocess.Popen(['/tmp/host/sim'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True);K=threading.Lock();down=False;posts=[];times=[];counts=[]
 def do(l):
     with K: P.stdin.write(l+'\n');P.stdin.flush();return P.stdout.readline().strip()
 h=open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'../../usermods/menorah/menorah_page.h')).read();page=bytes(map(int,re.search(r'\{(.*)\}',h,re.S)[1].strip().strip(',').split(',')))
@@ -20,7 +20,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if down:s.connection.close();return
         b=urllib.parse.unquote(s.rfile.read(int(s.headers['Content-Length'])).decode());assert 'urlencoded' in s.headers['Content-Type'];
         if s.path=='/tool':counts.append(b);s.out(do('TOOL '+b).encode(),'application/json');return
-        posts.append(b);s.out(do('POST '+b).encode(),'text/plain')
+        (times if b.startswith('tm=') else posts).append(b);s.out(do('POST '+b).encode(),'text/plain')
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',8099),H);threading.Thread(target=srv.serve_forever,daemon=True).start()
 st=lambda:json.loads(do('GET'))
 FXN=len(re.findall(r'\{\d+, mode_',open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'../../usermods/menorah/firmware/effect_table.h')).read()));MN=len(st()['mine'].split(','))
@@ -68,6 +68,12 @@ with sync_playwright() as p:
     # every effect starts at its own speed and intensity, always
     do('POST fx=127&sx=230&ix=51');w(700);shown=lambda:(g.inner_text('#g7'),g.inner_text('#g1'));chk('changed',shown()==('90%','20%'),shown());do('PRESS 19');w(500);a=(st()['sx'],st()['ix'],shown());do('PRESS 18');w(500);chk('remote: next and back start at the default',a==(128,128,('50%','50%')) and (st()['sx'],st()['ix'],shown())==(128,128,('50%','50%')),a)
     g.click('#k7');w(400);chk('faster',st()['sx']==153);g.click('#k5');w(500);a=st()['sx'];g.click('#k3');w(500);chk('page: the same',a==128 and st()['sx']==128 and shown()[0]=='50%');g.click('#k7');g.click('#k1');w(500);q=(st()['fx'],st()['sx'],st()['ix']);g.click('#da');w(1500);chk('demo uses the defaults',st()['sx']==128,st()['fx']);g.click('#da');w(700);chk('after the demo it is as it was',q==(st()['fx'],st()['sx'],st()['ix'])==(127,153,153),q)
+    # when the night moves on, and saving power: page to menorah and back
+    chk('the phone sent the time',times and abs(int(times[-1][3:])-time.time())<200,times[-1:])
+    g.click('#gear');w(400);on=lambda q:g.get_attribute(q,'aria-pressed')=='true';chk('timer and power saving show',g.is_visible('[data-m="24"]') and g.is_visible('[data-e=eco]') and on('[data-m=sun]') and on('[data-e=off]'))
+    g.click('[data-m="24"]');g.click('#dp');g.click('#dp');g.click('[data-e=dim]');w(700);a=st();chk('set on the page',(a['md'],a['dl'],a['ec'])==(2,2,2),a)
+    do('POST md=1&ec=1');w(900);chk('set on the box',on('[data-m=sun]') and on('[data-e=eco]') and g.inner_text('#dv')=='0 sunsets',g.inner_text('#dv'));g.screenshot(path='/tmp/set.png',full_page=True)
+    do('POST ec=0');w(700);g.go_back();w(400)
     # theme, rainbow
     g.locator('#pals [data-use]').nth(6).click();w();print('  theme',st()['c'],st()['sm'],T('pos'))
     g.locator('#pals [data-use]').nth(1).click();w();chk('Rainbow is six blended colors',st()['c']=='ff0000,ffff00,00ff00,00ffff,0000ff,ff00ff' and st()['sm']==1 and 'Rainbow' in T('pos'),T('pos'))

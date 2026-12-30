@@ -123,15 +123,15 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
 <!-- Settings -->
 <div class="rest" id="setp" hidden><section><div class="wrap">
   <div class="row" style="flex-wrap:nowrap"><button class="bk" aria-label="Back to the homepage">← Back</button><h2 id="sh" tabindex="-1" style="outline:0">Settings</h2></div>
-  <div class="card pre"><h3>When the night moves on</h3><div class="row" role="group" aria-label="When the night moves on"><button data-m="sun">At sunset</button><button data-m="24">Every 24 hours</button><button data-m="off">By hand</button></div>
+  <div class="card"><h3>When the night moves on</h3><div class="row" role="group" aria-label="When the night moves on"><button data-m="sun">At sunset</button><button data-m="24">Every 24 hours</button><button data-m="off">By hand</button></div>
     <div class="row" id="dl"><b>Delay</b><button id="dm" aria-label="Less delay">−</button><b id="dv" aria-live="polite" style="min-width:76px;text-align:center"></b><button id="dp" aria-label="More delay">+</button></div><p class="soft" id="dt"></p></div>
-  <div class="card pre"><h3>Saving power</h3><div class="row" role="group" aria-label="Saving power"><button data-e="off">Off</button><button data-e="eco">Eco</button><button data-e="dim">Dimmer at night</button></div><p class="soft" id="et"></p></div>
+  <div class="card"><h3>Saving power</h3><div class="row" role="group" aria-label="Saving power"><button data-e="off">Off</button><button data-e="eco">Eco</button><button data-e="dim">Dimmer at night</button></div><p class="soft" id="et"></p></div>
   <div class="card"><h3>Remote</h3><p id="pr0"></p><div style="display:grid;gap:12px"><p class="soft">More than one menorah nearby? Pair each one with its own remote, so a remote only changes its own menorah.</p><div id="prl" style="display:grid;gap:8px"></div>
     <div id="prw" style="display:grid;gap:10px" role="status" hidden><p><b>Press ON on the remote you want to pair.</b> <span id="prs"></span></p><div class="row"><button id="prx">Cancel</button><button class="go" id="prt">Preview only: act as if ON was pressed</button></div></div>
     <div class="row"><button id="prb"></button><button id="pra">Let any remote work</button></div></div></div>
   <div class="card pre"><h3>Menorah's Wi-Fi</h3><p id="wt"></p><div class="row"><button id="wo"></button><button id="wr">Remove password</button></div>
     <p class="soft">Locked out? Hold the green and blue buttons on the box together for 10 seconds, until all the lights flash. This is a hard reset: it removes the password, and also erases all your settings.</p></div>
-  <p class="soft" id="later" hidden>The timer, saving power and Wi-Fi password come in a later update.</p>
+  <p class="soft" id="later" hidden>The Wi-Fi password comes in a later update.</p>
   <button id="ao" class="nav"><span>Advanced<small id="as">Log, calibration, size, pins, update and reset</small></span></button>
   <p class="soft" data-lk>Preview, not connected to a menorah.</p></div></section></div>
 <!-- Advanced: for setup and repairs -->
@@ -155,7 +155,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
     <div class="row"><button class="go" id="tg">Save</button><button id="tu">Undo changes</button><button id="tp">Back to preset</button></div></div>
   <div class="card"><h3>Pinout</h3><p>Which pin on the controller each part is wired to. Pick a pin that's already taken and the two parts swap.</p>
     <div class="row pre" id="bds" role="group" aria-label="Controller board"></div>
-    <p class="soft" id="pn1" hidden>Only the LED data lines are used so far. The sensor, buttons, button lights and clock chip pins are saved for a later update.</p><div id="pl"></div><p class="soft" id="pf"></p><p id="pm" role="status" hidden></p>
+    <p class="soft" id="pn1" hidden>The LED data lines, the buttons and their lights are used now. The sensor and clock chip pins are saved for a later update.</p><div id="pl"></div><p class="soft" id="pf"></p><p id="pm" role="status" hidden></p>
     <div class="row"><button class="go" id="pg">Save pins</button><button id="pu">Undo changes</button><button id="pd">Factory pins</button></div></div>
   <div class="card pre"><h3>Update firmware</h3><p>Download the update file from Beams of Light while you have internet. Then join the menorah's Wi-Fi, come back here and choose it. Keep the menorah plugged in until it restarts.</p><p class="soft">Your settings, effects and themes are kept.</p><input type="file" id="uf" accept=".bin" hidden><button id="ub" style="justify-self:start">Choose update file</button><p class="soft" id="um" role="status" hidden></p></div>
   <div class="card"><h3>Hard reset</h3><p>Erases everything on this menorah and starts it like new. Try this last, if nothing else fixes the problem.</p><p class="soft">Holding the green and blue buttons on the box for 10 seconds does the same thing.</p><button id="hb" style="justify-self:start">Hard reset</button></div>
@@ -248,7 +248,7 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Menorah's Wi-Fi","ה-Wi-Fi של החנוכייה","烛台的 Wi-Fi"],
 ["Remove password","הסרת הסיסמה","取消密码"],
 ["Locked out? Hold the green and blue buttons on the box together for 10 seconds, until all the lights flash. This is a hard reset: it removes the password, and also erases all your settings.","ננעלת בחוץ? לחצו יחד על הכפתור הירוק והכחול שעל הקופסה במשך 10 שניות, עד שכל האורות מהבהבים. זהו איפוס מלא: הוא מסיר את הסיסמה וגם מוחק את כל ההגדרות שלך.","无法连接？同时按住控制盒上的绿色和蓝色按钮 10 秒，直到所有灯闪烁。这是恢复出厂设置：会取消密码，也会清除您的所有设置。"],
-["The timer, saving power and Wi-Fi password come in a later update.","הטיימר, החיסכון בחשמל וסיסמת ה-Wi-Fi יגיעו בעדכון הבא.","定时、省电和 Wi-Fi 密码将在以后的更新中提供。"],
+["The Wi-Fi password comes in a later update.","סיסמת ה-Wi-Fi תגיע בעדכון הבא.","Wi-Fi 密码将在以后的更新中提供。"],
 ["Advanced","מתקדם","高级"],
 ["Log, calibration, size, pins, update and reset","יומן, כיול, גודל, פינים, עדכון ואיפוס","日志、校准、尺寸、引脚、更新和重置"],
 ["Preview, not connected to a menorah.","תצוגה מקדימה, לא מחובר לחנוכייה.","预览，未连接烛台。"],
@@ -279,7 +279,7 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Pinout","חיבורי פינים","引脚分配"],
 ["Which pin on the controller each part is wired to. Pick a pin that's already taken and the two parts swap.","לאיזה פין בבקר מחובר כל חלק. בחירה בפין תפוס מחליפה בין שני החלקים.","每个部件接在控制器的哪个引脚。若选择已占用的引脚，两个部件会互换。"],
 ["Controller board","לוח הבקר","控制器主板"],
-["Only the LED data lines are used so far. The sensor, buttons, button lights and clock chip pins are saved for a later update.","בינתיים רק קווי הנתונים של הלדים בשימוש. הפינים של החיישן, הכפתורים, אורות הכפתורים ושבב השעון שמורים לעדכון הבא.","目前只使用 LED 数据线。传感器、按钮、按钮灯和时钟芯片的引脚留待以后的更新使用。"],
+["The LED data lines, the buttons and their lights are used now. The sensor and clock chip pins are saved for a later update.","קווי הנתונים של הלדים, הכפתורים והאורות שלהם בשימוש. הפינים של החיישן ושבב השעון שמורים לעדכון הבא.","LED 数据线、按钮和按钮灯已在使用。传感器和时钟芯片的引脚留待以后的更新使用。"],
 ["Save pins","שמירת הפינים","保存引脚"],
 ["Undo changes","ביטול השינויים","撤销更改"],
 ["Factory pins","פינים של היצרן","出厂引脚"],
@@ -1252,7 +1252,9 @@ $('prl').onclick=e=>{const a=e.target.dataset.un;if(a)pairSet(S.pair.filter(v=>v
 /* Talking to the menorah. Only used when the page runs on it: DEV is 0 in the preview */
 /* on the controller: ask how the menorah is set a few times a second, so remote presses show here, and send only what changed here */
 const LOST="Lost the menorah. Check that you're on its Wi-Fi";let link=null,dev=null,raw='',busy=false,quiet=0,miss=0,met=false;
-const want=()=>{const[sx,ix]=tune(S.fx),d=dev||{};return{on:S.on?1:0,bri:S.bri,night:S.night,fx:by[S.fx].no,sx,ix,rb:0,sm:S.sm?1:0,c:S.live.map(c=>hex(c).slice(1)).join(),mine:S.mine.map(i=>by[i].no).join(),ft:S.ft,cal:calText(S.cal,S.cnt),pins:pinWas().map(v=>v??-1).join(),co:S.co,st:S.st,sh:shapeNow().join(),wh:S.white,sp:S.skip,mx:S.limit,pair:S.pair.join()}};
+/* the menorah's numbers for when the night moves on, and for saving power */
+const MODES=['off','sun','24'],SAVES=['off','eco','dim'];
+const want=()=>{const[sx,ix]=tune(S.fx),d=dev||{};return{on:S.on?1:0,bri:S.bri,night:S.night,fx:by[S.fx].no,sx,ix,sm:S.sm?1:0,md:MODES.indexOf(S.mode),dl:S.delay,ec:SAVES.indexOf(S.eco),c:S.live.map(c=>hex(c).slice(1)).join(),mine:S.mine.map(i=>by[i].no).join(),ft:S.ft,cal:calText(S.cal,S.cnt),pins:pinWas().map(v=>v??-1).join(),co:S.co,st:S.st,sh:shapeNow().join(),wh:S.white,sp:S.skip,mx:S.limit,pair:S.pair.join()}};
 /* calibration as text, only sections with something set: section:shift:LEDs more or fewer:flipped:counted, and :1 for the other bulb */
 const calText=(v,c)=>SEC.map((q,i)=>{const[o=0,d=0,f=0,b=0]=v?.[i]||[];return[i,+o,+d,+f,c?.[i]?1:0,...(b?[1]:[])]}).filter(a=>a.slice(1).some(Boolean)).map(a=>a.join(':')).join();
 let board='',badL=0,badW=0;const takeSetup=s=>{S.board=board;S.co=s.co;S.st=s.st;S.white=s.wh;S.skip=s.sp;S.limit=s.mx;if(S.ft!==s.ft){S.ft=s.ft;T=0;warm=false}{const L=s.sh.split(',').map(Number);S.shape=L.join()===shapeList(SPEC[S.ft]).join()?null:L}useModel();delete S.cal;delete S.cnt;if(s.cal){S.cal=fresh();S.cnt={};for(const v of s.cal.split(',')){const[i,o,d,f,c,b=0]=v.split(':').map(Number);S.cal[i]=[o,d,f,b];if(c)S.cnt[i]=1}}
@@ -1261,15 +1263,16 @@ const ask=async(o,to='/menorah')=>{const a=new AbortController(),t=setTimeout(()
 const send=async()=>{if(!DEV||!dev||busy)return;const w=want(),d={};for(const k in w)if(w[k]!==dev[k])d[k]=w[k];if('fx'in d){delete d.sx;delete d.ix;if(S.tune[S.fx]){d.sx=w.sx;d.ix=w.ix}}if(!Object.keys(d).length)return;
   dev=w;busy=true;try{await ask({method:'POST',body:new URLSearchParams(d)})}catch(e){dev=null}raw='';quiet=performance.now()+250;busy=false;send()};
 const take=s=>{const no=n=>FX.find(f=>f.no===n&&!cut.has(f.id)),f=no(s.fx);if(demo&&!(dev&&Object.keys(s).every(k=>k==='sx'||k==='ix'||s[k]===dev[k])))demo=null;
-  if(f){if(S.fx!==f.id){S.fx=f.id;T=0;warm=false}S.tune={[f.id]:[s.sx,s.ix]}}S.on=s.on;S.bri=s.bri;S.night=s.night;
-  S.live=s.rb?RAINBOW.c.map(c=>[...c]):s.c.split(',').map(h=>un('#'+h));S.sm=s.rb?1:s.sm;const L=s.mine.split(',').map(n=>no(+n)?.id).filter(Boolean);if(L.length)S.mine=L;if(!met)logW=null;takeSetup(s);
+  if(f){if(S.fx!==f.id){S.fx=f.id;T=0;warm=false}S.tune={[f.id]:[s.sx,s.ix]}}S.on=s.on;S.bri=s.bri;S.night=s.night;S.mode=MODES[s.md];S.delay=s.dl;S.eco=SAVES[s.ec];
+  S.live=s.c.split(',').map(h=>un('#'+h));S.sm=s.sm;const L=s.mine.split(',').map(n=>no(+n)?.id).filter(Boolean);if(L.length)S.mine=L;if(!met)logW=null;takeSetup(s);
   const m=t=>t&&t.c.map(hex).join()===S.live.map(hex).join()&&(t.s||0)===S.sm,A=schemesAll();S.sel=(A.find(t=>t.id===S.sel&&m(t))||A.find(m))?.id||'';
   const P=s.pair?s.pair.split(','):[],was=S.pair,came=wait>0&&P.find(a=>!was.includes(a));S.pair=P;
   dev=s;dev=want();if(came)pairSet(P,_`Paired with remote ${came}`,was);else ui()};
 /* the menorah numbers every press it hears, from any remote. Fetch the ones this page hasn't seen, with how long ago each was */
 let seen=0,newest=0;const heard=async()=>{const q=JSON.parse(await ask({},'/log?after='+seen));seen=q.n;for(const[ago,code,from,raw]of q.p){const i=CODE.indexOf(code),k=REM[i],who=' · '+_`remote ${from.toUpperCase()}`;
   log('remote',k?`${tr(k[3]||k[0])}, ${tr(k[1])} · ${_`code ${code}`}${who}`:code<0?`${tr('Unknown message')} · ${raw}${who}`:`${tr('Unknown button')} · ${_`code ${code}`}${who}`,newest=Math.max(newest,Date.now()-ago));if(test&&ago<3000){if(code===18||code===19)testAt(test.i+(code===19?1:-1));else if(code===2){test=null;ui()}}}};
-const poll=async()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]')&&performance.now()>quiet){try{const j=JSON.parse(await ask()),lg=j.lg;delete j.lg;board=j.board;if(j.bad!==badL){badL=j.bad;setTimeout(ui)}for(const k of['board','bad','one'])delete j[k];const t=JSON.stringify(j);miss=0;if(link!==true){link=true;raw=''}if(!busy&&performance.now()>quiet&&t!==raw){const same=dev&&raw===''&&Object.entries(JSON.parse(t)).every(([k,v])=>dev[k]===v);raw=t;if(!same)take(j)}if(lg!==seen)await heard()}catch(e){if(++miss>2&&link!==false){link=false;dev=null;ui()}}
+const poll=async()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]')&&performance.now()>quiet){try{const j=JSON.parse(await ask()),lg=j.lg;delete j.lg;board=j.board;if(j.bad!==badL){badL=j.bad;setTimeout(ui)}for(const k of['board','bad','one'])delete j[k];const t=JSON.stringify(j);miss=0;if(link!==true){link=true;raw='';ask({method:'POST',body:new URLSearchParams({tm:Math.floor(Date.now()/1000)})}).catch(()=>{})} /* the phone sets the menorah's clock */
+  if(!busy&&performance.now()>quiet&&t!==raw){const same=dev&&raw===''&&Object.entries(JSON.parse(t)).every(([k,v])=>dev[k]===v);raw=t;if(!same)take(j)}if(lg!==seen)await heard()}catch(e){if(++miss>2&&link!==false){link=false;dev=null;ui()}}
   for(const e of document.querySelectorAll('[data-lk]'))e.textContent=tr(link?'Connected to the menorah. Changes from the remote show here too.':"Not connected. Join the menorah's Wi-Fi, then come back to this page.")}setTimeout(poll,400)};
 /* on the controller: tell the menorah what to light, and repeat it every 2 seconds. If this page goes away, the menorah stops by itself after 10 */
 let one=null,lost=false,told='',telling=false;
