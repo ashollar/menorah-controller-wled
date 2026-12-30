@@ -27,7 +27,7 @@ Read this first. The two sheets hold the decisions. readme.md at the top of the 
 - WLED's own GitHub jobs (.github/workflows) are deleted, delete them again after an update from WLED. main and next are on GitHub since Dec 30. The tag flashed-dec-29 is only on the laptop: its commit still has those jobs, and uploading it would start one.
 - origin is Aharon's GitHub. upstream is WLED itself, only for getting updates. This is WLED 16.1.0 (tag v16.1.0) plus our commits.
 - WLED's other add-ons, docs and samples are out since Dec 30. tools/remove_wled_extras.sh does it again after an update. We stay on WLED 16.1.0, and only take single fixes from newer versions when there is a reason (suggested to Aharon Dec 30).
-- Our files: readme.md, images, tools/remove_wled_extras.sh, usermods/menorah, nano-flash, platformio_override.ini, a block in .gitignore, and one switch in wled00/FX.cpp (WLED_DISABLE_BUILTIN_FX leaves out WLED's own effects).
+- Our files: readme.md, images, tools/remove_wled_extras.sh, usermods/menorah, nano-flash, platformio_override.ini, a block in .gitignore. wled00 is exactly WLED's since Dec 30 (Aharon: leave the core alone). WLED's own effects are in the firmware too, takeOverEffects() in effect_table.h takes them off the list at start: both together don't fit in WLED's 255 numbers, and ours need fixed ones.
 
 ## Where things are, in usermods/menorah
 page/ is the homepage in parts. Edit these, never homepage.html.

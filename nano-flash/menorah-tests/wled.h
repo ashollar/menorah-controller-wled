@@ -43,7 +43,9 @@ class Print{public:virtual void write()=0;};class Stream:public Print{};class Cl
 #define constrain(a,l,h) ((a)<(l)?(l):((a)>(h)?(h):(a)))
 struct Seg{std::vector<uint32_t>px;uint8_t speed=128,intensity=128,palette=0,mode=0;uint32_t step=0,call=0;uint16_t aux0=0;uint32_t colors[3]={0xFFFFFF,0x0028FF,0};void setPixelColor(unsigned i,uint32_t c){px[i]=c;}Seg&setMode(uint8_t m){mode=m;call=0;return*this;}Seg&setColor(uint8_t s,uint32_t c){colors[s]=c;return*this;}uint32_t color_from_palette(uint16_t,bool,bool,uint8_t,uint8_t=255)const{return 0;}};
 typedef Seg Segment;
-struct Strip{Seg s;unsigned long now=0;std::map<int,void(*)()>fx;uint8_t addEffect(uint8_t i,void(*f)(),const char*n){fx[i]=f;return i;}unsigned getLengthTotal(){return s.px.size();}void setPixelColor(unsigned i,uint32_t c){s.px[i]=c;}uint32_t getPixelColorNoMap(unsigned i){return s.px[i];}Seg&getMainSegment(){return s;}void finalizeInit();};
+static const char WLEDS_RESERVED[]="RSVD";
+#define strncmp_P strncmp
+struct Strip{Seg s;unsigned long now=0;std::map<int,void(*)()>fx;const char*names[223]={"Solid",WLEDS_RESERVED};const char**getModeDataSrc(){return names;}uint8_t getModeCount(){return 223;}uint8_t addEffect(uint8_t i,void(*f)(),const char*n){if(names[i]!=WLEDS_RESERVED)return 255;names[i]=n;fx[i]=f;return i;}unsigned getLengthTotal(){return s.px.size();}void setPixelColor(unsigned i,uint32_t c){s.px[i]=c;}uint32_t getPixelColorNoMap(unsigned i){return s.px[i];}Seg&getMainSegment(){return s;}void finalizeInit();};
 extern Strip strip;
 #define OUTPUT_MAX_PINS 5
 struct BusConfig{uint8_t type;uint8_t pins[5];uint16_t start,count;uint8_t colorOrder;bool rev;uint8_t skip,aw;uint16_t freq;uint8_t ma;uint16_t maMax;uint8_t drv;std::string text;BusConfig(uint8_t t,uint8_t*p,uint16_t st,uint16_t n,uint8_t o=0,bool r=false,uint8_t sk=0,uint8_t a=0,uint16_t f=0,uint8_t m=55,uint16_t mm=850,uint8_t d=0,std::string x=""):type(t),start(st),count(n),colorOrder(o),rev(r),skip(sk),aw(a),freq(f),ma(m),maMax(mm),drv(d),text(x){memcpy(pins,p,5);}};

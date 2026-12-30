@@ -5,7 +5,7 @@
  *   inputs (remote.h, web.h, buttons.h, size_switch.h, timer.h, sensor.h) leave requests (requests.h), apply.h carries them out and changes the shared values (shared.h),
  *   and the lights (effects/, bulbs.h, tools.h) read those. Parts don't call each other to ask for something.
  * A new input is one new file, its #include, and a line in setup() or loop().
- * The homepage is in page/. The only change to WLED itself is the WLED_DISABLE_BUILTIN_FX switch in FX.cpp.
+ * The homepage is in page/. WLED itself is not changed.
  *
  * Every effect is a normal WLED effect. Its id is the number it has on the homepage. Numbers are never reused,
  * so presets and the remote's list stay right when effects are added or cut.
@@ -68,7 +68,7 @@ public:
     server.on("/menorah", HTTP_GET, sendState);
     server.on("/menorah", HTTP_POST, receiveChange);
     server.on("/", HTTP_GET, sendHomepage).setFilter([](AsyncWebServerRequest* request) { return !request->hasParam("wled"); });
-    for (const Effect& e : EFFECTS) strip.addEffect(e.id, e.run, e.data);
+    takeOverEffects();
   }
 
   // New firmware comes in. WLED takes the lights apart now to make room, so keep what was on: it is saved from here, not from the lights

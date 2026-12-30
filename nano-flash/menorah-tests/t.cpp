@@ -6,6 +6,7 @@ static uint8_t MAC1[6]={1,2,3,4,5,6},MAC2[6]={9,9,9,9,9,9};static uint32_t seq=5
 static void push(uint8_t code,int copies=6,uint8_t*mac=MAC1,uint8_t first=0x81){uint8_t m[13]={first,uint8_t(seq),uint8_t(seq>>8),0,0,0x20,code,1,90,1,2,3,4};seq++;for(int i=0;i<copies;i++)assert(menorah.onEspNowMessage(mac,m,13));menorah.loop();}
 static const Model MODELS[2]={modelOf(PRESETS[0]),modelOf(PRESETS[1])};
 int main(){
+ for(int i=1;i<223;i++)strip.names[i]=i==143?WLEDS_RESERVED:"one of WLED's own";
  // the built-in counts of both sizes, as they were before they came from the shape
  {const int want[2][10]={{110,83,55,28,28,55,83,110,143,18},{66,49,33,16,16,33,49,66,92,0}};for(int m:{0,1}){assert(MODELS[m].sections==(m?9:10));for(int i=0;i<MODELS[m].sections;i++)assert(MODELS[m].s[i].count==want[m][i]&&MODELS[m].s[i].bulb==(m||i!=8)&&MODELS[m].s[i].tipFirst==(m||i!=8));}}
  buildMap(0);strip.s.px.assign(pixels.size(),0);menorah.setup();FILE*f=fopen("out.json","w");
@@ -122,4 +123,5 @@ int main(){
  // a new start with the same settings changes nothing
  {menorah.addToConfig(r);i0=inits;shared=Shared();MenorahUsermod boot;boot.readFromConfig(r);boot.setup();boot.loop();assert(!doInitBusses&&inits==i0);menorah.setup();}
  puts("lines, shared.pins, calibration, size, reset ok");}
+ {int ours=0;for(int i=0;i<223;i++)ours+=strip.names[i]!=WLEDS_RESERVED;assert(ours==1+(int)(sizeof(EFFECTS)/sizeof(EFFECTS[0]))&&strip.fx.size()+1==(size_t)ours&&!strcmp(strip.names[0],"Solid"));} // WLED's own are off the list
  puts("ALL OK");}

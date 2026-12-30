@@ -31,6 +31,17 @@ static const Effect EFFECTS[] = {
   {130, mode_adnb, _data_ADNB}, {131, mode_confetti, _data_CONFETTI}, {132, mode_glitter, _data_GLITTER},
   {135, mode_worm, _data_WORM},
 };
+// Puts our effects in WLED's list, each at its own number, and takes WLED's own ones off it. They are still in the firmware, but nothing shows or picks them.
+// WLED has room for 255 effects and brings about 220, so both together don't fit. A slot counts as free when its text is WLED's own "RSVD",
+// the very same one, so it is taken from a slot that WLED doesn't use itself. 16.1.0 has several.
+static void takeOverEffects() {
+  const char** names = strip.getModeDataSrc();
+  const int slots = strip.getModeCount();
+  const char* unused = nullptr;
+  for (int i = 1; i < slots && !unused; i++) if (strncmp_P("RSVD", names[i], 5) == 0) unused = names[i];
+  if (unused) for (int i = 1; i < slots; i++) names[i] = unused; // 0 is WLED's Solid, it has to stay
+  for (const Effect& e : EFFECTS) strip.addEffect(e.id, e.run, e.data);
+}
 constexpr uint8_t SOLID = 9;
 constexpr uint8_t MAX_NUMBER = 135;    // the highest effect number. Raise it when adding effects
 // My effects on a new menorah, in order. The same list as START in page/js/state.js. Ones that aren't in the firmware yet are skipped

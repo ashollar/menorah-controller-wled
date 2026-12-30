@@ -11338,7 +11338,6 @@ void WS2812FX::setupEffectData() {
     _mode.push_back(&mode_static);
     _modeData.push_back(_data_RESERVED);
   }
-#ifndef WLED_DISABLE_BUILTIN_FX // Beams of Light: leave out all stock effects except Solid
   // now replace all pre-allocated effects
   addEffect(FX_MODE_COPY, &mode_copy_segment, _data_FX_MODE_COPY);
   // --- 1D non-audio effects ---
@@ -11585,6 +11584,5 @@ addEffect(FX_MODE_PS1DSONICSTREAM, &mode_particle1DsonicStream, _data_FX_MODE_PS
 addEffect(FX_MODE_PS1DSONICBOOM, &mode_particle1DsonicBoom, _data_FX_MODE_PS_SONICBOOM);
 addEffect(FX_MODE_PS1DSPRINGY, &mode_particleSpringy, _data_FX_MODE_PS_SPRINGY);
 #endif // WLED_DISABLE_PARTICLESYSTEM1D
-#endif // WLED_DISABLE_BUILTIN_FX
 
 }
