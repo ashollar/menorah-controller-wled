@@ -10,7 +10,7 @@ out=(
   # how to help with WLED, and its own robots
   AGENTS.md CHANGELOG.md CODE_OF_CONDUCT.md CONTRIBUTING.md docs test include boards .coderabbit.yaml
   .github/FUNDING.yml .github/ISSUE_TEMPLATE .github/PULL_REQUEST_TEMPLATE.md .github/agent-build.instructions.md .github/copilot-instructions.md .github/platformio_release.ini.template
-  $(git ls-files .github/workflows | grep -v menorah-build.yml || true)
+  $(git ls-files .github/workflows | grep -v '/menorah-' || true)
   # settings for other editors, and samples
   .devcontainer .envrc .gitpod.yml .gitpod.Dockerfile .vscode platformio_override.sample.ini
   images/Readme.md images/macbook-pro-space-gray-on-the-wooden-table.jpg images/walking-with-iphone-x.jpg images/wled_logo_akemi.png images/wled_logo_old.png
