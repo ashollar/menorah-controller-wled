@@ -17,9 +17,9 @@ int main(){
  pass(23.9*HOUR,60000);assert(shared.night==2);pass(.2*HOUR,60000);assert(shared.night==3);pass(24*HOUR,60000);assert(shared.night==4);
  post({{"md","1"}});post({{"md","2"},{"dl","2"}});pass(25.9*HOUR,60000);assert(shared.night==4);pass(.2*HOUR,60000);assert(shared.night==5&&!shared.delay);pass(23.7*HOUR,60000);assert(shared.night==5);pass(.3*HOUR,60000);assert(shared.night==6); // 26, then 24
  post({{"md","2"}});pass(23*HOUR,60000);assert(shared.night==6); // picking the same again changes nothing
- pass(1.1*HOUR,60000);assert(shared.night==7);pass(48.1*HOUR,60000);assert(shared.night==0&&shared.nightMode==BY_HAND);pass(100*HOUR,60000);assert(shared.night==0);puts("24-hour timer ok");
+ pass(1.1*HOUR,60000);assert(shared.night==7);pass(48.1*HOUR,60000);assert(shared.night==8&&shared.nightMode==EVERY_24H);pass(100*HOUR,60000);assert(shared.night==8);puts("24-hour timer ok");
  // ---- after a power loss it goes on where it was, once a phone brings the time
- shared.night=1;post({{"md","2"}});post({{"tm",std::to_string(NOW)}});assert(clockNow()==NOW);pass(10*HOUR,60000);NOW+=10*3600;assert(clockNow()/60==NOW/60);
+ shared.night=1;post({{"md","0"}});post({{"md","2"}});post({{"tm",std::to_string(NOW)}});assert(clockNow()==NOW);pass(10*HOUR,60000);NOW+=10*3600;assert(clockNow()/60==NOW/60);
  powerLoss(5);assert(!clockNow()&&shared.night==1&&shared.nightMode==EVERY_24H);post({{"tm",std::to_string(NOW)}});pass(8.9*HOUR,60000);assert(shared.night==1);pass(.2*HOUR,60000);assert(shared.night==2);NOW+=9.1*3600;
  powerLoss(50);post({{"tm",std::to_string(NOW)}});pass(3);assert(shared.night==4); // out for two nights
  {menorah.addToConfig(cfg);powerLoss(1);pass(23.9*HOUR,60000);assert(shared.night==4);pass(.2*HOUR,60000);assert(shared.night==5);NOW+=24.1*3600;post({{"tm",std::to_string(NOW)}});pass(5);assert(shared.night==5);} // nobody opens the page: 24 hours from the start, and not counted twice later
@@ -33,7 +33,7 @@ int main(){
  light(20,30);assert(shared.dark&&shared.night==2);light(110,60);assert(shared.dark);light(130,30);assert(!shared.dark);light(20,30);assert(shared.night==3);
  for(int i=0;i<200;i++){light(i&1?90:125,1);}assert(shared.night==3||shared.night==4);light(800,30);shared.night=3;
  post({{"dl","2"}});for(int want:{3,3,4,5}){light(20,30);assert(shared.night==want);light(800,30);}assert(!shared.delay);
- post({{"md","0"}});light(20,30);assert(shared.night==5&&shared.dark);light(800,30);shared.night=8;post({{"md","1"}});light(20,30);assert(shared.night==0&&shared.nightMode==BY_HAND);light(800,30);puts("sunset sensor ok");
+ post({{"md","0"}});light(20,30);assert(shared.night==5&&shared.dark);light(800,30);shared.night=8;post({{"md","1"}});light(20,30);light(800,30);light(20,30);assert(shared.night==8&&shared.nightMode==AT_SUNSET);light(800,30);puts("sunset sensor ok");
  // ---- saving power
  bri=255;post({{"ec","1"}});light(20,30);assert(bri==255);light(20,4.4*60);assert(bri==255);light(20,30);assert(bri==0);light(20,60);light(800,120);assert(bri==0);light(20,15);assert(bri==255); // on at sunset, off after 5 hours, dark all day
  post({{"ec","0"}});light(20,8*60);assert(bri==255);post({{"ec","1"}});light(20,60);assert(bri==255);light(800,30);

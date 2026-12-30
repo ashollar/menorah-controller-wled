@@ -66,13 +66,8 @@ static void useNightMode(uint8_t mode) {
   shared.askDelay.on = false;
 }
 
-// A sunset went by, or 24 hours.
-// NOT DECIDED, features sheet row "After night 8": for now the bulbs go off, the branches stay lit, and it stops counting, so that night 1 doesn't come again
-static void nightPassed() {
-  if (shared.night < 8) { shared.night++; return; }
-  shared.night = 0;
-  useNightMode(BY_HAND);
-}
+// A sunset went by, or 24 hours. After night 8 everything stays on, until someone sets another night
+static void nightPassed() { if (shared.night < 8) shared.night++; }
 
 static void startMine() {
   shared.mineCount = 0;
