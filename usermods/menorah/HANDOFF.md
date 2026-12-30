@@ -23,7 +23,7 @@ Read this first. The two sheets hold the decisions, this file holds how the code
 
 ## Git
 - main = what is on the board. next = what we are working on. After a flash that works: merge next into main and add a tag, like flashed-dec-29.
-- Build bot: Actions > Build menorah firmware > Run workflow, .github/workflows/menorah-build.yml. Only by hand. It builds next. With a version number like 1.0.0 it also makes a release with menorah-update.bin and menorah-update.json. The file has to be on main too, or the button doesn't show: change it on both. From the cloud Claude can't start it or see its runs. The repo is private, so nothing outside can download from it yet.
+- Build bot: Actions > Build menorah firmware > Run workflow, .github/workflows/menorah-build.yml. Only by hand. It builds next. With a version number like 1.0.0 it makes a release here and puts menorah-update.bin and menorah-update.json on the public page github.com/ashollar/menorah-firmware, for customers. Aharon has to make that repo and a token for it, saved here as the secret PUBLIC_REPO_TOKEN. The file has to be on main too, or the button doesn't show: change it on both. From the cloud Claude can't start it or see its runs. For the Shopify page: read raw.githubusercontent.com/ashollar/menorah-firmware/main/menorah-update.json for the version, and link to github.com/ashollar/menorah-firmware/releases/latest/download/menorah-update.bin. WLED's licence (EUPL) asks for the source of what customers get: not decided how.
 - WLED's own GitHub jobs (.github/workflows) are deleted, delete them again after an update from WLED. main and next are on GitHub since Dec 30. The tag flashed-dec-29 is only on the laptop: its commit still has those jobs, and uploading it would start one.
 - origin is Aharon's GitHub. upstream is WLED itself, only for getting updates. This is WLED 16.1.0 (tag v16.1.0) plus our commits.
 - Our files: usermods/menorah, nano-flash, platformio_override.ini, a block in .gitignore, and one switch in wled00/FX.cpp (WLED_DISABLE_BUILTIN_FX leaves out WLED's own effects).
@@ -93,7 +93,10 @@ Aharon tested an earlier version with a strip: mostly works, some colors off. Co
    - The buttons connect to ground, the lights are on when the pin is high. That is an assumption.
    - On a regular ESP32 pins 34 and up are skipped for buttons, they would press by themselves without a resistor. The Nano is fine.
 10. DONE in the firmware on next, not on the board: Export setup on the Advanced page, js/export.js. "settings" in the file has the names of POST /menorah. To make a file the built-in preset: not written yet, wait for the first real file. The presets are PRESETS in shape.h and SPEC in js/shape.js, and there is no place yet for a built-in calibration, strip type or pins.
-Still to do: Wi-Fi password, update from the page, version number. Those parts of the page are hidden on the board (class "pre").
+11. DONE in the firmware on next, not on the board: locks (shared.lockRemotes, shared.lockBox), set on the Settings page. A locked remote still shows in the log. The hard reset on the box always works and takes both locks off.
+12. DONE in the firmware on next, never tried on a board: update firmware on the Settings page, js/update.js. It sends the file to WLED's own /update. The version is MENORAH_VERSION in version.h, the build bot fills it in, everything else says test. The board that is flashed now can't be updated this way: it has WLED's old release name, so it needs one more flash by cable.
+The Settings page is for customers. The Advanced page is only for factory settings and technical things (Aharon, Dec 30).
+Still to do: Wi-Fi password. That part of the page is hidden on the board (class "pre").
 Another name for something can already be taken by Arduino: wled.h knows some of those names, the rest only shows in the real build.
 
 ## Waiting on Aharon
