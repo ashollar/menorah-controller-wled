@@ -22,7 +22,7 @@ struct Adjust {
 };
 
 // Pins in the homepage's order: nights 1-8, stem, top, sunset sensor, 4 buttons, 2 button lights (blue and green), clock chip (2). -1 = not used.
-// Only the first 10 do something so far. The rest are kept for when those parts are in the firmware.
+enum Part : uint8_t { PIN_SENSOR = 10, PIN_BUTTONS = 11, PIN_BUTTON_LIGHTS = 15, PIN_CLOCK = 17 };
 #ifdef CONFIG_IDF_TARGET_ESP32S3
 static const char BOARD[] = "nano";
 static const int8_t FACTORY_PINS[PARTS] = {5,6,7,8,9,10,17,18,21,38, 1, 2,3,4,13, 47,48, 11,12};

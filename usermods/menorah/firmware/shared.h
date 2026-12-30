@@ -1,13 +1,33 @@
 #pragma once
 // Everything the parts share. This is how they work together: a part never calls another one to ask or tell it something,
 // it reads and writes here. What only one part needs stays in that part's own file.
-// Only apply.h (what the owner asked for), settings.h (loading) and lines.h (what WLED really does) change it.
+// Only apply.h (what the inputs asked for), settings.h (loading) and lines.h (what WLED really does) change it.
+// timer.h keeps its own count in here, so that it can be saved.
+
+enum NightMode : uint8_t { BY_HAND, AT_SUNSET, EVERY_24H };
+enum Saving : uint8_t { NO_SAVING, ECO, DIMMER_AT_NIGHT };
+
+struct Until { // on for some time, then off by itself
+  uint32_t end = 0;
+  bool on = false;
+  void start(uint32_t ms) { end = millis() + ms; on = true; }
+  bool running() { if (on && (int32_t)(millis() - end) >= 0) on = false; return on; }
+};
 
 struct Shared {
   // the night and the lights. On and off is WLED's own "bri", the effect with its speed and intensity is in WLED's segment
   uint8_t  night = 1;                 // 0-8
   uint8_t  level = 5;                 // branch brightness, 0-5 = 0-100%. The bulbs are never dimmed by it
-  uint32_t showNightUntil = 0;        // a test strip has no bulbs, so it shows the night on its first LEDs for a moment
+  Until    showNight;                 // a test strip has no bulbs, so it shows the night on its first LEDs for a moment
+
+  // when the night moves on by itself, and saving power
+  uint8_t  nightMode = AT_SUNSET;
+  uint8_t  delay = 0;                 // 0-8. At sunset: how many sunsets to skip. Every 24 hours: hours more, the first time
+  uint32_t timerSince = 0;            // ms. When this round of 24 hours started
+  uint32_t nextNightAt = 0;           // from before a power loss: the time of the next night. 0 = not known, or done
+  uint8_t  saving = NO_SAVING;
+  bool     dark = false;              // it is night outside, says the sensor
+  uint16_t sunLevel = 0;              // mV from the sensor, below it is night. 0 = no sensor
 
   // the theme. Its first two colors are WLED's own color 1 and 2 (A and B)
   uint32_t moreColors[4] = {};        // colors 3-6

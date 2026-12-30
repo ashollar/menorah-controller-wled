@@ -56,6 +56,23 @@ static void stepTune(int which, int by) {
   if (which) seg.intensity = v; else seg.speed = v;
 }
 
+// When the night moves on by itself. Changing it starts over, without a delay
+static void useNightMode(uint8_t mode) {
+  if (mode == shared.nightMode) return;
+  shared.nightMode = mode;
+  shared.delay = 0;
+  shared.timerSince = millis();
+  shared.nextNightAt = 0;
+}
+
+// A sunset went by, or 24 hours.
+// NOT DECIDED, features sheet row "After night 8": for now the bulbs go off, the branches stay lit, and it stops counting, so that night 1 doesn't come again
+static void nightPassed() {
+  if (shared.night < 8) { shared.night++; return; }
+  shared.night = 0;
+  useNightMode(BY_HAND);
+}
+
 static void startMine() {
   shared.mineCount = 0;
   for (uint8_t number : START_MINE) if (isEffect(number)) shared.mine[shared.mineCount++] = number;
@@ -88,6 +105,9 @@ static void resetAll() {
   shared.themeSmooth = false;
   const uint32_t start[2] = {0x0028FF, 0xFFFFFF};
   useColors(start, 2);
+  useNightMode(AT_SUNSET);
+  shared.delay = 0;
+  shared.saving = NO_SAVING;
   startMine();
   setPairing(false);
   setPaired(Paired());
@@ -103,7 +123,7 @@ static void carryOut(int step) {
     case TURN_OFF:    turnLights(false); break;
     case BRIGHTER:    if (shared.level < 5) shared.level++; break;
     case DIMMER:      if (shared.level > 0) shared.level--; break;
-    case NEXT_NIGHT:  shared.night = (shared.night + 1) % 9; shared.showNightUntil = millis() + 2000; break;
+    case NEXT_NIGHT:  shared.night = (shared.night + 1) % 9; shared.showNight.start(2000); break;
     case EFFECT_BACK: stepEffect(-1); break;
     case EFFECT_NEXT: stepEffect(1); break;
     case FASTER:      stepTune(0, 1); break;
@@ -111,6 +131,19 @@ static void carryOut(int step) {
     case INTENSITY:   stepTune(1, 0); break;
     case COLOR_A:     stepColor(0); break;
     case COLOR_B:     stepColor(1); break;
+    case NIGHT_PASSED: // the timer. The delay was only for the first time
+      if (shared.nightMode != EVERY_24H) return;
+      shared.timerSince += timerLength();
+      shared.delay = 0;
+      nightPassed();
+      break;
+    case SUNSET:
+      shared.dark = true;
+      if (shared.nightMode != AT_SUNSET) return;
+      if (shared.delay) shared.delay--; else nightPassed();
+      break;
+    case STARTS_DARK: shared.dark = true; return;
+    case SUNRISE:     shared.dark = false; return;
     default: return;
   }
   changed();
@@ -144,7 +177,11 @@ static void apply(const Change& c) {
   if (c.hasPaired) setPaired(c.paired);
   if (c.pairing >= 0) setPairing(c.pairing);
   if (c.level >= 0) shared.level = c.level;
-  if (c.night >= 0) { shared.night = c.night; shared.showNightUntil = millis() + 2000; }
+  if (c.night >= 0) { shared.night = c.night; shared.showNight.start(2000); }
+  if (c.nightMode >= 0) useNightMode(c.nightMode);
+  if (c.delay >= 0 && shared.nightMode != BY_HAND) shared.delay = c.delay;
+  if (c.saving >= 0) shared.saving = c.saving;
+  if (c.sunLevel >= 0) shared.sunLevel = c.sunLevel;
   if (c.on >= 0) { if (toolOn()) wasOff = !c.on; else turnLights(c.on > 0); } // while counting: for afterwards
   changed();
 }

@@ -2,7 +2,7 @@
  * Beams of Light menorah, color model.
  *
  * This file only starts the parts and gives each its turn. The parts are in firmware/, one file each:
- *   inputs (remote.h, web.h) leave requests (requests.h), apply.h carries them out and changes the shared values (shared.h),
+ *   inputs (remote.h, web.h, timer.h, sensor.h) leave requests (requests.h), apply.h carries them out and changes the shared values (shared.h),
  *   and the lights (effects/, bulbs.h, tools.h) read those. Parts don't call each other to ask for something.
  * A new input, like the box buttons, is one new file, its #include, and a line in setup() or loop().
  * The homepage is in page/. The only change to WLED itself is the WLED_DISABLE_BUILTIN_FX switch in FX.cpp.
@@ -25,6 +25,10 @@
 #include "firmware/wiring.h"
 #include "firmware/shared.h"    // everything the parts share
 #include "firmware/requests.h"  // what the inputs ask for
+#include "firmware/clock.h"
+#include "firmware/timer.h"     // input: every 24 hours
+#include "firmware/sensor.h"    // input: sunset
+#include "firmware/saving.h"    // eco, and dimmer at night
 #include "firmware/led_map.h"
 #include "firmware/effect_starts.h" // each effect's own speed and intensity
 #include "firmware/effects/_shared.h"
@@ -45,6 +49,8 @@ class MenorahUsermod : public Usermod {
 public:
   void setup() override {
     if (!shared.mineCount) startMine();
+    startClock();
+    shared.timerSince = millis();
     buildMap(strip.getLengthTotal());
     shared.rebuild = false;
     // each menorah gets its own Wi-Fi name: "Menorah-" and the last 6 characters of the board's number
@@ -79,7 +85,11 @@ public:
     }
     if (!toolOn()) { shared.oneStrip = shared.size == ONE_BRANCH || bench(); shared.bulbFirst = shared.size == ONE_BRANCH; checkLines(); }
     if (!shared.rebuild) runTool(); // not on an old map
-    for (int step; (step = nextStep()) >= 0;) if (!toolOn()) carryOut(step); // while counting, presses only show in the log
+    runClock();
+    runTimer();
+    runSensor();
+    if (!toolOn()) runSaving();
+    for (int step; (step = nextStep()) >= 0;) if (!toolOn() || byItself(step)) carryOut(step); // while counting, presses only show in the log
     Change c;
     if (nextChange(c)) apply(c);
     if (newlyPaired()) changed();

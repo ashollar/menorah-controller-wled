@@ -149,6 +149,11 @@ static void saveSettings(JsonObject& root) {
   top[F("night")] = shared.night;
   top[F("level")] = shared.level;
   top[F("effect")] = shared.effect;
+  top[F("nightMode")] = shared.nightMode;
+  top[F("delay")] = shared.delay;
+  top[F("nextNight")] = shared.nightMode == EVERY_24H && clockNow() ? clockNow() + timerLeft() / 1000 : shared.nextNightAt;
+  top[F("saving")] = shared.saving;
+  top[F("sunLevel")] = shared.sunLevel;
   top[F("theme")] = colorText();
   top[F("smooth")] = shared.themeSmooth;
   top[F("mine")] = mineText();
@@ -165,6 +170,16 @@ static bool loadSettings(JsonObject& root) { // false = something was missing, s
   ok &= getJsonValue(top[F("level")], shared.level, 5);
   ok &= getJsonValue(top[F("effect")], shared.effect, 18);
   ok &= getJsonValue(top[F("smooth")], shared.themeSmooth, false);
+  ok &= getJsonValue(top[F("nightMode")], shared.nightMode, AT_SUNSET);
+  ok &= getJsonValue(top[F("delay")], shared.delay, 0);
+  ok &= getJsonValue(top[F("saving")], shared.saving, NO_SAVING);
+  ok &= getJsonValue(top[F("sunLevel")], shared.sunLevel, 0);
+  uint32_t next = 0;
+  ok &= getJsonValue(top[F("nextNight")], next, 0);
+  if (!shared.started) shared.nextNightAt = next;
+  if (shared.nightMode > EVERY_24H) shared.nightMode = AT_SUNSET;
+  if (shared.delay > 8) shared.delay = 0;
+  if (shared.saving > DIMMER_AT_NIGHT) shared.saving = NO_SAVING;
   if (shared.size > ONE_BRANCH) shared.size = 0;
   String text;
   Shape shape = PRESETS[shared.size < ONE_BRANCH ? shared.size : 0];

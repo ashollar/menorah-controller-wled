@@ -6,9 +6,10 @@ static bool counted = false; // Count the nights finished its first round: all o
 static void drawBulbs() {
   const unsigned n = strip.getLengthTotal();
   const bool test = bench();
-  if (shared.level < 5) {
+  const uint8_t level = levelNow();
+  if (level < 5) {
     // WLED corrects colors for the eye after this, so undo that here: 20% is then really 20% of the light
-    const float k = shared.level == 0 ? 0 : gammaCorrectCol ? powf(shared.level / 5.0f, 1 / gammaCorrectVal) : shared.level / 5.0f;
+    const float k = level == 0 ? 0 : gammaCorrectCol ? powf(level / 5.0f, 1 / gammaCorrectVal) : level / 5.0f;
     const uint32_t f = (uint32_t)(k * 256);
     for (unsigned i = 0; i < n; i++) {
       const uint32_t c = strip.getPixelColorNoMap(i);
@@ -16,7 +17,7 @@ static void drawBulbs() {
     }
   }
   if (test) {
-    if ((int32_t)(shared.showNightUntil - millis()) > 0) for (unsigned i = 0; i < 9 && i < n; i++) strip.setPixelColor(i, i < shared.night ? RGBW32(255, 255, 255, 0) : BLACK);
+    if (shared.showNight.running()) for (unsigned i = 0; i < 9 && i < n; i++) strip.setPixelColor(i, i < shared.night ? RGBW32(255, 255, 255, 0) : BLACK);
     return;
   }
   const Segment& seg = strip.getMainSegment();

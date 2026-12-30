@@ -1,5 +1,5 @@
 #pragma once
-// Where every input leaves what it wants: the remote, the page, and later the box buttons, the sensor and the timer.
+// Where every input leaves what it wants: the remote, the page, the sunset sensor and the timer.
 // An input does nothing by itself. The loop carries everything out in one place, apply.h, so two inputs never fight over a value.
 
 /*
@@ -7,7 +7,10 @@
  * change              values, like the page sends them. Only the ones that are set
  * Both can be left from any task.
  */
-enum Step : uint8_t { TURN_ON, TURN_OFF, BRIGHTER, DIMMER, NEXT_NIGHT, EFFECT_BACK, EFFECT_NEXT, FASTER, SLOWER, INTENSITY, COLOR_A, COLOR_B };
+enum Step : uint8_t { TURN_ON, TURN_OFF, BRIGHTER, DIMMER, NEXT_NIGHT, EFFECT_BACK, EFFECT_NEXT, FASTER, SLOWER, INTENSITY, COLOR_A, COLOR_B,
+  // these happen by themselves, so they are never skipped. STARTS_DARK = it was already dark when the plug went in
+  NIGHT_PASSED, SUNSET, SUNRISE, STARTS_DARK };
+static bool byItself(int step) { return step >= NIGHT_PASSED; }
 
 static portMUX_TYPE requestLock = portMUX_INITIALIZER_UNLOCKED;
 static uint8_t steps[8];           // the loop has not carried these out yet
@@ -37,6 +40,8 @@ struct Paired {
 
 struct Change {
   int8_t   on = -1, level = -1, night = -1, smooth = -1; // -1 = leave it as it is
+  int8_t   nightMode = -1, delay = -1, saving = -1;
+  int32_t  sunLevel = -1;
   int16_t  effect = -1, speed = -1, intensity = -1;
   uint8_t  mineCount = 0, mine[MAX_MINE];
   uint8_t  colorCount = 0;
@@ -52,6 +57,7 @@ struct Change {
   Adjust   adjust[SECTIONS];
   int8_t   pins[PARTS];
 };
+static std::atomic<uint32_t> phoneTime{0}; // from the phone's clock, for clock.h. 0 = nothing new
 static Change change;
 static volatile bool changeWaiting = false;
 
