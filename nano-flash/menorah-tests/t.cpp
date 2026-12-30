@@ -29,6 +29,15 @@ int main(){
  push(2);push(19);assert(bri==255);push(22);
  // two remotes at once, interleaved copies
  uint8_t a[13]={0x81,200,0,0,0,0x20,3},b[13]={0x81,77,0,0,0,0x20,3};uint8_t n0=night;for(int i=0;i<5;i++){menorah.onEspNowMessage(MAC1,a,13);menorah.onEspNowMessage(MAC2,b,13);}menorah.loop();assert(night==(n0+2)%9);
+ // pairing. MAC1 ends in 040506, MAC2 in 090909
+ {auto ask=[&](std::map<std::string,std::string>m){AsyncWebServerRequest q;q.a=m;server.m.at("POST /menorah")(&q);menorah.loop();};auto pr=[&]{AsyncWebServerRequest q;server.m.at("/menorah")(&q);const std::string&b=q.r.body;size_t i=b.find("\"pair\":\"")+8;return b.substr(i,b.find('"',i)-i);};
+ night=1;assert(pr()=="");ask({{"pairing","1"}});push(3,6,MAC2);assert(night==2&&pr()=="");push(2);assert(bri==0);push(1,6,MAC2);assert(bri==0&&pr()=="090909"); // ON only pairs
+ push(3);assert(night==2);push(3,6,MAC2);assert(night==3);push(1);assert(bri==0);push(1,6,MAC2);assert(bri==255); // the other remote does nothing now
+ ask({{"pairing","1"}});push(1,6,MAC2);assert(pr()=="090909");push(1);assert(pr()=="090909,040506");push(3);assert(night==4);
+ ask({{"pair","090909"}});push(3);assert(night==4);ask({{"pairing","1"}});ask({{"pairing","0"}});push(1);assert(pr()=="090909");ask({{"pairing","1"}});MS+=30500;push(1);assert(pr()=="090909");
+ ask({{"pair","4A2F1C,xyz,12,91B07E,4A2F1C,C35D28,0E6FA4,111111"}});assert(pr()=="4A2F1C,91B07E,C35D28,0E6FA4");ask({{"pairing","1"}});push(1);assert(pr()=="4A2F1C,91B07E,C35D28,0E6FA4");
+ {JsonObject r;cfgHas=true;menorah.addToConfig(r);setPaired(Paired());MenorahUsermod boot;boot.readFromConfig(r);assert(pr()=="4A2F1C,91B07E,C35D28,0E6FA4");CFG.clear();CFGS.clear();cfgHas=false;}
+ ask({{"pair",""}});assert(pr()=="");push(3);assert(night==5);night=1;bri=255;puts("pairing ok");}
  // brightness: bulbs stay, branches dim
  night=3;s.px.assign(722,0xFFFFFF);menorah.handleOverlayDraw();printf("100%%: led %02X\n",s.px[5]&255);
  for(int i=0;i<5;i++){push(8);s.px.assign(722,0xFFFFFF);menorah.handleOverlayDraw();int on=0,bl=0;for(size_t k=0;k<722;k++)if(pixels[k].bulb){bl++;on+=s.px[k]==0xFFFFFF;}printf("down: led after gamma %.0f%%, bulbs on %d of %d\n",100*pow((s.px[5]&255)/255.,2.2),on,bl);}
@@ -96,7 +105,7 @@ int main(){
  post({{"co","2"}});wled();for(auto&b:BUSES)assert(b.c.colorOrder==2);
  for(int k:{1,3,4,2,0}){post({{"st",std::to_string(k)}});wled();for(auto&b:BUSES)assert(b.c.type==STRIPS[k].type&&b.c.ma==STRIPS[k].milliAmps&&b.c.colorOrder==2&&b.c.maMax==3000);assert(get().find("\"st\":"+std::to_string(k))!=std::string::npos);}post({{"st","5"}});i0=inits;wled();assert(inits==i0);post({{"st","1"}});wled();
  post({{"ft","6"}});wled();assert(BUSES.size()==8&&BUSES[0].c.ma==255&&adjustText()==""&&pixels.size()==strip.s.px.size());
- post({{"reset","1"}});wled();assert(BUSES.size()==9&&BUSES[0].c.pins[0]==5&&BUSES[0].c.colorOrder==2&&strip.s.mode==18&&night==1);
+ setPaired(readPaired("090909"));post({{"reset","1"}});wled();assert(!paired.count);assert(BUSES.size()==9&&BUSES[0].c.pins[0]==5&&BUSES[0].c.colorOrder==2&&strip.s.mode==18&&night==1);
  // a new start with the same settings changes nothing
  {menorah.addToConfig(r);i0=inits;MenorahUsermod boot;boot.readFromConfig(r);boot.setup();boot.loop();assert(!doInitBusses&&inits==i0);menorah.setup();}
  puts("lines, pins, calibration, size, reset ok");}

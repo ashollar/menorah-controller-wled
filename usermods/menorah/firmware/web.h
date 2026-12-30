@@ -4,7 +4,8 @@
 /*
  * http://4.3.2.1/          our homepage. http://4.3.2.1/?wled is WLED's own page, for testing
  * GET  /menorah            how everything is set now. The page asks for it a few times a second
- * POST /menorah            changes, only the ones that are sent: on, bri 0-5, night 0-8, fx, sx, ix, mine, c, sm
+ * POST /menorah            changes, only the ones that are sent: on, bri 0-5, night 0-8, fx, sx, ix, mine, c, sm, pair (the paired remotes, empty = any),
+ *                          pairing 1 = add the next remote that presses ON, 0 = stop waiting
  * GET  /log?after=N        remote presses after number N. "lg" in /menorah is the newest number
  * POST /tool               self-test, Count LEDs and Line up the lights, see above
  * The Advanced page's own settings go through /menorah too: ft 6 or 10, cal, pins, co = color order 0-5, st = strip type 0-4, reset=1
@@ -18,6 +19,9 @@ struct Change {
   uint8_t  mineCount = 0, mine[MAX_MINE];
   uint8_t  colorCount = 0;
   uint32_t color[6];
+  int8_t   pairing = -1;
+  bool     hasPaired = false;
+  Paired   paired;
   int8_t   model = -1, order = -1, strip = -1;
   bool     hasAdjust = false, hasPins = false, reset = false;
   Adjust   adjust[SECTIONS];
@@ -75,6 +79,8 @@ static void receiveChange(AsyncWebServerRequest* request) {
   if ((v = numberIn(request, "ix", 0, 255)) >= 0) c.intensity = v;
   if (request->hasArg("mine")) { const uint8_t n = readMine(request->arg("mine").c_str(), c.mine); if (n) c.mineCount = n; }
   if (request->hasArg("c")) { const uint8_t n = readColors(request->arg("c").c_str(), c.color); if (n >= 2) c.colorCount = n; }
+  if (request->hasArg("pair")) { c.paired = readPaired(request->arg("pair").c_str()); c.hasPaired = true; }
+  if ((v = numberIn(request, "pairing", 0, 1)) >= 0) c.pairing = v;
   if (request->hasArg("reset")) { c = Change(); c.reset = true; } // whatever was sent before it doesn't matter anymore
   if ((v = numberIn(request, "ft", 6, 10)) >= 0) c.model = v == 6;
   if ((v = numberIn(request, "co", 0, 5)) >= 0) c.order = v;

@@ -59,6 +59,12 @@ with sync_playwright() as p:
                 L.append([st()[x] for x in('sx','ix','c','sm')])
             got.append(L)
         i=dict(S1=1,S2=0,S6=0,S5=2,S7=2)[name];chk(name+' on the page and the remote do the same',got[0]==got[1],[x[i] for x in got[1]],'' if got[0]==got[1] else [x[i] for x in got[0]])
+    # pairing: the real remote is 040506
+    g.click('#gear');w(300);chk('pairing is there',g.is_visible('#prb') and not g.is_visible('#prt') and not g.is_visible('#prw'));g.click('#prb');w(500);chk('waits for ON',g.is_visible('#prw') and 'seconds' in T('prs'),T('prs'));do('PRESS 2');w(300);do('PRESS 1');w()
+    chk('paired by pressing ON',st()['pair']=='040506' and '040506' in T('prl') and not g.is_visible('#prw') and st()['on']==0,T('prl').replace(chr(10),' '),T('pr0'));g.screenshot(path='/tmp/dev_pair.png');do('PRESS 1');w(300);chk('and it works',st()['on']==1)
+    do('POST pair=99AA00');w();n0=st()['night'];do('PRESS 3');w();chk('another remote does nothing',st()['night']==n0 and '99AA00' in T('prl'),T('prl').replace(chr(10),' '))
+    g.click('#prb');w(300);g.click('#prx');w(300);do('PRESS 1');w();chk('cancel stops waiting',st()['pair']=='99AA00')
+    g.click('#pra');w();do('PRESS 3');w();chk('any remote works again',st()['pair']=='' and st()['night']==(n0+1)%9);g.locator('#setp .bk').click();w(200)
     # theme, rainbow
     g.locator('#pals [data-use]').nth(6).click();w();print('  theme',st()['c'],st()['sm'],T('pos'))
     g.locator('#pals [data-use]').nth(1).click();w();chk('Rainbow is six blended colors',st()['c']=='ff0000,ffff00,00ff00,00ffff,0000ff,ff00ff' and st()['sm']==1 and 'Rainbow' in T('pos'),T('pos'))

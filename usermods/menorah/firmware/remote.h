@@ -2,7 +2,7 @@
 // The remote: hearing it, and the log of what it sent
 
 /*
- * The remote sends each press by ESP-NOW. Every remote works: no pairing.
+ * The remote sends each press by ESP-NOW. Every remote works, unless the owner paired one or more: then only those do.
  * Messages arrive on the Wi-Fi task, so they're only noted here. The usermod's loop acts on them.
  * http://4.3.2.1/remote lists the last presses, to learn the codes of a new remote.
  */
@@ -15,6 +15,20 @@ static uint32_t pressCount = 0;
 static uint8_t waiting[8];         // button codes the loop has not handled yet
 static uint8_t waitingIn = 0, waitingOut = 0;
 static portMUX_TYPE pressLock = portMUX_INITIALIZER_UNLOCKED;
+
+// Paired remotes, by the last 3 bytes of their address, the way the log shows them. None = every remote works.
+// The page starts the pairing, then the next remote that presses ON is added. That ON does nothing else.
+constexpr uint8_t MAX_PAIRED = 4;
+constexpr uint32_t PAIR_TIME = 30000;
+struct Paired {
+  uint8_t count = 0, id[MAX_PAIRED][3];
+  bool has(const uint8_t* end) const { for (int i = 0; i < count; i++) if (!memcmp(id[i], end, 3)) return true; return false; }
+  bool add(const uint8_t* end) { if (count >= MAX_PAIRED || has(end)) return false; memcpy(id[count++], end, 3); return true; }
+};
+static Paired paired;              // this and the next three are shared between tasks: only inside pressLock
+static bool pairing = false;       // waiting for ON
+static uint32_t pairingSince = 0;
+static bool pairedNew = false;     // a remote was added, the loop has to save it
 
 static const char* buttonName(uint8_t code) {
   switch (code) {
@@ -42,10 +56,57 @@ static bool remoteMessage(const uint8_t* from, const uint8_t* data, uint8_t len)
     memcpy(p.raw, data, min((int)len, 16));
     p.len = len; p.code = remote ? data[6] : 0; p.known = remote; p.at = millis();
     pressCount++;
-    if (remote && (uint8_t)(waitingIn - waitingOut) < 8) waiting[waitingIn++ & 7] = p.code;
+    if (pairing && millis() - pairingSince > PAIR_TIME) pairing = false;
+    if (remote && pairing && (p.code == B_ON || p.code == 100)) {
+      if (paired.add(from + 3)) { pairing = false; pairedNew = true; }
+    } else if (remote && (!paired.count || paired.has(from + 3)) && (uint8_t)(waitingIn - waitingOut) < 8) waiting[waitingIn++ & 7] = p.code;
   }
   portEXIT_CRITICAL(&pressLock);
   return remote;
+}
+
+static void setPairing(bool on) {
+  portENTER_CRITICAL(&pressLock);
+  pairing = on && paired.count < MAX_PAIRED;
+  pairingSince = millis();
+  portEXIT_CRITICAL(&pressLock);
+}
+
+static void setPaired(const Paired& list) {
+  portENTER_CRITICAL(&pressLock);
+  paired = list;
+  portEXIT_CRITICAL(&pressLock);
+}
+
+static bool newlyPaired() { // true once
+  portENTER_CRITICAL(&pressLock);
+  const bool yes = pairedNew;
+  pairedNew = false;
+  portEXIT_CRITICAL(&pressLock);
+  return yes;
+}
+
+// "4A2F1C,91B07E"
+static String pairedText() {
+  portENTER_CRITICAL(&pressLock);
+  const Paired list = paired;
+  portEXIT_CRITICAL(&pressLock);
+  String text;
+  char part[8];
+  for (int i = 0; i < list.count; i++) { snprintf(part, sizeof(part), "%s%02X%02X%02X", i ? "," : "", list.id[i][0], list.id[i][1], list.id[i][2]); text += part; }
+  return text;
+}
+static Paired readPaired(const char* text) { // anything that isn't 6 hex digits is skipped
+  Paired list;
+  while (*text) {
+    char* end;
+    const unsigned long v = strtoul(text, &end, 16);
+    const uint8_t id[3] = {(uint8_t)(v >> 16), (uint8_t)(v >> 8), (uint8_t)v};
+    if (end - text == 6 && (*end == ',' || !*end)) list.add(id);
+    while (*end && *end != ',') end++;
+    text = *end ? end + 1 : end;
+  }
+  return list;
 }
 
 static int nextPress() { // -1 = none

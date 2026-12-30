@@ -143,6 +143,8 @@ class MenorahUsermod : public Usermod {
     useColors(start, 2);
     memset(tune, 128, sizeof(tune));
     startMine();
+    setPairing(false);
+    setPaired(Paired());
     show(18);
     for (Adjust& a : adjust) a = Adjust();
     memcpy(pins, FACTORY_PINS, sizeof(pins));
@@ -354,6 +356,8 @@ class MenorahUsermod : public Usermod {
     const uint8_t number = min((int)toNumber(seg.mode), (int)MAX_NUMBER);
     if (c.speed >= 0) seg.speed = tune[number][0] = c.speed;
     if (c.intensity >= 0) seg.intensity = tune[number][1] = c.intensity;
+    if (c.hasPaired) setPaired(c.paired);
+    if (c.pairing >= 0) setPairing(c.pairing);
     if (c.level >= 0) level = c.level;
     if (c.night >= 0) { night = c.night; showNightUntil = millis() + 2000; }
     if (c.on >= 0) { if (toolOn()) wasOff = !c.on; else turn(c.on); } // while counting: for afterwards
@@ -390,6 +394,8 @@ class MenorahUsermod : public Usermod {
     text += mineText();
     text += "\",\"cal\":\"";
     text += adjustText();
+    text += "\",\"pair\":\"";
+    text += pairedText();
     text += "\",\"pins\":\"";
     text += pinsText();
     snprintf(part, sizeof(part), "\",\"ft\":%d,\"co\":%u,\"st\":%d,\"board\":\"%s\",\"bad\":%u,\"one\":%d}", model == 1 ? 6 : 10, order, stripType, BOARD, badLines, oneStrip);
@@ -446,6 +452,7 @@ public:
       portEXIT_CRITICAL(&pressLock);
       apply(c);
     }
+    if (newlyPaired()) changed();
     if (saveAt && !toolOn() && (int32_t)(millis() - saveAt) >= 0) { saveAt = 0; configNeedsWrite = true; }
   }
 
@@ -494,6 +501,7 @@ public:
     top[F("smooth")] = themeSmooth;
     top[F("mine")] = mineText();
     top[F("cal")] = adjustText();
+    top[F("paired")] = pairedText();
     top[F("pins")] = pinsText();
   }
 
@@ -508,6 +516,7 @@ public:
     String text;
     if (getJsonValue(top[F("mine")], text)) { const uint8_t n = readMine(text.c_str(), mine); if (n) mineCount = n; } else ok = false;
     if (getJsonValue(top[F("cal")], text)) readAdjust(text.c_str(), adjust); else ok = false;
+    if (getJsonValue(top[F("paired")], text)) setPaired(readPaired(text.c_str())); else ok = false;
     if (getJsonValue(top[F("pins")], text) && readPins(text.c_str(), pins)) pinsRead = true;
     else { ok = false; if (!pinsRead) memcpy(pins, FACTORY_PINS, sizeof(pins)); pinsRead = true; }
     uint32_t color[6];
