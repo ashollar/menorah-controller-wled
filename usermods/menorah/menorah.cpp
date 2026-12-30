@@ -289,12 +289,10 @@ class MenorahUsermod : public Usermod {
     seg.setColor(1, color[1]);
     for (int i = 2; i < n; i++) moreColors[i - 2] = color[i];
     themeSize = n;
-    rainbow = false;
   }
 
   // A and B are never the same color. The remote works with two colors, so the rest of the theme drops
   void stepColor(uint8_t slot) {
-    if (rainbow) { const uint32_t start[2] = {0xFFFFFF, 0x0028FF}; useColors(start, 2); return; } // out of Rainbow, starting from white and blue
     if (themeSize > 2) { themeSize = 2; themeSmooth = false; }
     Segment& seg = strip.getMainSegment();
     int k = -1;
@@ -346,7 +344,6 @@ class MenorahUsermod : public Usermod {
     }
     if (setup) { layLines(c.strip); rebuild = true; }
     if (c.colorCount) useColors(c.color, c.colorCount);
-    if (c.rainbow >= 0) rainbow = c.rainbow;
     if (c.smooth >= 0) themeSmooth = c.smooth;
     if (c.mineCount) { memcpy(mine, c.mine, sizeof(mine)); mineCount = c.mineCount; }
     if (c.effect >= 0) show(c.effect);
@@ -382,8 +379,8 @@ class MenorahUsermod : public Usermod {
   void sendState(AsyncWebServerRequest* request) const {
     const Segment& seg = strip.getMainSegment();
     char part[160];
-    snprintf(part, sizeof(part), "{\"on\":%d,\"bri\":%u,\"night\":%u,\"fx\":%u,\"sx\":%u,\"ix\":%u,\"rb\":%d,\"sm\":%d,\"lg\":%lu,\"c\":\"",
-             toolOn() ? !wasOff : bri > 0, level, night, toNumber(seg.mode), seg.speed, seg.intensity, rainbow, themeSmooth, (unsigned long)pressCount);
+    snprintf(part, sizeof(part), "{\"on\":%d,\"bri\":%u,\"night\":%u,\"fx\":%u,\"sx\":%u,\"ix\":%u,\"sm\":%d,\"lg\":%lu,\"c\":\"",
+             toolOn() ? !wasOff : bri > 0, level, night, toNumber(seg.mode), seg.speed, seg.intensity, themeSmooth, (unsigned long)pressCount);
     String text = part;
     text += colorText();
     text += "\",\"mine\":\"";
@@ -428,9 +425,7 @@ public:
     }
     if (!started) { // first pass: everything is running, go back to how it was
       started = true;
-      const bool wasRainbow = rainbow;
       useColors(savedColor, themeSize);
-      rainbow = wasRainbow;
       show(effect);
       bri = briLast = 255; // the 0-100% steps are ours, so that the bulbs stay bright
       stateChanged = true;
@@ -487,7 +482,6 @@ public:
     top[F("level")] = level;
     top[F("effect")] = effect;
     top[F("theme")] = colorText();
-    top[F("rainbow")] = rainbow;
     top[F("smooth")] = themeSmooth;
     top[F("mine")] = mineText();
     top[F("cal")] = adjustText();
@@ -501,7 +495,6 @@ public:
     ok &= getJsonValue(top[F("night")], night, 1);
     ok &= getJsonValue(top[F("level")], level, 5);
     ok &= getJsonValue(top[F("effect")], effect, 18);
-    ok &= getJsonValue(top[F("rainbow")], rainbow, false);
     ok &= getJsonValue(top[F("smooth")], themeSmooth, false);
     String text;
     if (getJsonValue(top[F("mine")], text)) { const uint8_t n = readMine(text.c_str(), mine); if (n) mineCount = n; } else ok = false;

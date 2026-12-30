@@ -60,7 +60,7 @@ with sync_playwright() as p:
         i=dict(S1=1,S2=0,S6=0,S5=2,S7=2)[name];chk(name+' on the page and the remote do the same',got[0]==got[1],[x[i] for x in got[1]],'' if got[0]==got[1] else [x[i] for x in got[0]])
     # theme, rainbow
     g.locator('#pals [data-use]').nth(6).click();w();print('  theme',st()['c'],st()['sm'],T('pos'))
-    g.locator('#pals [data-use]').nth(1).click();w();print('  theme2',st()['rb'],T('pos'))
+    g.locator('#pals [data-use]').nth(1).click();w();chk('Rainbow is six blended colors',st()['c']=='ff0000,ffff00,00ff00,00ffff,0000ff,ff00ff' and st()['sm']==1 and 'Rainbow' in T('pos'),T('pos'))
     # add/remove in list
     g.locator('#all .tg:not([data-in])').first.click();w();g.screenshot(path='/tmp/dev3.png');chk('mine',len(st()['mine'].split(','))==13,st()['mine'])
     # color wheel live

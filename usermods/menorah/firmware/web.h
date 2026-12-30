@@ -4,7 +4,7 @@
 /*
  * http://4.3.2.1/          our homepage. http://4.3.2.1/?wled is WLED's own page, for testing
  * GET  /menorah            how everything is set now. The page asks for it a few times a second
- * POST /menorah            changes, only the ones that are sent: on, bri 0-5, night 0-8, fx, sx, ix, mine, c, rb, sm
+ * POST /menorah            changes, only the ones that are sent: on, bri 0-5, night 0-8, fx, sx, ix, mine, c, sm
  * GET  /log?after=N        remote presses after number N. "lg" in /menorah is the newest number
  * POST /tool               self-test, Count LEDs and Line up the lights, see above
  * The Advanced page's own settings go through /menorah too: ft 6 or 10, cal, pins, co = color order 0-5, st = strip type 0-4, reset=1
@@ -13,7 +13,7 @@
 constexpr uint8_t MAX_MINE = 20;
 
 struct Change {
-  int8_t   on = -1, level = -1, night = -1, rainbow = -1, smooth = -1;
+  int8_t   on = -1, level = -1, night = -1, smooth = -1;
   int16_t  effect = -1, speed = -1, intensity = -1;
   uint8_t  mineCount = 0, mine[MAX_MINE];
   uint8_t  colorCount = 0;
@@ -69,7 +69,6 @@ static void receiveChange(AsyncWebServerRequest* request) {
   if ((v = numberIn(request, "on", 0, 1)) >= 0) c.on = v;
   if ((v = numberIn(request, "bri", 0, 5)) >= 0) c.level = v;
   if ((v = numberIn(request, "night", 0, 8)) >= 0) c.night = v;
-  if ((v = numberIn(request, "rb", 0, 1)) >= 0) c.rainbow = v;
   if ((v = numberIn(request, "sm", 0, 1)) >= 0) c.smooth = v;
   if ((v = numberIn(request, "fx", 1, MAX_NUMBER)) >= 0 && isEffect(v)) c.effect = v;
   if ((v = numberIn(request, "sx", 0, 255)) >= 0) c.speed = v;

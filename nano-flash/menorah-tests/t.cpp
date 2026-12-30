@@ -14,7 +14,7 @@ int main(){
  {auto at=[&](int id,double sec){size_t n=strip.s.px.size();uint32_t a=strip.s.colors[0],b=strip.s.colors[1];strip.s=Seg();strip.s.colors[0]=a;strip.s.colors[1]=b;strip.s.px.assign(n,7);strip.now=1000;for(auto&e:EFFECTS)if(e.id==id){e.run();strip.s.call=1;strip.s.step=(uint32_t)(sec*16000);e.run();}uint32_t c=0;for(size_t i=0;i<n;i++){if(pixels[i].bulb)assert(!strip.s.px[i]);else{if(!c)c=strip.s.px[i];assert(strip.s.px[i]==c);}}return c;};
  strip.s.colors[0]=0xFF0000;strip.s.colors[1]=0x00FF00;moreColors[0]=0x0000FF;themeSize=3;for(int sm:{0,1}){themeSmooth=sm;
  uint32_t want[4]={0xFF0000,0x00FF00,0x0000FF,0xFF0000};for(int i=0;i<4;i++){assert(at(110,i*2+.01)==want[i]&&at(110,i*2+1.99)==want[i]);assert(at(109,i*3)==want[i]);}assert(at(109,1.5)==0x7F8000);}
- rainbow=true;assert(at(110,.5)==0xFF0000&&at(110,2.5)==0xFFFF00&&at(110,12.5)==0xFF0000&&at(109,3)==0xFFFF00);rainbow=false;themeSmooth=false;themeSize=2;strip.s.colors[0]=0xFFFFFF;strip.s.colors[1]=0x28FF;puts("109 and 110 ok");}
+ themeSmooth=false;themeSize=2;strip.s.colors[0]=0xFFFFFF;strip.s.colors[1]=0x28FF;puts("109 and 110 ok");}
  // long run, odd lengths, all settings
  for(auto&e:EFFECTS)for(int len:{1,7,60,722})for(int z:{0,51,255}){strip.s=Seg();strip.s.px.assign(len,7);strip.s.intensity=z;strip.s.call=1;for(uint32_t st:{0u,4000000000u}){strip.s.step=st;e.run();}}
  // remote, on a real-size menorah
@@ -37,19 +37,20 @@ int main(){
  auto post=[&](std::map<std::string,std::string>m){AsyncWebServerRequest q;q.a=m;server.m.at("POST /menorah")(&q);};auto get=[&]{AsyncWebServerRequest q;server.m.at("/menorah")(&q);return q.r.body;};
  {AsyncWebServerRequest q;assert(server.hd["/"].f(&q));q.a["wled"]="";assert(!server.hd["/"].f(&q));server.m.at("/")(&q);assert(q.r.body.size()==PAGE_MENORAH_LENGTH&&q.r.h["Content-Encoding"]=="gzip"&&(uint8_t)q.r.body[0]==0x1f);}
  post({{"on","0"}});post({{"bri","2"},{"night","6"},{"fx","112"}});post({{"c","ff0000,00ff00,0000ff"},{"sm","1"},{"rb","0"}});assert(s.mode!=112);menorah.loop();
- assert(bri==0&&night==6&&s.mode==112&&themeSize==3&&themeSmooth&&!rainbow&&s.colors[0]==0xFF0000&&moreColors[0]==0xFF);puts(get().c_str());
+ assert(bri==0&&night==6&&s.mode==112&&themeSize==3&&themeSmooth&&s.colors[0]==0xFF0000&&moreColors[0]==0xFF);puts(get().c_str());
  for(int k=0;k<4;k++)printf("%06X ",themeColor(k/3.f+(k==3?-.5f:0)));puts("");
- post({{"on","1"},{"rb","1"}});menorah.loop();assert(bri==255&&rainbow);assert(themeColor(0)==0xFF0000);push(22);assert(!rainbow&&s.colors[0]==0xFFFFFF&&s.colors[1]==0x28FF&&themeSize==2);
+ post({{"on","1"},{"c","ff0000,ffff00,00ff00,00ffff,0000ff,ff00ff"},{"sm","1"}});menorah.loop();assert(bri==255&&themeSize==6&&themeColor(0)==0xFF0000&&themeColor(1/12.)==0xFF8000);
+ s.mode=18;s.step=0;assert(colorA()==0xFF0000&&colorB()==0x00FFFF);s.mode=9;s.step=16000*5;assert(colorA()==0xFF0000);s.mode=18;assert(colorA()!=0xFF0000);push(22);assert(s.colors[0]==0xFF0000&&s.colors[1]==0xFFFFFF&&themeSize==2);
  post({{"mine","48,5,999,48,71,-5,abc"}});menorah.loop();push(19);assert(s.mode==48);push(19);assert(s.mode==5);push(18);push(18);assert(s.mode==71);
  post({{"fx","9"}});menorah.loop();assert(s.mode==9);push(17);assert(s.speed==128);strip.s.call=0;strip.fx[9]();
  // S5 and S7 on a theme of three colors: only A and B stay, not blended
  for(int k:{20,22}){post({{"c","0f5fc8,ffbe00,ffffff"},{"sm","1"}});menorah.loop();assert(themeSize==3&&themeSmooth);push(k);assert(themeSize==2&&!themeSmooth&&s.colors[k==22]==0xFFFFFF&&s.colors[k==20]==(k==20?0xFFBE00u:0x0F5FC8u));}
  post({{"fx","55"},{"bri","9"},{"night","-1"},{"c","ff"},{"mine",""},{"sx","300"}});std::string g0=get();menorah.loop();assert(get()==g0);
  post({{"c","102030,405060,708090,a0b0c0,d0e0f0,ffffff,111111"},{"sx","200"},{"ix","77"},{"fx","124"}});menorah.loop();assert(themeSize==6&&s.speed==200&&s.intensity==77);puts(get().c_str());
- post({{"rb","1"}});menorah.loop();configNeedsWrite=false;
+ post({{"sm","1"}});menorah.loop();configNeedsWrite=false;
  // save and restore
- assert(!configNeedsWrite);MS+=6000;menorah.loop();assert(configNeedsWrite);JsonObject r;menorah.addToConfig(r);cfgHas=true;MenorahUsermod two;JsonObject r2;assert(two.readFromConfig(r2));printf("saved: night %u level %u effect %u rainbow %u smooth %u theme %s mine %s\n",CFG["night"],CFG["level"],CFG["effect"],CFG["rainbow"],CFG["smooth"],CFGS["theme"].c_str(),CFGS["mine"].c_str());
- std::string b4=get();s.mode=0;themeSize=2;rainbow=false;s.colors[0]=s.colors[1]=0;s.speed=s.intensity=128;{MenorahUsermod boot;rainbow=false;assert(boot.readFromConfig(r2));boot.setup();boot.loop();std::string a=get();puts(b4.c_str());puts(a.c_str());assert(themeSize==6&&rainbow&&s.colors[0]==0x102030&&s.mode==124&&moreColors[3]==0xffffff);}menorah.setup();
+ assert(!configNeedsWrite);MS+=6000;menorah.loop();assert(configNeedsWrite);JsonObject r;menorah.addToConfig(r);cfgHas=true;MenorahUsermod two;JsonObject r2;assert(two.readFromConfig(r2));printf("saved: night %u level %u effect %u smooth %u theme %s mine %s\n",CFG["night"],CFG["level"],CFG["effect"],CFG["smooth"],CFGS["theme"].c_str(),CFGS["mine"].c_str());
+ std::string b4=get();s.mode=0;themeSize=2;themeSmooth=false;s.colors[0]=s.colors[1]=0;s.speed=s.intensity=128;{MenorahUsermod boot;assert(boot.readFromConfig(r2));boot.setup();boot.loop();std::string a=get();puts(b4.c_str());puts(a.c_str());assert(themeSize==6&&themeSmooth&&s.colors[0]==0x102030&&s.mode==124&&moreColors[3]==0xffffff);}menorah.setup();
  {auto keep=CFGS;CFGS.clear();CFG["effect"]=200;MenorahUsermod old;assert(!old.readFromConfig(r2));old.setup();old.loop();assert(s.mode==18&&s.colors[0]==0x28FF);CFGS=keep;menorah.setup();}
  // bench: one strip shows the night, then one-branch mode
  s.px.assign(60,0x102030);push(3);menorah.handleOverlayDraw();int w=0;for(int i=0;i<9;i++)w+=s.px[i]==0xFFFFFF;assert(w==night);
