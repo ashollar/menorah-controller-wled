@@ -135,6 +135,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
     <p class="soft">Locked out? Hold the green and blue buttons on the box together for 10 seconds, until all the lights flash. This is a hard reset: it removes the password, and also erases all your settings.</p></div>
   <div class="card"><h3>Update firmware</h3><p id="uv"></p><p>Download the update file from Beams of Light while you have internet. Then join the menorah's Wi-Fi, come back here and choose it. Keep the menorah plugged in until it restarts.</p><p class="soft">Your settings, effects and themes are kept.</p><input type="file" id="uf" accept=".bin" hidden><button id="ub" style="justify-self:start">Choose update file</button><progress id="ug" max="1" value="0" style="width:100%" aria-label="Update firmware" hidden></progress><p id="um" role="status" hidden></p></div>
   <p class="soft" id="later" hidden>The Wi-Fi password comes in a later update.</p>
+  <div class="card" id="ab"><h3>About the software</h3><p class="soft">Made by Beams of Light from WLED 16.1.0, by Christian Schwinne and the WLED contributors, and changed since December 2026. It is open source, under the license EUPL 1.2, and comes with no warranty of its own.</p><p class="soft">Source code: github.com/ashollar/menorah-controller-wled</p><a id="lic" href="https://github.com/ashollar/menorah-controller-wled/blob/main/LICENSE" target="_blank" rel="noopener">Read the license</a></div>
   <button id="ao" class="nav"><span>Advanced<small id="as">Log, calibration, size, pins and reset</small></span></button>
   <p class="soft" data-lk>Preview, not connected to a menorah.</p></div></section></div>
 <!-- Advanced: for setup and repairs -->
@@ -251,6 +252,10 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Menorah's Wi-Fi","ה-Wi-Fi של החנוכייה","烛台的 Wi-Fi"],
 ["Remove password","הסרת הסיסמה","取消密码"],
 ["Locked out? Hold the green and blue buttons on the box together for 10 seconds, until all the lights flash. This is a hard reset: it removes the password, and also erases all your settings.","ננעלת בחוץ? לחצו יחד על הכפתור הירוק והכחול שעל הקופסה במשך 10 שניות, עד שכל האורות מהבהבים. זהו איפוס מלא: הוא מסיר את הסיסמה וגם מוחק את כל ההגדרות שלך.","无法连接？同时按住控制盒上的绿色和蓝色按钮 10 秒，直到所有灯闪烁。这是恢复出厂设置：会取消密码，也会清除您的所有设置。"],
+["About the software","על התוכנה","关于软件"],
+["Made by Beams of Light from WLED 16.1.0, by Christian Schwinne and the WLED contributors, and changed since December 2026. It is open source, under the license EUPL 1.2, and comes with no warranty of its own.","נוצר על ידי Beams of Light על בסיס WLED 16.1.0, מאת Christian Schwinne ותורמי WLED, ושונה מאז דצמבר 2026. קוד פתוח, ברישיון EUPL 1.2, ללא אחריות משלו.","由 Beams of Light 基于 WLED 16.1.0（作者 Christian Schwinne 及 WLED 贡献者）制作，自 2026 年 12 月起修改。开源，采用 EUPL 1.2 许可证，软件本身不提供保证。"],
+["Source code: github.com/ashollar/menorah-controller-wled","קוד המקור: github.com/ashollar/menorah-controller-wled","源代码：github.com/ashollar/menorah-controller-wled"],
+["Read the license","קריאת הרישיון","阅读许可证"],
 ["The Wi-Fi password comes in a later update.","סיסמת ה-Wi-Fi תגיע בעדכון הבא.","Wi-Fi 密码将在以后的更新中提供。"],
 ["Advanced","מתקדם","高级"],
 ["Preview, not connected to a menorah.","תצוגה מקדימה, לא מחובר לחנוכייה.","预览，未连接烛台。"],
@@ -1548,6 +1553,7 @@ const still=matchMedia('(prefers-reduced-motion:reduce)').matches;let last=0;if(
 const frame=n=>{const dt=Math.min(.05,(n-last)/1000||0);last=n;if(!still)T+=dt*rate(tune(S.fx)[0],S.fx);else T=2.4;if(test){test.t+=dt;if(test.t>=STEPS[test.i].s)testAt(test.i+1)}else if(demo&&S.on){demo.t+=dt*rate(tune(S.fx)[0],S.fx);if(demo.t>=E.round(S.fx))demoAt(demo.i+1)}draw();requestAnimationFrame(frame)};
 const devText=()=>{if(DEV){$('hl').textContent=tr("tonight's number, speed, intensity, colors and brightness")}};
 if(DEV){for(const e of document.querySelectorAll('.pre'))e.hidden=true;$('rv').hidden=true;$('later').hidden=false;$('pn1').hidden=false;$('hw').hidden=$('prt').hidden=true;poll()}
+if(DEV)$('lic').href='/license';
 speak(lang);const ro=new ResizeObserver(size);ro.observe(cv);requestAnimationFrame(frame);
 }
 </script>

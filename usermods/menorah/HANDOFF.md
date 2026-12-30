@@ -6,7 +6,7 @@ Read this first. The two sheets hold the decisions. readme.md at the top of the 
 - Homepage preview: https://claude.ai/artifact/C64BpJJBHrL1ffzNMG7iKt
 - Features sheet, every decision: https://claude.ai/artifact/XmixZUe6B1m5N5p4BSgTqD (sheet "Features", header row 6). Update it with every decision.
 - Effects sheet, every effect: number, kept or cut, colors: https://claude.ai/artifact/TBoeuBQRHhDN2zCy9ZV2Xh. This is the list to follow, not memory.
-- Code: https://github.com/ashollar/menorah-controller-wled (private). The same folder on Aharon's laptop: Downloads/WLED
+- Code: https://github.com/ashollar/menorah-controller-wled. The same folder on Aharon's laptop: Downloads/WLED
 
 ## How we work
 - Color menorah only, 10 ft and 6 ft. Short, plain answers. Say what was and wasn't tested.
@@ -23,7 +23,10 @@ Read this first. The two sheets hold the decisions. readme.md at the top of the 
 
 ## Git
 - main = what is on the board. next = what we are working on. After a flash that works: merge next into main and add a tag, like flashed-dec-29.
-- Build bot: Actions > Build menorah firmware > Run workflow, .github/workflows/menorah-build.yml. Only by hand. It builds next. A version under 1.0.0, like 0.5.0, makes a release only here. From 1.0.0 on it makes a release here and puts menorah-update.bin and menorah-update.json on the public page github.com/ashollar/menorah-firmware, for customers. Aharon has to make that repo and a token for it, saved here as the secret PUBLIC_REPO_TOKEN. The file has to be on main too, or the button doesn't show: change it on both. From the cloud Claude can't start it or see its runs. For the Shopify page: read raw.githubusercontent.com/ashollar/menorah-firmware/main/menorah-update.json for the version, and link to github.com/ashollar/menorah-firmware/releases/latest/download/menorah-update.bin. WLED's licence (EUPL) asks for the source of what customers get: not decided how.
+- Build bot: Actions > Build menorah firmware > Run workflow, .github/workflows/menorah-build.yml. Only by hand. It builds next. Every version makes a release in this repo: under 1.0.0, like 0.5.0, a pre-release for us, from 1.0.0 on the latest release for customers. The newest customer file is always at github.com/ashollar/menorah-controller-wled/releases/latest/download/menorah-update.bin, menorah-update.json next to it has its version. GitHub adds the source to every release. The file has to be on main too, or the button doesn't show: change it on both. Claude can see its runs with gh api (repos/ashollar/menorah-controller-wled/actions/runs), but not start one.
+- Homepage bot: .github/workflows/menorah-page.yml. Every change of homepage.html on next puts it on the branch gh-pages, which GitHub Pages shows once the repo is public and Aharon turns Pages on. ashollar.github.io/menorah-controller-wled/ is the preview, with ?demo at the end it is the one for customers: no Review tool, no Advanced page, no firmware update. GitHub Pages is not meant for running a store, so the store should carry its own copy of homepage.html.
+- The repo is going public (Aharon, Dec 30). Never put passwords, keys or anything about customers in it, the history shows too.
+- WLED's licence, EUPL 1.2: NOTICE.md at the top says what we changed and since when, whose code is in it, and the names. NOTICE.md and LICENSE also go on the board: make_page.py makes firmware/license_text.h from them, shown at 4.3.2.1/license and linked from Settings. A new library in the build: add it to NOTICE.md. Don't use WLED's logo or name for the product.
 - WLED's own GitHub jobs (.github/workflows) are deleted, delete them again after an update from WLED. main and next are on GitHub since Dec 30. The tag flashed-dec-29 is only on the laptop: its commit still has those jobs, and uploading it would start one.
 - origin is Aharon's GitHub. upstream is WLED itself, only for getting updates. This is WLED 16.1.0 (tag v16.1.0) plus our commits.
 - WLED's other add-ons, docs and samples are out since Dec 30. tools/remove_wled_extras.sh does it again after an update. We stay on WLED 16.1.0, and only take single fixes from newer versions when there is a reason (suggested to Aharon Dec 30).
@@ -103,9 +106,9 @@ Another name for something can already be taken by Arduino: wled.h knows some of
 ## Waiting on Aharon
 - Can customers change the risky settings (strip type, power limit, pins), or do those need a code? Now everything is open on the Advanced page.
 - Effects as files (row 81): the recipe format.
-- The public page for updates and its token, see Git. Should the bot add a zip of the source to each public release? Asked twice, no answer yet.
+- Making the repo public and turning Pages on: only he can. Are the names of the programs in the color themes OK in public? Asked, no permission yet.
 - A slider for white, from candle to daylight, under the color wheel: suggested Dec 30, no answer yet.
 - Real LED counts, strip type and voltage, and the color order that worked. Does the remote send anything while a button is held (hold the moon for 5 seconds and look in the log)?
 - Which end of each strip gets data (assumed: flame end for branches and top, bottom for the 10 ft main stem). QR names.
 - Hebrew and Chinese wording checked by native speakers.
-- Before selling: WLED's license (EUPL 1.2) and sharing the source, with a lawyer.
+- Before selling: have a lawyer look at NOTICE.md and the printed manual. The manual needs a line about WLED, the licence and the address of the source.

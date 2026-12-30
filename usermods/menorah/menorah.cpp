@@ -1,5 +1,6 @@
 /*
  * Beams of Light menorah, color model.
+ * Copyright (c) 2026 Beams of Light Menorah. Licensed under the EUPL v. 1.2 or later. Based on WLED 16.1.0, see NOTICE.md at the top of the repo.
  *
  * This file only starts the parts and gives each its turn. The parts are in firmware/, one file each:
  *   inputs (remote.h, web.h, buttons.h, size_switch.h, timer.h, sensor.h) leave requests (requests.h), apply.h carries them out and changes the shared values (shared.h),
@@ -22,6 +23,7 @@
 
 // The order matters: each part uses the ones above it
 #include "firmware/version.h"
+#include "firmware/license_text.h" // made from NOTICE.md and LICENSE by make_page.py
 #include "firmware/shape.h"
 #include "firmware/wiring.h"
 #include "firmware/shared.h"    // everything the parts share
@@ -66,6 +68,7 @@ public:
     server.on("/log", HTTP_GET, sendLog);
     server.on("/tool", HTTP_POST, receiveTool);
     server.on("/menorah", HTTP_GET, sendState);
+    server.on("/license", HTTP_GET, sendLicense);
     server.on("/menorah", HTTP_POST, receiveChange);
     server.on("/", HTTP_GET, sendHomepage).setFilter([](AsyncWebServerRequest* request) { return !request->hasParam("wled"); });
     takeOverEffects();

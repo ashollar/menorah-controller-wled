@@ -83,6 +83,13 @@ static void receiveTool(AsyncWebServerRequest* request) {
   sendFresh(request, 200, "application/json", text);
 }
 
+// http://4.3.2.1/license: who made this, and the licence. It has to come with every copy of the firmware
+static void sendLicense(AsyncWebServerRequest* request) {
+  AsyncWebServerResponse* r = request->beginResponse_P(200, "text/plain; charset=utf-8", TEXT_LICENSE, TEXT_LICENSE_LENGTH);
+  r->addHeader(F("Content-Encoding"), F("gzip"));
+  request->send(r);
+}
+
 static void sendHomepage(AsyncWebServerRequest* request) {
   AsyncWebServerResponse* r = request->beginResponse_P(200, "text/html", PAGE_MENORAH, PAGE_MENORAH_LENGTH);
   r->addHeader(F("Content-Encoding"), F("gzip"));

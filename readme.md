@@ -20,7 +20,7 @@ It is built on [WLED](https://github.com/wled/WLED) 16.1.0. WLED drives the LEDs
 | [platformio_override.ini](../../blob/next/platformio_override.ini) | Our build settings: board and names |
 | wled00, lib, pio-scripts, tools, platformio.ini | WLED itself. Leave it alone |
 
-Never edit `homepage.html`, `menorah_page.h` or `effect_starts.h`. They are made from the parts by `make_page.py`.
+Never edit `homepage.html`, `menorah_page.h`, `effect_starts.h` or `license_text.h`. They are made from other files by `make_page.py`.
 
 ## How the firmware works
 
@@ -104,7 +104,9 @@ What a customer needs goes on Settings. Factory and technical things go on Advan
 - `AUTO BUILD AND FLASH.bat` builds, then flashes the plugged-in board. It erases the settings on the board.
 - `REMOTE FLASH.bat` waits for a request, so it can be done while nobody is there.
 
-**On GitHub:** Actions, *Build menorah firmware*, *Run workflow*. With no version it makes a test build. With a version under `1.0.0`, like `0.5.0`, it makes a release here, for us. From `1.0.0` on it also goes to customers.
+**On GitHub:** Actions, *Build menorah firmware*, *Run workflow*. With no version it makes a test build. With a version it makes a release: under `1.0.0`, like `0.5.0`, a pre-release for testing, from `1.0.0` on one for customers.
+
+**The homepage online:** every change on `next` goes to https://ashollar.github.io/menorah-controller-wled/ by itself. Add `?demo` for the one customers can play with, without our own tools.
 
 **Tests**, on Linux, in `nano-flash/menorah-tests`:
 
@@ -141,4 +143,6 @@ WLED itself is not changed. Our add-on only takes WLED's own effects off the lis
 
 ## License
 
-WLED is made by Christian Schwinne and the WLED contributors, under the [EUPL 1.2](LICENSE). This project is built on it and keeps that license.
+This is a changed version of [WLED](https://github.com/wled/WLED) 16.1.0, by Christian Schwinne and the WLED contributors, changed by Beams of Light since December 2026. Both are open source under the [EUPL 1.2](LICENSE) or later, with no warranty. [NOTICE.md](NOTICE.md) has what was changed, the other software in it, and the names.
+
+The firmware carries the license too: Settings, *About the software*, or `4.3.2.1/license`.

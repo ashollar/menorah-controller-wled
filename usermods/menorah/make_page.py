@@ -1,8 +1,8 @@
 """Joins the parts in page/ into one page.
 
   python make_page.py          writes homepage.html, the preview
-  python make_page.py board    also packs it into menorah_page.h, for the board, and writes effect_starts.h. Run it before every build
-  python make_page.py check    writes nothing, only says whether both files are up to date
+  python make_page.py board    also packs it into menorah_page.h, for the board, and writes effect_starts.h and license_text.h. Run it before every build
+  python make_page.py check    writes nothing, only says whether all of them are up to date
 """
 import gzip, json, os, re, sys
 here = os.path.dirname(os.path.abspath(__file__))
@@ -48,6 +48,13 @@ struct Start { uint8_t id; float top; uint8_t speed, intensity; };
 static const Start STARTS[] = {
 ''' + ''.join(rows) + '};\n'
 
+def license():    # goes on the board too: the licence asks for a copy with every copy of the firmware
+    text = read('..', '..', 'NOTICE.md') + '\n\n' + '=' * 70 + '\n\n' + read('..', '..', 'LICENSE')
+    data = gzip.compress(text.encode(), 9, mtime=0)
+    return ('#pragma once\n// Made by make_page.py from NOTICE.md and LICENSE. Do not edit.\n'
+            f'constexpr size_t TEXT_LICENSE_LENGTH = {len(data)};\nstatic const uint8_t TEXT_LICENSE[] PROGMEM = {{\n'
+            + ''.join(','.join(map(str, data[i:i + 32])) + ',\n' for i in range(0, len(data), 32)) + '};\n')
+
 def write(name, text):
     with open(os.path.join(here, name), 'w', encoding='utf-8', newline='\n') as f: f.write(text)
 
@@ -59,9 +66,12 @@ if mode == 'check':
     print('menorah_page.h is up to date')
     if read('firmware', 'effect_starts.h') != starts(): sys.exit('effect_starts.h is out of date. Run make_page.py board')
     print('effect_starts.h is up to date')
+    if read('firmware', 'license_text.h') != license(): sys.exit('license_text.h is out of date. Run make_page.py board')
+    print('license_text.h is up to date')
 else:
     write('homepage.html', page)
     print(len(effects), 'effects,', len(page.encode()), 'bytes')
     if mode == 'board':
         write(os.path.join('firmware', 'effect_starts.h'), starts())
+        write(os.path.join('firmware', 'license_text.h'), license())
         write('menorah_page.h', board())
