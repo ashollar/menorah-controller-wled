@@ -65,4 +65,13 @@ int main(){
  // pins moved on the Advanced page: the old ones are free, the new ones work. And a pin that is still taken is tried again
  {const int was=PB[BOX_NIGHT];shared.pins[PIN_BUTTONS+BOX_NIGHT]=44;PINUSED[44]=true;pass(.1,10);assert(!PINUSED[was]);PINLOW[44]=1;pass(.1,10);assert(shared.night==3);PINLOW[44]=0;PINUSED[44]=false;pass(.1,10);PB[BOX_NIGHT]=44;hold({BOX_NIGHT},.1);assert(shared.night==4);shared.pins[PIN_BUTTONS+BOX_NIGHT]=-1;pass(.1,10);assert(!PINUSED[44]);}
  puts("box buttons ok");
+ // ---- the size switch
+ {const int P=shared.pins[PIN_SIZE_SWITCH];assert(P==14&&shared.sizeSwitch&&shared.size==0&&get().find("\"sw\":1")!=std::string::npos);
+  PINLOW[P]=1;pass(5);assert(shared.size==0); // flipped while on: nothing
+  auto restart=[&](int low){PINLOW[14]=low;const int8_t keep=shared.pins[PIN_SIZE_SWITCH];shared.pins[PIN_SIZE_SWITCH]=-1;menorah.loop();shared.pins[PIN_SIZE_SWITCH]=keep;pass(1);doInitBusses=false;pass(1);}; // reads it again, like a start
+  restart(1);assert(shared.size==1&&shared.shape.height==72&&shared.model.sections==9);shared.adjust[8].more=5;restart(1);assert(shared.adjust[8].more==5);restart(0);assert(shared.size==0&&shared.shape.height==120&&shared.model.sections==10&&!shared.adjust[8].more);
+  post({{"pins","5,6,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,11,12,-1"}});doInitBusses=false;pass(1);assert(!shared.sizeSwitch&&get().find("\"sw\":0")!=std::string::npos);post({{"ft","6"}});doInitBusses=false;pass(1);assert(shared.size==1);post({{"reset","1"}});doInitBusses=false;pass(1);assert(shared.size==1&&!shared.sizeSwitch&&shared.pins[PIN_SIZE_SWITCH]==-1&&shared.pins[0]==5);
+  int8_t p[PARTS];assert(readPins("5,6,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,11,12",p)&&p[19]==14);assert(readPins("14,6,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,11,12",p)&&p[19]==-1);assert(!readPins("5,6,7",p));
+  // the lower part of the 10 ft stem has no bulb and starts at pixel 0. The top has one, and so has the stem of the 6 ft
+  const Model a=modelOf(PRESETS[0]),b=modelOf(PRESETS[1]);assert(!a.s[8].bulb&&!a.s[8].tipFirst&&a.s[9].bulb&&b.s[8].bulb&&b.sections==9);puts("size switch ok");}
  puts("INPUTS ALL OK");}

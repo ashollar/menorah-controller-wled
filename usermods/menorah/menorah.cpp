@@ -2,7 +2,7 @@
  * Beams of Light menorah, color model.
  *
  * This file only starts the parts and gives each its turn. The parts are in firmware/, one file each:
- *   inputs (remote.h, web.h, buttons.h, timer.h, sensor.h) leave requests (requests.h), apply.h carries them out and changes the shared values (shared.h),
+ *   inputs (remote.h, web.h, buttons.h, size_switch.h, timer.h, sensor.h) leave requests (requests.h), apply.h carries them out and changes the shared values (shared.h),
  *   and the lights (effects/, bulbs.h, tools.h) read those. Parts don't call each other to ask for something.
  * A new input is one new file, its #include, and a line in setup() or loop().
  * The homepage is in page/. The only change to WLED itself is the WLED_DISABLE_BUILTIN_FX switch in FX.cpp.
@@ -40,6 +40,7 @@
 #include "firmware/portal.h"
 #include "firmware/remote.h"    // input: the remote
 #include "firmware/buttons.h"   // input: the box
+#include "firmware/size_switch.h" // input: 10 ft or 6 ft
 #include "firmware/lines.h"
 #include "firmware/tools.h"
 #include "firmware/settings.h"
@@ -94,6 +95,7 @@ public:
     Change c;
     if (nextChange(c)) apply(c);
     if (newlyPaired()) changed();
+    runSizeSwitch();
     runButtons(); // after the requests: when pins change, the buttons let go of theirs before the data lines start again
     if (shared.saveAt && !toolOn() && (int32_t)(millis() - shared.saveAt) >= 0) { shared.saveAt = 0; configNeedsWrite = true; }
   }

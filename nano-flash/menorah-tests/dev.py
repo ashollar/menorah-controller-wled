@@ -148,6 +148,7 @@ with sync_playwright() as p:
     g.select_option('[data-p="0"]','6');g.click('#pg');w(900);L9=do('LINES 0').split();chk('two pins swapped',L9[0].startswith('6:') and L9[1].startswith('5:') and st()['pins'].startswith('6,5,7'),L9);g.screenshot(path='/tmp/dev_pins.png',full_page=True)
     c4=b.new_context(viewport={'width':390,'height':844});g4=new(c4);g4.click('#gear');g4.click('#ao');w(300);chk('another phone sees it',g4.input_value('[data-p="0"]')=='6' and g4.input_value('#co')=='1' and g4.inner_text('#fp')==g.inner_text('#fp'),g4.inner_text('#fp').replace(chr(10),' '))
     g4.select_option('[data-p="9"]','20') if g4.locator('[data-p="9"] option[value="20"]').count() else None
+    chk('size switch decides the size',g.is_disabled('#fts [data-ft="6"]') and g.is_visible('#fsw') and g.input_value('[data-p="19"]')=='14');g.locator('#advp').screenshot(path='/tmp/adv.png');g.select_option('[data-p="19"]','');g.click('#pg');w(1200);chk('switch not used: the page decides',not g.is_disabled('#fts [data-ft="6"]') and not g.is_visible('#fsw'))
     g.locator('#fts [data-ft="6"]').click();w(1200);chk('6 ft: 9 lines',len(do('LINES 0').split())==9 and st()['cal']=='' and st()['ft']==6 and 'Top' not in g4.inner_text('#fp'),do('LINES 0'))
     g.click('#un');w(1200);chk('undo brings size and calibration back',len(do('LINES 0').split())==10 and '8:3:' in st()['cal'],st()['cal'])
     n=len(posts);w(1500);chk('quiet after setup',len(posts)==n,posts[n:])

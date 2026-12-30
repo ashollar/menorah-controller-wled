@@ -42,6 +42,7 @@ struct Shared {
 
   // the menorah and its wiring, set on the Advanced page
   uint8_t  size = 0;                  // 0 = 10 ft, 1 = 6 ft, 2 = one branch on the bench
+  bool     sizeSwitch = false;        // the switch in the box decides the size
   Shape    shape = PRESETS[0];        // change it with useShape(), so the model follows
   Model    model = modelOf(PRESETS[0]); // the sections and their LED counts, worked out from the shape
   Adjust   adjust[SECTIONS];          // calibration of each section

@@ -104,7 +104,7 @@ static void sendState(AsyncWebServerRequest* request) {
   text += pairedText();
   text += "\",\"pins\":\"";
   text += pinsText();
-  snprintf(part, sizeof(part), "\",\"ft\":%d,\"co\":%u,\"st\":%d,\"wh\":%u,\"sp\":%u,\"mx\":%u,\"board\":\"%s\",\"bad\":%u,\"one\":%d}", shared.size == 1 ? 6 : 10, shared.order, shared.stripType, shared.white, shared.skip, shared.limit, BOARD, shared.badLines, shared.oneStrip);
+  snprintf(part, sizeof(part), "\",\"ft\":%d,\"co\":%u,\"st\":%d,\"wh\":%u,\"sp\":%u,\"mx\":%u,\"board\":\"%s\",\"bad\":%u,\"one\":%d,\"sw\":%d}", shared.size == 1 ? 6 : 10, shared.order, shared.stripType, shared.white, shared.skip, shared.limit, BOARD, shared.badLines, shared.oneStrip, shared.sizeSwitch);
   text += part;
   sendFresh(request, 200, "application/json", text.c_str());
 }

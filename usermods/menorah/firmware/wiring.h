@@ -8,7 +8,7 @@ constexpr uint8_t ONE_BRANCH = 2;
  * What the Advanced page sets. Sections have fixed numbers, the same as on the homepage:
  * 0-8 = arms from the left, 4 = stem, 9 = top (10 ft only). Data lines run in this order: nights 1-8, stem, top.
  */
-constexpr uint8_t SECTIONS = 10, PARTS = 19;
+constexpr uint8_t SECTIONS = 10, PARTS = 20;
 constexpr uint16_t LINE_MILLIAMPS = 5000; // by WLED's estimate of 55 mA for an LED at full white. 12 V strips really take much less
 constexpr uint8_t MAX_MINE = 20;          // My effects
 constexpr int COUNT_MAX = 600; // LEDs in one section, not counting the bulb
@@ -21,14 +21,14 @@ struct Adjust {
   bool operator==(const Adjust& b) const { return shift == b.shift && more == b.more && flip == b.flip && counted == b.counted && otherBulb == b.otherBulb; }
 };
 
-// Pins in the homepage's order: nights 1-8, stem, top, sunset sensor, 4 buttons, 2 button lights (blue and green), clock chip (2). -1 = not used.
-enum Part : uint8_t { PIN_SENSOR = 10, PIN_BUTTONS = 11, PIN_BUTTON_LIGHTS = 15, PIN_CLOCK = 17 };
+// Pins in the homepage's order: nights 1-8, stem, top, sunset sensor, 4 buttons, 2 button lights (blue and green), clock chip (2), size switch. -1 = not used.
+enum Part : uint8_t { PIN_SENSOR = 10, PIN_BUTTONS = 11, PIN_BUTTON_LIGHTS = 15, PIN_CLOCK = 17, PIN_SIZE_SWITCH = 19 };
 #ifdef CONFIG_IDF_TARGET_ESP32S3
 static const char BOARD[] = "nano";
-static const int8_t FACTORY_PINS[PARTS] = {5,6,7,8,9,10,17,18,21,38, 1, 2,3,4,13, 47,48, 11,12};
+static const int8_t FACTORY_PINS[PARTS] = {5,6,7,8,9,10,17,18,21,38, 1, 2,3,4,13, 47,48, 11,12, 14};
 #else
 static const char BOARD[] = "esp32";
-static const int8_t FACTORY_PINS[PARTS] = {16,17,18,19,23,25,26,27,13,14, 36, 33,34,35,39, 4,5, 21,22};
+static const int8_t FACTORY_PINS[PARTS] = {16,17,18,19,23,25,26,27,13,14, 36, 33,34,35,39, 4,5, 21,22, 32};
 #endif
 
 static int sectionOf(const Model& m, int line) { return m.sections == 10 && line == 9 ? 9 : m.s[line].arm; }

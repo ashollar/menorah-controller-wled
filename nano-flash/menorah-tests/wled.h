@@ -86,7 +86,7 @@ struct WiFiEventInfo_t{struct{struct{uint32_t addr;}ip;}wifi_ap_staipassigned;};
 static bool showWelcomePage=true,enableESPNow=false,stateChanged=false,configNeedsWrite=false,gammaCorrectCol=true;static float gammaCorrectVal=2.2;static int apBehavior=0;static uint8_t bri=128,briLast=128;static uint32_t MS=1000;static uint32_t millis(){return MS;}
 // pins: what a test puts on them, and what the firmware did with them
 static int PINLOW[49]={0},PINMV[49]={0},PINOUT[49]={0};
-static int digitalRead(int p){return PINLOW[p]?LOW:HIGH;}static void analogWrite(int p,int v){PINOUT[p]=v;}static void pinMode(int,int){}
+static void delay(int){}static int digitalRead(int p){return PINLOW[p]?LOW:HIGH;}static void analogWrite(int p,int v){PINOUT[p]=v;}static void pinMode(int,int){}
 enum class PinOwner{UM_Unspecified};static bool PINUSED[49]={0};namespace PinManager{inline bool allocatePin(byte p,bool,PinOwner){if(PINUSED[p])return false;PINUSED[p]=true;return true;}inline bool deallocatePin(byte p,PinOwner){PINUSED[p]=false;return true;}}
 static int analogReadMilliVolts(int p){return PINMV[p];}
 static void toggleOnOff(){if(bri==0)bri=briLast;else{briLast=bri;bri=0;}}static void stateUpdated(uint8_t){}

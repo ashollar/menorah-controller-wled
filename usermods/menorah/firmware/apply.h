@@ -109,7 +109,9 @@ static void resetAll() {
   setPaired(Paired());
   show(18);
   useSize(shared.size);
+  const bool noSwitch = shared.pins[PIN_SIZE_SWITCH] < 0;
   memcpy(shared.pins, FACTORY_PINS, sizeof(shared.pins));
+  if (noSwitch) shared.pins[PIN_SIZE_SWITCH] = -1; // or an unconnected switch would change the size
   turnLights(true);
 }
 

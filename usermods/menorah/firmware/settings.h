@@ -64,11 +64,16 @@ static String adjustText() {
   return text;
 }
 
-// All 19 or nothing: no pin twice, and at least one data line
+// All 20 or nothing: no pin twice, and at least one data line. 19 is from before the size switch: that one gets its factory pin, if it is free
 static bool readPins(const char* text, int8_t* to) {
   int8_t p[PARTS];
   bool lines = false;
   for (int i = 0; i < PARTS; i++) {
+    if (i == PIN_SIZE_SWITCH && !*text) {
+      p[i] = FACTORY_PINS[i];
+      for (int k = 0; k < i; k++) if (p[k] == p[i]) p[i] = -1;
+      break;
+    }
     char* end;
     const long v = strtol(text, &end, 10);
     if (end == text || v < -1 || v > 48) return false;
