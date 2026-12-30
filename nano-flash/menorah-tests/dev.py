@@ -34,9 +34,9 @@ with sync_playwright() as p:
     chk('cards',g.locator('#all .fx').count()==32,g.locator('#mine .fx').count())
     g.screenshot(path='/tmp/dev1.png');g.click('#gear');w(200);print('  settings:',g.inner_text('#setp').replace(chr(10),' | '));g.click('#ao');w(200);do('PRESS 19');w();do('PRESS 18');w();print('  adv:',g.inner_text('#advp').replace(chr(10),' | '));g.locator('#advp .bk').click();w(200);g.locator('#setp .bk').click();w(200)
     # remote -> page
-    for code,what in [(19,'S4'),(3,'moon'),(8,'dim'),(16,'S1'),(20,'S5'),(21,'S6'),(22,'S7'),(2,'off')]:
-        t=time.time();a=g.inner_text('body');do(f'PRESS {code}')
-        try:g.wait_for_function('a=>document.body.innerText!==a',arg=a,timeout=2000);print('ok  remote',what,'in',round(time.time()-t,2),'s')
+    for code,what in [(19,'S4'),(3,'moon'),(8,'dim'),(16,'S1'),(17,'S2'),(20,'S5'),(21,'S6'),(22,'S7'),(2,'off')]:
+        t=time.time();a=g.evaluate("document.body.innerText+document.querySelector('#lv').innerHTML");do(f'PRESS {code}')
+        try:g.wait_for_function('a=>document.body.innerText+document.querySelector("#lv").innerHTML!==a',arg=a,timeout=2000);print('ok  remote',what,'in',round(time.time()-t,2),'s')
         except Exception:print('FAIL remote',what)
         w(300)
     chk('no echo',not posts,posts);chk('pos off',T('pos')=='Lights are off',T('pos'));print(st())

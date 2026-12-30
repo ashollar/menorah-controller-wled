@@ -292,9 +292,10 @@ class MenorahUsermod : public Usermod {
     rainbow = false;
   }
 
-  // A and B are never the same color
+  // A and B are never the same color. The remote works with two colors, so the rest of the theme drops
   void stepColor(uint8_t slot) {
     if (rainbow) { const uint32_t start[2] = {0xFFFFFF, 0x0028FF}; useColors(start, 2); return; } // out of Rainbow, starting from white and blue
+    if (themeSize > 2) { themeSize = 2; themeSmooth = false; }
     Segment& seg = strip.getMainSegment();
     int k = -1;
     for (int i = 0; i < 9; i++) if (BASIC[i] == (seg.colors[slot] & 0xFFFFFF)) k = i;
@@ -320,13 +321,13 @@ class MenorahUsermod : public Usermod {
       case B_UP: case 102:   if (level < 5) level++; break;
       case B_DOWN: case 103: if (level > 0) level--; break;
       case B_MOON: night = (night + 1) % 9; showNightUntil = millis() + 2000; break;
-      case B_S1: stepColor(0); break;
-      case B_S2: stepColor(1); break;
+      case B_S1: stepTune(1, 0); break;
+      case B_S2: stepTune(0, 1); break;
       case B_S3: stepEffect(-1); break;
       case B_S4: stepEffect(1); break;
-      case B_S5: stepTune(0, 1); break;
-      case B_S6: stepTune(1, 0); break;
-      case B_S7: stepTune(0, -1); break;
+      case B_S5: stepColor(0); break;
+      case B_S6: stepTune(0, -1); break;
+      case B_S7: stepColor(1); break;
       default: return;
     }
     changed();

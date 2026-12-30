@@ -23,8 +23,8 @@ int main(){
  push(2,6);assert(bri==0);push(1,6,MAC1,0x91);assert(bri==255);
  push(3);assert(night==2);for(int i=0;i<7;i++)push(3);assert(night==0);push(3);assert(night==1);
  std::string order;for(int i=0;i<12;i++){push(19);order+=std::to_string(s.mode)+" ";}printf("S4 order: %s\n",order.c_str());assert(s.mode==18);push(18);assert(s.mode==11);push(19);
- printf("S1:");for(int i=0;i<9;i++){push(16);assert(s.colors[0]!=s.colors[1]);printf(" %06X",s.colors[0]);}puts("");push(17);assert(s.colors[0]!=s.colors[1]);
- printf("S5:");for(int i=0;i<6;i++){push(20);printf(" %d",s.speed*100/255);}printf("  S6:");for(int i=0;i<6;i++){push(21);printf(" %d",s.intensity*100/255);}printf("  S7:");for(int i=0;i<6;i++){push(22);printf(" %d",s.speed*100/255);}puts("");
+ printf("S5:");for(int i=0;i<9;i++){push(20);assert(s.colors[0]!=s.colors[1]);printf(" %06X",s.colors[0]);}puts("");push(22);assert(s.colors[0]!=s.colors[1]);
+ printf("S2:");for(int i=0;i<6;i++){push(17);printf(" %d",s.speed*100/255);}printf("  S1:");for(int i=0;i<6;i++){push(16);printf(" %d",s.intensity*100/255);}printf("  S6:");for(int i=0;i<6;i++){push(21);printf(" %d",s.speed*100/255);}puts("");
  uint8_t sp=s.speed;push(19);assert(s.speed==128);push(18);assert(s.speed==sp);
  push(2);push(19);assert(bri==255);push(22);
  // two remotes at once, interleaved copies
@@ -39,9 +39,11 @@ int main(){
  post({{"on","0"}});post({{"bri","2"},{"night","6"},{"fx","112"}});post({{"c","ff0000,00ff00,0000ff"},{"sm","1"},{"rb","0"}});assert(s.mode!=112);menorah.loop();
  assert(bri==0&&night==6&&s.mode==112&&themeSize==3&&themeSmooth&&!rainbow&&s.colors[0]==0xFF0000&&moreColors[0]==0xFF);puts(get().c_str());
  for(int k=0;k<4;k++)printf("%06X ",themeColor(k/3.f+(k==3?-.5f:0)));puts("");
- post({{"on","1"},{"rb","1"}});menorah.loop();assert(bri==255&&rainbow);assert(themeColor(0)==0xFF0000);push(17);assert(!rainbow&&s.colors[0]==0xFFFFFF&&s.colors[1]==0x28FF&&themeSize==2);
+ post({{"on","1"},{"rb","1"}});menorah.loop();assert(bri==255&&rainbow);assert(themeColor(0)==0xFF0000);push(22);assert(!rainbow&&s.colors[0]==0xFFFFFF&&s.colors[1]==0x28FF&&themeSize==2);
  post({{"mine","48,5,999,48,71,-5,abc"}});menorah.loop();push(19);assert(s.mode==48);push(19);assert(s.mode==5);push(18);push(18);assert(s.mode==71);
- post({{"fx","9"}});menorah.loop();assert(s.mode==9);push(20);assert(s.speed==128);strip.s.call=0;strip.fx[9]();
+ post({{"fx","9"}});menorah.loop();assert(s.mode==9);push(17);assert(s.speed==128);strip.s.call=0;strip.fx[9]();
+ // S5 and S7 on a theme of three colors: only A and B stay, not blended
+ for(int k:{20,22}){post({{"c","0f5fc8,ffbe00,ffffff"},{"sm","1"}});menorah.loop();assert(themeSize==3&&themeSmooth);push(k);assert(themeSize==2&&!themeSmooth&&s.colors[k==22]==0xFFFFFF&&s.colors[k==20]==(k==20?0xFFBE00u:0x0F5FC8u));}
  post({{"fx","55"},{"bri","9"},{"night","-1"},{"c","ff"},{"mine",""},{"sx","300"}});std::string g0=get();menorah.loop();assert(get()==g0);
  post({{"c","102030,405060,708090,a0b0c0,d0e0f0,ffffff,111111"},{"sx","200"},{"ix","77"},{"fx","124"}});menorah.loop();assert(themeSize==6&&s.speed==200&&s.intensity==77);puts(get().c_str());
  post({{"rb","1"}});menorah.loop();configNeedsWrite=false;

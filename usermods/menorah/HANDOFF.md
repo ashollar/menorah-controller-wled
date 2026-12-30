@@ -60,7 +60,7 @@ Aharon tested an earlier version with a strip: mostly works, some colors off. Co
 
 ## On the page but NOT in the firmware yet
 1. 75 effects. 32 of them are in the firmware on next, 43 are not. Stripes, Circles and Arrows (111-130) are written: one formula, pat(), makes all 20. They match the page, and build for the board. Not seen on a strip yet. The 6 cut ones (3, 31, 40, 62, 97, 102) are out. My effects on a new menorah is START_MINE in effect_table.h, the same list as START in js/state.js.
-2. Remote: S1 intensity, S2 faster, S6 slower, S5 color A, S7 color B. S5 and S7 drop the extra colors of a theme.
+2. DONE in the firmware on next, not on the board: remote S1 intensity, S2 faster, S6 slower, S5 color A, S7 color B. S5 and S7 drop the extra colors of a theme.
 3. Speed and intensity in 10 steps of 10%. Speed from a tenth of normal to 4 times, 1.85 times for effects that flash. See js/speed.js.
 4. Rainbow as a normal theme of 6 colors. Two-color effects move slowly through blended themes of 3 colors or more, see pair() in js/colors.js.
 5. Bulbs: only Count the nights changes them. Shamash, then nights 1 to 8, right to left.
