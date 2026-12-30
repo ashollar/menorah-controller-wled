@@ -157,6 +157,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
     <div class="row pre" id="bds" role="group" aria-label="Controller board"></div>
     <p class="soft" id="pn1" hidden>The LED data lines, the buttons and their lights are used now. The sensor and clock chip pins are saved for a later update.</p><div id="pl"></div><p class="soft" id="pf"></p><p id="pm" role="status" hidden></p>
     <div class="row"><button class="go" id="pg">Save pins</button><button id="pu">Undo changes</button><button id="pd">Factory pins</button></div></div>
+  <div class="card"><h3>Export setup</h3><p>Downloads this menorah's setup as a file: size, measures, LED counts, calibration, strips and pins. Use it to make this the preset for new menorahs. Save your changes first.</p><p class="soft">Effects, colors, nights and remotes are not in it. If nothing downloads, open 4.3.2.1 in your normal browser.</p><button id="ex" style="justify-self:start">Download setup file</button></div>
   <div class="card pre"><h3>Update firmware</h3><p>Download the update file from Beams of Light while you have internet. Then join the menorah's Wi-Fi, come back here and choose it. Keep the menorah plugged in until it restarts.</p><p class="soft">Your settings, effects and themes are kept.</p><input type="file" id="uf" accept=".bin" hidden><button id="ub" style="justify-self:start">Choose update file</button><p class="soft" id="um" role="status" hidden></p></div>
   <div class="card"><h3>Hard reset</h3><p>Erases everything on this menorah and starts it like new. Try this last, if nothing else fixes the problem.</p><p class="soft">Holding the green and blue buttons on the box for 10 seconds does the same thing.</p><button id="hb" style="justify-self:start">Hard reset</button></div>
   <p class="soft" data-lk>Preview, not connected to a menorah.</p></div></section></div>
@@ -577,6 +578,11 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Any remote works again","כל שלט עובד שוב","任何遥控器都可再次使用"],
 ["Strips","פסי הלדים","灯带"],
 ["These two change the lights right away.","שני אלה משנים את האורות מיד.","这两项会立即改变灯光。"],
+["Export setup","ייצוא ההגדרות","导出配置"],
+["Downloads this menorah's setup as a file: size, measures, LED counts, calibration, strips and pins. Use it to make this the preset for new menorahs. Save your changes first.","מוריד את הגדרות המנורה כקובץ: גודל, מידות, מספר הלדים, כיול, פסים ופינים. אפשר להשתמש בו כהגדרה מוכנה למנורות חדשות. קודם שמרו את השינויים.","将本灯台的配置下载为文件：尺寸、测量值、LED 数量、校准、灯带和引脚。可用作新灯台的预设。请先保存更改。"],
+["Effects, colors, nights and remotes are not in it. If nothing downloads, open 4.3.2.1 in your normal browser.","אפקטים, צבעים, לילות ושלטים לא נכללים. אם שום דבר לא יורד, פתחו את 4.3.2.1 בדפדפן הרגיל.","不包含效果、颜色、夜数和遥控器。如果没有下载，请在常用浏览器中打开 4.3.2.1。"],
+["Download setup file","הורדת קובץ ההגדרות","下载配置文件"],
+["Setup file downloaded","קובץ ההגדרות הורד","配置文件已下载"],
 ["Technical settings","הגדרות טכניות","技术设置"],
 ["The measures and limits everything else is worked out from. The size button fills them in. Sections you counted keep their number of LEDs.","המידות והמגבלות שמהן מחושב כל השאר. כפתור הגודל ממלא אותן. חלקים שספרתם שומרים על מספר הלדים שלהם.","其他一切都由这些尺寸和限制计算得出。尺寸按钮会自动填写。已数过的部分保持其 LED 数量。"],
 ["Back to preset","חזרה לברירת המחדל","恢复预设"],
@@ -1401,6 +1407,12 @@ const techPut=(v,bulbs)=>{const had=SEC.map((q,i)=>q.L.length?lenOf(i):0);S.whit
 const techKeep=()=>({shape:S.shape,white:S.white,skip:S.skip,limit:S.limit,cal:S.cal&&S.cal.map(v=>[...v]),cnt:S.cnt&&{...S.cnt}}),techBack=k=>{for(const q in k)if(k[q]===undefined)delete S[q];else S[q]=k[q];useModel();techNew();ui()};
 $('tg').onclick=()=>{const v=techRead();if(techBad(v))return techMark();const was=techKeep(),b={};for(const i of secs())if('b'+i in td)b[i]=td['b'+i];else b[i]=SEC[i].bulb;if(!E.G.top!==!v.top&&!('b4'in td))delete b[4];techPut(v,b);techNew();ui();toast(tr('Technical settings saved'),()=>techBack(was))};
 $('tu').onclick=techNew;$('tp').onclick=()=>{const was=techKeep();S.shape=null;S.white=S.skip=0;S.limit=5000;delete S.cal;delete S.cnt;useModel();techNew();ui();toast(_`Back to the ${MODELS[S.ft].n} preset`,()=>techBack(was))};
+/* Advanced: export the setup as a file, to build it into the firmware as the preset for this size */
+/* "settings" has the same names and values as POST /menorah, see firmware/web.h. The rest is for people. Only what belongs to the menorah itself, nothing the customer picked */
+const setupFile=()=>{const w=want(),leds={};for(const i of secs())leds[SEC_EN[i]]=lenOf(i)+(S.cnt?.[i]?' counted':' estimate');
+  return{what:'Beams of Light menorah setup',made:new Date().toLocaleDateString('en-CA'),size:`${S.ft} ft`,board:S.board,strip:STRIP[S.st]?.[0]||'other',leds,settings:Object.fromEntries(['ft','sh','cal','st','co','wh','sp','mx','pins'].map(k=>[k,w[k]]))}};
+const SEC_EN=['Night 8','Night 7','Night 6','Night 5','Stem','Night 4','Night 3','Night 2','Night 1','Top'];
+$('ex').onclick=()=>{const f=setupFile(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(f,null,2)+'\n'],{type:'application/json'}));a.download=`menorah-setup-${S.ft}ft-${f.made}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast(tr('Setup file downloaded'),null)};
 /* Settings: Wi-Fi password */
 /* Wi-Fi password, off unless the owner sets one. This preview only remembers that there is one, never the password. Wi-Fi allows 8-63 plain characters */
 $('wo').onclick=()=>{$('pwi').value='';$('pwe').textContent='';$('pw').showModal();$('pw').scrollTop=0;$('pwi').focus()};$('pwx').onclick=()=>$('pw').close();

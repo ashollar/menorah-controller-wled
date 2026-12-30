@@ -143,6 +143,8 @@ with sync_playwright() as p:
     # color order, pins, size, reset
     g.select_option('#co','1');w(900);chk('color order on every line',all(x.endswith(':1') for x in do('LINES 0').split()))
     g.select_option('#sk','1');w(900);chk('strip type',st()['st']==1 and g.inner_text('#sh1').startswith('12V'),g.inner_text('#sh1'))
+    with g.expect_download() as d:g.click('#ex')
+    d.value.save_as('/tmp/setup.json');q=json.load(open('/tmp/setup.json'));a=st();print(d.value.suggested_filename,q);chk('setup file is what the menorah has',all(str(q['settings'][k])==str(a[k]) for k in q['settings']) and len(q['settings'])==9 and len(q['leds'])>8,[(k,q['settings'][k],a[k]) for k in q['settings']])
     g.select_option('[data-p="0"]','6');g.click('#pg');w(900);L9=do('LINES 0').split();chk('two pins swapped',L9[0].startswith('6:') and L9[1].startswith('5:') and st()['pins'].startswith('6,5,7'),L9);g.screenshot(path='/tmp/dev_pins.png',full_page=True)
     c4=b.new_context(viewport={'width':390,'height':844});g4=new(c4);g4.click('#gear');g4.click('#ao');w(300);chk('another phone sees it',g4.input_value('[data-p="0"]')=='6' and g4.input_value('#co')=='1' and g4.inner_text('#fp')==g.inner_text('#fp'),g4.inner_text('#fp').replace(chr(10),' '))
     g4.select_option('[data-p="9"]','20') if g4.locator('[data-p="9"] option[value="20"]').count() else None
