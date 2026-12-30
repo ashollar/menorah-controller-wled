@@ -41,7 +41,7 @@ menorah.cpp runs the menorah. The rest of the firmware is in firmware/:
 ## Tests, in nano-flash/menorah-tests (Linux, with Playwright)
 - t.cpp: the firmware by itself. g++ -std=gnu++17 -fsanitize=address,undefined -I. t.cpp -o /tmp/t && /tmp/t
 - sim.cpp + dev.py: the real page against the firmware. g++ -std=gnu++17 -O1 -I. sim.cpp -o /tmp/host/sim, then python dev.py. Run it alone, it depends on timing.
-- match.cpp + match.js: every firmware effect against the page's own drawing code, LED by LED. g++ -std=gnu++17 -O1 -I. match.cpp -o /tmp/match && /tmp/match | node match.js. Bonfire is random, compare it by eye.
+- match.cpp + match.js: every firmware effect against the page's own drawing code, LED by LED. g++ -std=gnu++17 -O1 -I. match.cpp -o /tmp/match && /tmp/match | node match.js. It gives the page's code the board's random numbers, so random effects match too.
 - ts.py: the preview. compare.py old.html new.html: proves two versions of the page look and act the same, for when code is only moved.
 - wled.h is a stand-in for WLED, so passing here doesn't prove that it builds for the board.
 
@@ -60,7 +60,7 @@ menorah.cpp runs the menorah. The rest of the firmware is in firmware/:
 Aharon tested an earlier version with a strip: mostly works, some colors off. Color order or strip type is the likely reason, not confirmed.
 
 ## Done and still to do in the firmware
-1. DONE in the firmware on next, not on the board: all 75 effects, each one matching the page LED by LED (match.js). They build. Not seen on a strip, and nobody measured yet how many pictures a second the board makes: look at Fireworks first, about 5 times the work of Bonfire, then Growing tree and Traveling light, 3 times. The 6 cut ones (3, 31, 40, 62, 97, 102) are out. My effects on a new menorah is START_MINE in effect_table.h, the same list as START in js/state.js.
+1. DONE in the firmware on next, not on the board: all 75 effects, each one matching the page LED by LED (match.js). They build. Not seen on a strip, and nobody measured yet how many pictures a second the board makes: look at Fireworks first, about 5 times the work of Bonfire, then Growing tree, 3 times. The 6 cut ones (3, 31, 40, 62, 97, 102) are out. My effects on a new menorah is START_MINE in effect_table.h, the same list as START in js/state.js.
 2. DONE in the firmware on next, not on the board: remote S1 intensity, S2 faster, S6 slower, S5 color A, S7 color B. S5 and S7 drop the extra colors of a theme.
 3. DONE in the firmware on next, not on the board: speed and intensity in 10 steps of 10%. Speed from a tenth of normal to 4 times, 1.85 times for effects that flash. See js/speed.js, and fxRate() and flashes() in effects/_shared.h.
 4. DONE in the firmware on next, not on the board: Rainbow is a normal theme of 6 colors, the firmware has no rainbow setting anymore. Two-color effects move slowly through blended themes of 3 colors or more, see pair() in js/colors.js, colorA() and colorB() in effects/_shared.h.
