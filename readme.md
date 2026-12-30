@@ -26,22 +26,19 @@ Never edit `homepage.html`, `menorah_page.h` or `effect_starts.h`. They are made
 
 ```mermaid
 flowchart TB
-  subgraph IN[Inputs]
-    A[Remote]
-    B[Phone page]
-    C[Box buttons]
-    D[Sunset sensor]
-    E[24-hour timer]
-    F[Size switch]
-  end
-  IN -->|leave a request| R[requests.h]
-  R --> P[apply.h<br>carries it out]
+  A[Remote] --> R
+  B[Phone page] --> R
+  C[Box buttons] --> R
+  D[Sunset sensor] --> R
+  E[24-hour timer] --> R
+  F[Size switch] --> R
+  R[requests.h<br>what the inputs ask for] --> P[apply.h<br>carries it out]
   P --> S[(shared.h<br>how everything is set)]
   S --> L1[Effects]
   S --> L2[Bulbs]
   S --> L3[Button lights]
   S --> L4[Phone page]
-  S <--> M[settings.h<br>saved for a power loss]
+  S <--> M[settings.h<br>kept for a power loss]
 ```
 
 1. **An input only asks.** A press on the remote leaves a note like "next night". It changes nothing by itself.
