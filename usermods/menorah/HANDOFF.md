@@ -16,8 +16,14 @@ Read this first. The two sheets hold the decisions, this file holds how the code
 - Before replacing the preview, check that nobody changed it in the meantime. It has been edited from the page before.
 - Customers should not get too many options. Simple names that regular people understand.
 
+## WLED's phone apps (WLED Native, iPhone and Android)
+- They find a menorah by _wled._tcp on the network. WLED calls that out on a home Wi-Fi, callOut() in portal.h does it on the menorah's own Wi-Fi. They open our homepage.
+- Their update button looks for WLED_<version>_<release name>.bin at WLED. Our release name is Menorah_Nano and our brand is Beams of Light, platformio_override.ini, so they find nothing, and the board refuses WLED's own files. Never use a WLED release name again.
+- Their brightness slider changes WLED's own brightness, which also dims the bulbs. Not solved.
+
 ## Git
 - main = what is on the board. next = what we are working on. After a flash that works: merge next into main and add a tag, like flashed-dec-29.
+- Build bot: Actions > Build menorah firmware > Run workflow, .github/workflows/menorah-build.yml. Only by hand. It builds next. With a version number like 1.0.0 it also makes a release with menorah-update.bin and menorah-update.json. The file has to be on main too, or the button doesn't show: change it on both. From the cloud Claude can't start it or see its runs. The repo is private, so nothing outside can download from it yet.
 - WLED's own GitHub jobs (.github/workflows) are deleted, delete them again after an update from WLED. main and next are on GitHub since Dec 30. The tag flashed-dec-29 is only on the laptop: its commit still has those jobs, and uploading it would start one.
 - origin is Aharon's GitHub. upstream is WLED itself, only for getting updates. This is WLED 16.1.0 (tag v16.1.0) plus our commits.
 - Our files: usermods/menorah, nano-flash, platformio_override.ini, a block in .gitignore, and one switch in wled00/FX.cpp (WLED_DISABLE_BUILTIN_FX leaves out WLED's own effects).

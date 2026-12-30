@@ -101,4 +101,9 @@ struct Wf{std::function<void(WiFiEvent_t,WiFiEventInfo_t)>f;void onEvent(std::fu
 #define strcmp_P strcmp
 #define snprintf_P snprintf
 #define WLED_AP_SSID "Menorah"
+#define SERVERNAME "Beams of Light Menorah"
+#define strlcpy_P(d,s,n) snprintf(d,n,"%s",s)
+#define WLED_WIFI_CONFIGURED HOMEWIFI
+static char serverDescription[33]="WLED",cmDNS[33]="wled-a1b2c3";static bool apActive=false,interfacesInited=false,HOMEWIFI=false;static unsigned long lastReconnectAttempt=0;
+struct Mdns{int begins=0;std::string called;void end(){called="";}bool begin(const char*n){begins++;called=n;return true;}void addService(const char*a,const char*,int){called+=std::string(" ")+a;}void addServiceTxt(const char*,const char*,const char*k,const char*v){called+=std::string(" ")+k+"="+v;}};static Mdns MDNS;
 static char apSSID[33]="Menorah";static std::string escapedMac="f412faa1b2c3";

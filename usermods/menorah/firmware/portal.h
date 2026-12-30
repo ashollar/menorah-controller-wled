@@ -1,5 +1,5 @@
 #pragma once
-// The pop-up when a phone joins the menorah's Wi-Fi
+// The pop-up when a phone joins the menorah's Wi-Fi, and letting WLED's phone apps find the menorah
 
 /*
  * When a phone or computer joins the menorah's Wi-Fi, it asks a known web address whether there is internet.
@@ -66,4 +66,22 @@ static void setupPortal() {
   // a phone that joins again gets the pop-up again
   WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t info) { setWelcomed(info.wifi_ap_staipassigned.ip.addr >> 24, false); },
                ARDUINO_EVENT_WIFI_AP_STAIPASSIGNED);
+}
+
+/*
+ * WLED's phone apps look for "_wled._tcp" on the network. WLED only calls that out on a home Wi-Fi, so on the menorah's own Wi-Fi an iPhone finds nothing.
+ * So call it out here too, but only without a home Wi-Fi: with one, WLED does it itself, and it stops and starts it around every try to connect.
+ */
+static void callOut() {
+  static bool out = false;
+  static unsigned long since = 0; // WLED stops it whenever it starts its Wi-Fi again
+  if (!apActive || interfacesInited || WLED_WIFI_CONFIGURED || !cmDNS[0]) { out = false; return; }
+  if (out && since == lastReconnectAttempt) return;
+  out = true;
+  since = lastReconnectAttempt;
+  MDNS.end();
+  if (!MDNS.begin(cmDNS)) return;
+  MDNS.addService("http", "tcp", 80);
+  MDNS.addService("wled", "tcp", 80);
+  MDNS.addServiceTxt("wled", "tcp", "mac", escapedMac.c_str());
 }

@@ -74,4 +74,7 @@ int main(){
   int8_t p[PARTS];assert(readPins("5,6,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,11,12",p)&&p[19]==14);assert(readPins("14,6,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,11,12",p)&&p[19]==-1);assert(!readPins("5,6,7",p));
   // the lower part of the 10 ft stem has no bulb and starts at pixel 0. The top has one, and so has the stem of the 6 ft
   const Model a=modelOf(PRESETS[0]),b=modelOf(PRESETS[1]);assert(!a.s[8].bulb&&!a.s[8].tipFirst&&a.s[9].bulb&&b.s[8].bulb&&b.sections==9);puts("size switch ok");}
+ // ---- WLED's phone apps find it
+ {assert(std::string(serverDescription)=="Beams of Light Menorah"&&!MDNS.begins);apActive=true;pass(5);assert(MDNS.begins==1&&MDNS.called=="wled-a1b2c3 http wled mac=f412faa1b2c3");
+  MDNS.end();lastReconnectAttempt=9;pass(5);assert(MDNS.begins==2);HOMEWIFI=true;pass(5);interfacesInited=true;pass(5);assert(MDNS.begins==2);interfacesInited=HOMEWIFI=false;pass(5);assert(MDNS.begins==3);puts("phone apps ok");}
  puts("INPUTS ALL OK");}
