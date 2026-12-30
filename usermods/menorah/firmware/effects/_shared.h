@@ -69,6 +69,19 @@ static float noise(float x, int32_t xBase, float y, int32_t yBase = 0) {
   return a * (1 - v) + b * v;
 }
 
+// Noise that streams along: where = position, plus time times speed. Keeps the whole and the broken part of time apart
+struct Flow {
+  float part;
+  int32_t whole;
+  explicit Flow(double v) : part(frac(v)), whole((int32_t)floor(v)) {}
+  float operator()(float x, float y) const { return noise(x + part, whole, y); }
+};
+struct Flames { // a wide fire and a fine one on top, rising from the foot
+  Flow wide, fine;
+  explicit Flames(double t) : wide(-t * 2.4), fine(-t * 4.6) {}
+  float operator()(const Pixel& p) const { return 0.65f * wide(p.q * 9, p.x * 4) + 0.35f * fine(p.q * 22, p.x * 9 + 7); }
+};
+
 // Runs an effect's color function for every LED. Bulbs stay black here, the usermod lights them last.
 template <typename F> static void paint(F color) {
   const unsigned n = SEGLEN;

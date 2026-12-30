@@ -26,7 +26,7 @@ Read this first. The two sheets hold the decisions, this file holds how the code
 page/ is the homepage in parts. Edit these, never homepage.html.
 - page.html lists the parts in order. css/ and html/ are the looks and the text.
 - effects.json: one line for each effect. Number, names in 3 languages, style, color type, speed and intensity yes or no. The order is the order on the page. Numbers are never used again. New effects get the next free number, from 135 (133 and 134 were used and cut).
-- js/effects/: how each effect is drawn, in groups. _shared.js explains what an effect gets.
+- js/effects/: how each effect is drawn, grouped by how it works, not by its style on the page. patterns = a formula over the whole menorah in the theme's colors, moving = things that move in the theme's colors, own_colors = the theme doesn't change it (color "fixed" in effects.json). _shared.js explains what an effect gets. The style in effects.json is only the filter on the page.
 - js/shape.js, bulbs.js, sizes.js: the menorah. js/remote.js, pairing.js, colors.js, theme_list.js, theme_editor.js, wheel.js, speed.js, demo.js, timer.js, wifi.js and so on: one topic each. The first line of every file says what it does.
 - lang/words.json: every text in English, Hebrew, Chinese. New text on the page needs a line here, or it shows in English.
 make_page.py joins the parts:
@@ -37,7 +37,7 @@ The firmware is one add-on in parts, in firmware/. How they work together (Aharo
 - Parts don't call each other to ask for something. shared.h holds everything they share: night, brightness, theme, My effects, sizes, pins and so on.
 - Inputs only leave a request, in requests.h: leave(NEXT_NIGHT) for one step like a button press, or a Change with values. Inputs now: remote.h, web.h (the page). Next: box buttons, sensor, timer, one new file each, plus its #include and a line in menorah.cpp.
 - apply.h is the one place that carries requests out and changes what the owner set.
-- The lights read shared.h: effects/ (in the same groups as the page, _shared.h has what they all use, effect_table.h is the list), bulbs.h (dimming and the 9 bulbs), tools.h (Count LEDs, self-test, line up).
+- The lights read shared.h: effects/ (the same three files as the page: patterns, moving, own_colors, _shared.h has what they all use, effect_table.h is the list), bulbs.h (dimming and the 9 bulbs), tools.h (Count LEDs, self-test, line up).
 - settings.h: saving and loading. lines.h: the data lines in WLED. shape.h, led_map.h: sizes and where every LED is. wiring.h: strip types and factory pins. portal.h: the Wi-Fi pop-up.
 - menorah.cpp only starts the parts and gives each its turn.
 Technical numbers are settings, not code (row 82). The page part is js/technical.js.

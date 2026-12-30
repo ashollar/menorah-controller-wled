@@ -5,7 +5,7 @@ const read=f=>fs.readFileSync(path.join(page,f),'utf8'),list=JSON.parse(read('ef
 const SWAP=[['g=(a,b)=>hash(a*1.37+b*57.31+.5)','g=RND'],['hash(p.i*1.3+n*5.1)','RND(p.i,n)'],['hash(p.i+55)','RND(p.i,55)'],['.2*hash(i))+hash(i+.5)*9','.2*RND(i,0))+RND(i,1)*9'],['hash(i*3.1+n*7.7)','RND(i,n*2+2)'],['hash(i*1.7+n*3.3)','RND(i,n*2+3)'],
   ['e=hash(n*17+p.a*5.3+j*2.7+(dir<0?9:0)),e2=hash(n*7+p.a*11.1+j*3.9)','id=n*90+(dir<0?9:p.a)*9+j,e=RND(id,3),e2=RND(id,4)']];
 const swap=t=>{for(const[a,b]of SWAP){if(!t.includes(a))throw Error('the page changed: '+a);t=t.replace(a,b)}return t};
-const E=new Function('RND','document',read('js/helpers.js')+read('js/shape.js')+swap(['_shared','patterns','whole','chanukah','moving','fire','water','sky'].map(f=>read(`js/effects/${f}.js`)).join('\n'))+'\nreturn{S,SPEC,SHAPE,DRAW,build,even,ROUTE,TWIN,arms:()=>ARMS}')((x,y)=>rnd(x,y),{});
+const E=new Function('RND','document',read('js/helpers.js')+read('js/shape.js')+swap(['_shared','patterns','moving','own_colors'].map(f=>read(`js/effects/${f}.js`)).join('\n'))+'\nreturn{S,SPEC,SHAPE,DRAW,build,even,ROUTE,TWIN,arms:()=>ARMS}')((x,y)=>rnd(x,y),{});
 const Q=new Function(read('js/speed.js')+'\nreturn{FLASHY,rate,inten}')(),flashy=[],sets=[];let curve=0;
 const C=read('js/colors.js'),pair=new Function('E','S','const '+C.match(/STEADY=\[.*?\]/)[0]+';'+C.match(/^const pair=.*$/m)[0]+'return pair(...arguments[2])');
 // The board makes its random numbers another, faster way. Here the page's code gets the same ones, so that random effects can be compared too

@@ -27,13 +27,9 @@
 #include "firmware/requests.h"  // what the inputs ask for
 #include "firmware/led_map.h"
 #include "firmware/effects/_shared.h"
-#include "firmware/effects/patterns.h"
-#include "firmware/effects/whole.h"
-#include "firmware/effects/chanukah.h"
-#include "firmware/effects/moving.h"
-#include "firmware/effects/fire.h"
-#include "firmware/effects/water.h"
-#include "firmware/effects/sky.h"
+#include "firmware/effects/patterns.h"    // formulas over the whole menorah, in the theme's colors
+#include "firmware/effects/moving.h"      // things that move, in the theme's colors
+#include "firmware/effects/own_colors.h"  // fire, water, sky and others the theme doesn't change
 #include "firmware/effect_table.h"
 #include "firmware/bulbs.h"
 #include "firmware/portal.h"

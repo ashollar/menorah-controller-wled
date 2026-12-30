@@ -1,5 +1,8 @@
 #pragma once
-// Patterns that fill the whole menorah. In every effect: A = main color, B = background, t = time, z = intensity 0-1
+// Patterns: a formula over the whole menorah, in the colors of the theme. Nothing in them has a place or a path of its own.
+// In every effect: A = main color, B = background, t = time, z = intensity 0-1
+
+// ---- Stripes, circles and arrows: any number of colors ----
 
 // 111-130. Stripes, circles and arrows, in every color of the theme. Always fully lit. One formula makes all 20:
 // a shape (how far along the pattern each LED is, in menorah heights), a way to move (1 or -1), and clean or smooth edges.
@@ -106,6 +109,8 @@ static const char _data_ADN[] PROGMEM = "Arrows down@!,!;!,!;;1;sx=128,ix=128";
 static void mode_adnb(void) { pat(pointDown, -1, true); }
 static const char _data_ADNB[] PROGMEM = "Arrows down, smooth@!,!;!,!;;1;sx=128,ix=128";
 
+// ---- Other patterns in every color of the theme ----
+
 // The effects below use the theme's colors as a loop, see themeColor(). angleAt() is the angle around a point, 0-1 once around
 static float angleAt(const Pixel& p, float height) { return atan2f(p.y - height, p.x * WIDE) / (float)TWO_PI; }
 static float diamonds(const Pixel& p) { return (fabsf(p.x) * WIDE + fabsf(p.y - 0.62f)) * 1.5f; }
@@ -115,26 +120,6 @@ static void mode_diamond(void) {
   pat(diamonds, 1, false);
 }
 static const char _data_DIAMOND[] PROGMEM = "Diamonds@!,!;!,!;;1;sx=128,ix=128";
-
-// 44. The menorah is split in two colors and the dividing line turns. No intensity.
-static void mode_flip(void) {
-  const float r = turn(fxTime() * 0.8), cs = cosf(r), sn = sinf(r);
-  const uint32_t A = colorA(), B = colorB();
-  paint([&](const Pixel& p) { return colorMix(A, B, edge((p.y - 0.62f) * cs - p.x * WIDE * sn, 0.02f)); });
-}
-static const char _data_FLIP[] PROGMEM = "Turning halves@!;!,!;;1;sx=128";
-
-// 45. Mirrored patterns fold and turn around the center.
-static void mode_kaleido(void) {
-  const double t = fxTime();
-  const float z = fxIntensity(), t1 = frac(t * 0.08), t2 = turn(t * 1.8), t3 = turn(t * 0.7);
-  const uint32_t A = colorA(), B = colorB();
-  paint([&](const Pixel& p) {
-    const float a = fabsf(frac(angleAt(p, 0.62f) * 6 + t1) - 0.5f) * 2, d = hypotf(p.x * WIDE, p.y - 0.62f);
-    return colorMix(B, A, (sinf(d * (16 + z * 18) - t2 + a * 3) + cosf(a * 5 + t3)) * 1.6f + 0.5f);
-  });
-}
-static const char _data_KALEIDO[] PROGMEM = "Kaleidoscope@!,!;!,!;;1;sx=128,ix=128";
 
 // 65. Each turning ray has its own color of the theme. Intensity adds rays.
 static void mode_rrays(void) {
@@ -191,3 +176,102 @@ static void mode_rzig(void) {
   paint([&](const Pixel& p) { return themeColor(p.u * k + ((p.arm & 1) ? t : -t)); });
 }
 static const char _data_RZIG[] PROGMEM = "Colors up and down@!,!;!,!;;1;sx=128,ix=128";
+
+// 15. Soft clouds in every color of the theme drift across. Always blended.
+static void mode_aurora(void) {
+  const double t = fxTime();
+  const float k = 1.5f + fxIntensity() * 3, slow = frac(t * 0.03);
+  const float t1 = turn(t * 0.6), t2 = turn(t * 0.3), t3 = turn(t * 0.4), t4 = turn(t * 0.5);
+  paint([&](const Pixel& p) {
+    const float n = 0.5f + 0.5f * sinf(p.x * k + t1 + sinf(p.y * 4 - t2)) * cosf(p.y * 3 - t3);
+    return dim(themeColor(n + slow, true), 0.4f + 0.6f * (0.5f + 0.5f * sinf(p.x * 2 - t4 + p.y * 5)));
+  });
+}
+static const char _data_AURORA[] PROGMEM = "Aurora@!,!;!,!;;1;sx=128,ix=128";
+
+// 109. The whole menorah is one color, always fading into the next one of the theme. 3 seconds a color. No intensity.
+static void mode_colors_fading(void) {
+  const double n = fxTime() / 3;
+  const uint32_t c = colorMix(themeStep(n), themeStep(n + 1), frac(n));
+  paint([&](const Pixel&) { return c; });
+}
+static const char _data_COLORS_FADING[] PROGMEM = "Colors fading@!;!,!;;1;sx=128";
+
+// 110. The whole menorah is one solid color, then the next one of the theme, all at once. 2 seconds a color. No intensity.
+static void mode_colors_steps(void) {
+  const uint32_t c = themeStep(fxTime() / 2);
+  paint([&](const Pixel&) { return c; });
+}
+static const char _data_COLORS_STEPS[] PROGMEM = "Colors one by one@!;!,!;;1;sx=128";
+
+// ---- In A and B only ----
+
+// 9. Color A everywhere, not moving.
+static void mode_solid(void) {
+  fxTime();
+  const uint32_t A = colorA();
+  paint([&](const Pixel&) { return A; });
+}
+static const char _data_SOLID[] PROGMEM = "Solid color@;!;;1";
+
+// 10. Slow fade in and out, in color A. No intensity.
+static void mode_breathe(void) {
+  const float w = 0.5f - 0.5f * cosf(turn(fxTime() * 1.5));
+  const uint32_t c = dim(colorA(), 0.1f + 0.9f * w * sqrtf(w));
+  paint([&](const Pixel&) { return c; });
+}
+static const char _data_BREATHE[] PROGMEM = "Breathe@!;!,!;;1;sx=128";
+
+// 14. A on one side, B on the other, the stem half and half. No speed, no intensity.
+static void mode_sides(void) {
+  fxTime(); // the colors of a blended theme still move
+  const uint32_t A = colorA(), B = colorB(), half = colorMix(A, B, 0.5f);
+  paint([&](const Pixel& p) { return p.arm == 4 ? half : p.x < 0 ? A : B; });
+}
+static const char _data_SIDES[] PROGMEM = "Left and right@;!,!;;1";
+
+// 44. The menorah is split in two colors and the dividing line turns. No intensity.
+static void mode_flip(void) {
+  const float r = turn(fxTime() * 0.8), cs = cosf(r), sn = sinf(r);
+  const uint32_t A = colorA(), B = colorB();
+  paint([&](const Pixel& p) { return colorMix(A, B, edge((p.y - 0.62f) * cs - p.x * WIDE * sn, 0.02f)); });
+}
+static const char _data_FLIP[] PROGMEM = "Turning halves@!;!,!;;1;sx=128";
+
+// 45. Mirrored patterns fold and turn around the center.
+static void mode_kaleido(void) {
+  const double t = fxTime();
+  const float z = fxIntensity(), t1 = frac(t * 0.08), t2 = turn(t * 1.8), t3 = turn(t * 0.7);
+  const uint32_t A = colorA(), B = colorB();
+  paint([&](const Pixel& p) {
+    const float a = fabsf(frac(angleAt(p, 0.62f) * 6 + t1) - 0.5f) * 2, d = hypotf(p.x * WIDE, p.y - 0.62f);
+    return colorMix(B, A, (sinf(d * (16 + z * 18) - t2 + a * 3) + cosf(a * 5 + t3)) * 1.6f + 0.5f);
+  });
+}
+static const char _data_KALEIDO[] PROGMEM = "Kaleidoscope@!,!;!,!;;1;sx=128,ix=128";
+
+// 132. Steady color A with soft white sparkles on top. Intensity adds more.
+static void mode_glitter(void) {
+  const double t = fxTime();
+  const float many = 0.08f + 0.5f * fxIntensity();
+  const uint32_t A = dim(colorA(), 0.6f);
+  paintEach([&](const Pixel&, unsigned i) {
+    const double e = t * (0.45f + randomAt(i, 1) * 0.6f) + randomAt(i, 2) * 9; // each LED has its own rhythm
+    const int n = (int)floor(e);
+    if (randomAt(i, n) >= many) return A;
+    return colorMix(A, RGBW32(255, 255, 255, 0), squared(squared(sinf((float)PI * frac(e)))));
+  });
+}
+static const char _data_GLITTER[] PROGMEM = "Glitter@!,!;!,!;;1;sx=128,ix=128";
+
+// 77. A bonfire that burns from B at the base to A at the edges.
+static void mode_cfire(void) {
+  const Flames flames(fxTime());
+  const float k = 1.2f - fxIntensity() * 0.7f;
+  const uint32_t A = colorA(), B = colorB();
+  paint([&](const Pixel& p) {
+    const float h = clamp1((1.15f - p.q * k) * (0.3f + flames(p)));
+    return dim(colorMix(A, B, smooth(h * 1.5f - 0.55f)), smooth(h * 2));
+  });
+}
+static const char _data_CFIRE[] PROGMEM = "Fire in your colors@!,!;!,!;;1;sx=128,ix=128";

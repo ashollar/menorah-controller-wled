@@ -1,5 +1,8 @@
 #pragma once
-// Things that move and bounce. In every effect: A = main color, B = background, t = time, z = intensity 0-1
+// Things that move, in the colors of the theme: they bounce, fall, swing, turn or travel, and most of them know the arms.
+// In every effect: A = main color, B = background, t = time, z = intensity 0-1
+
+// ---- Bounce, fall and fly ----
 
 // 1. Points of A race along the arms and stem and bounce off each other with a spark. Intensity adds more.
 // Five tracks: 4 matching pairs of arms, tip to tip, and the stem. Equal balls swap speeds when they hit,
@@ -86,22 +89,6 @@ static void mode_pendulum(void) {
 }
 static const char _data_PENDULUM[] PROGMEM = "Swinging pendulum@!,!;!,!;;1;sx=128,ix=128";
 
-// 48. A dreidel in A spins and wobbles over B.
-static void mode_dreidel(void) {
-  const double t = fxTime();
-  const float tilt = 0.16f * sinf(turn(t * 1.1)), cs = cosf(tilt), sn = sinf(tilt), dx = 0.05f * sinf(turn(t * 0.6));
-  const float size = 1.05f + fxIntensity() * 0.5f, spin = (float)fmod(t * 1.6, 2);
-  const uint32_t A = colorA(), B = colorB(), shade = colorMix(BLACK, A, 0.45f);
-  paint([&](const Pixel& p) {
-    const float a = p.x * WIDE, b = p.y - 0.6f, x = (a * cs + b * sn - dx) / size, y = (b * cs - a * sn) / size;
-    const float w = y > 0.15f ? (y < 0.33f ? 0.035f : 0) : y > -0.1f ? 0.2f : y > -0.33f ? 0.2f * (y + 0.33f) / 0.23f : 0; // handle, body, point
-    if (w <= 0) return B;
-    const int side = (int)floorf(asinf(constrain(x / w, -1.0f, 1.0f)) / (float)PI * 2 + spin);
-    return colorMix(B, (side & 1) ? A : shade, edge(w - fabsf(x), 0.015f));
-  });
-}
-static const char _data_DREIDEL[] PROGMEM = "Spinning dreidel@!,!;!,!;;1;sx=128,ix=128";
-
 // Falling blocks: how each arm is cut into blocks, and when each step starts. One block per step comes down the stem.
 // Once the stack passes a joint, that pair of arms gets a block from each tip on the same step.
 constexpr int MOST_BLOCKS = 60;
@@ -162,36 +149,6 @@ static void mode_stack(void) {
 }
 static const char _data_STACK[] PROGMEM = "Falling blocks@!,!;!,!;;1;sx=128,ix=128";
 
-// 35. Each arm launches its own shooting light in A, over B. Intensity makes longer tails.
-static void mode_comets(void) {
-  const double t = fxTime();
-  const float length = 0.2f + fxIntensity() * 0.5f;
-  float head[9];
-  for (int a = 0; a < 9; a++) { const float r = hashOf(a + 3); head[a] = frac(t * (0.35f + r * 0.25f) + r * 5) * 1.5f; }
-  const uint32_t A = colorA(), B = colorB();
-  paint([&](const Pixel& p) {
-    const float d = head[p.arm] - p.u;
-    return colorMix(B, A, d >= 0 && d < length ? squared(1 - d / length) : 0);
-  });
-}
-static const char _data_COMETS[] PROGMEM = "Comets@!,!;!,!;;1;sx=128,ix=128";
-
-// 39. A waving flag: stars on blue at the upper left, red and white stripes. Fixed colors. Intensity makes more stars twinkle.
-static void mode_america(void) {
-  const double t = fxTime();
-  const float stars = 0.1f + fxIntensity() * 0.2f, wind = turn(t * 2.4);
-  const uint32_t white = RGBW32(255, 255, 255, 0), red = RGBW32(255, 0, 0, 0), blue = RGBW32(0, 20, 255, 0);
-  paintEach([&](const Pixel& p, unsigned i) {
-    const float w = 0.72f + 0.28f * sinf(p.x * 5 - wind + p.y * 2);
-    if (p.x < -0.02f && p.y > 0.62f) {
-      const float r = randomAt(i, 1), twinkle = randomAt(i, 2) < stars ? max(0.0f, sinf(frac(t * (0.25f + r * 0.3f) + r * 9) * (float)TWO_PI)) : 0;
-      return colorMix(dim(blue, w), white, twinkle * twinkle);
-    }
-    return dim(((int)floorf((p.y + 0.012f * sinf(p.x * 5 - wind)) * 13) & 1) ? white : red, w);
-  });
-}
-static const char _data_AMERICA[] PROGMEM = "God Bless America@!,!;;;1;sx=128,ix=128";
-
 // 47. Big soft blobs of A rise, merge and split in B.
 static void mode_blobs(void) {
   const double t = fxTime();
@@ -231,14 +188,19 @@ static void mode_orbit(void) {
 }
 static const char _data_ORBIT[] PROGMEM = "Orbiting lights@!,!;!,!;;1;sx=128,ix=128";
 
-// 68. Two beams of A from the ground sway and cross over the menorah, over B. Intensity makes them wider.
-static void mode_search(void) {
+// 35. Each arm launches its own shooting light in A, over B. Intensity makes longer tails.
+static void mode_comets(void) {
   const double t = fxTime();
-  const float w = 0.07f + fxIntensity() * 0.12f, a = 1.05f + 0.42f * sinf(turn(t * 0.8)), b = (float)PI - 1.05f + 0.42f * sinf(turn(t * 0.63 + 1));
+  const float length = 0.2f + fxIntensity() * 0.5f;
+  float head[9];
+  for (int a = 0; a < 9; a++) { const float r = hashOf(a + 3); head[a] = frac(t * (0.35f + r * 0.25f) + r * 5) * 1.5f; }
   const uint32_t A = colorA(), B = colorB();
-  paint([&](const Pixel& p) { return colorMix(B, A, max(beam(p, -1.3f, -0.1f, a, w), beam(p, 1.3f, -0.1f, b, w))); });
+  paint([&](const Pixel& p) {
+    const float d = head[p.arm] - p.u;
+    return colorMix(B, A, d >= 0 && d < length ? squared(1 - d / length) : 0);
+  });
 }
-static const char _data_SEARCH[] PROGMEM = "Searchlights@!,!;!,!;;1;sx=128,ix=128";
+static const char _data_COMETS[] PROGMEM = "Comets@!,!;!,!;;1;sx=128,ix=128";
 
 // 131. Soft spots pop up all over, each in a color of the theme. Intensity adds more.
 static void mode_confetti(void) {
@@ -255,3 +217,154 @@ static void mode_confetti(void) {
   });
 }
 static const char _data_CONFETTI[] PROGMEM = "Confetti@!,!;!,!;;1;sx=128,ix=128";
+
+// ---- Along the arms and the flames ----
+
+// 18. A pulse in A climbs the stem and splits at every branch, over a background of B.
+static void mode_rise(void) {
+  const float pulse = frac(fxTime() * 0.32) * 1.5f, length = 0.04f + fxIntensity() * 0.7f;
+  const uint32_t A = colorA(), B = colorB();
+  paint([&](const Pixel& p) {
+    const float d = pulse - p.q;
+    return colorMix(B, A, (d >= 0 && d < length) ? squared(1 - d / length) : 0);
+  });
+}
+static const char _data_RISE[] PROGMEM = "Rise to the flames@!,!;!,!;;1;sx=128,ix=128";
+
+// Count the nights is the only effect that changes the bulbs: during its first round they come on one by one, shamash first,
+// each when the light reaches it. After that they stay on. Seconds from its start until the bulb of this night (0 = shamash) is on.
+// The same as js/bulbs.js. The usermod draws them, never past tonight's number.
+static float countBulbAt(int k) { return (k == 0 ? 0.72f : k + 0.83f) / 0.7f; }
+
+// 19. The stem fills, then one arm per night, stopping at tonight's number. The rest stay in B. No intensity.
+static void mode_count(void) {
+  const int nights = shared.night ? shared.night : 8;
+  const float c = (float)fmod(fxTime() * 0.7, nights + 5), out = 1 - smooth((c - nights - 4.3f) / 0.7f);
+  const uint32_t A = colorA(), B = colorB();
+  paint([&](const Pixel& p) {
+    const int k = NIGHT_OF_ARM[p.arm]; // 0 = stem
+    const float filled = k == 0 ? smooth(c) * 1.2f : k <= nights ? clamp1(c - k) * 1.2f : 0;
+    return colorMix(B, A, p.u < filled ? out : 0);
+  });
+}
+static const char _data_COUNT[] PROGMEM = "Count the nights@!;!,!;;1;sx=128";
+
+// The way the traveling lights go, in inches: up the stem to a joint, out an arm and back, across, up to the next joint,
+// at last to the top, and home again. Every LED is passed twice. both = both sides at once.
+struct Route {
+  float in[9], from[5], to[5], start[5], stem, top, length;
+  explicit Route(bool both) {
+    float d = 0, h = 0;
+    stem = armLen[4];
+    for (int k = 0; k < 4; k++) { // from the lowest pair of arms up
+      from[k] = h; to[k] = armStart[k]; start[k] = d;
+      d += armStart[k] - h;
+      h = armStart[k];
+      in[k] = d;
+      if (!both) d += 2 * armLen[k];
+      in[8 - k] = d;
+      d += 2 * armLen[k];
+    }
+    from[4] = h; to[4] = stem; start[4] = d;
+    top = d + stem - h;
+    length = top + stem;
+  }
+  float out(const Pixel& p) const { // when the light passes this LED on the way out
+    const float h = p.u * armLen[p.arm];
+    if (p.arm != 4) return in[p.arm] + h;
+    int k = 0;
+    while (k < 4 && h > to[k] + 0.01f) k++;
+    return start[k] + h - from[k];
+  }
+  float back(const Pixel& p) const { // and on the way back
+    const float h = p.u * armLen[p.arm];
+    return p.arm == 4 ? top + stem - h : in[p.arm] + 2 * armLen[p.arm] - h;
+  }
+  float glow(float at, float head, float tail) const { // of a light at "head", for an LED at "at"
+    float d = head - at; // both are 0 to length
+    if (d < 0) d += length;
+    return d >= length - 2 ? 1 - (length - d) / 2 : d < tail * 5 ? expf(-d / tail) : 0;
+  }
+};
+
+// n lights of A on their way over B, white in the middle
+static void travelers(bool both, int n, float speed, float tail) {
+  const Route route(both);
+  const float first = (float)fmod(fxTime() * speed, route.length);
+  const uint32_t A = colorA(), B = colorB();
+  paint([&](const Pixel& p) {
+    const float out = route.out(p), back = route.back(p);
+    float v = 0;
+    for (int i = 0; i < n; i++) {
+      const float head = fmodf(first + i * route.length / n, route.length);
+      v = max(v, max(route.glow(out, head, tail), route.glow(back, head, tail)));
+    }
+    return colorAdd(colorMix(B, A, v * 1.5f), dim(RGBW32(255, 255, 255, 0), v * 3 - 2.5f));
+  });
+}
+
+// 24. A light walks the whole menorah: up the stem, out an arm, back, and on to the next. Intensity adds lights.
+static void mode_travel(void) {
+  travelers(false, 1 + (int)(fxIntensity() * 3.4f + 0.5f), 105, 13);
+}
+static const char _data_TRAVEL[] PROGMEM = "Traveling light@!,!;!,!;;1;sx=128,ix=128";
+
+// 26. Two lights climb together, one on each side, and meet at the stem every time. Intensity adds pairs.
+static void mode_twins(void) {
+  travelers(true, 1 + (int)(fxIntensity() * 2 + 0.5f), 70, 12);
+}
+static const char _data_TWINS[] PROGMEM = "Twin travelers@!,!;!,!;;1;sx=128,ix=128";
+
+// 25. The traveling light paints every arm as it goes, with the next color of the theme each time around. No intensity.
+static void mode_paint(void) {
+  const Route route(false);
+  const double rounds = fxTime() * 125 / route.length;
+  const float head = frac(rounds) * route.length;
+  const uint32_t fresh = themeStep(rounds), old = themeStep(floor(rounds) + shared.themeSize - 1), glow = RGBW32(255, 240, 200, 0);
+  paint([&](const Pixel& p) {
+    const float out = route.out(p), v = max(route.glow(out, head, 5), route.glow(route.back(p), head, 5));
+    return colorAdd(out < head ? fresh : old, dim(glow, v * 1.1f));
+  });
+}
+static const char _data_PAINT[] PROGMEM = "Painter@!;!,!;;1;sx=128";
+
+// 28. Light sweeps across as if the menorah were turning. Intensity makes it wider.
+static void mode_spin(void) {
+  const float a = turn(fxTime() * 1.7) - (float)PI, k = 5 - fxIntensity() * 4;
+  const uint32_t A = colorA(), B = dim(colorB(), 0.15f);
+  paint([&](const Pixel& p) { return colorMix(B, A, powf(max(0.0f, cosf(p.x * 1.7f - a)), k)); });
+}
+static const char _data_SPIN[] PROGMEM = "Dreidel spin@!,!;!,!;;1;sx=128,ix=128";
+
+// 48. A dreidel in A spins and wobbles over B.
+static void mode_dreidel(void) {
+  const double t = fxTime();
+  const float tilt = 0.16f * sinf(turn(t * 1.1)), cs = cosf(tilt), sn = sinf(tilt), dx = 0.05f * sinf(turn(t * 0.6));
+  const float size = 1.05f + fxIntensity() * 0.5f, spin = (float)fmod(t * 1.6, 2);
+  const uint32_t A = colorA(), B = colorB(), shade = colorMix(BLACK, A, 0.45f);
+  paint([&](const Pixel& p) {
+    const float a = p.x * WIDE, b = p.y - 0.6f, x = (a * cs + b * sn - dx) / size, y = (b * cs - a * sn) / size;
+    const float w = y > 0.15f ? (y < 0.33f ? 0.035f : 0) : y > -0.1f ? 0.2f : y > -0.33f ? 0.2f * (y + 0.33f) / 0.23f : 0; // handle, body, point
+    if (w <= 0) return B;
+    const int side = (int)floorf(asinf(constrain(x / w, -1.0f, 1.0f)) / (float)PI * 2 + spin);
+    return colorMix(B, (side & 1) ? A : shade, edge(w - fabsf(x), 0.015f));
+  });
+}
+static const char _data_DREIDEL[] PROGMEM = "Spinning dreidel@!,!;!,!;;1;sx=128,ix=128";
+
+// 66. A beam of A swings down from the shamash across every arm. Intensity makes it wider.
+static void mode_lighthouse(void) {
+  const float a = -(float)PI / 2 + sinf(turn(fxTime() * 0.9)) * 1.35f, w = 0.16f + fxIntensity() * 0.35f;
+  const uint32_t A = colorA(), B = colorB();
+  paint([&](const Pixel& p) { return colorMix(B, A, beam(p, 0, 1, a, w)); });
+}
+static const char _data_LIGHTHOUSE[] PROGMEM = "Shamash lighthouse@!,!;!,!;;1;sx=128,ix=128";
+
+// 68. Two beams of A from the ground sway and cross over the menorah, over B. Intensity makes them wider.
+static void mode_search(void) {
+  const double t = fxTime();
+  const float w = 0.07f + fxIntensity() * 0.12f, a = 1.05f + 0.42f * sinf(turn(t * 0.8)), b = (float)PI - 1.05f + 0.42f * sinf(turn(t * 0.63 + 1));
+  const uint32_t A = colorA(), B = colorB();
+  paint([&](const Pixel& p) { return colorMix(B, A, max(beam(p, -1.3f, -0.1f, a, w), beam(p, 1.3f, -0.1f, b, w))); });
+}
+static const char _data_SEARCH[] PROGMEM = "Searchlights@!,!;!,!;;1;sx=128,ix=128";

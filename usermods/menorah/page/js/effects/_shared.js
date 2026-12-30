@@ -4,6 +4,8 @@
 const tail=(d,l)=>d>=0&&d<l?(1-d/l)**2:0;
 /* smooth 2D noise. Fire samples it at (distance from base, x), so it stays continuous where arms join the stem */
 const vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=sm(x-i),v=sm(y-j),g=(a,b)=>hash(a*1.37+b*57.31+.5);return(g(i,j)*(1-u)+g(i+1,j)*u)*(1-v)+(g(i,j+1)*(1-u)+g(i+1,j+1)*u)*v};
+/* flames: a wide fire and a fine one on top, rising from the foot */
+const flame=(p,t)=>.65*vn(p.q*9-t*2.4,p.x*4)+.35*vn(p.q*22-t*4.6,p.x*9+7);
 /* background for effects that would leave most of the menorah black: B itself. These effects draw only in A, so nothing of theirs gets lost in it */
 const under=s=>s.B;
 /* rays: real angle from a point (x in half-widths, y 0..1), corrected for the menorah's proportions. n rays, turned by r, k = sharpness */

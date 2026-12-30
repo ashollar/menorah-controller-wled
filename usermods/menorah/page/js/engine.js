@@ -3,12 +3,8 @@ const E=(()=>{
 /* include js/shape.js */
 /* include js/effects/_shared.js */
 /* include js/effects/patterns.js */
-/* include js/effects/whole.js */
-/* include js/effects/chanukah.js */
 /* include js/effects/moving.js */
-/* include js/effects/fire.js */
-/* include js/effects/water.js */
-/* include js/effects/sky.js */
+/* include js/effects/own_colors.js */
 /* include js/bulbs.js */
 /* one round of an effect, in effect seconds. Short loops repeat to fill at least 8 */
 const LOOP={rall:()=>3*(S.pal?.c?.length||6),rstep:()=>2*(S.pal?.c?.length||6),rise:()=>1/.32,count:()=>(nn()+5)/.7,charge:()=>1/.08,travel:()=>ROUTE.L/105,paint:()=>(S.pal?.c?.length||2)*ROUTE.L/125,twins:()=>TWIN.L/70,stack:()=>tetris(S.size/255).P,crash:()=>1/.13,tree:()=>1/.045,volcano:()=>10,fireworks:()=>8.7};

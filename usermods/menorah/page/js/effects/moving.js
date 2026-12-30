@@ -1,4 +1,4 @@
-/* Things that move, bounce, fall or fly */
+/* Things that move, in the colors of the theme: they bounce, fall, swing, turn or travel */
 /* bumper lights: 5 tracks (4 matching pairs of arms, tip to tip, plus the stem). Equal balls in one dimension swap speeds when they hit,
    so free paths sorted by position are exact collisions; rank*2R keeps the balls from overlapping. Worked out once per frame */
 const BR=2.4, bump={t:-1};
@@ -44,20 +44,42 @@ DRAW.stack=(p,t,s)=>{ /* colors: hue() palette via blockC */
   const f=m-k.from;if(m<q.N&&f>=0&&f<k.n){const e=c-q.at[m];if(e<land(f))piece(k.L-.5*G*e*e,m)}
   if(c>q.end){const w=(c-q.end)/1.1-p.q;o=mix(o,s.B,sm(w*5));o=add(o,mul([255,255,255],w>0?Math.exp(-w*7)*.8:0))}return o};
 
-/* 35 Comets */
-DRAW.comets=(p,t,s)=>{const r=hash(p.a+3),v=tail(frac(t*(.35+r*.25)+r*5)*1.5-p.u,.2+s.z*.5);return mix(under(s),s.A,v)};
+/* 47 Lava lamp */
+DRAW.blobs=(p,t,s)=>{const[x,y]=XY(p,0,.5);let v=0;for(let i=0;i<5;i++){const R=.07+.05*hash(i+3)+s.z*.05;v+=R*R/(((x-.27*Math.sin(t*(.23+i*.05)+i*2.1))**2)+((y-.5*Math.sin(t*(.31+i*.04)+i*1.7))**2)+.0004)}return mix(s.B,s.A,edge(v-1,.25))};
 
 /* 50 Orbiting lights */
 DRAW.orbit=(p,t,s)=>{const[x,y]=XY(p);let a=0,b=0;for(let i=0;i<11;i++){const q=t*1.2-i*.085,f=1-i/11,w=.05+s.z*.05,X=.33*Math.sin(q),Y=.26*Math.sin(2*q);a=Math.max(a,f*gs(Math.hypot(x-X,y-Y),w));b=Math.max(b,f*gs(Math.hypot(x+X,y+Y),w))}return add(mul(s.B,.16),add(mul(s.A,a),mul(mix(s.B,[255,255,255],.5),b)))};
 
-/* 47 Lava lamp */
-DRAW.blobs=(p,t,s)=>{const[x,y]=XY(p,0,.5);let v=0;for(let i=0;i<5;i++){const R=.07+.05*hash(i+3)+s.z*.05;v+=R*R/(((x-.27*Math.sin(t*(.23+i*.05)+i*2.1))**2)+((y-.5*Math.sin(t*(.31+i*.04)+i*1.7))**2)+.0004)}return mix(s.B,s.A,edge(v-1,.25))};
+/* 35 Comets */
+DRAW.comets=(p,t,s)=>{const r=hash(p.a+3),v=tail(frac(t*(.35+r*.25)+r*5)*1.5-p.u,.2+s.z*.5);return mix(under(s),s.A,v)};
 
 /* 131 Confetti */
 DRAW.confetti=(p,t,s)=>{const q=p.u*ARMS[p.a].len/2.2,c=Math.floor(q),i=p.a*97+c,e=t*(.22+.2*hash(i))+hash(i+.5)*9,n=Math.floor(e),v=hash(i*3.1+n*7.7)<.25+.7*s.z?Math.sin(PI*(e-n))**2*sm(2.4-Math.abs(q-c-.5)*4):0;return mix(mul(nth(0),.07),nth(Math.floor(hash(i*1.7+n*3.3)*60)),v)};
 
+/* 18 Rise to the flames */
+DRAW.rise=(p,t,s)=>{const v=tail(frac(t*.32)*1.5-p.q,.04+s.z*.7);return mix(under(s),s.A,v)};
+
+/* 19 Count the nights */
+DRAW.count=(p,t,s)=>{const N=s.n||8,c=(t*.7)%(N+5),k=ORDER.indexOf(p.a),out=1-sm((c-N-4.3)/.7),u=k<0?sm(c)*1.2:k<N?cl(c-1-k)*1.2:0;return mix(under(s),s.A,p.u<u?out:0)};
+
+/* 24 Traveling light */
+DRAW.travel=(p,t,s)=>{const n=1+Math.round(s.z*3.4),L=ROUTE.L;let v=0;for(let i=0;i<n;i++)v=Math.max(v,trail(p.rt,L,t*105+i*L/n,13));return add(mix(s.B,s.A,cl(v*1.5)),mul([255,255,255],cl(v*3-2.5)))};
+
+/* 26 Twin travelers */
+DRAW.twins=(p,t,s)=>{const n=1+Math.round(s.z*2),L=TWIN.L;let v=0;for(let i=0;i<n;i++)v=Math.max(v,trail(p.tw,L,t*70+i*L/n,12));return add(mix(s.B,s.A,cl(v*1.5)),mul([255,255,255],cl(v*3-2.5)))};
+
+/* 25 Painter */
+DRAW.paint=(p,t,s)=>{const L=ROUTE.L,e=t*125/L,k=Math.floor(e),h=frac(e)*L,X=nth(k),Y=nth(k-1);return add(p.rt[0]<h?X:Y,mul([255,240,200],cl(trail(p.rt,L,h,5)*1.1)))};
+
+/* 28 Dreidel spin */
+DRAW.spin=(p,t,s)=>{const v=Math.max(0,Math.cos(p.x*1.7-((t*1.7)%(2*PI)-PI)))**(5-s.z*4);return mix(mul(s.B,.15),s.A,v)};
+
+/* 48 Spinning dreidel */
+DRAW.dreidel=(p,t,s)=>{let[x,y]=XY(p,.16*Math.sin(t*1.1),.6);x-=.05*Math.sin(t*.6);const k=1.05+s.z*.5;x/=k;y/=k;const w=y>.15?(y<.33?.035:0):y>-.1?.2:y>-.33?.2*(y+.33)/.23:0,i=edge(w-Math.abs(x),.015);if(!w)return s.B;const f=Math.floor(Math.asin(cl(x/w,-1,1))/PI*2+t*1.6);return mix(s.B,((f%2)+2)%2?s.A:mul(s.A,.45),i)};
+
+/* 66 Shamash lighthouse */
+DRAW.lighthouse=(p,t,s)=>mix(under(s),s.A,beam(p,0,1,-PI/2+Math.sin(t*.9)*1.35,.16+s.z*.35));
+
+
 /* 68 Searchlights */
 DRAW.search=(p,t,s)=>{const w=.07+s.z*.12;return mix(under(s),s.A,Math.max(beam(p,-1.3,-.1,1.05+.42*Math.sin(t*.8),w),beam(p,1.3,-.1,PI-1.05+.42*Math.sin(t*.63+1),w)))};
-
-/* 39 God Bless America */
-DRAW.america=(p,t,s)=>{const w=.72+.28*Math.sin(p.x*5-t*2.4+p.y*2);if(p.x<-.02&&p.y>.62){const tw=p.r2<.1+s.z*.2?Math.max(0,Math.sin(frac(t*(.25+p.r*.3)+p.r*9)*PI*2))**2:0;return mix(mul([0,20,255],w),[255,255,255],tw)}return Math.floor((p.y+.012*Math.sin(p.x*5-t*2.4))*13)%2?mul([255,255,255],w):mul([255,0,0],w)};
