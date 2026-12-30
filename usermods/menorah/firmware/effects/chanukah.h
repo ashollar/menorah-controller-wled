@@ -19,7 +19,7 @@ static float countBulbAt(int k) { return (k == 0 ? 0.72f : k + 0.83f) / 0.7f; }
 
 // 19. The stem fills, then one arm per night, stopping at tonight's number. The rest stay in B. No intensity.
 static void mode_count(void) {
-  const int nights = night ? night : 8;
+  const int nights = shared.night ? shared.night : 8;
   const float c = (float)fmod(fxTime() * 0.7, nights + 5), out = 1 - smooth((c - nights - 4.3f) / 0.7f);
   const uint32_t A = colorA(), B = colorB();
   paint([&](const Pixel& p) {
@@ -101,7 +101,7 @@ static void mode_paint(void) {
   const Route route(false);
   const double rounds = fxTime() * 125 / route.length;
   const float head = frac(rounds) * route.length;
-  const uint32_t fresh = themeStep(rounds), old = themeStep(floor(rounds) + themeSize - 1), glow = RGBW32(255, 240, 200, 0);
+  const uint32_t fresh = themeStep(rounds), old = themeStep(floor(rounds) + shared.themeSize - 1), glow = RGBW32(255, 240, 200, 0);
   paint([&](const Pixel& p) {
     const float out = route.out(p), v = max(route.glow(out, head, 5), route.glow(route.back(p), head, 5));
     return colorAdd(out < head ? fresh : old, dim(glow, v * 1.1f));

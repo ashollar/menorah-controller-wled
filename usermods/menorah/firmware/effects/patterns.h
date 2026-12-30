@@ -15,7 +15,7 @@ static float pointDown(const Pixel& p)  { return p.y - fabsf(p.x) * WIDE; }
 
 static void pat(Shape at, int way, bool soft) {
   const double t = fxTime();
-  const int n = themeSize;
+  const int n = shared.themeSize;
   uint32_t color[6];
   for (int i = 0; i < n; i++) color[i] = themeStep(i);
   const float many = 1.5f * powf(8, fxIntensity()), moved = way * (float)fmod(t * 0.5 * sqrtf(many / 4.24f), n);

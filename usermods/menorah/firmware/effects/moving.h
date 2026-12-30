@@ -132,7 +132,7 @@ static void mode_stack(void) {
   const uint32_t B = colorB(), white = RGBW32(255, 255, 255, 0);
   uint32_t color[6]; // the theme without the background color
   int colors = 0, now = 0;
-  for (int i = 0; i < themeSize; i++) if (themeStep(i) != B) color[colors++] = themeStep(i);
+  for (int i = 0; i < shared.themeSize; i++) if (themeStep(i) != B) color[colors++] = themeStep(i);
   if (!colors) color[colors++] = colorA();
   const int first = (int)fmod(floor(t / blocks.period) * 3, colors);
   while (now < blocks.steps && c >= blocks.at[now + 1]) now++;

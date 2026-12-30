@@ -107,27 +107,24 @@ static uint32_t around(const Rgb* list, int n, float k) {
   return between(list[i], list[(i + 1) % n], smooth(k - i));
 }
 
-// The active theme. Its first two colors are WLED's own color 1 and 2 (A and B), so WLED and the remote can change them.
-static uint32_t moreColors[4];      // colors 3-6
-static uint8_t  themeSize = 2;      // 2-6
-static bool     themeSmooth = false; // blend from color to color, or clean bands
+// The active theme. Its first two colors are WLED's own color 1 and 2 (A and B), so WLED and the remote can change them. The rest is in shared.h
 
 // The whole theme as a loop, h = 0-1 once around. blend = colors melt into each other, otherwise clean bands
-static uint32_t themeColor(float h, bool blend = themeSmooth) {
-  h = (h - floorf(h)) * themeSize;
-  const int i = min((int)h, themeSize - 1), next = (i + 1) % themeSize;
-  auto color = [](int n) { return n < 2 ? (uint32_t)SEGCOLOR(n) : moreColors[n - 2]; };
+static uint32_t themeColor(float h, bool blend = shared.themeSmooth) {
+  h = (h - floorf(h)) * shared.themeSize;
+  const int i = min((int)h, shared.themeSize - 1), next = (i + 1) % shared.themeSize;
+  auto color = [](int n) { return n < 2 ? (uint32_t)SEGCOLOR(n) : shared.moreColors[n - 2]; };
   return colorMix(color(i), color(next), blend ? h - i : smooth((h - i - 0.78f) / 0.22f));
 }
 
 // A and B for the two-color effects. On a blended theme with more than two colors they move through it slowly, half a theme apart.
 // Otherwise they are its first two colors. Solid, Falling blocks and Glitter never move them. The same as pair() in js/colors.js.
-static bool colorsMove() { const uint8_t n = SEGMENT.mode; return themeSmooth && themeSize > 2 && n != 9 && n != 8 && n != 132; }
+static bool colorsMove() { const uint8_t n = SEGMENT.mode; return shared.themeSmooth && shared.themeSize > 2 && n != 9 && n != 8 && n != 132; }
 static uint32_t colorA() { return colorsMove() ? themeColor(frac(SEGENV.step / 16000.0 * 0.04)) : (uint32_t)SEGCOLOR(0); }
 static uint32_t colorB() { return colorsMove() ? themeColor(frac(SEGENV.step / 16000.0 * 0.04 + 0.5)) : (uint32_t)SEGCOLOR(1); }
 
 // Color number n of the theme, starting over after the last
 static uint32_t themeStep(double n) {
-  const int i = (int)fmod(floor(n), themeSize);
-  return i < 2 ? (uint32_t)SEGCOLOR(i) : moreColors[i - 2];
+  const int i = (int)fmod(floor(n), shared.themeSize);
+  return i < 2 ? (uint32_t)SEGCOLOR(i) : shared.moreColors[i - 2];
 }

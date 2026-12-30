@@ -1,0 +1,63 @@
+#pragma once
+// Where every input leaves what it wants: the remote, the page, and later the box buttons, the sensor and the timer.
+// An input does nothing by itself. The loop carries everything out in one place, apply.h, so two inputs never fight over a value.
+
+/*
+ * leave(NEXT_NIGHT)   one step, like a button press. For anything that has buttons
+ * change              values, like the page sends them. Only the ones that are set
+ * Both can be left from any task.
+ */
+enum Step : uint8_t { TURN_ON, TURN_OFF, BRIGHTER, DIMMER, NEXT_NIGHT, EFFECT_BACK, EFFECT_NEXT, FASTER, SLOWER, INTENSITY, COLOR_A, COLOR_B };
+
+static portMUX_TYPE requestLock = portMUX_INITIALIZER_UNLOCKED;
+static uint8_t steps[8];           // the loop has not carried these out yet
+static uint8_t stepsIn = 0, stepsOut = 0;
+
+static void leave(Step step) {
+  portENTER_CRITICAL(&requestLock);
+  if ((uint8_t)(stepsIn - stepsOut) < 8) steps[stepsIn++ & 7] = step;
+  portEXIT_CRITICAL(&requestLock);
+}
+
+static int nextStep() { // -1 = none
+  int step = -1;
+  portENTER_CRITICAL(&requestLock);
+  if (stepsIn != stepsOut) step = steps[stepsOut++ & 7];
+  portEXIT_CRITICAL(&requestLock);
+  return step;
+}
+
+// Paired remotes, by the last 3 bytes of their address, the way the log shows them. None = every remote works.
+constexpr uint8_t MAX_PAIRED = 4;
+struct Paired {
+  uint8_t count = 0, id[MAX_PAIRED][3];
+  bool has(const uint8_t* end) const { for (int i = 0; i < count; i++) if (!memcmp(id[i], end, 3)) return true; return false; }
+  bool add(const uint8_t* end) { if (count >= MAX_PAIRED || has(end)) return false; memcpy(id[count++], end, 3); return true; }
+};
+
+struct Change {
+  int8_t   on = -1, level = -1, night = -1, smooth = -1; // -1 = leave it as it is
+  int16_t  effect = -1, speed = -1, intensity = -1;
+  uint8_t  mineCount = 0, mine[MAX_MINE];
+  uint8_t  colorCount = 0;
+  uint32_t color[6];
+  int8_t   pairing = -1;
+  bool     hasPaired = false;
+  Paired   paired;
+  int8_t   size = -1, order = -1, strip = -1;
+  bool     hasAdjust = false, hasPins = false, reset = false;
+  Adjust   adjust[SECTIONS];
+  int8_t   pins[PARTS];
+};
+static Change change;
+static volatile bool changeWaiting = false;
+
+static bool nextChange(Change& c) {
+  if (!changeWaiting) return false;
+  portENTER_CRITICAL(&requestLock);
+  c = change;
+  change = Change();
+  changeWaiting = false;
+  portEXIT_CRITICAL(&requestLock);
+  return true;
+}

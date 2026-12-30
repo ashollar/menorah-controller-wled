@@ -9,9 +9,9 @@ int main(){
  for(int size:{0,1}){buildMap(size,0);
   for(auto&p:pixels)printf("P %d %d %.7f %.7f %.7f %.7f %d\n",size,p.arm,p.x,p.y,p.q,p.u,p.bulb);
   for(auto&e:EFFECTS)for(int k=0;k<50;k++){ // 20 mixes of setting and theme, then 30 moments in 25 seconds, for effects that tell a story
-   const size_t c=k%4;const double time=k<20?times[k/4]:(k-20)*.83+.37;const int amount=amounts[k<20?k/4:k%5];night=k<20?(k/4==1?8:k/4==2?1:5):k%9;themeSize=themes[c].size();themeSmooth=c>1;for(int i=2;i<themeSize;i++)moreColors[i-2]=themes[c][i];
+   const size_t c=k%4;const double time=k<20?times[k/4]:(k-20)*.83+.37;const int amount=amounts[k<20?k/4:k%5];shared.night=k<20?(k/4==1?8:k/4==2?1:5):k%9;shared.themeSize=themes[c].size();shared.themeSmooth=c>1;for(int i=2;i<shared.themeSize;i++)shared.moreColors[i-2]=themes[c][i];
    strip.s=Seg();strip.s.px.assign(pixels.size(),7);strip.s.mode=e.id;strip.s.intensity=amount;strip.s.colors[0]=themes[c][0];strip.s.colors[1]=themes[c][1];
    strip.now=1000;e.run();strip.s.call=1;strip.s.step=(uint32_t)(time*16000);const double t=strip.s.step/16000.0;e.run();
-   printf("R %d %d %.7f %.7f %d %d",size,e.id,t,fxIntensity(),night,themeSmooth);printf(" %zu",themes[c].size());for(auto v:themes[c])printf(" %06x",v);for(auto v:strip.s.px)printf(" %06x",v&0xFFFFFF);puts("");
+   printf("R %d %d %.7f %.7f %d %d",size,e.id,t,fxIntensity(),shared.night,shared.themeSmooth);printf(" %zu",themes[c].size());for(auto v:themes[c])printf(" %06x",v);for(auto v:strip.s.px)printf(" %06x",v&0xFFFFFF);puts("");
   }}
 }

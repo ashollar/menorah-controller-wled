@@ -1,0 +1,124 @@
+#pragma once
+// The one place that carries out requests. Nothing else changes what the owner set
+
+static const uint32_t BASIC[9] = {0xFFFFFF, 0x0028FF, 0xFF0000, 0x00DC28, 0xFF5000, 0xFFB400, 0x8C00FF, 0xFF146E, 0x000000}; // the remote's colors
+
+static void changed() {
+  stateChanged = true;
+  stateUpdated(CALL_MODE_BUTTON);
+  shared.saveAt = millis() + 5000; // saves once the pressing stops, to spare the memory chip
+  if (!shared.saveAt) shared.saveAt = 1;
+}
+
+static void show(uint8_t number) {
+  Segment& seg = strip.getMainSegment();
+  seg.setMode(number);
+  seg.speed = shared.tune[number][0];
+  seg.intensity = shared.tune[number][1];
+}
+
+static void stepEffect(int by) {
+  const uint8_t now = toNumber(strip.getMainSegment().mode);
+  int k = -1;
+  for (int i = 0; i < shared.mineCount; i++) if (shared.mine[i] == now) k = i;
+  show(shared.mine[k < 0 ? (by > 0 ? 0 : shared.mineCount - 1) : (k + by + shared.mineCount) % shared.mineCount]);
+  turnLights(true);
+}
+
+static void useColors(const uint32_t* color, uint8_t n) {
+  Segment& seg = strip.getMainSegment();
+  seg.setColor(0, color[0]);
+  seg.setColor(1, color[1]);
+  for (int i = 2; i < n; i++) shared.moreColors[i - 2] = color[i];
+  shared.themeSize = n;
+}
+
+// A and B are never the same color. The remote works with two colors, so the rest of the theme drops
+static void stepColor(uint8_t slot) {
+  if (shared.themeSize > 2) { shared.themeSize = 2; shared.themeSmooth = false; }
+  Segment& seg = strip.getMainSegment();
+  int k = -1;
+  for (int i = 0; i < 9; i++) if (BASIC[i] == (seg.colors[slot] & 0xFFFFFF)) k = i;
+  do k = (k + 1) % 9; while (BASIC[k] == (seg.colors[1 - slot] & 0xFFFFFF));
+  seg.setColor(slot, BASIC[k]);
+}
+
+// 10, 20, 30 ... 100%. by = 1 or -1 stops at the ends, 0 goes around: after 100 comes 10. The same steps as lvl() in js/remote.js
+static void stepTune(int which, int by) {
+  Segment& seg = strip.getMainSegment();
+  const uint8_t number = toNumber(seg.mode);
+  if (number > MAX_NUMBER || (which ? noIntensity(number) : noSpeed(number))) return;
+  uint8_t& v = shared.tune[number][which];
+  const int step = by < 0 ? max(1, (int)ceilf(v / 25.5f - 0.03f) - 1) : (int)(v / 25.5f + 0.03f) + 1;
+  v = ((step > 10 ? (by ? 10 : 1) : step) * 51 + 1) / 2;
+  if (which) seg.intensity = v; else seg.speed = v;
+}
+
+static void startMine() {
+  shared.mineCount = 0;
+  for (uint8_t number : START_MINE) if (isEffect(number)) shared.mine[shared.mineCount++] = number;
+}
+
+// Everything back to new, except the menorah size, and the strips' type and color order
+static void resetAll() {
+  shared.night = 1;
+  shared.level = 5;
+  shared.themeSmooth = false;
+  const uint32_t start[2] = {0x0028FF, 0xFFFFFF};
+  useColors(start, 2);
+  memset(shared.tune, 128, sizeof(shared.tune));
+  startMine();
+  setPairing(false);
+  setPaired(Paired());
+  show(18);
+  for (Adjust& a : shared.adjust) a = Adjust();
+  memcpy(shared.pins, FACTORY_PINS, sizeof(shared.pins));
+  turnLights(true);
+}
+
+static void carryOut(int step) {
+  switch (step) {
+    case TURN_ON:     turnLights(true); break;
+    case TURN_OFF:    turnLights(false); break;
+    case BRIGHTER:    if (shared.level < 5) shared.level++; break;
+    case DIMMER:      if (shared.level > 0) shared.level--; break;
+    case NEXT_NIGHT:  shared.night = (shared.night + 1) % 9; shared.showNightUntil = millis() + 2000; break;
+    case EFFECT_BACK: stepEffect(-1); break;
+    case EFFECT_NEXT: stepEffect(1); break;
+    case FASTER:      stepTune(0, 1); break;
+    case SLOWER:      stepTune(0, -1); break;
+    case INTENSITY:   stepTune(1, 0); break;
+    case COLOR_A:     stepColor(0); break;
+    case COLOR_B:     stepColor(1); break;
+    default: return;
+  }
+  changed();
+}
+
+static void apply(const Change& c) {
+  const bool setup = c.reset || c.size >= 0 || c.strip >= 0 || c.hasAdjust || c.hasPins;
+  if (setup) endTool(); // it starts again by itself, on the new lines
+  if (c.reset) resetAll();
+  if (c.size >= 0 && c.size != shared.size) { shared.size = c.size; for (Adjust& a : shared.adjust) a = Adjust(); } // calibration belongs to one size
+  if (c.hasAdjust) for (int i = 0; i < SECTIONS; i++) shared.adjust[i] = c.adjust[i];
+  if (c.hasPins) memcpy(shared.pins, c.pins, sizeof(shared.pins));
+  if (c.order >= 0) {
+    for (size_t i = 0; i < BusManager::getNumBusses(); i++) BusManager::getBus(i)->setColorOrder(c.order);
+    for (BusConfig& line : lines) line.colorOrder = c.order; // for when a tool ends
+  }
+  if (setup) { layLines(c.strip); shared.rebuild = true; }
+  if (c.colorCount) useColors(c.color, c.colorCount);
+  if (c.smooth >= 0) shared.themeSmooth = c.smooth;
+  if (c.mineCount) { memcpy(shared.mine, c.mine, sizeof(shared.mine)); shared.mineCount = c.mineCount; }
+  if (c.effect >= 0) show(c.effect);
+  Segment& seg = strip.getMainSegment();
+  const uint8_t number = min((int)toNumber(seg.mode), (int)MAX_NUMBER);
+  if (c.speed >= 0) seg.speed = shared.tune[number][0] = c.speed;
+  if (c.intensity >= 0) seg.intensity = shared.tune[number][1] = c.intensity;
+  if (c.hasPaired) setPaired(c.paired);
+  if (c.pairing >= 0) setPairing(c.pairing);
+  if (c.level >= 0) shared.level = c.level;
+  if (c.night >= 0) { shared.night = c.night; shared.showNightUntil = millis() + 2000; }
+  if (c.on >= 0) { if (toolOn()) wasOff = !c.on; else turnLights(c.on > 0); } // while counting: for afterwards
+  changed();
+}

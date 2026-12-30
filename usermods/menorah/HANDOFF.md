@@ -33,10 +33,13 @@ make_page.py joins the parts:
 - python make_page.py: writes homepage.html, the preview.
 - python make_page.py board: also writes menorah_page.h, which goes on the board. Needed before every build. It refuses while the firmware has effects that the page doesn't.
 - python make_page.py check: says whether both files are up to date.
-menorah.cpp runs the menorah. The rest of the firmware is in firmware/:
-- shape.h, led_map.h: sizes and where every LED is. wiring.h: pins, strip types, calibration.
-- effects/: the effects in the same groups as the page. _shared.h has what they all use: time, colors, noise, beams. effect_table.h: the list of what this firmware has.
-- remote.h, web.h, portal.h, tools.h: remote, homepage requests, the Wi-Fi pop-up, the Advanced page's tools.
+The firmware is one add-on in parts, in firmware/. How they work together (Aharon's rule, features sheet row 83):
+- Parts don't call each other to ask for something. shared.h holds everything they share: night, brightness, theme, My effects, sizes, pins and so on.
+- Inputs only leave a request, in requests.h: leave(NEXT_NIGHT) for one step like a button press, or a Change with values. Inputs now: remote.h, web.h (the page). Next: box buttons, sensor, timer, one new file each, plus its #include and a line in menorah.cpp.
+- apply.h is the one place that carries requests out and changes what the owner set.
+- The lights read shared.h: effects/ (in the same groups as the page, _shared.h has what they all use, effect_table.h is the list), bulbs.h (dimming and the 9 bulbs), tools.h (Count LEDs, self-test, line up).
+- settings.h: saving and loading. lines.h: the data lines in WLED. shape.h, led_map.h: sizes and where every LED is. wiring.h: strip types and factory pins. portal.h: the Wi-Fi pop-up.
+- menorah.cpp only starts the parts and gives each its turn.
 
 ## Tests, in nano-flash/menorah-tests (Linux, with Playwright)
 - t.cpp: the firmware by itself. g++ -std=gnu++17 -fsanitize=address,undefined -I. t.cpp -o /tmp/t && /tmp/t

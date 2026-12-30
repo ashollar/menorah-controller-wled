@@ -1,0 +1,42 @@
+#pragma once
+// Everything the parts share. This is how they work together: a part never calls another one to ask or tell it something,
+// it reads and writes here. What only one part needs stays in that part's own file.
+// Only apply.h (what the owner asked for), settings.h (loading) and lines.h (what WLED really does) change it.
+
+struct Shared {
+  // the night and the lights. On and off is WLED's own "bri", the effect with its speed and intensity is in WLED's segment
+  uint8_t  night = 1;                 // 0-8
+  uint8_t  level = 5;                 // branch brightness, 0-5 = 0-100%. The bulbs are never dimmed by it
+  uint32_t showNightUntil = 0;        // a test strip has no bulbs, so it shows the night on its first LEDs for a moment
+
+  // the theme. Its first two colors are WLED's own color 1 and 2 (A and B)
+  uint32_t moreColors[4] = {};        // colors 3-6
+  uint8_t  themeSize = 2;             // 2-6
+  bool     themeSmooth = false;       // blend from color to color, or clean bands
+
+  // effects
+  uint8_t  mine[MAX_MINE];            // My effects, what S3 and S4 step through
+  uint8_t  mineCount = 0;
+  uint8_t  tune[256][2];              // speed and intensity, remembered for each effect
+
+  // the menorah and its wiring, set on the Advanced page
+  uint8_t  size = 0;                  // 0 = 10 ft, 1 = 6 ft, 2 = one branch on the bench
+  Adjust   adjust[SECTIONS];          // calibration of each section
+  int8_t   pins[PARTS];
+  uint8_t  order = 0;                 // color order of the strips, WLED's numbers
+  int8_t   stripType = 0;             // which of STRIPS, -1 = something else was picked in WLED's own settings
+  uint16_t badLines = 0;              // sections whose data line could not start, one bit each
+  volatile bool oneStrip = true;      // on the bench: one strip that isn't a whole menorah
+  volatile bool bulbFirst = false;    // that strip starts with a bulb
+
+  // starting up and saving
+  uint8_t  effect = 18;               // from before a power loss
+  uint32_t savedColor[6] = {0x0028FF, 0xFFFFFF};
+  bool     started = false;           // the first pass of the loop is done
+  bool     laidOut = false;           // the data lines were checked after the start
+  volatile bool rebuild = false;      // the LED map has to be made again
+  uint32_t saveAt = 0;                // 0 = nothing to save
+
+  Shared() { memset(tune, 128, sizeof(tune)); memcpy(pins, FACTORY_PINS, sizeof(pins)); }
+};
+static Shared shared;

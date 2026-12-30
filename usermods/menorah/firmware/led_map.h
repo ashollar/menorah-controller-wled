@@ -3,7 +3,7 @@
 
 static int16_t lineFirst[SECTIONS]; // first pixel of each data line, its bulb if it has one. -1 = no such line, or no pin
 
-static void buildMap(uint8_t model, unsigned total, const Adjust* adj = adjust, std::vector<Pixel>& pixels = ::pixels, int16_t* lineFirst = ::lineFirst) {
+static void buildMap(uint8_t model, unsigned total, const Adjust* adj = shared.adjust, std::vector<Pixel>& pixels = ::pixels, int16_t* lineFirst = ::lineFirst) {
   const bool oneBranch = model == ONE_BRANCH;
   const Model& m = MODELS[oneBranch ? 0 : model];
   const Section single = {8, (uint16_t)(total > 1 ? total - 1 : 1), true, true};
@@ -40,7 +40,7 @@ static void buildMap(uint8_t model, unsigned total, const Adjust* adj = adjust, 
   for (int i = 0; i < count; i++) {
     const Section& s = list[i];
     const int shift = oneBranch ? 0 : adj[sectionOf(m, i)].shift;
-    if (!oneBranch && pins[i] < 0) { before[s.arm] += s.count; continue; } // no pin: nothing to light
+    if (!oneBranch && shared.pins[i] < 0) { before[s.arm] += s.count; continue; } // no pin: nothing to light
     lineFirst[i] = pixels.size();
     const int a = s.arm;
     const float half = m.halfWidth, x1 = (a == 4) ? 0 : half * (a - 4) / 4.0f, y1 = (a == 4) ? stemTop : m.tip;
@@ -60,3 +60,5 @@ static Pixel pixelAt(unsigned i, unsigned length) {
   const float u = (i + 0.5f) / length;
   return {0, u, u, u, 4, false};
 }
+
+static bool bench() { return strip.getLengthTotal() != pixels.size(); } // a test strip, not a whole menorah

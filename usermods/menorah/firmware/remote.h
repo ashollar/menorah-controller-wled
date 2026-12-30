@@ -1,9 +1,9 @@
 #pragma once
-// The remote: hearing it, and the log of what it sent
+// The remote: hearing it, what each button asks for, pairing, and the log of what it sent
 
 /*
  * The remote sends each press by ESP-NOW. Every remote works, unless the owner paired one or more: then only those do.
- * Messages arrive on the Wi-Fi task, so they're only noted here. The usermod's loop acts on them.
+ * Messages arrive on the Wi-Fi task. Each press only leaves a request, see requests.h.
  * http://4.3.2.1/remote lists the last presses, to learn the codes of a new remote.
  */
 enum RemoteButton : uint8_t { B_ON = 1, B_OFF = 2, B_MOON = 3, B_DOWN = 8, B_UP = 9, B_S1 = 16, B_S2, B_S3, B_S4, B_S5, B_S6, B_S7 };
@@ -12,23 +12,34 @@ struct Press { uint8_t from[6]; uint8_t len; uint8_t raw[16]; uint8_t code; bool
 constexpr uint8_t KEEP = 32;       // presses remembered for the log. A power of 2
 static Press presses[KEEP];        // newest at (pressCount - 1) % KEEP
 static uint32_t pressCount = 0;
-static uint8_t waiting[8];         // button codes the loop has not handled yet
-static uint8_t waitingIn = 0, waitingOut = 0;
 static portMUX_TYPE pressLock = portMUX_INITIALIZER_UNLOCKED;
 
 // Paired remotes, by the last 3 bytes of their address, the way the log shows them. None = every remote works.
 // The page starts the pairing, then the next remote that presses ON is added. That ON does nothing else.
-constexpr uint8_t MAX_PAIRED = 4;
 constexpr uint32_t PAIR_TIME = 30000;
-struct Paired {
-  uint8_t count = 0, id[MAX_PAIRED][3];
-  bool has(const uint8_t* end) const { for (int i = 0; i < count; i++) if (!memcmp(id[i], end, 3)) return true; return false; }
-  bool add(const uint8_t* end) { if (count >= MAX_PAIRED || has(end)) return false; memcpy(id[count++], end, 3); return true; }
-};
 static Paired paired;              // this and the next three are shared between tasks: only inside pressLock
 static bool pairing = false;       // waiting for ON
 static uint32_t pairingSince = 0;
 static bool pairedNew = false;     // a remote was added, the loop has to save it
+
+// What each button asks for. The second code is from other remotes of the same kind
+static int stepOf(uint8_t code) { // -1 = nothing
+  switch (code) {
+    case B_ON: case 100:   return TURN_ON;
+    case B_OFF: case 101:  return TURN_OFF;
+    case B_UP: case 102:   return BRIGHTER;
+    case B_DOWN: case 103: return DIMMER;
+    case B_MOON: return NEXT_NIGHT;
+    case B_S1: return INTENSITY;
+    case B_S2: return FASTER;
+    case B_S3: return EFFECT_BACK;
+    case B_S4: return EFFECT_NEXT;
+    case B_S5: return COLOR_A;
+    case B_S6: return SLOWER;
+    case B_S7: return COLOR_B;
+    default: return -1;
+  }
+}
 
 static const char* buttonName(uint8_t code) {
   switch (code) {
@@ -43,6 +54,7 @@ static const char* buttonName(uint8_t code) {
 static bool remoteMessage(const uint8_t* from, const uint8_t* data, uint8_t len) {
   const bool remote = len == 13 && (data[0] == 0x91 || data[0] == 0x81 || data[0] == 0x80); // WiZmote format, 13 bytes
   bool repeat = false;
+  int step = -1;
   portENTER_CRITICAL(&pressLock);
   // one press is sent many times with the same count (bytes 1-4). Look back a few, in case two remotes are used at once
   for (uint32_t i = 0; i < min(pressCount, (uint32_t)4) && !repeat; i++) {
@@ -59,9 +71,10 @@ static bool remoteMessage(const uint8_t* from, const uint8_t* data, uint8_t len)
     if (pairing && millis() - pairingSince > PAIR_TIME) pairing = false;
     if (remote && pairing && (p.code == B_ON || p.code == 100)) {
       if (paired.add(from + 3)) { pairing = false; pairedNew = true; }
-    } else if (remote && (!paired.count || paired.has(from + 3)) && (uint8_t)(waitingIn - waitingOut) < 8) waiting[waitingIn++ & 7] = p.code;
+    } else if (remote && (!paired.count || paired.has(from + 3))) step = stepOf(p.code);
   }
   portEXIT_CRITICAL(&pressLock);
+  if (step >= 0) leave((Step)step);
   return remote;
 }
 
@@ -107,14 +120,6 @@ static Paired readPaired(const char* text) { // anything that isn't 6 hex digits
     text = *end ? end + 1 : end;
   }
   return list;
-}
-
-static int nextPress() { // -1 = none
-  int code = -1;
-  portENTER_CRITICAL(&pressLock);
-  if (waitingIn != waitingOut) code = waiting[waitingOut++ & 7];
-  portEXIT_CRITICAL(&pressLock);
-  return code;
 }
 
 static void sendRemotePage(AsyncWebServerRequest* request) {
