@@ -4,6 +4,7 @@ Strip strip;Srv server;Wf WiFi;
 int main(){
  const std::vector<std::vector<uint32_t>>themes={{0x0028FF,0xFFFFFF},{0x0F5FC8,0xFFBE00,0xFFFFFF},{0xFF0000,0xFFFF00,0x00FF00,0x00FFFF,0x0000FF,0xFF00FF},{0x0019BE,0x009655,0xFF960A,0xBE001E,0x5A00AA}};
  const double times[]={.3,2.1,7.7,31.4,4000.6};const int amounts[]={128,255,51,180,26};
+ for(int v=0;v<256;v++){strip.s.intensity=v;printf("V %d %.6f %.6f %.6f\n",v,fxRate(18,v),fxRate(71,v),fxIntensity());for(int no=1;no<=MAX_NUMBER;no++)if(v==255&&flashes(no))printf("F %d\n",no);}
  for(int size:{0,1}){buildMap(size,0);
   for(auto&p:pixels)printf("P %d %d %.7f %.7f %.7f %.7f %d\n",size,p.arm,p.x,p.y,p.q,p.u,p.bulb);
   for(auto&e:EFFECTS)for(int k=0;k<5;k++)for(size_t c=0;c<themes.size();c++){

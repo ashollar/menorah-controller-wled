@@ -47,6 +47,17 @@ with sync_playwright() as p:
     # fast presses
     for _ in range(6):g.click('#k5')
     w();chk('fast',st()['fx']==int(g.evaluate("document.querySelector('#mine .on small')&&1"))*st()['fx'],st()['fx'],T('now'))
+    # the real remote and the on-screen one step the same way, 12 presses of each
+    for key,code,name in [('k1',16,'S1'),('k7',17,'S2'),('k10',21,'S6'),('k9',20,'S5'),('k11',22,'S7')]:
+        got=[]
+        for by in 'page','remote':
+            do('POST fx=127&sx=128&ix=128&c=0f5fc8,ffbe00,ffffff&sm=1');w(900);L=[]
+            for _ in range(12):
+                if by=='page':g.click('#'+key);w(350)
+                else:do(f'PRESS {code}')
+                L.append([st()[x] for x in('sx','ix','c','sm')])
+            got.append(L)
+        i=dict(S1=1,S2=0,S6=0,S5=2,S7=2)[name];chk(name+' on the page and the remote do the same',got[0]==got[1],[x[i] for x in got[1]],'' if got[0]==got[1] else [x[i] for x in got[0]])
     # theme, rainbow
     g.locator('#pals [data-use]').nth(6).click();w();print('  theme',st()['c'],st()['sm'],T('pos'))
     g.locator('#pals [data-use]').nth(1).click();w();print('  theme2',st()['rb'],T('pos'))

@@ -303,14 +303,14 @@ class MenorahUsermod : public Usermod {
     seg.setColor(slot, BASIC[k]);
   }
 
-  // 20, 40, 60, 80, 100%. by = 1 or -1 stops at the ends, 0 goes around: after 100 comes 20
+  // 10, 20, 30 ... 100%. by = 1 or -1 stops at the ends, 0 goes around: after 100 comes 10. The same steps as lvl() in js/remote.js
   void stepTune(int which, int by) {
     Segment& seg = strip.getMainSegment();
     const uint8_t number = toNumber(seg.mode);
     if (number > MAX_NUMBER || number == SOLID || (which == 1 && noIntensity(number))) return; // Solid has neither
     uint8_t& v = tune[number][which];
-    const int step = by < 0 ? max(1, (int)ceilf(v / 51.0f - 0.02f) - 1) : (int)(v / 51.0f + 0.02f) + 1;
-    v = (step > 5 ? (by ? 5 : 1) : step) * 51;
+    const int step = by < 0 ? max(1, (int)ceilf(v / 25.5f - 0.03f) - 1) : (int)(v / 25.5f + 0.03f) + 1;
+    v = ((step > 10 ? (by ? 10 : 1) : step) * 51 + 1) / 2;
     if (which) seg.intensity = v; else seg.speed = v;
   }
 

@@ -4,7 +4,15 @@
 static inline float frac(double v) { return (float)(v - floor(v)); }
 static inline float clamp1(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 
-// Seconds of effect time. Speed 20% = a third of normal, 50% = normal, 100% = almost double.
+// How fast an effect runs. The same as js/speed.js: 10% = a tenth of normal, 50% = normal, 100% = 4 times.
+// Effects that flash or flicker stop at 1.85 times.
+static bool flashes(uint8_t number) { return number == 2 || number == 21 || number == 60 || number == 71 || number == 72 || number == 77; }
+static float fxRate(uint8_t number, uint8_t speed) {
+  const float k = speed / 255.0f;
+  return k < 0.5f ? powf(0.1f, (0.5f - k) / 0.4f) : powf(flashes(number) ? 1.85f : 4.0f, (k - 0.5f) / 0.5f);
+}
+
+// Seconds of effect time.
 // Time is added up frame by frame, so changing the speed never makes the light jump.
 // Double, because a float turns choppy after some hours of running.
 static double fxTime() {
@@ -12,16 +20,14 @@ static double fxTime() {
   if (SEGENV.call == 0) { SEGENV.step = 0; SEGENV.aux0 = now; }
   const uint16_t passed = now - SEGENV.aux0;
   SEGENV.aux0 = now;
-  const float k = SEGMENT.speed / 255.0f;
-  const float rate = k < 0.5f ? 0.15f * powf(1 / 0.15f, k / 0.5f) : powf(1.85f, (k - 0.5f) / 0.5f);
-  SEGENV.step += (uint32_t)(passed * rate * 16.0f + 0.5f); // 1/16 ms
+  SEGENV.step += (uint32_t)(passed * fxRate(SEGMENT.mode, SEGMENT.speed) * 16.0f + 0.5f); // 1/16 ms
   return SEGENV.step / 16000.0;
 }
 
-// Intensity 20% = the least an effect can do, 100% = the most.
+// Intensity 10% = the least an effect can do, 100% = the most.
 static float fxIntensity() {
   const float k = SEGMENT.intensity / 255.0f;
-  return k < 0.5f ? max(0.0f, (k - 0.2f) / 0.3f * 0.5f) : k;
+  return k < 0.5f ? max(0.0f, (k - 0.1f) / 0.4f * 0.5f) : k;
 }
 
 static uint32_t colorMix(uint32_t a, uint32_t b, float k) {
