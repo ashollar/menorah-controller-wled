@@ -1193,8 +1193,8 @@ const secs=()=>[9,4,8,7,6,5,3,2,1,0].filter(i=>SEC[i].L.length);
 const ONE=[['White',W3],['Blue',[0,40,255]],['Red',[255,0,0]],['Green',[0,220,40]],['Orange',[255,80,0]],['Yellow',[255,180,0]],['Purple',[140,0,255]],['Pink',[255,20,110]],['Black',[0,0,0]]];
 const PAL=[['Full color',[[255,0,0],[255,255,0],[0,255,0],[0,255,255],[0,0,255],[255,0,255]]],['Red, white, blue',[[255,0,0],W3,[0,20,255]]],['Chabad',[[170,10,45],[255,95,20]]],['Campus',[[15,95,200],[255,190,0],W3]],['CTeen',[[0,165,232],[255,140,60],W3]],['Friendship Circle',[[95,45,200],[255,165,35],[110,190,90]]],['CYP / YJP',[[0,165,170],W3,[0,22,26]]],['CKids',[[238,40,60],[30,65,200],[0,180,160],[255,185,40]]]];
 /* one variable for color: S.live, an ordered list of 2-6 colors. 1st = A, 2nd = B, all = palette. S.sm = blended. Rainbow is one of them: six colors, blended. Picking a theme copies it here */
-/* the first theme is Two colors: the last A and B that were set, here or on the remote. It changes along with them. Blue and white to begin with */
-const TWO_START=[[0,40,255],W3],TWO={id:'Two colors',get n(){return tr('Two colors')},get c(){return S.two||TWO_START}};
+/* the first theme is Two colors: the last A and B that were set, here or on the remote. It changes along with them. Yellow on purple to begin with, on purpose no country's or party's colors. The same as START_A and START_B in firmware/shared.h */
+const TWO_START=[[255,180,0],[140,0,255]],TWO={id:'Two colors',get n(){return tr('Two colors')},get c(){return S.two||TWO_START}};
 const CS=[TWO].concat(PAL.map(([n,c])=>({id:n,get n(){return tr(n==='Full color'?'Rainbow':n)},c,...(n==='Full color'?{s:1}:{})})),E.LOOK.map(q=>({id:q.n,get n(){return tr(q.n)},c:q.c,s:1})));
 /* What is remembered: on this phone in the preview, on the menorah when the page runs there */
 const START=['rise','aup','bumper','bounce','pendulum','ball','count','dreidel','rrays','bonfire','supb','coutb','golden'],MAX=20;
@@ -1206,8 +1206,8 @@ const MOVED={rup:'supb',rainbow:'supb',arrows:'aup',rring:'coutb',spinrays:'rray
 const DEV=0;
 const CKEY='bol-cut';let cut=new Set(DEV?FX.filter(f=>!DEV.includes(f.no)).map(f=>f.id):[]);if(!DEV)try{cut=new Set((JSON.parse(localStorage.getItem(CKEY))||[]).filter(i=>by[i]))}catch(e){}
 const begin=()=>{const L=START.filter(i=>!cut.has(i));return L.length?L:[FX.find(f=>!cut.has(f.id)).id]};
-const KEY='bol-home-2',DEF=()=>({on:1,night:5,mode:'sun',delay:0,eco:'off',bri:5,fx:'rise',mine:begin(),own:[],sel:TWO.id,live:TWO_START,two:TWO_START,sm:0,tune:{},ft:10,board:'nano',pins:{},co:0,st:0,shape:null,white:0,skip:0,limit:5000,lock:0,lockR:0,lockB:0,pair:[]});
-Object.assign(S,DEF());try{let o=JSON.parse(localStorage.getItem(KEY));if(o&&!('live' in o)){o.own=(o.cs||[]).filter(c=>c.id[0]==='u'&&c.c).map(c=>({...c,c:c.c[1]?c.c:[c.c[0],[0,0,0]]}));delete o.cs;delete o.sel;delete o.sh}
+const KEY='bol-home-2',DEF=()=>({on:1,night:5,mode:'sun',delay:0,eco:'off',bri:5,fx:'rise',mine:begin(),own:[],sel:TWO.id,live:TWO_START,two:TWO_START,twoV:1,sm:0,tune:{},ft:10,board:'nano',pins:{},co:0,st:0,shape:null,white:0,skip:0,limit:5000,lock:0,lockR:0,lockB:0,pair:[]});
+Object.assign(S,DEF());try{let o=JSON.parse(localStorage.getItem(KEY));if(o&&!o.twoV){const L=[o.two,o.live].map(c=>c&&c.map(hex).join());if(!o.two||L[0]==='#0028ff,#ffffff')o.two=TWO_START;if(L[1]==='#0028ff,#ffffff'){o.live=TWO_START;o.sel=TWO.id}o.twoV=1} /* blue and white was the start before */if(o&&!('live' in o)){o.own=(o.cs||[]).filter(c=>c.id[0]==='u'&&c.c).map(c=>({...c,c:c.c[1]?c.c:[c.c[0],[0,0,0]]}));delete o.cs;delete o.sel;delete o.sh}
   if(o){Object.assign(S,o);S.mine=[...new Set(S.mine.map(i=>MOVED[i]||i))].filter(i=>by[i]&&!cut.has(i));S.fx=MOVED[S.fx]||S.fx;if(!S.mine.length)S.mine=begin();if(!by[S.fx]||cut.has(S.fx))S.fx=S.mine[0]}}catch(e){}
 if(!S.live){const q=CS.find(c=>c.id==='Full color');S.live=q.c.map(c=>[...c]);S.sm=1;S.sel=q.id} /* saved before Rainbow was a theme like the others */
 if(S.live.length===2&&![...S.own,...CS].some(c=>c.id===S.sel)){S.two=S.live.map(c=>[...c]);S.sel=TWO.id} /* two colors from before there was a theme for them */
@@ -1219,7 +1219,7 @@ let T=0,warm=false,editing=false,undo=null,tt=0;
 /* The active theme: picking one, changing its colors, and what the two-color effects get */
 const cols=()=>S.live;
 /* A and B for the two-color effects. On a blended theme with more than two colors they slowly move through it together, half a theme apart. Otherwise they are its first two colors. STEADY effects never move them */
-const OWN=[W3,[0,40,255]],RAINBOW=CS.find(c=>c.id==='Full color'),STEADY=['solid','stack','glitter'];
+const RAINBOW=CS.find(c=>c.id==='Full color'),STEADY=['solid','stack','glitter'];
 const pair=(t,id)=>S.sm&&S.live.length>2&&!STEADY.includes(id)?[E.even(S.live,t*.04),E.even(S.live,t*.04+.5)]:S.live;
 const bar=(c,s)=>s?`linear-gradient(${lang==='he'?-90:90}deg,${c.map(css).join()})`:`linear-gradient(${lang==='he'?-90:90}deg,${c.map((v,j)=>`${css(v)} ${j/c.length*100}% ${(j+1)/c.length*100}%`).join()})`;
 /* live colors and schemes. Choosing a color during the demo ends it and stays on that effect */
@@ -1228,7 +1228,7 @@ const schemesAll=()=>[...S.own,...CS],nameC=()=>schemesAll().find(c=>c.id===S.se
 /* the colors were changed by hand. Two of them are the theme Two colors from now on */
 const byHand=()=>{if(S.live.length===2){S.two=S.live.map(c=>[...c]);S.sm=0;S.sel=TWO.id}else S.sel=''};
 const useC=o=>{keepFx();S.live=o.c&&o.c.map(c=>[...c]);S.sm=o.s||0;S.sel=o.id;ui()};
-const setC=(i,c)=>{keepFx();const L=(S.live||OWN).map(v=>[...v]);L[i]=c;S.live=L;byHand()};
+const setC=(i,c)=>{keepFx();const L=S.live.map(v=>[...v]);L[i]=c;S.live=L;byHand()};
 /* S5 and S7: the remote works with two colors, so the rest of the theme drops */
 const nextC=i=>{keepFx();if(S.live.length>2){S.live=S.live.slice(0,2);S.sm=0}const L=S.live,n=ONE.length;let k=ONE.findIndex(d=>hex(d[1])===hex(L[i]));do k=(k+1)%n;while(hex(ONE[k][1])===hex(L[1-i]));setC(i,ONE[k][1])}; /* A and B are never the same */
 let csig='';
@@ -1316,7 +1316,7 @@ $('rc').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($
 let demo=null,test=null;
 /* "demo" in effects.json is one of these lists, or the name of a theme */
 const SUIT={classy:['Two colors','Northern lights','Ocean to sky'],fun:['Campus','CTeen','CKids','Red, white, blue','Friendship Circle','Fire and ice'],themed:['Full color','Jewel tones','CTeen','Ocean to sky','Campus','Fire and ice','Red, white, blue','Chabad','CYP / YJP','Northern lights']};
-/* Two colors in the demo is always blue and white, whatever the owner's two are */
+/* Two colors in the demo is always the first two, yellow on purple, whatever the owner's two are */
 const theme=c=>{S.live=(c===TWO?TWO_START:c.c).map(v=>[...v]);S.sm=c.s||0;S.sel=c===TWO?'':c.id};
 const demoAt=i=>{const n=demo.list.length;if(i>=n){demo.list=shuffle(demo.list[n-1]);i=0}demo.i=i;demo.t=0;const f=by[demo.list[i]];S.fx=f.id;S.tune={};T=0;warm=false;
   if(f.color!=='fixed'){const L=SUIT[f.demo]||[f.demo],k=demo.k[f.demo]=(demo.k[f.demo]??-1)+1;theme(CS.find(c=>c.id===L[k%L.length]))}ui()};
@@ -1565,7 +1565,7 @@ $('px').onclick=()=>$('wd').close();$('wd').onclose=()=>{we?.();we=null};$('wd')
 /* Making and changing your own themes */
 let dr=null,pv=null;const cdraw=()=>{S.live=dr.c.map(c=>[...c]);S.sm=dr.s||0;badges();$('cb').style.background=bar(dr.c,dr.s);$('cs').innerHTML=dr.c.map((c,i)=>`<div><button type="button" class="cw" data-w="${i}" style="--c:${css(c)}" aria-label="${_`Change color ${i+1}`}"></button><button type="button" data-l="${i}" aria-label="${_`Move color ${i+1} earlier`}" ${i?'':'disabled'}>←</button><button type="button" data-x="${i}" aria-label="${_`Remove color ${i+1}`}" ${dr.c.length>2?'':'disabled'}>×</button></div>`).join('');$('cp').disabled=dr.c.length>=6};
 const endPv=()=>{if(pv){[S.live,S.sm]=pv;pv=null;ui()}};
-const form=o=>{keepFx();dr={id:o?.id,s:o?.s??S.sm,c:(o?.c||S.live||OWN).map(c=>c.map(Math.round))};$('ct').textContent=o?tr('Edit theme'):tr('New color theme');$('cn').value=o?o.n:'';$('ce').textContent='';$('cdel').hidden=!o;pv=[S.live,S.sm];cdraw();$('cd').showModal();$('cd').scrollTop=0};
+const form=o=>{keepFx();dr={id:o?.id,s:o?.s??S.sm,c:(o?.c||S.live).map(c=>c.map(Math.round))};$('ct').textContent=o?tr('Edit theme'):tr('New color theme');$('cn').value=o?o.n:'';$('ce').textContent='';$('cdel').hidden=!o;pv=[S.live,S.sm];cdraw();$('cd').showModal();$('cd').scrollTop=0};
 const cchange=(m,fn)=>{const was=[S.own,S.live,S.sel,S.sm];S.own=[...S.own];fn();ui();toast(m,()=>{[S.own,S.live,S.sel,S.sm]=was;ui()})};
 $('cdel').onclick=()=>{const o=S.own.find(c=>c.id===dr.id);$('cd').close();endPv();cchange(_`Deleted ${o.n}`,()=>{S.own=S.own.filter(c=>c!==o);if(S.sel===o.id)byHand()})};
 $('cx').onclick=()=>$('cd').close();$('cd').onclose=endPv;

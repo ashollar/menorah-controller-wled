@@ -56,7 +56,7 @@ int main(){
   post({{"dm","1"}});const int on=seg.mode;post({{"dm","0"},{"c","ff0000,00ff00"},{"sm","0"}});assert(!shared.demo&&seg.mode==on&&theme()=="ff0000,00ff00");
   post({{"mine","18,136,35"},{"fx","18"}});leave(EFFECT_NEXT);menorah.loop();assert(shared.demo);leave(EFFECT_NEXT);menorah.loop();assert(!shared.demo&&seg.mode==35);leave(EFFECT_BACK);menorah.loop();assert(shared.demo);
   menorah.onUpdateBegin(true);menorah.addToConfig(cfg);assert(CFG["effect"]==DEMO&&CFGS["theme"]=="ff0000,00ff00");shared.updating=false;powerLoss(0);assert(shared.demo&&shared.before.effect==35);
-  post({{"dm","1"}});post({{"reset","1"}});if(doInitBusses)doInitBusses=false;pass(1);assert(!shared.demo&&seg.mode==18&&theme()=="0028ff,ffffff");puts("demo ok");}
+  post({{"dm","1"}});post({{"reset","1"}});if(doInitBusses)doInitBusses=false;pass(1);assert(!shared.demo&&seg.mode==18&&theme()=="ffb400,8c00ff");puts("demo ok");}
  // ---- the box buttons
  post({{"reset","1"}});if(doInitBusses){doInitBusses=false;}pass(1);const int*pin=nullptr;int PB[6];for(int i=0;i<6;i++)PB[i]=shared.pins[PIN_BUTTONS+i];(void)pin;
  auto hold=[&](std::vector<int>w,double sec){for(int i:w)PINLOW[PB[i]]=1;pass(sec,10);for(int i:w)PINLOW[PB[i]]=0;pass(.1,10);};auto lamp=[&](int i,double sec){int lo=255,hi=0;for(int k=0;k<sec*50;k++){pass(.02,20);lo=min(lo,PINOUT[PB[4+i]]);hi=max(hi,PINOUT[PB[4+i]]);}return std::make_pair(lo,hi);};

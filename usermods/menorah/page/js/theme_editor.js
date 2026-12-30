@@ -1,7 +1,7 @@
 /* Making and changing your own themes */
 let dr=null,pv=null;const cdraw=()=>{S.live=dr.c.map(c=>[...c]);S.sm=dr.s||0;badges();$('cb').style.background=bar(dr.c,dr.s);$('cs').innerHTML=dr.c.map((c,i)=>`<div><button type="button" class="cw" data-w="${i}" style="--c:${css(c)}" aria-label="${_`Change color ${i+1}`}"></button><button type="button" data-l="${i}" aria-label="${_`Move color ${i+1} earlier`}" ${i?'':'disabled'}>←</button><button type="button" data-x="${i}" aria-label="${_`Remove color ${i+1}`}" ${dr.c.length>2?'':'disabled'}>×</button></div>`).join('');$('cp').disabled=dr.c.length>=6};
 const endPv=()=>{if(pv){[S.live,S.sm]=pv;pv=null;ui()}};
-const form=o=>{keepFx();dr={id:o?.id,s:o?.s??S.sm,c:(o?.c||S.live||OWN).map(c=>c.map(Math.round))};$('ct').textContent=o?tr('Edit theme'):tr('New color theme');$('cn').value=o?o.n:'';$('ce').textContent='';$('cdel').hidden=!o;pv=[S.live,S.sm];cdraw();$('cd').showModal();$('cd').scrollTop=0};
+const form=o=>{keepFx();dr={id:o?.id,s:o?.s??S.sm,c:(o?.c||S.live).map(c=>c.map(Math.round))};$('ct').textContent=o?tr('Edit theme'):tr('New color theme');$('cn').value=o?o.n:'';$('ce').textContent='';$('cdel').hidden=!o;pv=[S.live,S.sm];cdraw();$('cd').showModal();$('cd').scrollTop=0};
 const cchange=(m,fn)=>{const was=[S.own,S.live,S.sel,S.sm];S.own=[...S.own];fn();ui();toast(m,()=>{[S.own,S.live,S.sel,S.sm]=was;ui()})};
 $('cdel').onclick=()=>{const o=S.own.find(c=>c.id===dr.id);$('cd').close();endPv();cchange(_`Deleted ${o.n}`,()=>{S.own=S.own.filter(c=>c!==o);if(S.sel===o.id)byHand()})};
 $('cx').onclick=()=>$('cd').close();$('cd').onclose=endPv;

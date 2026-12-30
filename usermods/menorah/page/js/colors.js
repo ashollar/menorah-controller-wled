@@ -1,7 +1,7 @@
 /* The active theme: picking one, changing its colors, and what the two-color effects get */
 const cols=()=>S.live;
 /* A and B for the two-color effects. On a blended theme with more than two colors they slowly move through it together, half a theme apart. Otherwise they are its first two colors. STEADY effects never move them */
-const OWN=[W3,[0,40,255]],RAINBOW=CS.find(c=>c.id==='Full color'),STEADY=['solid','stack','glitter'];
+const RAINBOW=CS.find(c=>c.id==='Full color'),STEADY=['solid','stack','glitter'];
 const pair=(t,id)=>S.sm&&S.live.length>2&&!STEADY.includes(id)?[E.even(S.live,t*.04),E.even(S.live,t*.04+.5)]:S.live;
 const bar=(c,s)=>s?`linear-gradient(${lang==='he'?-90:90}deg,${c.map(css).join()})`:`linear-gradient(${lang==='he'?-90:90}deg,${c.map((v,j)=>`${css(v)} ${j/c.length*100}% ${(j+1)/c.length*100}%`).join()})`;
 /* live colors and schemes. Choosing a color during the demo ends it and stays on that effect */
@@ -10,7 +10,7 @@ const schemesAll=()=>[...S.own,...CS],nameC=()=>schemesAll().find(c=>c.id===S.se
 /* the colors were changed by hand. Two of them are the theme Two colors from now on */
 const byHand=()=>{if(S.live.length===2){S.two=S.live.map(c=>[...c]);S.sm=0;S.sel=TWO.id}else S.sel=''};
 const useC=o=>{keepFx();S.live=o.c&&o.c.map(c=>[...c]);S.sm=o.s||0;S.sel=o.id;ui()};
-const setC=(i,c)=>{keepFx();const L=(S.live||OWN).map(v=>[...v]);L[i]=c;S.live=L;byHand()};
+const setC=(i,c)=>{keepFx();const L=S.live.map(v=>[...v]);L[i]=c;S.live=L;byHand()};
 /* S5 and S7: the remote works with two colors, so the rest of the theme drops */
 const nextC=i=>{keepFx();if(S.live.length>2){S.live=S.live.slice(0,2);S.sm=0}const L=S.live,n=ONE.length;let k=ONE.findIndex(d=>hex(d[1])===hex(L[i]));do k=(k+1)%n;while(hex(ONE[k][1])===hex(L[1-i]));setC(i,ONE[k][1])}; /* A and B are never the same */
 let csig='';

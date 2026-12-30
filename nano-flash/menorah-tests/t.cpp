@@ -23,7 +23,7 @@ int main(){
  for(auto&e:EFFECTS)for(int len:{1,7,60,722})for(int z:{0,51,255}){strip.s=Seg();strip.s.px.assign(len,7);strip.s.intensity=z;strip.s.call=1;for(uint32_t st:{0u,4000000000u}){strip.s.step=st;e.run();}}
  // remote, on a real-size menorah
  shared.night=1;strip.s=Seg();strip.s.px.assign(722,0);uint8_t junk[5]={1,2,3,4,5};assert(!menorah.onEspNowMessage(MAC1,junk,5));
- menorah.loop();auto&s=strip.s;assert(enableESPNow&&s.mode==18&&bri==255&&s.colors[0]==0x28FF&&s.colors[1]==0xFFFFFF);
+ menorah.loop();auto&s=strip.s;assert(enableESPNow&&s.mode==18&&bri==255&&s.colors[0]==START_A&&s.colors[1]==START_B);
  push(2,6);assert(bri==0);push(1,6,MAC1,0x91);assert(bri==255);
  push(3);assert(shared.night==2);for(int i=0;i<7;i++)push(3);assert(shared.night==0);push(3);assert(shared.night==1);
  std::string order;int inMine=0;for(uint8_t n:START_MINE)inMine+=isEffect(n);for(int i=0;i<inMine;i++){push(19);order+=std::to_string(s.mode)+" ";}printf("S4 order: %s\n",order.c_str());assert(s.mode==18);push(18);assert(s.mode==11);push(19);
@@ -68,7 +68,7 @@ int main(){
  // save and restore
  assert(!configNeedsWrite);MS+=6000;menorah.loop();assert(configNeedsWrite);JsonObject r;menorah.addToConfig(r);cfgHas=true;MenorahUsermod two;JsonObject r2;assert(two.readFromConfig(r2));printf("saved: night %u level %u effect %u smooth %u theme %s mine %s\n",CFG["night"],CFG["level"],CFG["effect"],CFG["smooth"],CFGS["theme"].c_str(),CFGS["mine"].c_str());
  std::string b4=get();s.mode=0;shared.themeSize=2;shared.themeSmooth=false;s.colors[0]=s.colors[1]=0;s.speed=s.intensity=128;{shared=Shared();MenorahUsermod boot;assert(boot.readFromConfig(r2));boot.setup();boot.loop();std::string a=get();puts(b4.c_str());puts(a.c_str());assert(shared.themeSize==6&&shared.themeSmooth&&s.colors[0]==0x102030&&s.mode==124&&shared.moreColors[3]==0xffffff&&s.speed==128&&s.intensity==128);}menorah.setup();
- {auto keep=CFGS;CFGS.clear();CFG["effect"]=200;shared=Shared();MenorahUsermod old;assert(!old.readFromConfig(r2));old.setup();old.loop();assert(s.mode==18&&s.colors[0]==0x28FF);CFGS=keep;menorah.setup();}
+ {auto keep=CFGS;CFGS.clear();CFG["effect"]=200;shared=Shared();MenorahUsermod old;assert(!old.readFromConfig(r2));old.setup();old.loop();assert(s.mode==18&&s.colors[0]==START_A);CFGS=keep;menorah.setup();}
  // bench: one strip shows the shared.night, then one-branch mode
  s.px.assign(60,0x102030);push(3);menorah.handleOverlayDraw();int w=0;for(int i=0;i<9;i++)w+=s.px[i]==0xFFFFFF;assert(w==shared.night);
  CFGS.erase("shape");CFG["model"]=2;menorah.readFromConfig(r);menorah.loop();assert(pixels.size()==60&&pixels[0].bulb);s.px.assign(60,0);menorah.handleOverlayDraw();printf("one branch: bulb %06X at shared.night %d\n",s.px[0],shared.night);s.px.assign(111,0);menorah.loop();assert(pixels.size()==111);

@@ -146,7 +146,7 @@ static void resetAll() {
   shared.night = 1;
   shared.level = 5;
   shared.themeSmooth = false;
-  const uint32_t start[2] = {0x0028FF, 0xFFFFFF};
+  const uint32_t start[2] = {START_A, START_B};
   useColors(start, 2);
   useNightMode(AT_SUNSET);
   shared.delay = 0;

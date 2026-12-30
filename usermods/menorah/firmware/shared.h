@@ -14,10 +14,12 @@ struct Until { // on for some time, then off by itself
   bool running() { if (on && (int32_t)(millis() - end) >= 0) on = false; return on; }
 };
 
+constexpr uint32_t START_A = 0xFFB400, START_B = 0x8C00FF; // the first two colors of a new menorah: yellow on purple. On purpose no country's or party's colors
+
 struct Look { // an effect, how it was set, and its theme
   uint8_t  effect = 18, speed = 128, intensity = 128;
   uint8_t  size = 2;                  // of the theme, 2-6
-  uint32_t color[6] = {0x0028FF, 0xFFFFFF};
+  uint32_t color[6] = {START_A, START_B};
   bool     smooth = false;
 };
 
@@ -72,7 +74,7 @@ struct Shared {
 
   // starting up and saving
   uint8_t  effect = 18;               // from before a power loss
-  uint32_t savedColor[6] = {0x0028FF, 0xFFFFFF};
+  uint32_t savedColor[6] = {START_A, START_B};
   bool     started = false;           // the first pass of the loop is done
   bool     laidOut = false;           // the data lines were checked after the start
   volatile bool updating = false;     // new firmware is coming in: leave everything alone
