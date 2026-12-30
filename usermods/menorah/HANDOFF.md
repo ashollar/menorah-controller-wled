@@ -35,7 +35,7 @@ The homepage online: https://ashollar.github.io/menorah-controller-wled/ once Pa
 ## Where things are, in usermods/menorah
 page/ is the homepage in parts. Edit these, never homepage.html.
 - page.html lists the parts in order. css/ and html/ are the looks and the text.
-- effects.json: one line for each effect. Number, names in 3 languages, style, color type, speed and intensity yes or no, "start" (the speed and intensity it starts at every time it is turned on, in percent) and "top" (how many times faster than normal it is at 100%). The order is the order on the page. Numbers are never used again. New effects get the next free number, from 137 (133 and 134 were used and cut).
+- effects.json: one line for each effect. Number, names in 3 languages, style, color type, speed and intensity yes or no, "start" (the speed and intensity it starts at every time it is turned on, in percent) and "top" (how many times faster than normal it is at 100%). The order is the order on the page. Numbers are never used again. New effects get the next free number, from 139 (133 and 134 were used and cut).
 - js/effects/: how each effect is drawn, grouped by how it works, not by its style on the page. patterns = a formula over the whole menorah in the theme's colors, moving = things that move in the theme's colors, own_colors = the theme doesn't change it (color "fixed" in effects.json). _shared.js explains what an effect gets. The style in effects.json is only the filter on the page.
 - js/shape.js, bulbs.js, sizes.js: the menorah. js/remote.js, pairing.js, colors.js, theme_list.js, theme_editor.js, wheel.js, speed.js, demo.js, timer.js, wifi.js and so on: one topic each. The first line of every file says what it does.
 - lang/words.json: every text in English, Hebrew, Chinese. New text on the page needs a line here, or it shows in English.
@@ -106,6 +106,7 @@ Aharon's prototype will tell most of these.
 - Bulb setting: on/off or dimmable.
 - Building an exported setup into the firmware as a preset. Waits for the first real file.
 - Automatic update from GitHub, and joining the customer's Wi-Fi from our page, which it needs. The button is only in the preview.
+- Marbles (137) and Mixing paint (138) in the firmware. They are only in the preview, until Aharon likes them.
 - Effects as files, QR codes, the update page and the homepage on the store.
 ### Written, never tried on a menorah
 - Everything in the firmware on next. It needs one flash by cable first: the board has WLED's old release name, so it can't be updated through the page.

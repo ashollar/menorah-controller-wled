@@ -114,3 +114,62 @@ DRAW.worm=(p,t,s)=>{const k=Math.floor(t*30/1100),{U,R,legs,apples}=crawl(k),hea
   const f=b/(3.2*U),i=Math.max(0,Math.floor(f)),e=f-i;let c=mul(i?nth(i):mix(nth(0),[255,255,255],.6),.15+.85*sm(Math.min(e,1-e)*5)); /* round pieces, a light head */
   for(const g of apples)if(head>=g[2])c=mix(c,[255,40,10],.8*gs(head-b-g[2],1.6*U)*cl((head-g[2])/(3*U))); /* the apple it swallowed */
   return mix(o,c,cl(b/(.8*U)+.5)*cl((len-b)/(.8*U)+.5)*cl((R-head)/(25*U)))};
+
+/* the marbles of round k: when each starts, how it swings in its V, when it drops and when it lands on the pile. Everything is known from the start, so nothing has to be simulated.
+   V = two branches from the same joint, seen as one track: 0 is the joint, minus is left, plus is right. Half the size of a marble is R, they lie D apart.
+   Rounds overlap: the next marbles are already swinging when the gate opens. gate = when it opens, P = from one round to the next, early = how far into the first round the effect starts */
+const RUN={list:{}};
+function marbles(k,z){
+  if(RUN.z!==z||RUN.g!==LED)Object.assign(RUN,{z,g:LED,t:-1,list:{}});if(RUN.list[k])return RUN.list[k];
+  const U=G.H/120,R=Math.max(2.4*U,2.5*39.37/G.density*G.per),D=2*R+.5*U,roll=100*U,fall=130*U,J=[0,1,2,3].map(a=>ARMS[a].y0-ARMS[4].y0),n=Math.max(2,Math.floor(J[0]/D+.4)); /* the pile ends at the first joint, and every marble lands below it */
+  const swing=(v,keep,off)=>{const L=[];let d=ARMS[v].len-R-off,at=0;for(let i=0;i<8&&(!i||d>1.5*R);i++,d*=keep){const T=Math.sqrt(2*d/roll);L.push([at,T,d]);at+=i?2*T:T}return{L,T:at}};
+  const down=(v,i)=>Math.sqrt(2*(J[v]-(i+.5)*D)/fall),lead=swing(0,.6,0).T+.2+down(0,0),every=strength({z},2.4,1.15,.55),gate=lead+n*every+.9,P=n*every+1.6,L=[];
+  let last=-1,twin=null,color=-1,sum=0;const r=(i,j)=>hash(k*37+i*11+j*3.7+1);
+  for(let i=0;i<n;i++){let v=Math.floor(r(i,1)*4),side=r(i,3)<.5?-1:1,keep=.42+.18*r(i,4),two=0;
+    if(twin){({v,side,keep}=twin);side=-side;two=2;twin=null}else{if(v===last)v=(v+1+Math.floor(r(i,2)*3))%4;if(i<n-1&&r(i,5)<.3){two=1;twin={v,side,keep}}}
+    last=v;const w=two===2?.05:.3+r(i,6);sum+=w;L.push({i,v,side,two,w,c:r(i,7),hj:J[v],y:(i+.5)*D,...swing(v,keep,two?R:0)})}
+  let at=lead;for(const m of L){at+=.35+m.w/sum*n*(every-.35);m.land=at;m.drop=at-down(m.v,m.i);const f=m.two===2?L[m.i-1]:m;m.start=f===m?m.drop-.2-m.T:f.start}
+  if(Object.keys(RUN.list).length>8)RUN.list={};return RUN.list[k]={R,P,gate,early:Math.min(...L.map(m=>m.start)),roll,fall,L}}
+/* where one marble is after c seconds: {s: place in its V} or {h: height in the stem}, null = not there. hit = how long ago it hit something */
+function marbleAt(m,c,Q){
+  if(c<m.start)return null;const{R,gate,roll,fall}=Q;let e=c-m.start,hit=9;
+  if(e<m.T){let j=m.L.length-1;while(e<m.L[j][0])j--;const[at,T,d]=m.L[j];e-=at;const x=j?roll*T*e-roll*e*e/2:d-roll*e*e/2;if(m.two&&j)hit=e;return m.two?{s:m.side*(R+x),hit}:{s:m.side*(j&1?-x:x),hit,grow:cl((c-m.start)/.25)}}
+  if(c<m.drop)return{s:m.two?m.side*R*(1-sm(1-(m.drop-c)/.2)):0,hit};
+  if(c<m.land){e=c-m.drop;return{h:m.hj-fall*e*e/2,hit}}
+  e=c-m.land;const v=.22*Math.sqrt(2*fall*(m.hj-m.y));let h=m.y+Math.max(0,v*e-fall*e*e/2);hit=e;
+  const out=c-gate-m.i*.045;if(out>0)h-=fall*out*out/2;return h<-R?null:{h,hit}}
+
+/* 137 Marbles */
+DRAW.marbles=(p,t,s)=>{
+  if(RUN.t!==t||RUN.z!==s.z||RUN.g!==LED){const Q=marbles(0,s.z),e=t+Q.early,see=[];for(let k=Math.max(0,Math.floor((e-Q.gate-2)/Q.P));k<=e/Q.P;k++)for(const m of marbles(k,s.z).L){const w=marbleAt(m,e-k*Q.P,Q);if(w)see.push({...w,m})}Object.assign(RUN,{t,see,R:Q.R})}
+  const B=rgb(s.B)+'',C=(S.pal?.c||[s.A]).filter(c=>c+''!==B),cols=C.length?C:[s.A],h=p.u*ARMS[p.a].len,j=p.a===4?0:ARMS[p.a].y0-ARMS[4].y0,R=RUN.R;let o=s.B;
+  for(const{s:x,h:y,hit,grow=1,m}of RUN.see){const d=y!==undefined?(p.a===4?Math.abs(h-y):Math.abs(j-y)+h):p.a===4?Math.abs(x)+Math.abs(h-m.hj):Math.min(p.a,8-p.a)===m.v?Math.abs((p.a<4?-h:h)-x):1e9;if(d>R*1.5)continue;
+    /* a dark rim, so it stands out from the background and from its neighbors */
+    const q=d/(R*grow||.01),c=cols[Math.floor(m.c*cols.length)];if(q>=1)o=mul(o,.15+.85*cl((q-1)/.5));o=mix(o,mix(mul(c,1-.45*Math.min(1,q*q*q)),[255,255,255],Math.max(.6*gs(q,.3),.8*Math.exp(-hit/.06))),cl((1-q)*R/.7+.5))}
+  return o};
+
+/* thick paint. Every tip pours strips of paint now and then, of a random length and color, and they all run down at the same speed. So what is at any spot is what left its tip some time ago.
+   pour() = what a tip did at moment e: the color, how long before it that strip began (f), and how thick it is, thin where it ends (k). Without paint only how long until the next strip (g). Left and right never pour the same color together */
+const pour=(a,e,every,cols)=>{const at=n=>(n+.5*hash(a*7.3+n*3.1+2))*every;let n=Math.floor(e/every);if(e<at(n))n--;const g=at(n+1)-e;if(n<0)return{k:0,g};
+  const long=Math.min(at(n+1)-at(n)-.35,every*(.3+.6*hash(a*4.9+n*6.7+5))),f=e-at(n);if(f>long)return{k:0,g};
+  const N=cols.length,q=a>4?8-a:a,l=Math.floor(hash(q*5.7+n*9.1+4)*N);return{c:cols[a>4&&N>1?(l+1+Math.floor(hash(q*3.3+n*4.7+8)*(N-1)))%N:l],f,g:99,k:cl((long-f)/.3)}};
+/* colors mix like paint, not like light: yellow and blue make green, white makes them lighter. L = [color, how much]. Kept as bright as what went in, and the gray that paint gets is taken out */
+const paintMix=L=>{let w=0;const m=[0,0,0];for(const[c,k]of L){w+=k;for(let i=0;i<3;i++)m[i]+=k*c[i]**.6}let top=0,one=0,white=0;for(const[c,k]of L){top+=k/w*Math.max(...c);white+=k/w*Math.min(...c);one=Math.max(one,k/w)}
+  const v=m.map(x=>(x/w)**(1/.6)),lo=Math.max(0,Math.min(...v)-white)*.9*Math.min(1,(1-one)*2.5),hi=Math.max(...v)-lo||1;return v.map(x=>(x-lo)/hi*top)};
+
+/* 138 Mixing paint */
+DRAW.paints=(p,t,s)=>{const U=G.H/120,v=11*U,every=strength(s,10,6,3.2),now=t+.3*Math.sin(t*.9),J=a=>ARMS[a].y0-ARMS[4].y0; /* it heaves a little, like something heavy */
+  /* white paint can't be seen on white, so it stays out when the theme has two other colors */
+  const all=S.pal?.c||[s.A,s.B],dark=all.filter(c=>Math.min(...c)<200),cols=dark.length>1?dark:all;
+  /* what passes the joint of branches v and 8-v at moment e, d = how far below that joint it is by now. Alone a strip keeps its color. Where strips meet they mix: right under a joint still in streaks, further down one color */
+  const under=(q,e,d)=>{const above=q===3?pour(4,e-(ARMS[4].len-J(3))/v,every,cols):under(q+1,e-(J(q+1)-J(q))/v,d+J(q+1)-J(q)),far=e-ARMS[q].len/v,k=1.5*Math.exp(-d/(11*U)),y=e*v/(2.6*U);
+    const from=[[above,.4,0],[pour(q,far,every,cols),.3,31],[pour(8-q,far,every,cols),.3,67]],parts=from.filter(x=>x[0].k>0).map(([o,w,j])=>[o,o.k*Math.max(.02,w+k*(vn(y,q*13+j+.5)-.5))]);
+    if(!parts.length)return{k:0,g:Math.min(...from.map(x=>x[0].g))};
+    return{c:paintMix(parts.map(([o,w])=>[o.c,w])),f:Math.max(...parts.map(([o])=>o.f)),g:99,k:Math.max(...parts.map(([o])=>o.k))}};
+  const h=p.u*ARMS[p.a].len;let o;
+  if(p.a!==4)o=pour(p.a,now-(ARMS[p.a].len-h)/v,every,cols);
+  else{let q=3;while(q>=0&&h<J(q))q--;q++;o=q>3?pour(4,now-(ARMS[4].len-h)/v,every,cols):under(q,now-(J(q)-h)/v,J(q)-h)}
+  /* white as the canvas, with a little shadow in front of the paint. It isn't full white, or the colors would drown in it */
+  const canvas=[190,190,190];if(!o.k)return mul(canvas,1-.55*Math.exp(-o.g*v/(.9*U)));
+  /* the front of a strip is a thick drop: dark at the rim, shiny right behind it. Slow lumps in the rest */
+  const x=o.f*v/U,lump=.75+.25*vn((h+(p.a===4?0:50*p.a)+now*v)/(5*U),p.a+.5);return mix(canvas,add(mul(o.c,lump*(1-.55*Math.exp(-x/.7))),mul([255,255,255],.45*gs(x-2.4,1.1))),o.k)};
