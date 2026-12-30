@@ -1,0 +1,736 @@
+# Features
+
+By the grace of G-d.
+
+Every feature of the color menorah controller: what was decided, how it works, and how to know that it is right. This file is the only copy. Change it in the same commit as the code.
+
+**Decision:** Decided, Suggested (in the code, waiting for Aharon's yes) or Cut.  
+**Build:** Not started, In preview (works on the page only), In firmware (written and it builds), Passed (works on a real menorah) or Problem.
+
+To add one, copy a block and put it in its area. "In the code" is only for what someone changing it has to know. Open questions are in [HANDOFF.md](../usermods/menorah/HANDOFF.md).
+
+## Nights
+
+Counting the nights, by sensor, timer or hand.
+
+### Night count 0-8
+
+**Decided** · In firmware · Waits on: 9 branches
+
+Shamash is on whenever any other bulb is on. Night 1 is at the far right, seen from the front.
+
+**Right when:** All 9 states show the right bulbs.
+
+### Night moves on at sunset
+
+**Decided** · In firmware · Waits on: UV sensor, threshold from the logger
+
+UV sensor sees day turn to night and adds one night. Blue light on the box is solid in this mode. The code is written Dec 30, but it stays off until we have the threshold from the logger.
+
+**Right when:** Right for 7 days outdoors, cloudy days included.
+
+**In the code:** `firmware/sensor.h`. The threshold is `sunLevel` in `shared.h`, set with POST /menorah `sl=mV`. Without it, "At sunset", eco and dimmer do nothing. The 10 minutes and the 1.2 in `sensor.h` are guesses.
+
+### 24-hour timer
+
+**Decided** · In firmware · Waits on: Next flash
+
+Used in place of the sensor. The 24 hours count from the button press. Blue light on the box breathes in this mode. Set on the box or in Setup on the homepage, never on the remote.
+
+**Right when:** Moves on within 5 minutes of 24 hours.
+
+### After night 8
+
+**Decided** · In firmware · Waits on: Next flash, 9 branches
+
+Everything stays on. It stays on night 8, all the bulbs and branches lit, until someone sets another night. Decided Dec 30.
+
+**Right when:** Night 8 is still fully lit two days later.
+
+### Daytime
+
+**Decided** · In firmware · Waits on: Next flash
+
+Lights stay on by day, unless eco mode is on.
+
+**Right when:** Stays lit for 2 days with eco off.
+
+### Remember after power loss
+
+**Decided** · In firmware, but not the clock chip · Waits on: Next flash, clock chip
+
+Night, mode, delay, effect, colors and brightness are saved. Speed and intensity are not: every effect starts at its own default. Keeps the clock chip and coin battery from the regular box, so it knows how long it was off and the night stays right. The clock chip isn't in the firmware yet. Until then, the 24-hour timer goes on where it was once a phone opens the homepage.
+
+**Right when:** Pull the plug 20 times, and once overnight. Right every time.
+
+**In the code:** `readChip()` and `writeChip()` in `clock.h` are empty until the chip is known. Nothing catches up on missed sunsets yet.
+
+### Delay setting
+
+**Decided** · In firmware · Waits on: Buttons, 9 branches
+
+Press green within 10 seconds of turning on sunset or 24-hour mode. Each press adds 1, up to 8, then 0. The bulbs flash the number, and the center bulb always flashes. Ends after 10 seconds with no press.
+
+**Right when:** Bulbs show the right number, then go back to tonight's.
+
+### What the delay does
+
+**Decided** · In firmware · Waits on: Next flash, UV sensor
+
+24-hour mode: adds that many hours to the first cycle only. Sunset mode: skips that many sunsets, for setting up days early. Goes back to 0 when the mode is turned off.
+
+**Right when:** Delay 2 moves on after 26 hours, then every 24. In sunset mode, it skips 2 sunsets.
+
+## Lights
+
+Bulbs, strips, shape and brightness.
+
+### Branches lit every night
+
+**Decided** · In firmware · Waits on: 9 branches
+
+Only the bulbs count the nights.
+
+**Right when:** Branches run on night 0 and night 8.
+
+### Branch brightness
+
+**Decided** · In firmware · Waits on: One branch
+
+0-100% in steps of 20%. Bulbs stay on, even at 0%. WLED dims everything together, so this needs our own code.
+
+**Right when:** Bulbs look the same at every step.
+
+### Bulb dimming setting
+
+**Decided** · Not started · Waits on: Bulb, WS2811 module
+
+Starts as on/off. Can be switched to dimmable without new code.
+
+**Right when:** On/off: no flicker for 1 hour. Dimmable: smooth fade.
+
+### 4 matched strips per branch
+
+**Decided** · Not started · Waits on: Strip samples, branch board
+
+All 4 strips show the same thing from one data line.
+
+**Right when:** Match with no flicker for 1 hour at full cable length.
+
+### All 10 data lines together
+
+**Decided** · In firmware · Waits on: Next flash, 9 branches
+
+8 branches, the stem, and the removable top, each on its own line. A classic ESP32 has 8 standard LED outputs, so the last 2 use a second method.
+
+**Right when:** 30 frames a second, no glitches.
+
+### Effects follow the real shape
+
+**Decided** · In firmware · Waits on: Measured branch and strip lengths
+
+Every pixel knows its place on the menorah. Sizes come from the simulator.
+
+**Right when:** A left-to-right wipe is a straight line.
+
+### Menorah size presets
+
+**Decided** · In firmware · Waits on: Pixel counts for both
+
+On the Advanced page. Color menorah only for now: 10 ft and 6 ft. Same firmware for both, set at the factory. The 10 ft has a two-section stem (main stem and removable top), so 10 data lines. The 6 ft has a one-piece stem, so 9. Changing size clears calibration.
+
+**Right when:** Effects look right on both sizes. Switching size on one controller works with no new code.
+
+### Eco mode
+
+**Decided** · In firmware · Waits on: UV sensor
+
+Turns on at sunset, then off after 5 hours, every night. Does nothing until the sunset sensor works.
+
+**Right when:** Right for 3 nights.
+
+### Dimmer at night
+
+**Decided** · In firmware · Waits on: UV sensor
+
+Lowers brightness by 20% at night, from the current setting. Never all the way off. Does nothing until the sunset sensor works.
+
+**Right when:** Dims at night, back to normal by day.
+
+### Removable top section
+
+**Decided** · Not started · Waits on: Joint connector, exact length of the top section
+
+The shamash and about a foot of the stem come off. Only 3 conductors cross the joint: power, ground and the top's own data line. The top is wired like a short branch: bulb first, then strips. The light should look continuous across the joint. With the top off, everything else keeps working.
+
+**Right when:** A pulse climbs the stem with no visible jump at the joint. Take the top off while running: the rest keeps going. Put it back: it works again, nothing burns.
+
+### Built-in LED count per section
+
+**Decided** · In firmware · Waits on: Real strip counts for both sizes
+
+Each preset holds the number of pixels in every section, not counting pixel 0, the bulb. The main stem of the 10 ft has no bulb, so its strip starts at pixel 0. Calibration adjusts from these numbers. Estimates from the drawing at 60 LEDs a meter: 10 ft: top 18, stem 143, nights 1 and 8 110, 2 and 7 83, 3 and 6 55, 4 and 5 28. 6 ft: stem 92, nights 1 and 8 66, 2 and 7 49, 3 and 6 33, 4 and 5 16.
+
+**Right when:** The last LED of every section lights, and none are left over.
+
+## Effects
+
+What the lights do. The list is in [effects.md](effects.md).
+
+### Effects in the firmware
+
+**Decided** · In firmware · Waits on: Next flash, a strip. Check the speed on the heavy ones: Fireworks and Growing tree
+
+Each kept effect is rewritten in C++ as a normal WLED effect, using WLED's own speed, intensity and colors. All 76 are written since Dec 30. A test compares each one with the preview, LED by LED: they match on both sizes. They build, but aren't flashed yet. The board still has the 18 from Dec 29, and 6 of those are cut. First strip test Dec 29: mostly works, some colors off, being looked into.
+
+**Right when:** Matches the preview, at 30 frames a second.
+
+**In the code:** Heavy ones to look at first: Fireworks, about 5 times the work of Bonfire, then Growing tree, 3 times. Nobody measured yet how many pictures a second the board makes.
+
+### Only Count the nights changes the bulbs
+
+**Decided** · In firmware · Waits on: 9 branches
+
+In every other effect the bulbs simply show tonight's number. Count the nights lights the shamash, then night 1 onward, right to left, and stops at tonight's number. Only in its first round, after that the bulbs stay on. On the board from the next flash.
+
+**Right when:** Stops at tonight's bulb on nights 1, 4 and 8.
+
+### Our effects replace WLED's
+
+**Decided** · In firmware · Waits on: Next flash
+
+Only Solid and our effects are in the list. WLED's own effects are in the firmware again since Dec 30, so its code stays untouched, but our add-on takes them off the list when the menorah starts. Both together don't fit: WLED has room for 255 and brings 219. Each of our effects is its own WLED effect. Its WLED number is its number on the homepage, and numbers are never reused, so saved settings stay right.
+
+**Right when:** Only Solid and our effects are in the list. Every kept effect plays from the homepage and the remote.
+
+### Demo mode
+
+**Decided** · In firmware · Waits on: Next flash, 9 branches
+
+Plays one round of every effect in random order, each in a color theme that suits it. Shuffles again each time through and runs until stopped. The settings from before come back when it stops. It runs on the phone, which sends each effect to the menorah. If the page closes or the phone sleeps, the menorah stays on the effect that was on.
+
+**Right when:** Runs a full round on the real menorah with no stops, then restores the old settings.
+
+### Background color on dark effects
+
+**Decided** · In firmware · Waits on: Strip samples
+
+Color B at full fills in behind effects that would leave most of the menorah black: Rise, Comets, Lighthouse, Count the nights, Bumper lights, Searchlights and Twin travelers. These draw only in A, so nothing gets lost in the background. Palette rays gets a dim version of its own colors. Charge up has a midnight blue background. Setting B to black gives a black background. Left dark on purpose: Embers, Fireworks, Confetti.
+
+**Right when:** On real strips at night, the effect stands out from the background in every built-in theme.
+
+### Effects as files, no rebuild
+
+**Decided** · Not started · Waits on: Choosing the recipe format
+
+Asked for Dec 30. For trying new effects without building and flashing each time. One JSON file per effect, stored on the controller next to WLED's own files (cfg.json, presets) and uploaded over Wi-Fi at 4.3.2.1/edit. Each file is a recipe, not frames: shapes, colors, paths and timing. A player built into the firmware once reads it and draws it with the same LED position map as our other effects. The exact format isn't chosen yet. A bad file is refused, never a crash. A kind of motion the recipe can't describe still needs a rebuild.
+
+Watch out: a normal flash erases the whole board, these files too. The keep option in REMOTE FLASH.bat should leave them, not tested.
+
+For our own testing for now: customers uploading effects is still cut. Keep the format strict and explained on one page.
+
+**Right when:** A new effect file plays within a minute of uploading, with no rebuild. A broken file is refused and the lights keep running.
+
+## Remote
+
+The 12-button remote.
+
+### Remote works with no pairing
+
+**Decided** · In firmware · Waits on: Remote
+
+Every remote works with every menorah, straight from the box.
+
+**Right when:** New box and new remote work with no setup, with and without Wi-Fi.
+
+### Optional remote pairing
+
+**Decided** · In firmware · Waits on: 2 remotes, 2 controllers, next flash
+
+In Settings, for owners with more than one menorah. Off until used: every remote works. Press Pair a remote, then ON on that remote within 30 seconds. After that only paired remotes work, up to 4. Remove one, or let any remote work again. The page always works. A hard reset clears it.
+
+**Right when:** 2 menorahs side by side, each paired with its own remote: each remote changes only its own menorah, also after a power loss.
+
+**In the code:** `page/js/pairing.js` and `firmware/remote.h`. Other remotes are ignored but still show in the log.
+
+### Remote: on, off, brightness, night
+
+**Decided** · In firmware · Waits on: Remote
+
+ON, OFF, large sun, small sun. Moon steps the night 0-8.
+
+**Right when:** All 5 keys work from 50 ft.
+
+### Remote: S3 and S4
+
+**Decided** · In firmware · Waits on: Remote
+
+Back and next through My effects.
+
+**Right when:** Follows the list order on the homepage.
+
+### Remote: S5 and S7, colors
+
+**Decided** · In firmware · Waits on: Remote
+
+New layout, Dec 30. S5 steps color A and S7 steps color B through 9 basic colors, both on the bottom row. Never the same color on both. On a theme with more than two colors, pressing either one drops the extra colors, so the remote always works with two. The board still has the old layout (S1 and S2) and keeps the extra colors until the next flash.
+
+**Right when:** Homepage shows the new color right away.
+
+### Remote: S1, S2 and S6
+
+**Decided** · In firmware · Waits on: Remote
+
+New layout, Dec 30. S1 (top middle) is intensity: steps of 10%, and after 100% it starts again at 10%. S2 is faster and S6, right under it, is slower: steps of 10%, stopping at 10 and 100%. 10% speed is a tenth of normal, 50% is normal, 100% is 4 times. Slow effects go up to 5 to 8 times. Effects that flash or flicker stop at 1.85 times. Intensity does much more since Dec 30, in 28 effects where it was weak. The board still has the old layout and 5 steps until the next flash.
+
+**Right when:** Each press makes a change you can see.
+
+### Getting a color theme back by remote
+
+**Decided** · In firmware · Waits on: Preview, next flash
+
+Only from the homepage. The remote just drops the extra colors and doesn't bring the theme back.
+
+**Right when:** After S5 or S7 the menorah has two colors, and picking the theme on the page brings it back.
+
+### Remote: S6
+
+**Decided** · In firmware · Waits on: Remote
+
+Slows the effect down. See Remote: S1, S2 and S6. The timer is not on the remote.
+
+**Right when:** Does the chosen job.
+
+## Box
+
+The controller box and its buttons.
+
+### 4 buttons on the box, 2 with lights
+
+**Decided** · In firmware · Waits on: Buttons
+
+Corrected Dec 30: only blue and green have a backlight. Night and brightness are plain buttons. Same look and use as the regular model. Hold blue or green 3 seconds for its second mode, shown by a breathing light. One press turns the mode off.
+
+**Right when:** All press types work with gloves on.
+
+**In the code:** `firmware/buttons.h`. It assumes that the buttons connect to ground and that the lights are on when the pin is high. On a regular ESP32, pins 34 and up are skipped for buttons: without a resistor they would press by themselves.
+
+### What each box button does
+
+**Decided** · In firmware · Waits on: Buttons
+
+Blue, with light: sunset or 24-hour. Green, with light: eco or dimmer at night, and sets the delay. Brightness, no light: steps 100 to 0%. Night, no light: steps the night.
+
+**Right when:** Someone new works it without help.
+
+### Protection from a wrong plug-in
+
+**Decided** · Not started · Waits on: Pogo connectors, fuses
+
+Pogo connector pins can't change, so the electronics must survive reversed or shifted pins. Method not chosen.
+
+**Right when:** Nothing burns, and it works after.
+
+### Reset
+
+**Decided** · In firmware · Waits on: Buttons
+
+Hold green and blue together for 10 seconds. All lights flash 5 times. Does exactly the same as Hard reset on the homepage.
+
+**Right when:** Box starts fresh, and a phone and remote still connect.
+
+### Dead clock battery warning
+
+**Decided** · Not started · Waits on: Clock chip
+
+The blue and green buttons flash for 3 minutes when power is connected (the other two have no light). Timing still works from the processor.
+
+**Right when:** Flashes with the battery out, and the timer still works.
+
+## Homepage
+
+The page on the phone.
+
+### Homepage: menorah and remote on top
+
+**Decided** · In firmware · Waits on: Next flash
+
+The menorah always stays in view, even in pop-ups. Below it: the 12-button remote with small badges for current settings, active theme, color themes, all effects, my effects. Settings opens from the button on top of the menorah, or at the bottom.
+
+**Right when:** Page and real menorah match.
+
+### Homepage works with no internet
+
+**Decided** · In firmware · Waits on: Next flash
+
+Most customers have no Wi-Fi at the menorah. Every part of the page is stored on the controller, and carried inside the usermod so a reset can't lose it.
+
+**Right when:** Loads on the menorah's own Wi-Fi in under 3 seconds.
+
+### My effects
+
+**Decided** · In firmware · Waits on: Next flash
+
+Sideways row, up to 20. Add, remove and reorder. The remote uses the same list.
+
+**Right when:** Changes reach the remote and survive a restart.
+
+**In the code:** A new menorah starts with `START_MINE` in `effect_table.h`, the same list as `START` in `page/js/state.js`.
+
+### All effects
+
+**Decided** · In firmware · Waits on: Next flash
+
+Sideways row of the 76 kept effects. The full list is effects.json, with notes in effects.md. Two filters that work together. Style: Chanukah, Nature and fire, Calm, Playful, Patterns. Color: two colors (A and B), full theme (every color in the theme), fixed colors (themes don't change them). No search box. No effects named after a color theme or program. New: Stripes in 6 directions, Circles and Arrows in 2, each one solid and smooth, all using the whole theme. Also Confetti and Glitter.
+
+**Right when:** Every kept effect plays from the page.
+
+### Speed and intensity per effect
+
+**Decided** · In firmware · Waits on: Next flash
+
+Set only with S1, S2 and S6, on the page or the real remote. No sliders. Every effect has its own starting speed and intensity, and goes back to them each time it is turned on. Changes are not remembered, decided Dec 30. All start at 50% for now. They are "start" in effects.json.
+
+**Right when:** Change the speed, go to another effect and back: it is at its own speed again.
+
+**In the code:** `strength(least, normal, most)` in `effects/_shared` says what an effect does at 10%, 50% and 100%. These flash, and stay at 1.85 times for people who can't take flashing: 2, 21, 60, 71, 72, 77.
+
+### Live colors A and B
+
+**Decided** · In firmware · Waits on: Next flash
+
+The active theme's colors, all in one row and all the same size. Tap one for a pop-up color wheel, with brightness, 9 basic colors and a color code. Swap A and B button.
+
+**Right when:** Menorah changes while you pick.
+
+### Color themes
+
+**Decided** · In firmware · Waits on: Permission to use program names, they are public now
+
+App only, and separate from effects. One sideways row: Add custom, yours, then 14 built in. A theme is a list of 2 to 6 colors, blended or solid. Rainbow is a normal theme: red, yellow, green, cyan, blue, magenta, blended. Two-color effects use the first two colors. On a blended theme with three or more colors, the two colors slowly move through the theme instead. Themes with clean colors, like Campus, stay on their first two. Solid, Falling blocks and Glitter never move. The theme that's on is stored on the menorah. Themes you make are stored on the phone that made them, for now. The new Rainbow is in the firmware, the board has the old one until the next flash.
+
+**Right when:** Custom theme survives a restart.
+
+**In the code:** `pair()` in `page/js/colors.js`, `colorA()` and `colorB()` in `firmware/effects/_shared.h`.
+
+### Delay and power saving on the homepage
+
+**Decided** · In firmware · Waits on: Next flash
+
+In Setup: sunset, 24-hour or by hand, delay 0-8, and eco or dimmer at night. Same rules as the box.
+
+**Right when:** Box and page always show the same settings.
+
+### Menorah's own Wi-Fi
+
+**Decided** · In firmware · Waits on: Next flash, box prototype
+
+Always on, and the main way to reach the homepage. After joining, a tiny page pops up with one button, Open menorah controls. Then the phone is told all is well, so it stays connected. Joining again brings the pop-up back. If no pop-up shows, open 4.3.2.1. Each menorah has its own network name: Menorah- plus the board's number.
+
+**Right when:** iPhone (iOS 26 too), Android, Windows and Mac all open the page within 10 seconds of joining, from 50 ft, and stay connected for 30 minutes.
+
+### QR code to connect
+
+**Decided** · Not started · Waits on: Network name and password plan
+
+Two codes on the box and in the manual. 1: joins the menorah's Wi-Fi, no typing. 2: opens 4.3.2.1, with the address printed under it, in case the pop-up doesn't show. If the owner sets a password, code 1 stops working.
+
+**Right when:** Works on iPhone and Android with the plain camera.
+
+### Clock sync from the phone
+
+**Decided** · In firmware, but not the clock chip · Waits on: Next flash, clock chip
+
+Opening the homepage sets the menorah's clock to the phone's date and time. Automatic, nothing to press, no internet needed. That part is written Dec 30. The clock chip would keep the time while unplugged.
+
+**Right when:** Set by a phone, unplugged overnight, still within 1 minute. Works on iPhone and Android.
+
+### Page follows the menorah
+
+**Suggested** · In firmware · Waits on: Next flash, remote
+
+Changes from the remote or another phone show on every open page within about half a second. Box buttons and the timer will too, once they are built.
+
+**Right when:** Press a remote button with 2 phones open: both update within half a second.
+
+### Self-test
+
+**Decided** · In firmware · Waits on: Next flash, 9 branches
+
+On the Advanced page, first of the calibration tools. Lights each bulb alone, then each branch alone in red, green, blue and white, left to right. The page names what should be lit. S3 and S4 step back and forward. The 4 strips in a branch light together, since they share one data line.
+
+**Right when:** Unplug one bulb and one strip: a new person spots both. Settings are the same afterwards.
+
+### Line up the lights (calibration)
+
+**Decided** · In firmware · Waits on: Next flash, 9 branches
+
+On the Advanced page. For each of the 10 sections (9 on the 6 ft): move the light up or down, number of LEDs, and flip direction. A line moves up and down the whole menorah to line up by eye. Cancel, reset one part, or back to factory setup. A master setup can be copied to every unit of that model. Can't fix strips that don't line up inside one branch, since they share a data line.
+
+**Right when:** Line up a crooked test unit in under 5 minutes. The level line looks straight, and light crosses the stem joint with no jump.
+
+### Advanced page
+
+**Decided** · In firmware · Waits on: Next flash
+
+A page of its own, opened from the bottom of Settings, with a warning on top. Only for factory settings and technical things, decided Dec 30. Holds the log, calibration tools (self-test, count LEDs, line up the lights), menorah size, strips, technical settings, pinout, export setup and hard reset. The menorah stays in view. The phone's back button works.
+
+**Right when:** Opens and goes back to the same spot on iPhone and Android.
+
+### Optional Wi-Fi password
+
+**Decided** · In preview · Waits on: Buttons
+
+No password from the factory. The owner can set, change or remove one in Settings. The page always shows how to get back in when locked out: hold green and blue on the box for 10 seconds, a hard reset that also erases all settings.
+
+**Right when:** Set one: a phone without it can't join, and the remote still works. Forget it: the box buttons get you back in.
+
+**In the code:** Hidden on the board for now, class `pre` in the page.
+
+### Settings page
+
+**Decided** · In firmware · Waits on: Next flash
+
+A page of its own for the owner: when the night moves on, delay, saving power, remote pairing, locks, Wi-Fi password, update firmware. Technical tools are on the Advanced page.
+
+**Right when:** Someone new finds and changes the timer without help.
+
+### Log
+
+**Decided** · In firmware · Waits on: Remote
+
+On the Advanced page. Lists remote presses with button name, code and which remote sent them (the last 6 characters of its address), every setting change, and system messages, with the time. Newest on top, last 200. Show all, remote, changes or system. Pause, copy, clear. The menorah keeps the last 32 presses, so ones from before the page was opened show too. Flashed Dec 29, not checked with a real remote yet.
+
+**Right when:** Every button on the real remote shows up in the log, once per press.
+
+### Count LEDs
+
+**Decided** · In firmware · Waits on: Strips
+
+On the Advanced page. Pick a section and add LEDs by 1, 10 or 50, or let it keep adding, until the strip is full. The last lit LED is red and every 10th is blue. If the red one disappears, you went past the end. Lights the real strip, up to 600 LEDs. The bulb isn't counted. While counting, the remote only shows in the log. Closing the page ends it after 10 seconds. Saving stores the count on the menorah, the effects use it right away, and it moves to the next section.
+
+**Right when:** The saved number matches a count by hand on one strip.
+
+### Languages
+
+**Decided** · In firmware · Waits on: Native speakers to check the wording
+
+A button next to Settings: ENG, עבר or 中文 (simplified Chinese). Changes the whole page: effect and theme names, Settings, Advanced and the log. Hebrew runs right to left, while the on-screen remote stays laid out like the real one. Each phone remembers its own language. Starts in English.
+
+**Right when:** A Hebrew speaker and a Chinese speaker read every page and find nothing wrong or unclear.
+
+### WLED's phone apps find the menorah
+
+**Decided** · In firmware · Waits on: Next flash, both phones
+
+Asked for Dec 30. WLED Native on iPhone and Android finds it on a home Wi-Fi, and now also on the menorah's own Wi-Fi. It shows as Beams of Light Menorah and opens our homepage. The app can't put WLED's own update on it anymore: our firmware has its own release name, and the board refuses any other.
+
+Open: the app's brightness slider also dims the bulbs.
+
+**Right when:** Found within 30 seconds on both kinds of Wi-Fi, on iPhone and Android. No update is offered.
+
+**In the code:** They look for `_wled._tcp` on the network: WLED calls that out on a home Wi-Fi, `callOut()` in `portal.h` on the menorah's own. Our release name is `Menorah_Nano` and our brand Beams of Light, in `platformio_override.ini`. Never use a WLED release name again.
+
+### Lock the remotes, lock the box
+
+**Decided** · In firmware · Waits on: Remote, buttons, next flash
+
+Asked for Dec 30. Two locks on the Settings page. Remotes locked: no remote changes anything, presses still show in the log. Box locked: the 4 buttons do nothing. Only the hard reset still works, green and blue together for 10 seconds, and it takes both locks off. The page always works. Locks stay on after a power loss.
+
+**Right when:** Lock both: no button changes anything. Hold green and blue for 10 seconds: everything works again.
+
+**In the code:** `shared.lockRemotes` and `shared.lockBox`.
+
+### Try the homepage online, for the store
+
+**Decided** · In preview · Waits on: Pages on, then the store page
+
+Asked for Dec 30. People can play with the control page on bolmenorah.com, with no menorah. Same page as the real one, without the Review tool, the Advanced page and the firmware update. Add ?demo to the address for it. GitHub shows the newest version by itself after every change, once Pages is on. Not on the store yet.
+
+**Right when:** Works inside a store page on iPhone, Android and a computer.
+
+## Firmware
+
+The program on the board, updates and tools.
+
+### WLED with our own add-on
+
+**Decided** · In firmware · Waits on: Computer setup, next flash
+
+WLED 16.1. All menorah code is in one add-on, split into parts since Dec 30, with our homepage carried inside it. WLED's own code is not changed at all, decided Dec 30. We stay on 16.1.0 and only take something newer when there is a reason. Built on Aharon's laptop or by the build bot.
+
+**Right when:** Builds and boots on the bench ESP32.
+
+### Settings to match the parts
+
+**Decided** · In firmware · Waits on: Next flash
+
+LED counts, strip type and strip color order can be changed on the Advanced page without new code. Types: WS2812B 5V, WS2815 12V, WS2811 12V, the older slow WS2811, SK6812 or WS2814 with white, and since Dec 30 also TM1814, WS2805, UCS8903, UCS8904 and GS8608. White LEDs can be off, added to the colors, or replace mixed white. The rest is in All technical settings in one place. Bulb type and sensor threshold come later. Pins have their own row (Editable pinout).
+
+**Right when:** Swap to another strip with no recompile.
+
+### Update firmware
+
+**Decided** · In firmware · Waits on: Next flash
+
+On the regular Settings page since Dec 30, no longer under Advanced. It shows the installed version. The customer downloads the file while they have internet, then joins the menorah's Wi-Fi and picks it. A bar shows the progress, the menorah starts again and the page comes back by itself. WLED's own update files are refused. Written, not tried on a board yet. The board that is flashed now needs one more flash by cable first.
+
+**Right when:** Our file installs and keeps all settings. A standard WLED file is refused. Pull the plug halfway through: it still starts.
+
+**In the code:** `page/js/update.js` sends the file to WLED's own /update. The version is `MENORAH_VERSION` in `version.h`.
+
+### Skip WLED's welcome screen
+
+**Suggested** · In firmware · Waits on: Next flash
+
+The first start opens our homepage. WLED's own page is only at 4.3.2.1/?wled, for testing.
+
+**Right when:** A brand new unit goes straight to our page.
+
+### Hard reset
+
+**Decided** · In firmware · Waits on: Next flash
+
+On the Advanced page, with a second screen to confirm. Same as holding green and blue on the box. Erases everything the customer set: themes, My effects, night, timer, power saving, colors, paired remotes, Wi-Fi password, calibration and pin changes. Goes back to the factory setup. The menorah size and firmware version stay the same.
+
+**Right when:** Unit starts like new, still lines up, and a phone and remote still connect.
+
+### Editable pinout
+
+**Decided** · In firmware · Waits on: Next flash, final board and wiring
+
+On the Advanced page. Set the pin for each of 19 connections: 10 data lines, sunset sensor, 4 buttons, 2 button lights (blue and green), clock chip (2). Fixed Dec 30: the Brightness light and Night light that don't exist are out, so D0, D1 and A7 on the Nano are free. Only pins that can do the job are offered. Picking a taken pin swaps the two parts. The lights start again on the new pins by themselves. Factory pins button. Pin list for the Arduino Nano ESP32 and the regular ESP32. Only the 10 data lines are used so far, the other pins are just saved. A data line that can't start is named on the page.
+
+**Right when:** Move one branch to another pin and it works after the restart. Wrong pins never lock you out of the page. Factory pins brings everything back.
+
+### Firmware update page on bolmenorah.com
+
+**Decided** · Not started · Waits on: First finished firmware
+
+Later. Links to the newest update file, which the build bot puts on GitHub, for downloading on a phone. The customer then joins the menorah's Wi-Fi and picks it on the Settings page (see Update firmware). No USB for customers, decided Dec 30.
+
+**Right when:** Someone new downloads the file on iPhone or Android and updates the menorah with no computer or cable.
+
+### Code in parts
+
+**Decided** · In firmware · Waits on: Next flash
+
+The homepage and the firmware are split into small files, one topic each, and one list holds every effect with its names. A change touches only its own part. Effects are grouped by how they work, not by style (Dec 30): patterns = a formula over the whole menorah in the theme's colors (38), moving = things that move in the theme's colors (19), own_colors = the theme doesn't change them, like fire and water (19). The style filter on the page is separate and stayed the same. Moving the code changed nothing: 228 screens and all the effects are the same as before, and the firmware passes its tests. It builds for the board since Dec 30, not flashed yet.
+
+**Right when:** The split firmware builds, and the board works the same as before.
+
+### Code on GitHub
+
+**Decided** · In firmware · Waits on: Aharon's answer about the tag
+
+github.com/ashollar/menorah-controller-wled, public since Dec 30. main is what's on the board, next is what we're working on, and every flash gets a tag. WLED's own GitHub jobs are deleted, only our two bots run there. The tag flashed-dec-29 is still only on the laptop, because uploading it would start one of WLED's old jobs.
+
+**Right when:** It opens without logging in, with both branches and the tag.
+
+### Flashing while you're away
+
+**Decided** · In firmware · Waits on: One test with Aharon there
+
+Leave REMOTE FLASH.bat open on the laptop, with the board plugged in. When Aharon tells Claude in the chat to flash, it builds and flashes and Claude reads the result. It can also only build, or flash and keep the settings. Only building was tested on Dec 30 and works, about 35 seconds. Flashing this way isn't tested yet.
+
+**Right when:** Works with nobody at the laptop, and the board starts by itself afterwards.
+
+### All technical settings in one place
+
+**Decided** · In firmware · Waits on: Aharon's answer: who can change the risky ones. Next flash
+
+Asked for Dec 30. Rule: any technical number we might change later is a saved setting, not fixed in the code. All of them live together and are edited on the Advanced page, with no rebuild.
+
+Done Dec 30, builds, not flashed yet:.
+
+Shape: height, width, arm angle, where the arms end, where the stem lights start and end, and the length of the top that comes off (0 = one-piece stem). The LED map and the built-in LED counts are worked out from these, on the menorah and on the homepage. Which arms there are: set a pin to Not used.
+
+Strip: type, color order, white LEDs, LEDs in a meter, LEDs that light as one, LEDs to skip at the start, power limit for each line. Bits per color come with the strip type. These live in WLED's own LED settings, our page reads and writes them.
+
+Each section: LED count, shift, direction, bulb or no bulb.
+
+Board: pins.
+
+Impossible values are refused by the page and by the menorah. Back to preset fills in the 10 ft or 6 ft numbers. A counted section keeps its LEDs when the shape changes.
+
+Not in yet, because nothing uses them: bulb type and sensor threshold. A strip chip that WLED doesn't support still needs new firmware.
+
+Not decided: can customers change the risky ones (strip type, power limit, pins), or do those need a code only we have? For now everything is open.
+
+**Right when:** Change any setting on the page: the lights follow with no rebuild, and it survives a power loss. Back to preset fixes a bad one.
+
+**In the code:** `page/js/technical.js`, `firmware/lines.h`, `firmware/shape.h`.
+
+### Architecture: how the parts work together
+
+**Decided** · In firmware · Waits on: Next flash. The first new input will prove it
+
+What Aharon asked for, Dec 30.
+
+1. Every input is its own part in its own file: remote, box buttons, app page, sensor, timer. It does nothing else.
+
+2. Parts don't call each other. They share data through shared variables, and each part picks up what the others changed.
+
+3. An edit touches only the part it is about, so nothing gets written from scratch each time.
+
+Checked and built Dec 30. It makes sense, and it stays one add-on with several files. shared.h holds everything the parts share. An input only leaves a request in requests.h, and apply.h is the one place that carries requests out, so two inputs never fight over a value. Saving, the data lines, the bulbs and the Advanced tools have their own files. menorah.cpp went from 567 lines to about 100: it only starts the parts and gives each its turn. Nothing works differently, all tests pass, and it builds for the board.
+
+The box buttons, sensor and timer get their own files when they are written.
+
+**Right when:** Adding the box buttons takes one new file and a few lines in the main file, and no other part changes.
+
+### Firmware version number
+
+**Decided** · In firmware · Waits on: First release
+
+Each release gets a number like 1.0.0, typed in when the build bot is started. It goes into the firmware, the GitHub release and the file next to the update. Settings shows it. Anything else says test version. After an update, settings saved by an older version still load, and new ones start at their defaults.
+
+**Right when:** The Settings page, the file and the GitHub release all show the same number. Updating from an older version keeps the settings.
+
+### Build bot on GitHub
+
+**Decided** · In firmware · Waits on: First run
+
+Asked for Dec 30. Only runs when someone presses the button: Actions, Build menorah firmware, Run workflow. It runs our tests first, then builds the branch next. Version left empty: a test build, the file is on the run's page for 30 days. Version under 1.0.0, like 0.5.0: a release marked pre-release, for us. Version 1.0.0 and up: a release for customers, and the store page can always link to the newest one. All in our own repo, no second repo and no key. GitHub adds the source code to every release, which WLED's license asks for. Started the first time Dec 30, waiting for a computer at GitHub.
+
+**Right when:** One press gives a release, and the file installs on a menorah.
+
+### How a controller knows its model
+
+**Decided** · In firmware · Waits on: A DIP switch on the real board
+
+One DIP switch in the box, decided Dec 30. Open = 10 ft, closed to ground = 6 ft. It is read at every start, so flipping it while the menorah is on does nothing until the next start. It has its own pin on the Advanced page: A7 from the factory. While the switch has a pin, it decides, and the size buttons on the page are off. With no switch connected the menorah comes up as 10 ft. Pin set to Not used: the page decides, and a hard reset keeps it that way. Changing the size clears the calibration.
+
+More than 2 models would need a second switch or another way.
+
+If boxes get swapped between models, the switch belongs on the menorah's side of the plug.
+
+**Right when:** A new box on each size comes up with the right preset, and nobody sets anything.
+
+### Export setup
+
+**Decided** · In firmware · Waits on: First menorah with real LED counts
+
+Asked for Dec 30. A button on the Advanced page downloads this menorah's setup as one file: size, measures, LED counts, calibration, strips and pins. Then it can be built into the firmware as the preset for that size. Building a file in isn't written yet, it waits for the first real setup. Effects, colors, nights and remotes are not in the file.
+
+**Right when:** Set up a real menorah, export, build it in: a new controller comes up right with nothing to set.
+
+**In the code:** `page/js/export.js`. "settings" in the file has the names of POST /menorah. The presets are `PRESETS` in `shape.h` and `SPEC` in `page/js/shape.js`. There is no place yet for a built-in calibration, strip type or pins.
+
+### Open source and WLED's license
+
+**Decided** · In firmware · Waits on: A line in the printed manual. A lawyer's look before selling
+
+Decided Dec 30: our code is public, so cover WLED's license (EUPL 1.2) first. A NOTICE file says that this is a changed version of WLED, what we changed and since when, whose other code is in it, and where the source is. The menorah carries the license too: About the software, at the bottom of Settings, and 4.3.2.1/license. We don't use WLED's name or logo for the product.
+
+**Right when:** Settings on the menorah opens the full license with no internet.
+
+**In the code:** `make_page.py` makes `firmware/license_text.h` from NOTICE.md and LICENSE. A new library in the build: add it to NOTICE.md.
+
+## Cut
+
+Decided against. Don't bring them back without asking.
+
+- **Customer access to WLED's own pages** (Homepage): Left out, it would only confuse people. No link anywhere on the homepage.
+- **Lighting ceremony** (Effects): Cut Dec 30.
+- **Customers uploading effects** (Effects): Left out. We cover the need with a good built-in set, custom colors, speed and intensity.
