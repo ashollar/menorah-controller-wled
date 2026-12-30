@@ -1,6 +1,6 @@
 # Beams of Light color menorah: where things stand (Dec 30, 2026)
 
-Read this first. The two sheets hold the decisions, this file holds how the code is laid out and what is where.
+Read this first. The two sheets hold the decisions. readme.md at the top of the repo is the short tour: architecture, where to change what, how to add an effect or a setting. Keep it right when the structure changes. This file has the details and what is still open.
 
 ## Links
 - Homepage preview: https://claude.ai/artifact/C64BpJJBHrL1ffzNMG7iKt
@@ -26,7 +26,8 @@ Read this first. The two sheets hold the decisions, this file holds how the code
 - Build bot: Actions > Build menorah firmware > Run workflow, .github/workflows/menorah-build.yml. Only by hand. It builds next. With a version number like 1.0.0 it makes a release here and puts menorah-update.bin and menorah-update.json on the public page github.com/ashollar/menorah-firmware, for customers. Aharon has to make that repo and a token for it, saved here as the secret PUBLIC_REPO_TOKEN. The file has to be on main too, or the button doesn't show: change it on both. From the cloud Claude can't start it or see its runs. For the Shopify page: read raw.githubusercontent.com/ashollar/menorah-firmware/main/menorah-update.json for the version, and link to github.com/ashollar/menorah-firmware/releases/latest/download/menorah-update.bin. WLED's licence (EUPL) asks for the source of what customers get: not decided how.
 - WLED's own GitHub jobs (.github/workflows) are deleted, delete them again after an update from WLED. main and next are on GitHub since Dec 30. The tag flashed-dec-29 is only on the laptop: its commit still has those jobs, and uploading it would start one.
 - origin is Aharon's GitHub. upstream is WLED itself, only for getting updates. This is WLED 16.1.0 (tag v16.1.0) plus our commits.
-- Our files: usermods/menorah, nano-flash, platformio_override.ini, a block in .gitignore, and one switch in wled00/FX.cpp (WLED_DISABLE_BUILTIN_FX leaves out WLED's own effects).
+- WLED's other add-ons, docs and samples are out since Dec 30. tools/remove_wled_extras.sh does it again after an update. We stay on WLED 16.1.0, and only take single fixes from newer versions when there is a reason (suggested to Aharon Dec 30).
+- Our files: readme.md, images, tools/remove_wled_extras.sh, usermods/menorah, nano-flash, platformio_override.ini, a block in .gitignore, and one switch in wled00/FX.cpp (WLED_DISABLE_BUILTIN_FX leaves out WLED's own effects).
 
 ## Where things are, in usermods/menorah
 page/ is the homepage in parts. Edit these, never homepage.html.
@@ -101,8 +102,10 @@ Another name for something can already be taken by Arduino: wled.h knows some of
 
 ## Waiting on Aharon
 - Can customers change the risky settings (strip type, power limit, pins), or do those need a code? Now everything is open on the Advanced page.
-- Effects as files (row 81): the recipe format. Version number (row 84): only suggested so far.
+- Effects as files (row 81): the recipe format.
+- The public page for updates and its token, see Git. Should the bot add a zip of the source to each public release? Asked twice, no answer yet.
+- A slider for white, from candle to daylight, under the color wheel: suggested Dec 30, no answer yet.
 - Real LED counts, strip type and voltage, and the color order that worked. Does the remote send anything while a button is held (hold the moon for 5 seconds and look in the log)?
-- Which end of each strip gets data (assumed: flame end for branches and top, bottom for the 10 ft main stem). What happens after night 8. QR names.
+- Which end of each strip gets data (assumed: flame end for branches and top, bottom for the 10 ft main stem). QR names.
 - Hebrew and Chinese wording checked by native speakers.
 - Before selling: WLED's license (EUPL 1.2) and sharing the source, with a lawyer.
