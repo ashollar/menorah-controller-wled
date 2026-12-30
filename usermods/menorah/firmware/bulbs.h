@@ -3,6 +3,24 @@
 
 static bool counted = false; // Count the nights finished its first round: all of tonight's bulbs are on
 
+// What the lights show for the box for a moment, on top of everything. true = nothing else has to be drawn
+static bool drawForBox() {
+  const unsigned n = strip.getLengthTotal();
+  const bool lit = millis() % 1000 < 500;
+  if (shared.flash.running()) { // counts back from the end, so it is always 5 whole flashes
+    const uint32_t c = (shared.flash.end - millis()) % 1000 >= 500 ? RGBW32(255, 255, 255, 0) : BLACK;
+    for (unsigned i = 0; i < n; i++) strip.setPixelColor(i, c);
+    return true;
+  }
+  if (!shared.askDelay.running()) return false;
+  // the delay: the shamash and as many bulbs as the number, flashing once a second. A test strip shows it on its first LEDs
+  for (unsigned i = 0; i < n; i++) {
+    const int k = bench() ? (i < 9 ? (int)i : -1) : pixels[i].bulb ? NIGHT_OF_ARM[pixels[i].arm] : -1;
+    if (k >= 0) strip.setPixelColor(i, lit && k <= shared.delay ? RGBW32(255, 255, 255, 0) : BLACK);
+  }
+  return true;
+}
+
 static void drawBulbs() {
   const unsigned n = strip.getLengthTotal();
   const bool test = bench();
@@ -16,6 +34,7 @@ static void drawBulbs() {
       if (c) strip.setPixelColor(i, RGBW32((R(c) * f) >> 8, (G(c) * f) >> 8, (B(c) * f) >> 8, (W(c) * f) >> 8));
     }
   }
+  if (drawForBox()) return;
   if (test) {
     if (shared.showNight.running()) for (unsigned i = 0; i < 9 && i < n; i++) strip.setPixelColor(i, i < shared.night ? RGBW32(255, 255, 255, 0) : BLACK);
     return;

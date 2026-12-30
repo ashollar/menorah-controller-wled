@@ -18,6 +18,11 @@ using std::max;using std::min;typedef uint8_t byte;
 #define CHANGE 3
 #define DEFAULT 1
 #define EXTERNAL 0
+#define INPUT_PULLUP 5
+#define RED (uint32_t)0xFF0000
+#define GREEN (uint32_t)0x00FF00
+#define BLUE (uint32_t)0x0000FF
+struct Button{};
 #define EULER 2.718281828459045
 class Print{public:virtual void write()=0;};class Stream:public Print{};class Client_;class Printable;class Server;class Ticker;
 #define F(x) x
@@ -80,7 +85,10 @@ typedef int WiFiEvent_t;typedef std::string String;typedef int portMUX_TYPE;
 struct WiFiEventInfo_t{struct{struct{uint32_t addr;}ip;}wifi_ap_staipassigned;};
 static bool showWelcomePage=true,enableESPNow=false,stateChanged=false,configNeedsWrite=false,gammaCorrectCol=true;static float gammaCorrectVal=2.2;static int apBehavior=0;static uint8_t bri=128,briLast=128;static uint32_t MS=1000;static uint32_t millis(){return MS;}
 // pins: what a test puts on them, and what the firmware did with them
-static int PINLOW[49]={0},PINMV[49]={0},PINOUT[49]={0};static int analogReadMilliVolts(int p){return PINMV[p];}
+static int PINLOW[49]={0},PINMV[49]={0},PINOUT[49]={0};
+static int digitalRead(int p){return PINLOW[p]?LOW:HIGH;}static void analogWrite(int p,int v){PINOUT[p]=v;}static void pinMode(int,int){}
+enum class PinOwner{UM_Unspecified};static bool PINUSED[49]={0};namespace PinManager{inline bool allocatePin(byte p,bool,PinOwner){if(PINUSED[p])return false;PINUSED[p]=true;return true;}inline bool deallocatePin(byte p,PinOwner){PINUSED[p]=false;return true;}}
+static int analogReadMilliVolts(int p){return PINMV[p];}
 static void toggleOnOff(){if(bri==0)bri=briLast;else{briLast=bri;bri=0;}}static void stateUpdated(uint8_t){}
 struct AsyncWebServerResponse{int code;std::string type,body;std::map<std::string,std::string>h;void addHeader(const char*a,const char*b){h[a]=b;}};
 struct IP{uint8_t b[4];uint8_t operator[](int i){return b[i];}};

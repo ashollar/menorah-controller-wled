@@ -1,5 +1,5 @@
 #pragma once
-// Where every input leaves what it wants: the remote, the page, the sunset sensor and the timer.
+// Where every input leaves what it wants: the remote, the page, the box buttons, the sunset sensor and the timer.
 // An input does nothing by itself. The loop carries everything out in one place, apply.h, so two inputs never fight over a value.
 
 /*
@@ -8,6 +8,7 @@
  * Both can be left from any task.
  */
 enum Step : uint8_t { TURN_ON, TURN_OFF, BRIGHTER, DIMMER, NEXT_NIGHT, EFFECT_BACK, EFFECT_NEXT, FASTER, SLOWER, INTENSITY, COLOR_A, COLOR_B,
+  DIMMER_ROUND, NIGHT_BY_HAND, NIGHT_AT_SUNSET, NIGHT_EVERY_24H, NEXT_DELAY, SAVING_OFF, SAVING_ECO, SAVING_DIMMER, HARD_RESET, // the box
   // these happen by themselves, so they are never skipped. STARTS_DARK = it was already dark when the plug went in
   NIGHT_PASSED, SUNSET, SUNRISE, STARTS_DARK };
 static bool byItself(int step) { return step >= NIGHT_PASSED; }

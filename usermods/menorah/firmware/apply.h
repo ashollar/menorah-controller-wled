@@ -63,6 +63,7 @@ static void useNightMode(uint8_t mode) {
   shared.delay = 0;
   shared.timerSince = millis();
   shared.nextNightAt = 0;
+  shared.askDelay.on = false;
 }
 
 // A sunset went by, or 24 hours.
@@ -117,6 +118,8 @@ static void resetAll() {
   turnLights(true);
 }
 
+static void apply(const Change& c);
+
 static void carryOut(int step) {
   switch (step) {
     case TURN_ON:     turnLights(true); break;
@@ -131,6 +134,15 @@ static void carryOut(int step) {
     case INTENSITY:   stepTune(1, 0); break;
     case COLOR_A:     stepColor(0); break;
     case COLOR_B:     stepColor(1); break;
+    case DIMMER_ROUND:    shared.level = shared.level ? shared.level - 1 : 5; break;
+    case NIGHT_BY_HAND:   useNightMode(BY_HAND); break;
+    case NIGHT_AT_SUNSET: useNightMode(AT_SUNSET); shared.askDelay.start(10000); break;
+    case NIGHT_EVERY_24H: useNightMode(EVERY_24H); shared.askDelay.start(10000); break;
+    case NEXT_DELAY:      shared.delay = (shared.delay + 1) % 9; shared.askDelay.start(10000); break;
+    case SAVING_OFF:      shared.saving = NO_SAVING; break;
+    case SAVING_ECO:      shared.saving = ECO; break;
+    case SAVING_DIMMER:   shared.saving = DIMMER_AT_NIGHT; break;
+    case HARD_RESET: { Change c; c.reset = true; apply(c); shared.flash.start(5000); return; } // the same as on the Advanced page
     case NIGHT_PASSED: // the timer. The delay was only for the first time
       if (shared.nightMode != EVERY_24H) return;
       shared.timerSince += timerLength();

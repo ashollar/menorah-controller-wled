@@ -41,5 +41,28 @@ int main(){
  // ---- while a tool is on, nothing gets lost
  {post({{"md","2"},{"ec","0"}});shared.night=3;pass(23.99*HOUR,60000);AsyncWebServerRequest q;for(int i=0;i<100;i++){q.a={{"t","0"}};server.m.at("POST /tool")(&q);pass(1);}assert(toolOn()&&shared.night==4);pass(12);assert(!toolOn()&&shared.night==4);}
  post({{"md","2"},{"dl","5"},{"ec","2"}});powerLoss(0);assert(shared.nightMode==EVERY_24H&&shared.delay==5&&shared.saving==DIMMER_AT_NIGHT&&shared.sunLevel==100);
- //BUTTONS
+ // ---- the box buttons
+ post({{"reset","1"}});if(doInitBusses){doInitBusses=false;}pass(1);const int*pin=nullptr;int PB[6];for(int i=0;i<6;i++)PB[i]=shared.pins[PIN_BUTTONS+i];(void)pin;
+ auto hold=[&](std::vector<int>w,double sec){for(int i:w)PINLOW[PB[i]]=1;pass(sec,10);for(int i:w)PINLOW[PB[i]]=0;pass(.1,10);};auto lamp=[&](int i,double sec){int lo=255,hi=0;for(int k=0;k<sec*50;k++){pass(.02,20);lo=min(lo,PINOUT[PB[4+i]]);hi=max(hi,PINOUT[PB[4+i]]);}return std::make_pair(lo,hi);};
+ const std::pair<int,int>OFF{0,0},SOLID{255,255};auto breathes=[&](int i){auto p=lamp(i,4);return p.first<20&&p.second>240;};
+ auto bulbs=[&]{std::string o;for(int half=0;half<2;half++){strip.s.px.assign(722,0);menorah.handleOverlayDraw();std::string q;for(int k=0;k<9;k++)for(size_t i=0;i<pixels.size()&&i<722;i++)if(pixels[i].bulb&&NIGHT_OF_ARM[pixels[i].arm]==k&&strip.s.px[i])q+=char('0'+k);if(q.size()>o.size())o=q;pass(.5,10);}return o;};
+ buildMap(0);shared.oneStrip=false;assert(shared.nightMode==AT_SUNSET&&lamp(0,1)==SOLID&&lamp(1,1)==OFF);
+ hold({BOX_BLUE},.2);assert(shared.nightMode==BY_HAND&&lamp(0,1)==OFF);hold({BOX_BLUE},.2);assert(shared.nightMode==AT_SUNSET&&lamp(0,1)==SOLID);
+ hold({BOX_BLUE},4);assert(shared.nightMode==EVERY_24H&&breathes(0));hold({BOX_BLUE},.2);assert(shared.nightMode==BY_HAND);hold({BOX_BLUE},3.2);assert(shared.nightMode==EVERY_24H);
+ // the delay, right after that
+ shared.night=5;assert(bulbs()=="0");for(int n=1;n<=8;n++){hold({BOX_GREEN},.2);assert(shared.delay==n&&bulbs()==std::string("012345678").substr(0,n+1));}hold({BOX_GREEN},.2);assert(!shared.delay&&!shared.saving);hold({BOX_GREEN},.2);hold({BOX_GREEN},.2);assert(shared.delay==2);
+ pass(9,100);assert(shared.askDelay.running());pass(2,100);assert(!shared.askDelay.running()&&bulbs()=="012345");hold({BOX_GREEN},.2);assert(shared.delay==2&&shared.saving==ECO&&lamp(1,1)==SOLID);
+ hold({BOX_GREEN},3.5);assert(shared.saving==DIMMER_AT_NIGHT&&breathes(1));hold({BOX_GREEN},.2);assert(!shared.saving&&lamp(1,1)==OFF);hold({BOX_BLUE},.2);assert(!shared.delay&&shared.nightMode==BY_HAND);
+ shared.level=5;std::string lv;for(int i=0;i<7;i++){hold({BOX_BRIGHTNESS},.1);lv+=std::to_string(shared.level);}assert(lv=="4321054");shared.night=7;hold({BOX_NIGHT},.1);assert(shared.night==8);hold({BOX_NIGHT},5);assert(shared.night==0);
+ for(int i=0;i<4;i++){PINLOW[PB[BOX_NIGHT]]=i&1;pass(.01,10);}PINLOW[PB[BOX_NIGHT]]=0;pass(.2,10);assert(shared.night==0); // a bouncing contact
+ // blue and green together
+ post({{"ec","1"}});shared.night=6;hold({BOX_BLUE,BOX_GREEN},5);assert(shared.night==6&&shared.saving==ECO&&shared.nightMode==BY_HAND);
+ PINLOW[PB[BOX_BLUE]]=PINLOW[PB[BOX_GREEN]]=1;pass(10.1,10);assert(shared.night==1&&!shared.saving&&shared.nightMode==AT_SUNSET);
+ {int flashes=0;uint32_t last=0;for(int i=0;i<600;i++){pass(.01,10);strip.s.px.assign(722,0x112233);menorah.handleOverlayDraw();const uint32_t c=strip.s.px[5];if(c==0xFFFFFF&&last!=c)flashes++;last=c;}assert(flashes==5);}
+ shared.night=3;PINLOW[PB[BOX_BLUE]]=PINLOW[PB[BOX_GREEN]]=0;pass(20,10);assert(shared.night==3&&shared.nightMode==AT_SUNSET&&!shared.saving);
+ // clock battery empty
+ MS=1000;clockChip=CHIP_LOST_TIME;assert(lamp(1,2)==std::make_pair(0,255)&&lamp(0,2)==std::make_pair(0,255));MS=181000;assert(lamp(0,1)==SOLID&&lamp(1,1)==OFF);clockChip=NO_CHIP;
+ // pins moved on the Advanced page: the old ones are free, the new ones work. And a pin that is still taken is tried again
+ {const int was=PB[BOX_NIGHT];shared.pins[PIN_BUTTONS+BOX_NIGHT]=44;PINUSED[44]=true;pass(.1,10);assert(!PINUSED[was]);PINLOW[44]=1;pass(.1,10);assert(shared.night==3);PINLOW[44]=0;PINUSED[44]=false;pass(.1,10);PB[BOX_NIGHT]=44;hold({BOX_NIGHT},.1);assert(shared.night==4);shared.pins[PIN_BUTTONS+BOX_NIGHT]=-1;pass(.1,10);assert(!PINUSED[44]);}
+ puts("box buttons ok");
  puts("INPUTS ALL OK");}

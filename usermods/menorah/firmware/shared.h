@@ -25,6 +25,8 @@ struct Shared {
   uint8_t  delay = 0;                 // 0-8. At sunset: how many sunsets to skip. Every 24 hours: hours more, the first time
   uint32_t timerSince = 0;            // ms. When this round of 24 hours started
   uint32_t nextNightAt = 0;           // from before a power loss: the time of the next night. 0 = not known, or done
+  Until    askDelay;                  // the box is asking for the delay: the bulbs flash it
+  Until    flash;                     // all the lights flash 5 times: a hard reset from the box
   uint8_t  saving = NO_SAVING;
   bool     dark = false;              // it is night outside, says the sensor
   uint16_t sunLevel = 0;              // mV from the sensor, below it is night. 0 = no sensor
