@@ -57,11 +57,16 @@ struct Shared {
   volatile bool oneStrip = true;      // on the bench: one strip that isn't a whole menorah
   volatile bool bulbFirst = false;    // that strip starts with a bulb
 
+  // set on the page: the owner can lock these. A hard reset, also the one on the box, takes both off
+  volatile bool lockRemotes = false;  // remotes only show in the log
+  bool     lockBox = false;           // the buttons on the box do nothing, except the hard reset
+
   // starting up and saving
   uint8_t  effect = 18;               // from before a power loss
   uint32_t savedColor[6] = {0x0028FF, 0xFFFFFF};
   bool     started = false;           // the first pass of the loop is done
   bool     laidOut = false;           // the data lines were checked after the start
+  volatile bool updating = false;     // new firmware is coming in: leave everything alone
   volatile bool rebuild = false;      // the LED map has to be made again
   uint32_t saveAt = 0;                // 0 = nothing to save
 

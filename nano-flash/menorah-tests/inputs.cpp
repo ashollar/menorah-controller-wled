@@ -74,6 +74,15 @@ int main(){
   int8_t p[PARTS];assert(readPins("5,6,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,11,12",p)&&p[19]==14);assert(readPins("14,6,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,11,12",p)&&p[19]==-1);assert(!readPins("5,6,7",p));
   // the lower part of the 10 ft stem has no bulb and starts at pixel 0. The top has one, and so has the stem of the 6 ft
   const Model a=modelOf(PRESETS[0]),b=modelOf(PRESETS[1]);assert(!a.s[8].bulb&&!a.s[8].tipFirst&&a.s[9].bulb&&b.s[8].bulb&&b.sections==9);puts("size switch ok");}
+ // ---- locks. The hard reset on the box still works, and takes them off
+ {shared.pins[PIN_SIZE_SWITCH]=-1;post({{"ec","0"},{"md","1"}});shared.night=3;for(int i=0;i<4;i++)PB[i]=shared.pins[PIN_BUTTONS+i];pass(1);
+  uint32_t seq=1;auto press=[&](uint8_t code){uint8_t m[13]={0x81,uint8_t(seq++),9,0,0,0x20,code,1,90,1,2,3,4},from[6]={1,2,3,4,5,6};assert(menorah.onEspNowMessage(from,m,13));pass(.1);};
+  press(3);assert(shared.night==4);post({{"lr","1"},{"lb","1"}});assert(get().find("\"lr\":1,\"lb\":1")!=std::string::npos);const uint32_t heard=pressCount;for(int c:{1,2,3,8,9,16,17,18,19,20,21,22})press(c);assert(shared.night==4&&bri==255&&pressCount==heard+12);
+  const uint8_t lv=shared.level;hold({BOX_BLUE},.2);hold({BOX_BLUE},4);hold({BOX_GREEN},.2);hold({BOX_GREEN},4);hold({BOX_BRIGHTNESS},.2);hold({BOX_NIGHT},.2);hold({BOX_BLUE,BOX_GREEN},5);assert(shared.night==4&&shared.level==lv&&shared.nightMode==AT_SUNSET&&!shared.saving);
+  powerLoss(0);doInitBusses=false;pass(1);assert(shared.lockRemotes&&shared.lockBox);for(int i=0;i<4;i++)PB[i]=shared.pins[PIN_BUTTONS+i];
+  hold({BOX_BLUE,BOX_GREEN},11);doInitBusses=false;pass(1);assert(shared.night==1&&!shared.lockRemotes&&!shared.lockBox);press(3);hold({BOX_NIGHT},.2);assert(shared.night==3);puts("locks ok");}
+ // ---- new firmware: what was on is saved, not the lights that WLED takes apart
+ {post({{"fx","60"},{"c","102030,405060,708090"}});menorah.onUpdateBegin(true);strip.s.mode=0;strip.s.colors[0]=strip.s.colors[1]=0;pass(20);menorah.addToConfig(cfg);assert(CFG["effect"]==60&&CFGS["theme"]=="102030,405060,708090");shared.updating=false;shared.started=true;puts("update ok");}
  // ---- WLED's phone apps find it
  {assert(std::string(serverDescription)=="Beams of Light Menorah"&&!MDNS.begins);apActive=true;pass(5);assert(MDNS.begins==1&&MDNS.called=="wled-a1b2c3 http wled mac=f412faa1b2c3");
   MDNS.end();lastReconnectAttempt=9;pass(5);assert(MDNS.begins==2);HOMEWIFI=true;pass(5);interfacesInited=true;pass(5);assert(MDNS.begins==2);interfacesInited=HOMEWIFI=false;pass(5);assert(MDNS.begins==3);puts("phone apps ok");}

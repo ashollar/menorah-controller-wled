@@ -41,7 +41,7 @@ struct Paired {
 
 struct Change {
   int8_t   on = -1, level = -1, night = -1, smooth = -1; // -1 = leave it as it is
-  int8_t   nightMode = -1, delay = -1, saving = -1;
+  int8_t   nightMode = -1, delay = -1, saving = -1, lockRemotes = -1, lockBox = -1;
   int32_t  sunLevel = -1;
   int16_t  effect = -1, speed = -1, intensity = -1;
   uint8_t  mineCount = 0, mine[MAX_MINE];

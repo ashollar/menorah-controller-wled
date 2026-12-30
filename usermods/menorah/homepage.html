@@ -128,11 +128,14 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
   <div class="card"><h3>Saving power</h3><div class="row" role="group" aria-label="Saving power"><button data-e="off">Off</button><button data-e="eco">Eco</button><button data-e="dim">Dimmer at night</button></div><p class="soft" id="et"></p></div>
   <div class="card"><h3>Remote</h3><p id="pr0"></p><div style="display:grid;gap:12px"><p class="soft">More than one menorah nearby? Pair each one with its own remote, so a remote only changes its own menorah.</p><div id="prl" style="display:grid;gap:8px"></div>
     <div id="prw" style="display:grid;gap:10px" role="status" hidden><p><b>Press ON on the remote you want to pair.</b> <span id="prs"></span></p><div class="row"><button id="prx">Cancel</button><button class="go" id="prt">Preview only: act as if ON was pressed</button></div></div>
-    <div class="row"><button id="prb"></button><button id="pra">Let any remote work</button></div></div></div>
+    <div class="row"><button id="prb"></button><button id="pra">Let any remote work</button></div></div>
+    <p id="lkrt"></p><button id="lkr" style="justify-self:start"></button></div>
+  <div class="card"><h3>Buttons on the box</h3><p id="lkbt"></p><button id="lkb" style="justify-self:start"></button></div>
   <div class="card pre"><h3>Menorah's Wi-Fi</h3><p id="wt"></p><div class="row"><button id="wo"></button><button id="wr">Remove password</button></div>
     <p class="soft">Locked out? Hold the green and blue buttons on the box together for 10 seconds, until all the lights flash. This is a hard reset: it removes the password, and also erases all your settings.</p></div>
+  <div class="card"><h3>Update firmware</h3><p id="uv"></p><p>Download the update file from Beams of Light while you have internet. Then join the menorah's Wi-Fi, come back here and choose it. Keep the menorah plugged in until it restarts.</p><p class="soft">Your settings, effects and themes are kept.</p><input type="file" id="uf" accept=".bin" hidden><button id="ub" style="justify-self:start">Choose update file</button><progress id="ug" max="1" value="0" style="width:100%" aria-label="Update firmware" hidden></progress><p id="um" role="status" hidden></p></div>
   <p class="soft" id="later" hidden>The Wi-Fi password comes in a later update.</p>
-  <button id="ao" class="nav"><span>Advanced<small id="as">Log, calibration, size, pins, update and reset</small></span></button>
+  <button id="ao" class="nav"><span>Advanced<small id="as">Log, calibration, size, pins and reset</small></span></button>
   <p class="soft" data-lk>Preview, not connected to a menorah.</p></div></section></div>
 <!-- Advanced: for setup and repairs -->
 <div class="rest" id="advp" hidden><section><div class="wrap">
@@ -158,7 +161,6 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
     <p class="soft" id="pn1" hidden>The LED data lines, the buttons, their lights and the size switch are used now. The sensor and clock chip pins are saved for a later update.</p><div id="pl"></div><p class="soft" id="pf"></p><p id="pm" role="status" hidden></p>
     <div class="row"><button class="go" id="pg">Save pins</button><button id="pu">Undo changes</button><button id="pd">Factory pins</button></div></div>
   <div class="card"><h3>Export setup</h3><p>Downloads this menorah's setup as a file: size, measures, LED counts, calibration, strips and pins. Use it to make this the preset for new menorahs. Save your changes first.</p><p class="soft">Effects, colors, nights and remotes are not in it. If nothing downloads, open 4.3.2.1 in your normal browser.</p><button id="ex" style="justify-self:start">Download setup file</button></div>
-  <div class="card pre"><h3>Update firmware</h3><p>Download the update file from Beams of Light while you have internet. Then join the menorah's Wi-Fi, come back here and choose it. Keep the menorah plugged in until it restarts.</p><p class="soft">Your settings, effects and themes are kept.</p><input type="file" id="uf" accept=".bin" hidden><button id="ub" style="justify-self:start">Choose update file</button><p class="soft" id="um" role="status" hidden></p></div>
   <div class="card"><h3>Hard reset</h3><p>Erases everything on this menorah and starts it like new. Try this last, if nothing else fixes the problem.</p><p class="soft">Holding the green and blue buttons on the box for 10 seconds does the same thing.</p><button id="hb" style="justify-self:start">Hard reset</button></div>
   <p class="soft" data-lk>Preview, not connected to a menorah.</p></div></section></div>
 </main>
@@ -251,7 +253,6 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Locked out? Hold the green and blue buttons on the box together for 10 seconds, until all the lights flash. This is a hard reset: it removes the password, and also erases all your settings.","ננעלת בחוץ? לחצו יחד על הכפתור הירוק והכחול שעל הקופסה במשך 10 שניות, עד שכל האורות מהבהבים. זהו איפוס מלא: הוא מסיר את הסיסמה וגם מוחק את כל ההגדרות שלך.","无法连接？同时按住控制盒上的绿色和蓝色按钮 10 秒，直到所有灯闪烁。这是恢复出厂设置：会取消密码，也会清除您的所有设置。"],
 ["The Wi-Fi password comes in a later update.","סיסמת ה-Wi-Fi תגיע בעדכון הבא.","Wi-Fi 密码将在以后的更新中提供。"],
 ["Advanced","מתקדם","高级"],
-["Log, calibration, size, pins, update and reset","יומן, כיול, גודל, פינים, עדכון ואיפוס","日志、校准、尺寸、引脚、更新和重置"],
 ["Preview, not connected to a menorah.","תצוגה מקדימה, לא מחובר לחנוכייה.","预览，未连接烛台。"],
 ["Back to Settings","חזרה להגדרות","返回设置"],
 ["For setup and repairs only.","להתקנה ולתיקונים בלבד.","仅供安装和维修使用。"],
@@ -288,6 +289,33 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Download the update file from Beams of Light while you have internet. Then join the menorah's Wi-Fi, come back here and choose it. Keep the menorah plugged in until it restarts.","הורידו את קובץ העדכון מ-Beams of Light כשיש אינטרנט. אחר כך התחברו ל-Wi-Fi של החנוכייה, חזרו לכאן ובחרו אותו. השאירו את החנוכייה מחוברת לחשמל עד שתופעל מחדש.","请在有网络时从 Beams of Light 下载更新文件，然后连接烛台的 Wi-Fi，回到此处选择该文件。重启完成前请勿断电。"],
 ["Your settings, effects and themes are kept.","ההגדרות, האפקטים וערכות הצבעים נשמרים.","您的设置、效果和配色都会保留。"],
 ["Choose update file","בחירת קובץ עדכון","选择更新文件"],
+["Installed: a test version.","מותקן: גרסת ניסיון.","已安装：测试版本。"],
+["Installed: version {0}.","מותקן: גרסה {0}.","已安装：版本 {0}。"],
+["Updated from {0} to {1}","עודכן מ-{0} ל-{1}","已从 {0} 更新到 {1}"],
+["Done. The menorah is updated.","בוצע. החנוכייה עודכנה.","完成。烛台已更新。"],
+["The menorah didn't come back yet. Join its Wi-Fi again and open this page. If the lights stay off, unplug it and plug it back in.","החנוכייה עוד לא חזרה. התחברו שוב ל-Wi-Fi שלה ופתחו את הדף הזה. אם האורות נשארים כבויים, נתקו אותה מהחשמל וחברו שוב.","烛台尚未恢复。请重新连接它的 Wi-Fi 并打开此页面。如果灯仍不亮，请拔下电源再插上。"],
+["{0} isn't an update file. Nothing was changed.","{0} אינו קובץ עדכון. שום דבר לא השתנה.","{0} 不是更新文件。未做任何更改。"],
+["Preview only: updates install from the menorah itself.","תצוגה בלבד: עדכונים מותקנים מהחנוכייה עצמה.","仅为预览：更新需从烛台本身安装。"],
+["Installing. Don't unplug the menorah.","מתקין. אל תנתקו את החנוכייה מהחשמל.","正在安装。请勿拔下烛台电源。"],
+["Installed. The menorah is starting again, about 20 seconds.","הותקן. החנוכייה מופעלת מחדש, כ-20 שניות.","已安装。烛台正在重新启动，约 20 秒。"],
+["This file isn't for this menorah. Nothing was changed.","הקובץ הזה אינו מתאים לחנוכייה הזאת. שום דבר לא השתנה.","此文件不适用于本烛台。未做任何更改。"],
+["The update didn't install. The menorah keeps its old version. Stay close to it and try again.","העדכון לא הותקן. החנוכייה נשארת עם הגרסה הישנה. הישארו קרוב אליה ונסו שוב.","更新未安装。烛台保留旧版本。请靠近烛台后重试。"],
+["Buttons on the box","הכפתורים שעל הקופסה","控制盒按钮"],
+["Unlock the remotes","ביטול נעילת השלטים","解锁遥控器"],
+["Lock the remotes","נעילת השלטים","锁定遥控器"],
+["Locked. Remotes can't change anything.","נעול. שלטים לא יכולים לשנות דבר.","已锁定。遥控器无法更改任何设置。"],
+["Remotes can change the lights.","שלטים יכולים לשנות את האורות.","遥控器可以更改灯光。"],
+["Remotes locked","השלטים ננעלו","遥控器已锁定"],
+["Remotes unlocked","נעילת השלטים בוטלה","遥控器已解锁"],
+["Unlock the buttons","ביטול נעילת הכפתורים","解锁按钮"],
+["Lock the buttons","נעילת הכפתורים","锁定按钮"],
+["Locked. Only a hard reset still works: hold green and blue together for 10 seconds. It also takes the locks off.","נעול. רק איפוס מלא עדיין עובד: לחצו יחד על הירוק והכחול במשך 10 שניות. הוא גם מבטל את הנעילות.","已锁定。只有恢复出厂设置仍有效：同时按住绿色和蓝色按钮 10 秒。它也会解除锁定。"],
+["The buttons on the box can change the night, the timer, eco and brightness.","הכפתורים שעל הקופסה יכולים לשנות את הלילה, הטיימר, מצב החיסכון והבהירות.","控制盒按钮可以更改夜数、定时、节能和亮度。"],
+["Buttons locked","הכפתורים ננעלו","按钮已锁定"],
+["Buttons unlocked","נעילת הכפתורים בוטלה","按钮已解锁"],
+["Remotes","שלטים","遥控器"],
+["locked","נעול","已锁定"],
+["unlocked","לא נעול","未锁定"],
 ["Hard reset","איפוס מלא","恢复出厂设置"],
 ["Erases everything on this menorah and starts it like new. Try this last, if nothing else fixes the problem.","מוחק הכול בחנוכייה הזאת ומתחיל כמו חדשה. נסו זאת אחרון, רק אם שום דבר אחר לא פתר את הבעיה.","清除这座烛台上的所有内容，恢复到全新状态。请在其他方法都无效时最后使用。"],
 ["Holding the green and blue buttons on the box for 10 seconds does the same thing.","לחיצה של 10 שניות על הכפתור הירוק והכחול שעל הקופסה עושה אותו דבר.","按住控制盒上的绿色和蓝色按钮 10 秒，效果相同。"],
@@ -374,8 +402,6 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["{0} moved to {1}.","{0} עבר אל {1}.","{0}已移至 {1}。"],
 ["{0} has no pin now. Pick one for it.","ל{0} אין פין עכשיו. בחרו לו אחד.","{0}现在没有引脚，请为它选一个。"],
 ["Set to {0}","הוגדר ל-{0}","已设为 {0}"],
-["Chosen: {0}. Installing works once this page is connected to the new firmware. Nothing was changed.","נבחר: {0}. ההתקנה תפעל כשהדף יחובר לקושחה החדשה. שום דבר לא השתנה.","已选择：{0}。此页面连接新固件后才能安装。未做任何更改。"],
-["{0} isn't an update file. Its name should end in .bin.","{0} אינו קובץ עדכון. שמו צריך להסתיים ב-.bin","{0} 不是更新文件。文件名应以 .bin 结尾。"],
 ["Strip type: {0}","סוג הפס: {0}","灯带类型：{0}"],
 ["Strip color order: {0}","סדר הצבעים בפס: {0}","灯带颜色顺序：{0}"],
 ["Color {0}","צבע {0}","颜色 {0}"],
@@ -1156,7 +1182,7 @@ const MOVED={rup:'supb',rainbow:'supb',arrows:'aup',rring:'coutb',spinrays:'rray
 const DEV=0;
 const CKEY='bol-cut';let cut=new Set(DEV?FX.filter(f=>!DEV.includes(f.no)).map(f=>f.id):[]);if(!DEV)try{cut=new Set((JSON.parse(localStorage.getItem(CKEY))||[]).filter(i=>by[i]))}catch(e){}
 const begin=()=>{const L=START.filter(i=>!cut.has(i));return L.length?L:[FX.find(f=>!cut.has(f.id)).id]};
-const KEY='bol-home-2',DEF=()=>({on:1,night:5,mode:'sun',delay:0,eco:'off',bri:5,fx:'rise',mine:begin(),own:[],sel:CS[0].id,live:CS[0].c,sm:0,tune:{},ft:10,board:'nano',pins:{},co:0,st:0,shape:null,white:0,skip:0,limit:5000,lock:0,pair:[]});
+const KEY='bol-home-2',DEF=()=>({on:1,night:5,mode:'sun',delay:0,eco:'off',bri:5,fx:'rise',mine:begin(),own:[],sel:CS[0].id,live:CS[0].c,sm:0,tune:{},ft:10,board:'nano',pins:{},co:0,st:0,shape:null,white:0,skip:0,limit:5000,lock:0,lockR:0,lockB:0,pair:[]});
 Object.assign(S,DEF());try{let o=JSON.parse(localStorage.getItem(KEY));if(o&&!('live' in o)){o.own=(o.cs||[]).filter(c=>c.id[0]==='u'&&c.c).map(c=>({...c,c:c.c[1]?c.c:[c.c[0],[0,0,0]]}));delete o.cs;delete o.sel;delete o.sh}
   if(o){Object.assign(S,o);S.mine=[...new Set(S.mine.map(i=>MOVED[i]||i))].filter(i=>by[i]&&!cut.has(i));S.fx=MOVED[S.fx]||S.fx;if(!S.mine.length)S.mine=begin();if(!by[S.fx]||cut.has(S.fx))S.fx=S.mine[0]}}catch(e){}
 if(!S.live){const q=CS.find(c=>c.id==='Full color');S.live=q.c.map(c=>[...c]);S.sm=1;S.sel=q.id} /* saved before Rainbow was a theme like the others */
@@ -1270,7 +1296,7 @@ const demoToggle=()=>{test=null;if(demo){demoStop();return ui()}demo={list:shuff
 /* Settings: when the night moves on, delay, saving power */
 /* same rules as the buttons on the box: the delay is for this run only, and changing the mode clears it */
 function setup(){
-  pairUi();
+  pairUi();lockUi();verUi();
   const m=S.mode,d=S.delay;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));document.querySelectorAll('[data-e]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.e===S.eco));
   $('dl').hidden=m==='off';$('dl').style.display=m==='off'?'none':'';$('dm').disabled=!d;$('dp').disabled=d>7;$('dv').textContent=m==='sun'?d===1?tr('1 sunset'):_`${d} sunsets`:d===1?tr('1 hour'):_`${d} hours`;
   $('dt').textContent=m==='off'?tr('The night changes only when someone presses the moon button.'):m==='sun'?(d>1?_`Skips the next ${d} sunsets, then adds a night at each one. Good for setting up early.`:d?tr('Skips the next sunset, then adds a night at each one. Good for setting up early.'):tr('Adds a night at every sunset.')):d?_`Waits ${24+d} hours the first time, then 24 hours each time.`:tr('Adds a night every 24 hours, counting from when you turn this on.');
@@ -1295,7 +1321,7 @@ $('prl').onclick=e=>{const a=e.target.dataset.un;if(a)pairSet(S.pair.filter(v=>v
 const LOST="Lost the menorah. Check that you're on its Wi-Fi";let link=null,dev=null,raw='',busy=false,quiet=0,miss=0,met=false;
 /* the menorah's numbers for when the night moves on, and for saving power */
 const MODES=['off','sun','24'],SAVES=['off','eco','dim'];
-const want=()=>{const[sx,ix]=tune(S.fx),d=dev||{};return{on:S.on?1:0,bri:S.bri,night:S.night,fx:by[S.fx].no,sx,ix,sm:S.sm?1:0,md:MODES.indexOf(S.mode),dl:S.delay,ec:SAVES.indexOf(S.eco),c:S.live.map(c=>hex(c).slice(1)).join(),mine:S.mine.map(i=>by[i].no).join(),ft:S.ft,cal:calText(S.cal,S.cnt),pins:pinWas().map(v=>v??-1).join(),co:S.co,st:S.st,sh:shapeNow().join(),wh:S.white,sp:S.skip,mx:S.limit,pair:S.pair.join()}};
+const want=()=>{const[sx,ix]=tune(S.fx),d=dev||{};return{on:S.on?1:0,bri:S.bri,night:S.night,fx:by[S.fx].no,sx,ix,sm:S.sm?1:0,md:MODES.indexOf(S.mode),dl:S.delay,ec:SAVES.indexOf(S.eco),lr:S.lockR?1:0,lb:S.lockB?1:0,c:S.live.map(c=>hex(c).slice(1)).join(),mine:S.mine.map(i=>by[i].no).join(),ft:S.ft,cal:calText(S.cal,S.cnt),pins:pinWas().map(v=>v??-1).join(),co:S.co,st:S.st,sh:shapeNow().join(),wh:S.white,sp:S.skip,mx:S.limit,pair:S.pair.join()}};
 /* calibration as text, only sections with something set: section:shift:LEDs more or fewer:flipped:counted, and :1 for the other bulb */
 const calText=(v,c)=>SEC.map((q,i)=>{const[o=0,d=0,f=0,b=0]=v?.[i]||[];return[i,+o,+d,+f,c?.[i]?1:0,...(b?[1]:[])]}).filter(a=>a.slice(1).some(Boolean)).map(a=>a.join(':')).join();
 let board='',badL=0,badW=0,sizeSw=0;const takeSetup=s=>{S.board=board;S.co=s.co;S.st=s.st;S.white=s.wh;S.skip=s.sp;S.limit=s.mx;if(S.ft!==s.ft){S.ft=s.ft;T=0;warm=false}{const L=s.sh.split(',').map(Number);S.shape=L.join()===shapeList(SPEC[S.ft]).join()?null:L}useModel();delete S.cal;delete S.cnt;if(s.cal){S.cal=fresh();S.cnt={};for(const v of s.cal.split(',')){const[i,o,d,f,c,b=0]=v.split(':').map(Number);S.cal[i]=[o,d,f,b];if(c)S.cnt[i]=1}}
@@ -1304,7 +1330,7 @@ const ask=async(o,to='/menorah')=>{const a=new AbortController(),t=setTimeout(()
 const send=async()=>{if(!DEV||!dev||busy)return;const w=want(),d={};for(const k in w)if(w[k]!==dev[k])d[k]=w[k];if('fx'in d){delete d.sx;delete d.ix;if(S.tune[S.fx]){d.sx=w.sx;d.ix=w.ix}}if(!Object.keys(d).length)return;
   dev=w;busy=true;try{await ask({method:'POST',body:new URLSearchParams(d)})}catch(e){dev=null}raw='';quiet=performance.now()+250;busy=false;send()};
 const take=s=>{const no=n=>FX.find(f=>f.no===n&&!cut.has(f.id)),f=no(s.fx);if(demo&&!(dev&&Object.keys(s).every(k=>k==='sx'||k==='ix'||s[k]===dev[k])))demo=null;
-  if(f){if(S.fx!==f.id){S.fx=f.id;T=0;warm=false}S.tune={[f.id]:[s.sx,s.ix]}}S.on=s.on;S.bri=s.bri;S.night=s.night;S.mode=MODES[s.md];S.delay=s.dl;S.eco=SAVES[s.ec];
+  if(f){if(S.fx!==f.id){S.fx=f.id;T=0;warm=false}S.tune={[f.id]:[s.sx,s.ix]}}S.on=s.on;S.bri=s.bri;S.night=s.night;S.mode=MODES[s.md];S.delay=s.dl;S.eco=SAVES[s.ec];S.lockR=s.lr;S.lockB=s.lb;
   S.live=s.c.split(',').map(h=>un('#'+h));S.sm=s.sm;const L=s.mine.split(',').map(n=>no(+n)?.id).filter(Boolean);if(L.length)S.mine=L;if(!met)logW=null;takeSetup(s);
   const m=t=>t&&t.c.map(hex).join()===S.live.map(hex).join()&&(t.s||0)===S.sm,A=schemesAll();S.sel=(A.find(t=>t.id===S.sel&&m(t))||A.find(m))?.id||'';
   const P=s.pair?s.pair.split(','):[],was=S.pair,came=wait>0&&P.find(a=>!was.includes(a));S.pair=P;
@@ -1312,7 +1338,7 @@ const take=s=>{const no=n=>FX.find(f=>f.no===n&&!cut.has(f.id)),f=no(s.fx);if(de
 /* the menorah numbers every press it hears, from any remote. Fetch the ones this page hasn't seen, with how long ago each was */
 let seen=0,newest=0;const heard=async()=>{const q=JSON.parse(await ask({},'/log?after='+seen));seen=q.n;for(const[ago,code,from,raw]of q.p){const i=CODE.indexOf(code),k=REM[i],who=' · '+_`remote ${from.toUpperCase()}`;
   log('remote',k?`${tr(k[3]||k[0])}, ${tr(k[1])} · ${_`code ${code}`}${who}`:code<0?`${tr('Unknown message')} · ${raw}${who}`:`${tr('Unknown button')} · ${_`code ${code}`}${who}`,newest=Math.max(newest,Date.now()-ago));if(test&&ago<3000){if(code===18||code===19)testAt(test.i+(code===19?1:-1));else if(code===2){test=null;ui()}}}};
-const poll=async()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]')&&performance.now()>quiet){try{const j=JSON.parse(await ask()),lg=j.lg;delete j.lg;board=j.board;if(j.bad!==badL||j.sw!==sizeSw){badL=j.bad;sizeSw=j.sw;setTimeout(ui)}for(const k of['board','bad','one','sw'])delete j[k];const t=JSON.stringify(j);miss=0;if(link!==true){link=true;raw='';ask({method:'POST',body:new URLSearchParams({tm:Math.floor(Date.now()/1000)})}).catch(()=>{})} /* the phone sets the menorah's clock */
+const poll=async()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]')&&performance.now()>quiet){try{const j=JSON.parse(await ask()),lg=j.lg;delete j.lg;board=j.board;if(j.bad!==badL||j.sw!==sizeSw){badL=j.bad;sizeSw=j.sw;setTimeout(ui)}ver=j.ver;for(const k of['ver','board','bad','one','sw'])delete j[k];const t=JSON.stringify(j);miss=0;if(link!==true){link=true;raw='';ask({method:'POST',body:new URLSearchParams({tm:Math.floor(Date.now()/1000)})}).catch(()=>{})} /* the phone sets the menorah's clock */
   if(!busy&&performance.now()>quiet&&t!==raw){const same=dev&&raw===''&&Object.entries(JSON.parse(t)).every(([k,v])=>dev[k]===v);raw=t;if(!same)take(j)}if(lg!==seen)await heard()}catch(e){if(++miss>2&&link!==false){link=false;dev=null;ui()}}
   for(const e of document.querySelectorAll('[data-lk]'))e.textContent=tr(link?'Connected to the menorah. Changes from the remote show here too.':"Not connected. Join the menorah's Wi-Fi, then come back to this page.")}setTimeout(poll,400)};
 /* on the controller: tell the menorah what to light, and repeat it every 2 seconds. If this page goes away, the menorah stops by itself after 10 */
@@ -1370,7 +1396,7 @@ const logUi=()=>{const L=LOG.filter(e=>logK==='all'||e.k===logK);for(const b of 
   $('lg').innerHTML=L.map(e=>`<div><time>${e.t}</time><span class="${e.k}">${esc(e.m)}</span></div>`).join('')||`<p class="soft">${logK==='remote'?tr('No remote presses yet. Press any button on the remote.'):tr('Nothing here yet.')}</p>`};
 const log=(k,m,at=Date.now())=>{if(logP)return;const i=LOG.findIndex(e=>e.at<=at);LOG.splice(i<0?LOG.length:i,0,{at,t:new Date(at).toTimeString().slice(0,8),k,m});if(LOG.length>200)LOG.pop();if(!$('advp').hidden)logUi()};
 /* writes down whatever changed since last time, whoever changed it */
-const watch=()=>{const f=by[S.fx],n={Lights:S.on?tr('on'):tr('off'),Effect:f.name,'Night':S.night,Brightness:S.bri*20+'%',Theme:nameC(),'Color A':hex(S.live[0]),"Color B":hex(S.live[1]),Speed:pct(tune(S.fx)[0]),Intensity:pct(tune(S.fx)[1]),Timer:tr({sun:'at sunset',24:'every 24 hours',off:'by hand'}[S.mode]),Delay:S.delay,'Saving power':tr({off:'off',eco:'eco',dim:'dimmer at night'}[S.eco])},w=logW;logW=n;if(!w)return;
+const watch=()=>{const f=by[S.fx],n={Lights:S.on?tr('on'):tr('off'),Effect:f.name,'Night':S.night,Brightness:S.bri*20+'%',Theme:nameC(),'Color A':hex(S.live[0]),"Color B":hex(S.live[1]),Speed:pct(tune(S.fx)[0]),Intensity:pct(tune(S.fx)[1]),Timer:tr({sun:'at sunset',24:'every 24 hours',off:'by hand'}[S.mode]),Delay:S.delay,'Saving power':tr({off:'off',eco:'eco',dim:'dimmer at night'}[S.eco]),Remotes:tr(S.lockR?'locked':'unlocked'),'Box buttons':tr(S.lockB?'locked':'unlocked')},w=logW;logW=n;if(!w)return;
   for(const k in n)if(n[k]!==w[k]&&n[k]!==''&&!((k==='Speed'||k==='Intensity')&&n.Effect!==w.Effect))log('change',`${tr(k)}: ${w[k]===''?'':w[k]+(lang==='he'?' ← ':' → ')}${n[k]}`)};
 $('lf').onclick=e=>{const k=e.target.dataset.k;if(k){logK=k;logUi();$('lg').scrollTop=0}};$('lp').onclick=()=>{logP=!logP;logUi()};$('lx').onclick=()=>{LOG.length=0;logUi()};
 $('lc').onclick=async()=>{const t=LOG.filter(e=>logK==='all'||e.k===logK).map(e=>`${e.t}  ${e.k.padEnd(7)} ${e.m}`).join('\n');let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch(e){}a.remove()}$('lc').textContent=ok?tr('Copied'):tr("Can't copy here");setTimeout(()=>$('lc').textContent=tr('Copy'),2000)};
@@ -1442,6 +1468,27 @@ const techPut=(v,bulbs)=>{const had=SEC.map((q,i)=>q.L.length?lenOf(i):0);S.whit
 const techKeep=()=>({shape:S.shape,white:S.white,skip:S.skip,limit:S.limit,cal:S.cal&&S.cal.map(v=>[...v]),cnt:S.cnt&&{...S.cnt}}),techBack=k=>{for(const q in k)if(k[q]===undefined)delete S[q];else S[q]=k[q];useModel();techNew();ui()};
 $('tg').onclick=()=>{const v=techRead();if(techBad(v))return techMark();const was=techKeep(),b={};for(const i of secs())if('b'+i in td)b[i]=td['b'+i];else b[i]=SEC[i].bulb;if(!E.G.top!==!v.top&&!('b4'in td))delete b[4];techPut(v,b);techNew();ui();toast(tr('Technical settings saved'),()=>techBack(was))};
 $('tu').onclick=techNew;$('tp').onclick=()=>{const was=techKeep();S.shape=null;S.white=S.skip=0;S.limit=5000;delete S.cal;delete S.cnt;useModel();techNew();ui();toast(_`Back to the ${MODELS[S.ft].n} preset`,()=>techBack(was))};
+/* Settings: update firmware. The file goes to WLED's own /update, which refuses anything that isn't made for this menorah, and then it starts again */
+let ver='',upping=false;const upSay=m=>{$('um').hidden=!m;$('um').textContent=m};
+const verUi=()=>{$('uv').hidden=!ver;$('uv').textContent=ver==='test'?tr('Installed: a test version.'):_`Installed: version ${ver}.`};
+const upBusy=on=>{upping=busy=on;$('ub').disabled=on;$('ug').hidden=!on;$('ug').value=0;(on?addEventListener:removeEventListener)('beforeunload',upStay)},upStay=e=>e.preventDefault();
+/* wait until it answers again, then load the page fresh: the new firmware can bring a new page */
+const upBack=async(old,n=0)=>{await new Promise(r=>setTimeout(r,n?2000:6000));try{const v=JSON.parse(await ask()).ver;upBusy(false);log('system',_`Updated from ${old} to ${v}`);upSay(tr('Done. The menorah is updated.'));setTimeout(()=>location.reload(),2500)}catch(e){if(n<60)return upBack(old,n+1);upBusy(false);upSay(tr("The menorah didn't come back yet. Join its Wi-Fi again and open this page. If the lights stay off, unplug it and plug it back in."))}};
+$('ub').onclick=()=>$('uf').click();
+$('uf').onchange=async()=>{const f=$('uf').files[0];$('uf').value='';if(!f||upping)return;
+  const first=new Uint8Array(await f.slice(0,1).arrayBuffer())[0];
+  if(!/\.bin$/i.test(f.name)||first!==0xE9||f.size<3e5)return upSay(_`${f.name} isn't an update file. Nothing was changed.`);
+  if(!DEV)return upSay(tr('Preview only: updates install from the menorah itself.'));
+  test=null;demoStop();ui();upBusy(true);upSay(tr("Installing. Don't unplug the menorah."));
+  const q=new XMLHttpRequest,d=new FormData,old=ver;d.append('update',f,'menorah-update.bin');q.open('POST','/update');
+  q.upload.onprogress=e=>{if(e.lengthComputable)$('ug').value=e.loaded/e.total;if(e.loaded===e.total)upSay(tr('Installed. The menorah is starting again, about 20 seconds.'))};
+  const fail=()=>{upBusy(false);upSay(/release|compatib|metadata|hardware/i.test(q.responseText)?tr("This file isn't for this menorah. Nothing was changed."):tr("The update didn't install. The menorah keeps its old version. Stay close to it and try again."))};
+  q.onload=()=>q.status===200?upBack(old):fail();q.onerror=fail;q.send(d)};
+/* Settings: lock the remotes, lock the buttons on the box. This page always works, and the hard reset on the box too, which takes both locks off */
+const LOCKS={lkr:{k:'lockR',on:'Unlock the remotes',off:'Lock the remotes',is:'Locked. Remotes can\'t change anything.',not:'Remotes can change the lights.',did:'Remotes locked',un:'Remotes unlocked'},
+lkb:{k:'lockB',on:'Unlock the buttons',off:'Lock the buttons',is:'Locked. Only a hard reset still works: hold green and blue together for 10 seconds. It also takes the locks off.',not:'The buttons on the box can change the night, the timer, eco and brightness.',did:'Buttons locked',un:'Buttons unlocked'}};
+const lockUi=()=>{for(const i in LOCKS){const q=LOCKS[i],on=!!S[q.k];press(i,on);$(i).textContent=tr(on?q.on:q.off);$(i+'t').textContent=tr(on?q.is:q.not)}};
+for(const i in LOCKS)$(i).onclick=()=>{const q=LOCKS[i];S[q.k]=S[q.k]?0:1;ui();toast(tr(S[q.k]?q.did:q.un),null)};
 /* Advanced: export the setup as a file, to build it into the firmware as the preset for this size */
 /* "settings" has the same names and values as POST /menorah, see firmware/web.h. The rest is for people. Only what belongs to the menorah itself, nothing the customer picked */
 const setupFile=()=>{const w=want(),leds={};for(const i of secs())leds[SEC_EN[i]]=lenOf(i)+(S.cnt?.[i]?' counted':' estimate');
@@ -1453,11 +1500,10 @@ $('ex').onclick=()=>{if(!DEV)return toast(tr('Preview only: the file downloads f
 $('wo').onclick=()=>{$('pwi').value='';$('pwe').textContent='';$('pw').showModal();$('pw').scrollTop=0;$('pwi').focus()};$('pwx').onclick=()=>$('pw').close();
 $('pwf').onsubmit=e=>{e.preventDefault();const v=$('pwi').value,m=v.length<8?tr('Too short. Use at least 8 characters.'):!/^[ -~]+$/.test(v)?tr('Use only English letters, numbers and common symbols.'):v!==v.trim()?tr('Take out the space at the start or end.'):'';if(m){$('pwe').textContent=m;return $('pwi').focus()}S.lock=1;$('pwi').value='';$('pw').close();ui();toast(tr('Password set. Phones need to join again'),null)};
 $('wr').onclick=()=>{S.lock=0;ui();toast(tr('Password removed. Phones need to join again'),null)};
-/* Advanced: menorah size, update and hard reset */
+/* Advanced: menorah size and hard reset */
 /* menorah presets. Calibration belongs to one size, so changing size starts it fresh, with Undo */
 $('fts').onclick=e=>{const k=+e.target.dataset.ft;if(!k||k===S.ft)return;test=null;demoStop();const was=[S.ft,S.cal,S.cnt,S.shape],go=(f,c,n,g=null)=>{S.ft=f;S.shape=g;if(c)S.cal=c;else delete S.cal;if(n)S.cnt=n;else delete S.cnt;useModel();T=0;warm=false;pinNew();ui()};go(k);toast(_`Set to ${MODELS[k].n}`,()=>go(...was))};
-/* Advanced: update and hard reset. The controller does the real install; here only the choice is shown */
-$('ub').onclick=()=>$('uf').click();$('uf').onchange=()=>{const f=$('uf').files[0];if(!f)return;$('um').hidden=false;$('um').textContent=/\.bin$/i.test(f.name)?_`Chosen: ${f.name}. Installing works once this page is connected to the new firmware. Nothing was changed.`:_`${f.name} isn't an update file. Its name should end in .bin.`;$('uf').value=''};
+/* Advanced: hard reset */
 $('hb').onclick=()=>{$('hd').showModal();$('hd').scrollTop=0};$('hx').onclick=()=>$('hd').close();
 $('hg').onclick=async()=>{test=null;demoStop();if(DEV){try{await ask({method:'POST',body:new URLSearchParams({reset:1})})}catch(e){$('hd').close();return toast(tr("Not reset. Check that you're on the menorah's Wi-Fi, then try again"),null)}dev=null;raw='';S.own=[];S.tune={};editing=false;$('hd').close();ui();return toast(tr('Everything is back to new'),null)}const{ft,board,co,st,white,skip,limit}=S;for(const k in S)delete S[k];Object.assign(S,DEF(),{ft,board,co,st,white,skip,limit});useModel();pinNew();editing=false;$('hd').close();ui();rowAll();$('mine').scrollLeft=$('pals').scrollLeft=0;toast(tr('Everything is back to new'),null)};
 /* The color wheel pop-up */
@@ -1500,7 +1546,7 @@ addEventListener('pointerdown',e=>{if(!e.target.closest('#lb,#lm'))langMenu(fals
 /* Starts everything. Keep it last */
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;let last=0;if(still)T=2.4;
 const frame=n=>{const dt=Math.min(.05,(n-last)/1000||0);last=n;if(!still)T+=dt*rate(tune(S.fx)[0],S.fx);else T=2.4;if(test){test.t+=dt;if(test.t>=STEPS[test.i].s)testAt(test.i+1)}else if(demo&&S.on){demo.t+=dt*rate(tune(S.fx)[0],S.fx);if(demo.t>=E.round(S.fx))demoAt(demo.i+1)}draw();requestAnimationFrame(frame)};
-const devText=()=>{if(DEV){$('as').textContent=tr('Log, calibration, size, pins and reset');$('hl').textContent=tr("tonight's number, speed, intensity, colors and brightness")}};
+const devText=()=>{if(DEV){$('hl').textContent=tr("tonight's number, speed, intensity, colors and brightness")}};
 if(DEV){for(const e of document.querySelectorAll('.pre'))e.hidden=true;$('rv').hidden=true;$('later').hidden=false;$('pn1').hidden=false;$('hw').hidden=$('prt').hidden=true;poll()}
 speak(lang);const ro=new ResizeObserver(size);ro.observe(cv);requestAnimationFrame(frame);
 }

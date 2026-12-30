@@ -8,7 +8,7 @@
  *             For 10 seconds after blue turned something on, each press is the delay instead: 1 to 8, then 0. The bulbs flash the number.
  *             Light: solid = eco, breathing = dimmer at night.
  * Brightness  100, 80 ... 0%, then 100% again.   Night  the next night.   These two have no light.
- * Blue and green together for 10 seconds: hard reset. All the lights flash 5 times.
+ * Blue and green together for 10 seconds: hard reset. All the lights flash 5 times. This one also works while the box is locked on the page.
  * Empty clock battery: blue and green flash for 3 minutes after the plug goes in.
  *
  * Each button connects its pin to ground when pressed. The pin of a light is high when the light is on. NOT TESTED with real buttons.
@@ -25,6 +25,7 @@ struct BoxButton {
 static BoxButton button[BOX_BUTTONS];
 
 static void shortPress(int which) {
+  if (shared.lockBox) return;
   switch (which) {
     case BOX_BLUE:       leave(shared.nightMode != BY_HAND ? NIGHT_BY_HAND : NIGHT_AT_SUNSET); break;
     case BOX_GREEN:      leave(shared.askDelay.running() ? NEXT_DELAY : shared.saving != NO_SAVING ? SAVING_OFF : SAVING_ECO); break;
@@ -34,6 +35,7 @@ static void shortPress(int which) {
 }
 
 static void longPress(int which) {
+  if (shared.lockBox) return;
   if (which == BOX_BLUE) leave(NIGHT_EVERY_24H);
   if (which == BOX_GREEN) leave(SAVING_DIMMER);
 }

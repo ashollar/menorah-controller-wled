@@ -70,7 +70,7 @@ struct JsonVariant{std::string k;void operator=(uint32_t v){CFG[k]=v;}void opera
 struct JsonObject{JsonVariant operator[](const char*n){return{n};}bool isNull(){return !cfgHas;}JsonObject createNestedObject(const char*){return{};}JsonObject(){}JsonObject(JsonVariant){}};
 template<class T>bool getJsonValue(JsonVariant v,T&d,uint32_t def){if(!CFG.count(v.k)){d=def;return false;}d=CFG[v.k];return true;}
 inline bool getJsonValue(JsonVariant v,std::string&d){if(!CFGS.count(v.k))return false;d=CFGS[v.k];return true;}
-struct Usermod{virtual void setup()=0;virtual void loop()=0;virtual void handleOverlayDraw(){}virtual void addToConfig(JsonObject&){}virtual bool readFromConfig(JsonObject&){return true;}virtual bool onEspNowMessage(uint8_t*,uint8_t*,uint8_t){return false;}};
+struct Usermod{virtual void setup()=0;virtual void loop()=0;virtual void handleOverlayDraw(){}virtual void onUpdateBegin(bool){}virtual void addToConfig(JsonObject&){}virtual bool readFromConfig(JsonObject&){return true;}virtual bool onEspNowMessage(uint8_t*,uint8_t*,uint8_t){return false;}};
 #define REGISTER_USERMOD(x)
 #define HTTP_GET 1
 #define HTTP_POST 2

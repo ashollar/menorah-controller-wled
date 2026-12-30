@@ -1,6 +1,6 @@
 import subprocess,threading,json,re,time,http.server,urllib.parse
 from playwright.sync_api import sync_playwright
-P=subprocess.Popen(['/tmp/host/sim'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True);K=threading.Lock();down=False;posts=[];times=[];counts=[]
+P=subprocess.Popen(['/tmp/host/sim'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True);K=threading.Lock();down=False;posts=[];times=[];counts=[];uploads=[]
 def do(l):
     with K: P.stdin.write(l+'\n');P.stdin.flush();return P.stdout.readline().strip()
 h=open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'../../usermods/menorah/menorah_page.h')).read();page=bytes(map(int,re.search(r'\{(.*)\}',h,re.S)[1].strip().strip(',').split(',')))
@@ -18,7 +18,8 @@ class H(http.server.BaseHTTPRequestHandler):
         else:s.out(do('GET').encode(),'application/json')
     def do_POST(s):
         if down:s.connection.close();return
-        b=urllib.parse.unquote(s.rfile.read(int(s.headers['Content-Length'])).decode());assert 'urlencoded' in s.headers['Content-Type'];
+        raw=s.rfile.read(int(s.headers['Content-Length']));b=urllib.parse.unquote(raw.decode('latin1'));assert ('multipart' if s.path=='/update' else 'urlencoded') in s.headers['Content-Type'];
+        if s.path=='/update':uploads.append(1);bad=b'OTHER' in raw;s.send_response(500 if bad else 200);q=b'Firmware release mismatch' if bad else b'ok';s.send_header('Content-Length',str(len(q)));s.end_headers();s.wfile.write(q);return
         if s.path=='/tool':counts.append(b);s.out(do('TOOL '+b).encode(),'application/json');return
         (times if b.startswith('tm=') else posts).append(b);s.out(do('POST '+b).encode(),'text/plain')
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',8099),H);threading.Thread(target=srv.serve_forever,daemon=True).start()
@@ -73,7 +74,15 @@ with sync_playwright() as p:
     g.click('#gear');w(400);on=lambda q:g.get_attribute(q,'aria-pressed')=='true';chk('timer and power saving show',g.is_visible('[data-m="24"]') and g.is_visible('[data-e=eco]') and on('[data-m=sun]') and on('[data-e=off]'))
     g.click('[data-m="24"]');g.click('#dp');g.click('#dp');g.click('[data-e=dim]');w(700);a=st();chk('set on the page',(a['md'],a['dl'],a['ec'])==(2,2,2),a)
     do('POST md=1&ec=1');w(900);chk('set on the box',on('[data-m=sun]') and on('[data-e=eco]') and g.inner_text('#dv')=='0 sunsets',g.inner_text('#dv'));g.screenshot(path='/tmp/set.png',full_page=True)
-    do('POST ec=0');w(700);g.go_back();w(400)
+    # locks
+    n=st()['night'];g.click('#lkr');w(600);do('PRESS 3');w(300);chk('remotes locked',st()['lr']==1 and st()['night']==n and on('#lkr') and 'Locked' in g.inner_text('#lkrt'));g.click('#lkr');w(600);do('PRESS 3');w(600);chk('and unlocked',st()['lr']==0 and st()['night']==(n+1)%9)
+    g.click('#lkb');w(600);chk('box locked',st()['lb']==1);g.screenshot(path='/tmp/set2.png',full_page=True);do('POST lb=0');w(900);chk('unlocked elsewhere',not on('#lkb'))
+    # update
+    open('/tmp/bad.txt','w').write('x');open('/tmp/other.bin','wb').write(b'\xe9OTHER'+b'0'*400000);open('/tmp/small.bin','wb').write(b'\xe9');open('/tmp/good.bin','wb').write(b'\xe9'+b'0'*400000)
+    um=lambda:g.inner_text('#um');chk('installed version',g.inner_text('#uv')=='Installed: a test version.',g.inner_text('#uv'))
+    for q in('/tmp/bad.txt','/tmp/small.bin'):g.set_input_files('#uf',q);w(300);chk('not an update file',"isn't an update file" in um() and not uploads,um())
+    g.set_input_files('#uf','/tmp/other.bin');w(1500);chk('made for something else',"isn't for this menorah" in um() and g.is_enabled('#ub'),um());g.set_input_files('#uf','/tmp/good.bin');w(1500);chk('installing','starting again' in um() and g.is_disabled('#ub'),um());w(6500);chk('done','Done' in um(),um());w(4500);chk('fresh page after that',g.is_visible('#gear') and len(uploads)==2)
+    g.click('#gear');w(500);do('POST ec=0');w(700);g.go_back();w(400)
     # theme, rainbow
     g.locator('#pals [data-use]').nth(6).click();w();print('  theme',st()['c'],st()['sm'],T('pos'))
     g.locator('#pals [data-use]').nth(1).click();w();chk('Rainbow is six blended colors',st()['c']=='ff0000,ffff00,00ff00,00ffff,0000ff,ff00ff' and st()['sm']==1 and 'Rainbow' in T('pos'),T('pos'))
@@ -95,7 +104,7 @@ with sync_playwright() as p:
     down=True;w(4500);chk('lost','Lost' in T('pos'),T('pos'));do('PRESS 19');down=False;w(1500);chk('back','Lost' not in T('pos'),T('pos'))
     # the log on the board: real presses, once each, newest on top
     g.goto('http://127.0.0.1:8099/');w();g.click('#gear');g.click('#ao');w(300);g.click('#lf [data-k=remote]');g.click('#lx')
-    chk('board shows the tools',all(g.is_visible(x) for x in['#cn1','#st','#cal','#co','#fp','#pl','#hb','#fts']) and not g.is_visible('#ub') and not g.is_visible('#bds'));print('  card:',g.inner_text('#cn1').replace(chr(10),' | '))
+    chk('board shows the tools',all(g.is_visible(x) for x in['#cn1','#st','#cal','#co','#fp','#pl','#hb','#fts']) and  not g.is_visible('#bds'));print('  card:',g.inner_text('#cn1').replace(chr(10),' | '))
     from pathlib import Path;codes=[1,2,1,3,8,9,16,17,18,19,20,21,22,77]
     for q in codes:do(f'PRESS {q}');w(120)
     w();L=g.inner_text('#lg').split(chr(10));print('  '+chr(10).join(L).replace(chr(10),chr(10)+'  '));got=[int(m) for m in re.findall(r'code (\d+)',chr(10).join(L))]

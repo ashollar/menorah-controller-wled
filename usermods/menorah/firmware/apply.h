@@ -104,6 +104,7 @@ static void resetAll() {
   useNightMode(AT_SUNSET);
   shared.delay = 0;
   shared.saving = NO_SAVING;
+  shared.lockRemotes = shared.lockBox = false;
   startMine();
   setPairing(false);
   setPaired(Paired());
@@ -190,6 +191,8 @@ static void apply(const Change& c) {
   if (c.nightMode >= 0) useNightMode(c.nightMode);
   if (c.delay >= 0 && shared.nightMode != BY_HAND) shared.delay = c.delay;
   if (c.saving >= 0) shared.saving = c.saving;
+  if (c.lockRemotes >= 0) shared.lockRemotes = c.lockRemotes;
+  if (c.lockBox >= 0) shared.lockBox = c.lockBox;
   if (c.sunLevel >= 0) shared.sunLevel = c.sunLevel;
   if (c.on >= 0) { if (toolOn()) wasOff = !c.on; else turnLights(c.on > 0); } // while counting: for afterwards
   changed();

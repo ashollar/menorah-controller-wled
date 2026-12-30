@@ -1,7 +1,6 @@
-/* Advanced: menorah size, update and hard reset */
+/* Advanced: menorah size and hard reset */
 /* menorah presets. Calibration belongs to one size, so changing size starts it fresh, with Undo */
 $('fts').onclick=e=>{const k=+e.target.dataset.ft;if(!k||k===S.ft)return;test=null;demoStop();const was=[S.ft,S.cal,S.cnt,S.shape],go=(f,c,n,g=null)=>{S.ft=f;S.shape=g;if(c)S.cal=c;else delete S.cal;if(n)S.cnt=n;else delete S.cnt;useModel();T=0;warm=false;pinNew();ui()};go(k);toast(_`Set to ${MODELS[k].n}`,()=>go(...was))};
-/* Advanced: update and hard reset. The controller does the real install; here only the choice is shown */
-$('ub').onclick=()=>$('uf').click();$('uf').onchange=()=>{const f=$('uf').files[0];if(!f)return;$('um').hidden=false;$('um').textContent=/\.bin$/i.test(f.name)?_`Chosen: ${f.name}. Installing works once this page is connected to the new firmware. Nothing was changed.`:_`${f.name} isn't an update file. Its name should end in .bin.`;$('uf').value=''};
+/* Advanced: hard reset */
 $('hb').onclick=()=>{$('hd').showModal();$('hd').scrollTop=0};$('hx').onclick=()=>$('hd').close();
 $('hg').onclick=async()=>{test=null;demoStop();if(DEV){try{await ask({method:'POST',body:new URLSearchParams({reset:1})})}catch(e){$('hd').close();return toast(tr("Not reset. Check that you're on the menorah's Wi-Fi, then try again"),null)}dev=null;raw='';S.own=[];S.tune={};editing=false;$('hd').close();ui();return toast(tr('Everything is back to new'),null)}const{ft,board,co,st,white,skip,limit}=S;for(const k in S)delete S[k];Object.assign(S,DEF(),{ft,board,co,st,white,skip,limit});useModel();pinNew();editing=false;$('hd').close();ui();rowAll();$('mine').scrollLeft=$('pals').scrollLeft=0;toast(tr('Everything is back to new'),null)};

@@ -6,9 +6,12 @@
   <div class="card"><h3>Saving power</h3><div class="row" role="group" aria-label="Saving power"><button data-e="off">Off</button><button data-e="eco">Eco</button><button data-e="dim">Dimmer at night</button></div><p class="soft" id="et"></p></div>
   <div class="card"><h3>Remote</h3><p id="pr0"></p><div style="display:grid;gap:12px"><p class="soft">More than one menorah nearby? Pair each one with its own remote, so a remote only changes its own menorah.</p><div id="prl" style="display:grid;gap:8px"></div>
     <div id="prw" style="display:grid;gap:10px" role="status" hidden><p><b>Press ON on the remote you want to pair.</b> <span id="prs"></span></p><div class="row"><button id="prx">Cancel</button><button class="go" id="prt">Preview only: act as if ON was pressed</button></div></div>
-    <div class="row"><button id="prb"></button><button id="pra">Let any remote work</button></div></div></div>
+    <div class="row"><button id="prb"></button><button id="pra">Let any remote work</button></div></div>
+    <p id="lkrt"></p><button id="lkr" style="justify-self:start"></button></div>
+  <div class="card"><h3>Buttons on the box</h3><p id="lkbt"></p><button id="lkb" style="justify-self:start"></button></div>
   <div class="card pre"><h3>Menorah's Wi-Fi</h3><p id="wt"></p><div class="row"><button id="wo"></button><button id="wr">Remove password</button></div>
     <p class="soft">Locked out? Hold the green and blue buttons on the box together for 10 seconds, until all the lights flash. This is a hard reset: it removes the password, and also erases all your settings.</p></div>
+  <div class="card"><h3>Update firmware</h3><p id="uv"></p><p>Download the update file from Beams of Light while you have internet. Then join the menorah's Wi-Fi, come back here and choose it. Keep the menorah plugged in until it restarts.</p><p class="soft">Your settings, effects and themes are kept.</p><input type="file" id="uf" accept=".bin" hidden><button id="ub" style="justify-self:start">Choose update file</button><progress id="ug" max="1" value="0" style="width:100%" aria-label="Update firmware" hidden></progress><p id="um" role="status" hidden></p></div>
   <p class="soft" id="later" hidden>The Wi-Fi password comes in a later update.</p>
-  <button id="ao" class="nav"><span>Advanced<small id="as">Log, calibration, size, pins, update and reset</small></span></button>
+  <button id="ao" class="nav"><span>Advanced<small id="as">Log, calibration, size, pins and reset</small></span></button>
   <p class="soft" data-lk>Preview, not connected to a menorah.</p></div></section></div>

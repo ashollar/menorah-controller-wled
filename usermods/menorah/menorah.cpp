@@ -21,6 +21,7 @@
 #include <vector>
 
 // The order matters: each part uses the ones above it
+#include "firmware/version.h"
 #include "firmware/shape.h"
 #include "firmware/wiring.h"
 #include "firmware/shared.h"    // everything the parts share
@@ -70,7 +71,18 @@ public:
     for (const Effect& e : EFFECTS) strip.addEffect(e.id, e.run, e.data);
   }
 
+  // New firmware comes in. WLED takes the lights apart now to make room, so keep what was on: it is saved from here, not from the lights
+  void onUpdateBegin(bool begins) override {
+    if (!begins || !shared.started) return;
+    const Segment& seg = strip.getMainSegment();
+    shared.effect = toNumber(seg.mode);
+    for (int i = 0; i < shared.themeSize; i++) shared.savedColor[i] = i < 2 ? seg.colors[i] & 0xFFFFFF : shared.moreColors[i - 2];
+    shared.updating = true;
+    shared.started = false;
+  }
+
   void loop() override {
+    if (shared.updating) return; // it always starts again after this, also when the update failed
     callOut();
     showWelcomePage = false; // skip WLED's first-start page
     if (doInitBusses) return; // WLED makes the data lines again at the end of this loop

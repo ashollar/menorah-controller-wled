@@ -74,7 +74,7 @@ static bool remoteMessage(const uint8_t* from, const uint8_t* data, uint8_t len)
     } else if (remote && (!paired.count || paired.has(from + 3))) step = stepOf(p.code);
   }
   portEXIT_CRITICAL(&pressLock);
-  if (step >= 0) leave((Step)step);
+  if (step >= 0 && !shared.lockRemotes) leave((Step)step);
   return remote;
 }
 

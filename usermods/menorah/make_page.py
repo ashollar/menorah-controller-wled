@@ -17,7 +17,8 @@ def join(text):
 
 page = join(read('page', 'page.html'))
 effects, words = json.loads(read('page', 'effects.json')), json.loads(read('page', 'lang', 'words.json'))
-for what, L in (('number', [e['no'] for e in effects]), ('id', [e['id'] for e in effects]), ('text', [w[0] for w in words])):
+for what, L in (('number', [e['no'] for e in effects]), ('id', [e['id'] for e in effects]), ('text', [w[0] for w in words]),
+                ('id on the page', re.findall(r' id="(\w+)"', page))):
     twice = {x for x in L if L.count(x) > 1}
     if twice: sys.exit(f'The same {what} is there twice: {twice}')
 assert page.count('const DEV=0;') == 1 and ' include ' not in re.sub(r'[^/<]*', '', page)
