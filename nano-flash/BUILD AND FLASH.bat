@@ -6,6 +6,9 @@ set "KIT=%~dp0"
 set "LOG=%KIT%build-log.txt"
 set "OUT=.pio\build\menorah_nano"
 set PYTHONUTF8=1
+rem KEEP = leave the settings on the board, ONLYBUILD = do not flash, REMOTE = no key press at the end. Set by REMOTE FLASH.bat
+set "ERASE=--erase-all"
+if defined KEEP set "ERASE="
 set UV_PYTHON_INSTALL_DIR=%KIT%tools\python
 set UV_CACHE_DIR=%KIT%tools\cache
 echo Started %DATE% %TIME% > "%LOG%"
@@ -27,6 +30,7 @@ echo  Nothing moves here while it works. Leave this window open.
 if not exist "%OUT%\firmware.bin" goto bad
 echo BUILD OK >> "%LOG%"
 echo  Built.
+if defined ONLYBUILD goto stop
 
 :flash
 echo.
@@ -35,7 +39,7 @@ echo  Plug it in. Unplug other ESP32 boards. Close the Arduino IDE.
 echo.
 if defined AUTO goto autoflash
 pause
-"%KIT%esptool.exe" --chip esp32s3 --baud 921600 write_flash --erase-all --flash_mode dio --flash_freq 80m --flash_size 16MB 0x0 "%OUT%\bootloader.bin" 0x8000 "%OUT%\partitions.bin" 0xe000 "%KIT%boot_app0.bin" 0x10000 "%OUT%\firmware.bin"
+"%KIT%esptool.exe" --chip esp32s3 --baud 921600 write_flash %ERASE% --flash_mode dio --flash_freq 80m --flash_size 16MB 0x0 "%OUT%\bootloader.bin" 0x8000 "%OUT%\partitions.bin" 0xe000 "%KIT%boot_app0.bin" 0x10000 "%OUT%\firmware.bin"
 if errorlevel 1 goto noflash
 echo FLASH OK >> "%LOG%"
 echo.
@@ -44,7 +48,7 @@ echo  Then on your phone, join the Wi-Fi that starts with Menorah- (no password)
 goto stop
 
 :autoflash
-"%KIT%esptool.exe" --chip esp32s3 --baud 921600 write_flash --erase-all --flash_mode dio --flash_freq 80m --flash_size 16MB 0x0 "%OUT%\bootloader.bin" 0x8000 "%OUT%\partitions.bin" 0xe000 "%KIT%boot_app0.bin" 0x10000 "%OUT%\firmware.bin" >> "%LOG%" 2>&1
+"%KIT%esptool.exe" --chip esp32s3 --baud 921600 write_flash %ERASE% --flash_mode dio --flash_freq 80m --flash_size 16MB 0x0 "%OUT%\bootloader.bin" 0x8000 "%OUT%\partitions.bin" 0xe000 "%KIT%boot_app0.bin" 0x10000 "%OUT%\firmware.bin" >> "%LOG%" 2>&1
 if errorlevel 1 (echo FLASH FAILED >> "%LOG%" & echo  Could not connect to the board. & goto stop)
 echo FLASH OK >> "%LOG%"
 echo  FLASHED. Press RST on the board once.
@@ -67,4 +71,6 @@ echo  The build stopped with an error. Tell Claude "it stopped" and it can read 
 
 :stop
 echo.
+if defined REMOTE goto end
 pause
+:end

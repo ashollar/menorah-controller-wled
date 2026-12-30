@@ -43,3 +43,4 @@ wled-update.sh
 /nano-flash/old-page-test/
 /nano-flash/build-log.txt
 /nano-flash/platformio_override.old.ini
+/nano-flash/flash-request.txt
