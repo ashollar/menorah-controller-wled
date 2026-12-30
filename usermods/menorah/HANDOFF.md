@@ -40,6 +40,7 @@ menorah.cpp runs the menorah. The rest of the firmware is in firmware/:
 ## Tests, in nano-flash/menorah-tests (Linux, with Playwright)
 - t.cpp: the firmware by itself. g++ -std=gnu++17 -fsanitize=address,undefined -I. t.cpp -o /tmp/t && /tmp/t
 - sim.cpp + dev.py: the real page against the firmware. g++ -std=gnu++17 -O1 -I. sim.cpp -o /tmp/host/sim, then python dev.py. Run it alone, it depends on timing.
+- match.cpp + match.js: every firmware effect against the page's own drawing code, LED by LED. g++ -std=gnu++17 -O1 -I. match.cpp -o /tmp/match && /tmp/match | node match.js. Color fade (109) fails until number 4 below is done. Bonfire is random, compare it by eye.
 - ts.py: the preview. compare.py old.html new.html: proves two versions of the page look and act the same, for when code is only moved.
 - wled.h is a stand-in for WLED, so passing here doesn't prove that it builds for the board.
 
@@ -58,7 +59,7 @@ menorah.cpp runs the menorah. The rest of the firmware is in firmware/:
 Aharon tested an earlier version with a strip: mostly works, some colors off. Color order or strip type is the likely reason, not confirmed.
 
 ## On the page but NOT in the firmware yet
-1. 75 effects. 12 of them are on the board, 63 are not. On the board but cut: 3, 31, 40, 62, 97, 102. Start with Stripes, Circles and Arrows: one formula, pat(), makes all 20. Set MAX_NUMBER to 132.
+1. 75 effects. 32 of them are in the firmware on next, 43 are not. Stripes, Circles and Arrows (111-130) are written: one formula, pat(), makes all 20. They match the page. Not seen on a strip yet. In the firmware but cut: 3, 31, 40, 62, 97, 102.
 2. Remote: S1 intensity, S2 faster, S6 slower, S5 color A, S7 color B. S5 and S7 drop the extra colors of a theme.
 3. Speed and intensity in 10 steps of 10%. Speed from a tenth of normal to 4 times, 1.85 times for effects that flash. See js/speed.js.
 4. Rainbow as a normal theme of 6 colors. Two-color effects move slowly through blended themes of 3 colors or more, see pair() in js/colors.js.

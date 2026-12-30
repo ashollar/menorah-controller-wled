@@ -1,0 +1,15 @@
+// Draws every firmware effect at a few moments, settings and themes, for match.js to compare with the page
+#include "../../usermods/menorah/menorah.cpp"
+Strip strip;Srv server;Wf WiFi;
+int main(){
+ const std::vector<std::vector<uint32_t>>themes={{0x0028FF,0xFFFFFF},{0x0F5FC8,0xFFBE00,0xFFFFFF},{0xFF0000,0xFFFF00,0x00FF00,0x00FFFF,0x0000FF,0xFF00FF},{0x0019BE,0x009655,0xFF960A,0xBE001E,0x5A00AA}};
+ const double times[]={.3,2.1,7.7,31.4,4000.6};const int amounts[]={128,255,51,180,26};
+ for(int size:{0,1}){buildMap(size,0);
+  for(auto&p:pixels)printf("P %d %d %.7f %.7f %.7f %.7f %d\n",size,p.arm,p.x,p.y,p.q,p.u,p.bulb);
+  for(auto&e:EFFECTS)for(int k=0;k<5;k++)for(size_t c=0;c<themes.size();c++){
+   night=k==1?8:k==2?1:5;themeSize=themes[c].size();themeSmooth=c>1;rainbow=false;for(int i=2;i<themeSize;i++)moreColors[i-2]=themes[c][i];
+   strip.s=Seg();strip.s.px.assign(pixels.size(),7);strip.s.mode=e.id;strip.s.intensity=amounts[k];strip.s.colors[0]=themes[c][0];strip.s.colors[1]=themes[c][1];
+   strip.now=1000;e.run();strip.s.call=1;strip.s.step=(uint32_t)(times[k]*16000);const double t=strip.s.step/16000.0;e.run();
+   printf("R %d %d %.7f %.7f %d %d",size,e.id,t,fxIntensity(),night,themeSmooth);printf(" %zu",themes[c].size());for(auto v:themes[c])printf(" %06x",v);for(auto v:strip.s.px)printf(" %06x",v&0xFFFFFF);puts("");
+  }}
+}
