@@ -29,14 +29,14 @@ static uint8_t readMine(const char* text, uint8_t* mine) {
   return n;
 }
 
-// "8:2:-5:0:1" = section 8, shift 2, 5 LEDs fewer, not flipped, counted. Sections with nothing set are left out
+// "8:2:-5:0:1" = section 8, shift 2, 5 LEDs fewer, not flipped, counted. ":1" more = other bulb. Sections with nothing set are left out
 static void readAdjust(const char* text, Adjust* adj) {
   for (int i = 0; i < SECTIONS; i++) adj[i] = Adjust();
   while (*text) {
-    long v[5];
+    long v[6] = {0};
     char* end;
     int k = 0;
-    for (; k < 5; k++) {
+    for (; k < 6; k++) {
       v[k] = strtol(text, &end, 10);
       if (end == text) return;
       text = *end ? end + 1 : end;
@@ -48,6 +48,7 @@ static void readAdjust(const char* text, Adjust* adj) {
     a.more = constrain(v[2], -(long)COUNT_MAX, (long)COUNT_MAX);
     a.flip = v[3];
     a.counted = v[4];
+    a.otherBulb = v[5];
   }
 }
 
@@ -57,7 +58,7 @@ static String adjustText() {
   for (int i = 0; i < SECTIONS; i++) {
     const Adjust& a = shared.adjust[i];
     if (a == Adjust()) continue;
-    snprintf(part, sizeof(part), "%s%d:%d:%d:%d:%d", text.length() ? "," : "", i, a.shift, a.more, a.flip, a.counted);
+    snprintf(part, sizeof(part), "%s%d:%d:%d:%d:%d%s", text.length() ? "," : "", i, a.shift, a.more, a.flip, a.counted, a.otherBulb ? ":1" : "");
     text += part;
   }
   return text;
@@ -85,6 +86,37 @@ static String pinsText() {
   String text;
   char part[8];
   for (int i = 0; i < PARTS; i++) { snprintf(part, sizeof(part), "%s%d", i ? "," : "", shared.pins[i]); text += part; }
+  return text;
+}
+
+// "120,92,39.5,105,110.7,5,12,60,1", in the order of struct Shape. false = something is missing or impossible. The same limits as in js/technical.js
+static bool readShape(const char* text, Shape& to) {
+  float v[9];
+  char* end;
+  for (int i = 0; i < 9; i++) {
+    v[i] = strtof(text, &end);
+    if (end == text || (i < 8 ? *end != ',' : *end)) return false;
+    text = end + 1;
+  }
+  const Shape p = {v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], (uint8_t)constrain(v[8], 0.0f, 255.0f)};
+  auto within = [](float x, float low, float high) { return x >= low && x <= high; }; // also false for "nan"
+  if (!within(p.height, 12, 300) || !within(p.width, 6, 300) || !within(p.angle, 10, 80) || !within(p.foot, 0, p.height / 2)) return false;
+  if (!within(p.tip, p.foot + 6, p.height) || !within(p.stemTop, p.foot + 6, p.height) || !within(p.top, 0, (p.stemTop - p.foot) / 2)) return false;
+  if (!within(p.perMeter, 10, 300) || !within(p.perPixel, 1, 20)) return false;
+  const Model m = modelOf(p);
+  for (int i = 0; i < m.sections; i++) if (m.s[i].count > COUNT_MAX) return false;
+  to = p;
+  return true;
+}
+
+static String shapeText() {
+  const Shape& p = shared.shape;
+  char text[100];
+  int at = 0;
+  for (float v : {p.height, p.width, p.angle, p.tip, p.stemTop, p.foot, p.top, p.perMeter, (float)p.perPixel}) {
+    const int tenths = (int)floorf(v * 10 + 0.5f);
+    at += snprintf(text + at, sizeof(text) - at, tenths % 10 ? "%s%d.%d" : "%s%d", at ? "," : "", tenths / 10, tenths % 10);
+  }
   return text;
 }
 
@@ -140,6 +172,7 @@ static void saveSettings(JsonObject& root) {
   }
   JsonObject top = root.createNestedObject(F("Menorah"));
   top[F("model")] = shared.size;
+  top[F("shape")] = shapeText();
   top[F("night")] = shared.night;
   top[F("level")] = shared.level;
   top[F("effect")] = shared.effect;
@@ -160,7 +193,11 @@ static bool loadSettings(JsonObject& root) { // false = something was missing, s
   ok &= getJsonValue(top[F("level")], shared.level, 5);
   ok &= getJsonValue(top[F("effect")], shared.effect, 18);
   ok &= getJsonValue(top[F("smooth")], shared.themeSmooth, false);
+  if (shared.size > ONE_BRANCH) shared.size = 0;
   String text;
+  Shape shape = PRESETS[shared.size < ONE_BRANCH ? shared.size : 0];
+  if (shared.size < ONE_BRANCH && (!getJsonValue(top[F("shape")], text) || !readShape(text.c_str(), shape))) ok = false;
+  useShape(shape);
   if (getJsonValue(top[F("mine")], text)) { const uint8_t n = readMine(text.c_str(), shared.mine); if (n) shared.mineCount = n; } else ok = false;
   if (getJsonValue(top[F("tune")], text)) readTune(text.c_str()); else ok = false;
   if (getJsonValue(top[F("cal")], text)) readAdjust(text.c_str(), shared.adjust); else ok = false;
@@ -171,7 +208,6 @@ static bool loadSettings(JsonObject& root) { // false = something was missing, s
   if (n >= 2 && !shared.started) { memcpy(shared.savedColor, color, sizeof(shared.savedColor)); shared.themeSize = n; }
   if (n < 2) ok = false;
   if (!isEffect(shared.effect)) shared.effect = 18;
-  if (shared.size > ONE_BRANCH) shared.size = 0;
   if (shared.night > 8) shared.night = 8;
   if (shared.level > 5) shared.level = 5;
   shared.rebuild = true;

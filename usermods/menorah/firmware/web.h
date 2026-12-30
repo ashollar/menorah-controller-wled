@@ -8,7 +8,8 @@
  *                          pairing 1 = add the next remote that presses ON, 0 = stop waiting
  * GET  /log?after=N        remote presses after number N. "lg" in /menorah is the newest number
  * POST /tool               self-test, Count LEDs and Line up the lights, see above
- * The Advanced page's own settings go through /menorah too: ft 6 or 10, cal, pins, co = color order 0-5, st = strip type 0-4, reset=1
+ * The Advanced page's own settings go through /menorah too: ft 6 or 10, sh = the shape, cal, pins, reset=1,
+ * and the strips: st = type, co = color order 0-5, wh = white LEDs 0-2, sp = LEDs to skip, mx = mA for a line
  * Requests arrive on another task, so they only leave a change, see requests.h.
  */
 static int numberIn(AsyncWebServerRequest* request, const char* name, int low, int high) { // -1 = not sent, or not valid
@@ -38,6 +39,10 @@ static void receiveChange(AsyncWebServerRequest* request) {
   if ((v = numberIn(request, "ft", 6, 10)) >= 0) c.size = v == 6;
   if ((v = numberIn(request, "co", 0, 5)) >= 0) c.order = v;
   if ((v = numberIn(request, "st", 0, STRIP_TYPES - 1)) >= 0) c.strip = v;
+  if ((v = numberIn(request, "wh", 0, 2)) >= 0) c.white = v;
+  if ((v = numberIn(request, "sp", 0, MAX_SKIP)) >= 0) c.skip = v;
+  if ((v = numberIn(request, "mx", LEAST_LIMIT, MOST_LIMIT)) >= 0) c.limit = v;
+  if (request->hasArg("sh") && readShape(request->arg("sh").c_str(), c.shape)) c.hasShape = true;
   if (request->hasArg("cal")) { readAdjust(request->arg("cal").c_str(), c.adjust); c.hasAdjust = true; }
   if (request->hasArg("pins") && readPins(request->arg("pins").c_str(), c.pins)) c.hasPins = true;
   portENTER_CRITICAL(&requestLock);
@@ -86,11 +91,13 @@ static void sendState(AsyncWebServerRequest* request) {
   text += mineText();
   text += "\",\"cal\":\"";
   text += adjustText();
+  text += "\",\"sh\":\"";
+  text += shapeText();
   text += "\",\"pair\":\"";
   text += pairedText();
   text += "\",\"pins\":\"";
   text += pinsText();
-  snprintf(part, sizeof(part), "\",\"ft\":%d,\"co\":%u,\"st\":%d,\"board\":\"%s\",\"bad\":%u,\"one\":%d}", shared.size == 1 ? 6 : 10, shared.order, shared.stripType, BOARD, shared.badLines, shared.oneStrip);
+  snprintf(part, sizeof(part), "\",\"ft\":%d,\"co\":%u,\"st\":%d,\"wh\":%u,\"sp\":%u,\"mx\":%u,\"board\":\"%s\",\"bad\":%u,\"one\":%d}", shared.size == 1 ? 6 : 10, shared.order, shared.stripType, shared.white, shared.skip, shared.limit, BOARD, shared.badLines, shared.oneStrip);
   text += part;
   sendFresh(request, 200, "application/json", text.c_str());
 }

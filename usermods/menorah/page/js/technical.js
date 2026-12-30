@@ -1,0 +1,26 @@
+/* Advanced: technical settings. The shape of the menorah, which parts have a bulb, and the strips' limits */
+/* td = the numbers being edited, by name. Nothing changes until Save. The limits are the same as readShape() in firmware/settings.h, which refuses the same things */
+const TECH=[['Shape, in inches',[['H','Total height',12,300],['W','Width, outer flame to outer flame',6,300],['tip','Height where the arms end',6,300],['stem','Height where the stem lights end',6,300],['foot','Height where the stem lights start',0,150],['angle','Arm angle, degrees from straight up',10,80],['top','Length of the top that comes off, 0 = none',0,150]]],
+['LEDs',[['density','LEDs in one meter of strip',10,300],['per','LEDs that light as one',1,20,1]]],
+['Strips and power',[['white','White LEDs'],['skip','LEDs to skip at the start of each line',0,10,1],['limit','Power limit for each line, mA',100,20000,1]]]],
+WHITE=['Off','Add to the colors','Replace mixed white'];
+let td={},tsig='';const techNow=()=>({...shapeOf(shapeNow()),white:S.white,skip:S.skip,limit:S.limit,...Object.fromEntries(SEC.map((q,i)=>['b'+i,q.bulb]))});
+const techDirty=()=>{const w=techNow();return Object.keys(td).some(k=>String(td[k])!==String(w[k]))},techNew=()=>{td={};tsig='';techUi()};
+/* what is wrong with these numbers, or '' */
+const techBad=v=>{for(const[,L]of TECH)for(const[k,n,a,b,whole]of L)if(a!=null&&!(v[k]>=a&&v[k]<=b&&(!whole||v[k]%1===0)))return whole&&v[k]>=a&&v[k]<=b?_`${tr(n)}: use a whole number.`:_`${tr(n)}: use ${a} to ${b}.`;
+  if(v.tip>v.H||v.stem>v.H)return tr('The arms and the stem have to end below the total height.');if(v.foot>v.H/2)return tr('The stem lights have to start in the lower half.');if(v.tip<v.foot+6||v.stem<v.foot+6)return tr('The arms and the stem have to end at least 6 inches above where the stem lights start.');if(v.top>(v.stem-v.foot)/2)return tr('The top can be half of the stem at most.');
+  const p=39.37/v.density*v.per,far=Math.hypot(v.W/2,Math.min(v.tip-v.foot-4,v.W/2/Math.tan(v.angle*PI/180)));return Math.max((v.stem-v.foot)/p,far/p)>CMAX?_`That would be more than ${CMAX} LEDs in one part.`:''};
+const techRead=()=>{const v={...techNow(),...td};for(const[,L]of TECH)for(const[k]of L)v[k]=String(v[k]).trim()===''?NaN:Math.round(+String(v[k]).replace(',','.')*10)/10;return v};
+const techMark=()=>{const w=techNow(),d=techDirty(),bad=d?techBad(techRead()):'';for(const e of $('tl').querySelectorAll('[data-t]')){const k=e.dataset.t;e.parentNode.classList.toggle('ch',k in td&&String(td[k])!==String(w[k]))}
+  $('te').hidden=!bad;$('te').textContent=bad;$('tg').disabled=!d||!!bad;$('tu').disabled=!d;$('tp').disabled=!S.shape&&!d&&!S.skip&&!S.white&&S.limit===5000&&!S.cal?.flat().some(Boolean)&&!Object.keys(S.cnt||{}).length};
+function techUi(){const w=techNow(),v={...w,...td},sig=lang+JSON.stringify([w,Object.keys(td).filter(k=>k[0]==='b'||k==='white').map(k=>[k,td[k]])]);if(sig!==tsig){tsig=sig;
+  $('tl').innerHTML=TECH.map(([t,L])=>`<h4>${tr(t)}</h4>`+L.map(([k,n])=>`<label><span>${tr(n)}</span>${k==='white'?`<select data-t="white">${WHITE.map((q,i)=>`<option value="${i}"${+v.white===i?' selected':''}>${tr(q)}</option>`).join('')}</select>`:`<input data-t="${k}" type="text" inputmode="decimal" autocomplete="off" value="${esc(v[k])}">`}</label>`).join('')).join('')+`<h4>${tr('Parts with a flame bulb')}</h4><div class="bl">${secs().map(i=>`<button data-b="${i}" aria-pressed="${v['b'+i]}">${SEC[i].n}</button>`).join('')}</div>`}techMark()}
+$('tl').oninput=e=>{const k=e.target.dataset.t;if(k){td[k]=e.target.value;techMark()}};
+$('tl').onclick=e=>{const i=e.target.dataset.b;if(i==null)return;const v={...techNow(),...td};td['b'+i]=!v['b'+i];techUi();$('tl').querySelector(`[data-b="${i}"]`).focus({preventScroll:true})};
+/* techPut(): new measures bring other built-in LED counts. Parts that were counted or changed by hand keep the LEDs they have, like changeShape() in firmware/apply.h */
+const techPut=(v,bulbs)=>{const had=SEC.map((q,i)=>q.L.length?lenOf(i):0);S.white=+v.white;S.skip=v.skip;S.limit=v.limit;const L=SHAPE.map(k=>v[k]);S.shape=L.join()===shapeList(SPEC[S.ft]).join()?null:L;useModel();
+  const c=(S.cal||fresh()).map((q,i)=>{if(!SEC[i].L.length)return[0,0,0,0];const n=[...q];if(had[i]&&(q[1]||S.cnt?.[i]))n[1]=had[i]-SEC[i].L.length;return n});
+  if(bulbs)SEC.forEach((q,i)=>{const usual=i===4?!E.G.top:true;c[i][3]=i in bulbs&&q.L.length&&bulbs[i]!==usual?1:0});S.cal=c;if(!c.flat().some(Boolean)&&!Object.keys(S.cnt||{}).length)delete S.cal};
+const techKeep=()=>({shape:S.shape,white:S.white,skip:S.skip,limit:S.limit,cal:S.cal&&S.cal.map(v=>[...v]),cnt:S.cnt&&{...S.cnt}}),techBack=k=>{for(const q in k)if(k[q]===undefined)delete S[q];else S[q]=k[q];useModel();techNew();ui()};
+$('tg').onclick=()=>{const v=techRead();if(techBad(v))return techMark();const was=techKeep(),b={};for(const i of secs())if('b'+i in td)b[i]=td['b'+i];else b[i]=SEC[i].bulb;if(!E.G.top!==!v.top&&!('b4'in td))delete b[4];techPut(v,b);techNew();ui();toast(tr('Technical settings saved'),()=>techBack(was))};
+$('tu').onclick=techNew;$('tp').onclick=()=>{const was=techKeep();S.shape=null;S.white=S.skip=0;S.limit=5000;delete S.cal;delete S.cnt;useModel();techNew();ui();toast(_`Back to the ${MODELS[S.ft].n} preset`,()=>techBack(was))};

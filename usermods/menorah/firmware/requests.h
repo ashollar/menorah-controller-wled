@@ -44,7 +44,10 @@ struct Change {
   int8_t   pairing = -1;
   bool     hasPaired = false;
   Paired   paired;
-  int8_t   size = -1, order = -1, strip = -1;
+  int8_t   size = -1, order = -1, strip = -1, white = -1, skip = -1;
+  int32_t  limit = -1;
+  bool     hasShape = false;
+  Shape    shape;
   bool     hasAdjust = false, hasPins = false, reset = false;
   Adjust   adjust[SECTIONS];
   int8_t   pins[PARTS];

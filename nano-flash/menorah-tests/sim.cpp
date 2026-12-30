@@ -4,7 +4,7 @@
 Strip strip;Srv server;Wf WiFi;
 // like WLED: it makes the data lines again at the end of its loop
 static void LOOP(){menorah.loop();if(doInitBusses){doInitBusses=false;strip.finalizeInit();menorah.loop();}}
-int main(){uint8_t pin[5]={5,255,255,255,255};unsigned at=0;for(auto&q:MODELS[0].s){busConfigs.emplace_back(22,pin,at,q.count+q.bulb);at+=q.count+q.bulb;}strip.finalizeInit();menorah.setup();LOOP();uint32_t seq=1;std::string l;
+int main(){uint8_t pin[5]={5,255,255,255,255};unsigned at=0;const Model M=modelOf(PRESETS[0]);for(auto&q:M.s){busConfigs.emplace_back(22,pin,at,q.count+q.bulb);at+=q.count+q.bulb;}strip.finalizeInit();for(auto&b:BUSES)b.c.maMax=LINE_MILLIAMPS;menorah.setup();LOOP();uint32_t seq=1;std::string l;
 while(std::getline(std::cin,l)){MS+=100;std::istringstream i(l);std::string c,q;i>>c>>q;AsyncWebServerRequest r;
 if(c=="LOG"){r.a["after"]=q;server.m.at("/log")(&r);std::cout<<r.r.body<<std::endl;}
 else if(c=="TOOL"){std::stringstream s(q);std::string kv;while(std::getline(s,kv,'&')){auto e=kv.find('=');r.a[kv.substr(0,e)]=kv.substr(e+1);}server.m.at("POST /tool")(&r);LOOP();std::cout<<r.r.body<<std::endl;}

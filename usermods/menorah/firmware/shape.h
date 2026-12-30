@@ -1,5 +1,5 @@
 #pragma once
-// The menorah's shape: sizes, sections, LED counts, and where every LED is
+// The menorah's shape: measures, sections, LED counts, and where every LED is
 
 struct Section {
   uint8_t  arm;      // 0-8, left to right from the front. 4 = stem
@@ -8,23 +8,47 @@ struct Section {
   bool     tipFirst; // the strip starts at the flame end
 };
 
+// Everything that decides where the lights are. Set on the Advanced page, saved, and filled in by the size buttons.
+// The homepage has the same numbers and the same math in js/shape.js.
+struct Shape {
+  float   height, width;     // inches. Width = from the outer flame to the other outer flame
+  float   angle;             // of the arms, degrees from straight up
+  float   tip, stemTop;      // inches from the ground: where the arms end, where the stem's lights end
+  float   foot;              // where the stem's lights start
+  float   top;               // how much of the stem comes off as a part of its own, with its own data line. 0 = one piece
+  float   perMeter;          // LEDs in a meter of strip
+  uint8_t perPixel;          // LEDs that light as one, like the 3 of a 12 V WS2811
+};
+static const Shape PRESETS[] = {
+  {120, 92, 39.5f, 105, 110.7f, 5, 12, 60, 1}, // 10 ft
+  { 72, 55, 39.5f,  61,  65.2f, 5,  0, 60, 1}, // 6 ft
+};
+
+// The sections, in the order of the data lines: nights 1-8, stem, top. Night 1 is at the far right from the front.
+// The LED counts come from the shape, so they are ESTIMATES until the real strips are counted.
 struct Model {
-  float height, halfWidth, tip, angle; // inches, degrees
   uint8_t sections;
   Section s[10];
 };
-
-// Night 1 is at the far right from the front. LED counts are ESTIMATES until the real strips are counted.
-static const Model MODELS[] = {
-  { 120.0f, 46.0f, 105.0f, 39.5f, 10, {          // 10 ft: two-section stem
-    {8,110,true,true}, {7,83,true,true}, {6,55,true,true}, {5,28,true,true},
-    {3,28,true,true},  {2,55,true,true}, {1,83,true,true}, {0,110,true,true},
-    {4,143,false,false}, {4,18,true,true} } },
-  { 72.0f, 27.5f, 61.0f, 39.5f, 9, {             // 6 ft: one-piece stem
-    {8,66,true,true}, {7,49,true,true}, {6,33,true,true}, {5,16,true,true},
-    {3,16,true,true}, {2,33,true,true}, {1,49,true,true}, {0,66,true,true},
-    {4,92,true,true} } },
-};
+static Model modelOf(const Shape& p) {
+  Model m = {};
+  const float pitch = 39.37f / p.perMeter * p.perPixel;
+  auto fits = [pitch](float length) { return max(2, (int)floorf(length / pitch + 0.5f)); };
+  static const uint8_t ARMS[8] = {8, 7, 6, 5, 3, 2, 1, 0};
+  for (uint8_t a : ARMS) {
+    const float x = fabsf(p.width / 2 * (a - 4) / 4), rise = p.tip - max(p.foot + 4, p.tip - x / tanf(p.angle * (float)DEG_TO_RAD));
+    m.s[m.sections++] = {a, (uint16_t)fits(sqrtf(x * x + rise * rise)), true, true};
+  }
+  const float length = p.stemTop - p.foot;
+  const int all = fits(length);
+  int top = 0; // LEDs that are on the part that comes off
+  if (p.top > 0) while (top < all - 1 && (all - top - 0.5f) / all * length > length - p.top) top++;
+  if (top) {
+    m.s[m.sections++] = {4, (uint16_t)(all - top), false, false}; // no bulb, and data comes in at the bottom
+    m.s[m.sections++] = {4, (uint16_t)top, true, true};
+  } else m.s[m.sections++] = {4, (uint16_t)all, true, true};
+  return m;
+}
 static const uint8_t NIGHT_OF_ARM[9] = {8, 7, 6, 5, 0, 4, 3, 2, 1}; // 0 = shamash
 
 struct Pixel {

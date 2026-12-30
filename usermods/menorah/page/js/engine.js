@@ -17,4 +17,4 @@ const round=id=>{const p=LOOP[id]?LOOP[id]():8;return p*Math.ceil(7.9/p)};
 const LIST=/* data effects.json */;
 const FX=LIST.map(e=>({...e,f:DRAW[e.id]}));
 const LOOK=[{n:'Ocean to sky',c:OCEAN,s:1},{n:'Fire and ice',c:FICE,s:1},{n:'Northern lights',c:NORTH,s:1},{n:'Jewel tones',c:JEWEL,s:1}];
-return{round,even,S,FX,ORDER,bulb,LOOK,get ARMS(){return ARMS},get LED(){return LED},get G(){return G},setFt:f=>{S.ft=f;build()}}})();
+return{round,even,S,FX,ORDER,bulb,LOOK,get ARMS(){return ARMS},get LED(){return LED},get G(){return G},SPEC,SHAPE,setFt:(f,shape)=>{S.ft=f;S.geo[f]=shape||SPEC[f];build()}}})();

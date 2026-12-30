@@ -1,12 +1,12 @@
 #pragma once
 // What is connected: calibration, pins and strip types
 
-// Model numbers 0 and 1 are the real menorahs. 2 is a bench setup: one branch, bulb first, any strip length.
+// Sizes 0 and 1 are the real menorahs, see PRESETS. 2 is a bench setup: one branch, bulb first, any strip length.
 constexpr uint8_t ONE_BRANCH = 2;
 
 /*
  * What the Advanced page sets. Sections have fixed numbers, the same as on the homepage:
- * 0-8 = arms from the left, 4 = stem, 9 = top (10 ft only). Data lines run in the order of MODELS: nights 1-8, stem, top.
+ * 0-8 = arms from the left, 4 = stem, 9 = top (10 ft only). Data lines run in this order: nights 1-8, stem, top.
  */
 constexpr uint8_t SECTIONS = 10, PARTS = 19;
 constexpr uint16_t LINE_MILLIAMPS = 5000; // by WLED's estimate of 55 mA for an LED at full white. 12 V strips really take much less
@@ -17,7 +17,8 @@ struct Adjust {
   int16_t more = 0;        // LEDs more or fewer than built in
   bool    flip = false;    // the strip runs the other way
   bool    counted = false; // "more" comes from a real count
-  bool operator==(const Adjust& b) const { return shift == b.shift && more == b.more && flip == b.flip && counted == b.counted; }
+  bool    otherBulb = false; // a bulb where this menorah normally has none, or no bulb where it has one
+  bool operator==(const Adjust& b) const { return shift == b.shift && more == b.more && flip == b.flip && counted == b.counted && otherBulb == b.otherBulb; }
 };
 
 // Pins in the homepage's order: nights 1-8, stem, top, sunset sensor, 4 buttons, 2 button lights (blue and green), clock chip (2). -1 = not used.
@@ -35,6 +36,7 @@ static int lineOf(const Model& m, int section) { // -1 = this size doesn't have 
   for (int i = 0; i < m.sections; i++) if (sectionOf(m, i) == section) return i;
   return -1;
 }
+static bool bulbOf(const Model& m, int line, const Adjust* adj) { return m.s[line].bulb != adj[sectionOf(m, line)].otherBulb; }
 static int countOf(const Model& m, int line, const Adjust* adj) { return constrain(m.s[line].count + adj[sectionOf(m, line)].more, 1, COUNT_MAX); }
 
 // The strip types on the Advanced page, in the page's order. Same signal for the first three, only the power estimate differs
@@ -44,6 +46,12 @@ static const StripType STRIPS[] = {
   {TYPE_WS2812_RGB, 255},    // WS2815, 12 V. 255 is WLED's sign for its 12 mA an LED
   {TYPE_WS2812_RGB, 54},     // WS2811, 12 V, 3 LEDs work as one
   {TYPE_WS2811_400KHZ, 55},  // WS2811, older slow kind
-  {TYPE_SK6812_RGBW, 55},    // SK6812 or WS2814, with a separate white. The white stays off, colors are mixed from the other three
+  {TYPE_SK6812_RGBW, 55},    // SK6812 or WS2814, with a separate white. What the white does is a setting of its own
+  {TYPE_TM1814, 55},         // TM1814, with white
+  {TYPE_WS2805, 55},         // WS2805, with two whites
+  {TYPE_UCS8903, 55},        // UCS8903, 16 bits for each color
+  {TYPE_UCS8904, 55},        // UCS8904, 16 bits, with white
+  {TYPE_GS8608, 55},         // GS8608
 };
 constexpr int STRIP_TYPES = sizeof(STRIPS) / sizeof(STRIPS[0]);
+constexpr int MAX_SKIP = 10, LEAST_LIMIT = 100, MOST_LIMIT = 20000; // LEDs to skip, mA for a line

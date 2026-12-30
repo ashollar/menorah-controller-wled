@@ -59,7 +59,27 @@ static void startMine() {
   for (uint8_t number : START_MINE) if (isEffect(number)) shared.mine[shared.mineCount++] = number;
 }
 
-// Everything back to new, except the menorah size, and the strips' type and color order
+// One of the sizes, with everything that belongs to it. Calibration belongs to one size
+static void useSize(uint8_t size) {
+  shared.size = size;
+  useShape(PRESETS[size < ONE_BRANCH ? size : 0]);
+  for (Adjust& a : shared.adjust) a = Adjust();
+}
+
+// Another shape brings other built-in LED counts. Sections that were counted or changed by hand keep the LEDs they have
+static void changeShape(const Shape& shape) {
+  int had[SECTIONS];
+  for (int k = 0; k < SECTIONS; k++) { const int i = lineOf(shared.model, k); had[k] = i < 0 ? -1 : countOf(shared.model, i, shared.adjust); }
+  useShape(shape);
+  for (int k = 0; k < SECTIONS; k++) {
+    Adjust& a = shared.adjust[k];
+    const int i = lineOf(shared.model, k);
+    if (i < 0) a = Adjust();
+    else if (had[k] >= 0 && (a.counted || a.more)) a.more = had[k] - shared.model.s[i].count;
+  }
+}
+
+// Everything back to new, except the menorah size and what kind of strips it has
 static void resetAll() {
   shared.night = 1;
   shared.level = 5;
@@ -71,7 +91,7 @@ static void resetAll() {
   setPairing(false);
   setPaired(Paired());
   show(18);
-  for (Adjust& a : shared.adjust) a = Adjust();
+  useSize(shared.size);
   memcpy(shared.pins, FACTORY_PINS, sizeof(shared.pins));
   turnLights(true);
 }
@@ -96,17 +116,23 @@ static void carryOut(int step) {
 }
 
 static void apply(const Change& c) {
-  const bool setup = c.reset || c.size >= 0 || c.strip >= 0 || c.hasAdjust || c.hasPins;
+  const bool setup = c.reset || c.size >= 0 || c.hasShape || c.strip >= 0 || c.white >= 0 || c.skip >= 0 || c.limit >= 0 || c.hasAdjust || c.hasPins;
   if (setup) endTool(); // it starts again by itself, on the new lines
   if (c.reset) resetAll();
-  if (c.size >= 0 && c.size != shared.size) { shared.size = c.size; for (Adjust& a : shared.adjust) a = Adjust(); } // calibration belongs to one size
+  if (c.size >= 0 && c.size != shared.size) useSize(c.size);
+  if (c.hasShape && shared.size < ONE_BRANCH) changeShape(c.shape);
   if (c.hasAdjust) for (int i = 0; i < SECTIONS; i++) shared.adjust[i] = c.adjust[i];
   if (c.hasPins) memcpy(shared.pins, c.pins, sizeof(shared.pins));
   if (c.order >= 0) {
     for (size_t i = 0; i < BusManager::getNumBusses(); i++) BusManager::getBus(i)->setColorOrder(c.order);
     for (BusConfig& line : lines) line.colorOrder = c.order; // for when a tool ends
   }
-  if (setup) { layLines(c.strip); shared.rebuild = true; }
+  if (setup) {
+    StripWish wish;
+    wish.type = c.strip; wish.white = c.white; wish.skip = c.skip; wish.limit = c.limit;
+    layLines(wish);
+    shared.rebuild = true;
+  }
   if (c.colorCount) useColors(c.color, c.colorCount);
   if (c.smooth >= 0) shared.themeSmooth = c.smooth;
   if (c.mineCount) { memcpy(shared.mine, c.mine, sizeof(shared.mine)); shared.mineCount = c.mineCount; }

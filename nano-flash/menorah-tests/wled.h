@@ -47,6 +47,11 @@ struct Bus{BusConfig c;uint8_t getType()const{return c.type&0x7F;}bool isOffRefr
 #define TYPE_WS2812_RGB 22
 #define TYPE_WS2811_400KHZ 24
 #define TYPE_SK6812_RGBW 30
+#define TYPE_TM1814 31
+#define TYPE_WS2805 32
+#define TYPE_UCS8903 26
+#define TYPE_UCS8904 29
+#define TYPE_GS8608 23
 static bool doInitBusses=false;static std::vector<BusConfig>busConfigs;static std::vector<Bus>BUSES;static int inits=0;
 namespace BusManager{inline size_t getNumBusses(){return BUSES.size();}inline Bus*getBus(size_t i){return i<BUSES.size()?&BUSES[i]:nullptr;}inline void setBrightness(uint8_t){}static uint16_t MAXMA=850;inline void setMilliampsMax(uint16_t m){MAXMA=m;}}
 inline uint8_t scaledBri(uint8_t b){return b;}

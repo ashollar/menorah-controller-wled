@@ -68,9 +68,9 @@ static void aim(uint8_t section) {
   int line = 0;
   countFrom = shared.bulbFirst;
   if (!shared.oneStrip) {
-    const int k = lineOf(MODELS[shared.size], section);
+    const int k = lineOf(shared.model, section);
     if (k < 0 || lineFirst[k] < 0) { countFrom = 0xFFFF; stretch(-1); return; } // no such line: nothing to light
-    countFrom = lineFirst[k] + MODELS[shared.size].s[k].bulb;
+    countFrom = lineFirst[k] + bulbOf(shared.model, k, shared.adjust);
     for (int i = 0; i < (int)lines.size(); i++) if (lineFirst[k] >= (int)lines[i].start) line = i;
   }
   stretch(line);
@@ -92,7 +92,7 @@ static void runTool() {
   t = toolAsked;
   if (t.kind == LINE_UP && (triedNew || tool.kind != LINE_UP)) { fresh = true; triedNew = false; for (int i = 0; i < SECTIONS; i++) now[i] = triedAsked[i]; }
   portEXIT_CRITICAL(&requestLock);
-  if (fresh) buildMap(shared.size < ONE_BRANCH ? shared.size : 0, 0, now, tried, triedFirst);
+  if (fresh) buildMap(0, now, tried, triedFirst);
   if (t.kind == tool.kind && t.section == tool.section) { tool.n = t.n; return; }
   if (!t.kind) endTool();
   else {
@@ -130,7 +130,7 @@ static void drawTool() {
     return;
   }
   for (unsigned i = 0; i < n; i++) strip.setPixelColor(i, BLACK);
-  const Model& m = MODELS[shared.size < ONE_BRANCH ? shared.size : 0];
+  const Model& m = shared.model;
   const float level = (96.5f + 4 * sinf((float)fmod(millis() / 1100.0, TWO_PI))) / 120;
   // the line in hand is longer now, so the lines after it moved
   const unsigned longEnd = countLine < 0 ? n : lines[countLine].start + lines[countLine].count, moved = countLine < 0 ? 0 : COUNT_MAX + 1;
@@ -138,10 +138,10 @@ static void drawTool() {
     if (triedFirst[k] < 0) continue;
     const bool mine = sectionOf(m, k) == tool.section;
     if (!mine && shared.oneStrip) continue;
-    const int length = countOf(m, k, shared.adjust) + m.s[k].bulb; // what is really connected to the other lines
-    for (int i = m.s[k].bulb; triedFirst[k] + i < (int)tried.size() && (k == m.sections - 1 || !nextStarts(k, triedFirst[k] + i)); i++) {
+    const int bulb = bulbOf(m, k, shared.adjust), length = countOf(m, k, shared.adjust) + bulb; // what is really connected to the other lines
+    for (int i = bulb; triedFirst[k] + i < (int)tried.size() && (k == m.sections - 1 || !nextStarts(k, triedFirst[k] + i)); i++) {
       if (!mine && i >= length) break;
-      unsigned at = mine ? countFrom + i - m.s[k].bulb : lineFirst[k] + i;
+      unsigned at = mine ? countFrom + i - bulb : lineFirst[k] + i;
       if (!mine && at >= longEnd) at += moved;
       if (at >= n) break;
       const bool on = fabsf(tried[triedFirst[k] + i].y - level) < 1 / 60.0f;

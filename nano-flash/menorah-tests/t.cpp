@@ -4,8 +4,11 @@
 Strip strip;Srv server;Wf WiFi;
 static uint8_t MAC1[6]={1,2,3,4,5,6},MAC2[6]={9,9,9,9,9,9};static uint32_t seq=5;
 static void push(uint8_t code,int copies=6,uint8_t*mac=MAC1,uint8_t first=0x81){uint8_t m[13]={first,uint8_t(seq),uint8_t(seq>>8),0,0,0x20,code,1,90,1,2,3,4};seq++;for(int i=0;i<copies;i++)assert(menorah.onEspNowMessage(mac,m,13));menorah.loop();}
+static const Model MODELS[2]={modelOf(PRESETS[0]),modelOf(PRESETS[1])};
 int main(){
- buildMap(0,0);strip.s.px.assign(pixels.size(),0);menorah.setup();FILE*f=fopen("out.json","w");
+ // the built-in counts of both sizes, as they were before they came from the shape
+ {const int want[2][10]={{110,83,55,28,28,55,83,110,143,18},{66,49,33,16,16,33,49,66,92,0}};for(int m:{0,1}){assert(MODELS[m].sections==(m?9:10));for(int i=0;i<MODELS[m].sections;i++)assert(MODELS[m].s[i].count==want[m][i]&&MODELS[m].s[i].bulb==(m||i!=8)&&MODELS[m].s[i].tipFirst==(m||i!=8));}}
+ buildMap(0);strip.s.px.assign(pixels.size(),0);menorah.setup();FILE*f=fopen("out.json","w");
  fprintf(f,"{\"px\":[");for(size_t i=0;i<pixels.size();i++)fprintf(f,"%s[%d,%.6f,%.6f,%.6f,%d]",i?",":"",pixels[i].arm,pixels[i].x,pixels[i].y,pixels[i].q,pixels[i].bulb);fprintf(f,"]");
  shared.night=5;float ts[]={.3,2.1,7.7,31.4};int ix[]={128,255,51,180};
  for(auto&e:EFFECTS){fprintf(f,",\"%d\":[",e.id);for(int k=0;k<4;k++){size_t n=strip.s.px.size();strip.s=Seg();strip.s.px.assign(n,7);strip.s.intensity=ix[k];strip.now=1000;e.run();strip.s.call=1;strip.s.step=(uint32_t)(ts[k]*16000);e.run();fprintf(f,"%s[",k?",":"");for(size_t i=0;i<n;i++)fprintf(f,"%s%u",i?",":"",strip.s.px[i]);fprintf(f,"]");}fprintf(f,"]");}
@@ -68,7 +71,7 @@ int main(){
  {auto keep=CFGS;CFGS.clear();CFG["effect"]=200;shared=Shared();MenorahUsermod old;assert(!old.readFromConfig(r2));old.setup();old.loop();assert(s.mode==18&&s.colors[0]==0x28FF);CFGS=keep;menorah.setup();}
  // bench: one strip shows the shared.night, then one-branch mode
  s.px.assign(60,0x102030);push(3);menorah.handleOverlayDraw();int w=0;for(int i=0;i<9;i++)w+=s.px[i]==0xFFFFFF;assert(w==shared.night);
- CFG["model"]=2;menorah.readFromConfig(r);menorah.loop();assert(pixels.size()==60&&pixels[0].bulb);s.px.assign(60,0);menorah.handleOverlayDraw();printf("one branch: bulb %06X at shared.night %d\n",s.px[0],shared.night);s.px.assign(111,0);menorah.loop();assert(pixels.size()==111);
+ CFGS.erase("shape");CFG["model"]=2;menorah.readFromConfig(r);menorah.loop();assert(pixels.size()==60&&pixels[0].bulb);s.px.assign(60,0);menorah.handleOverlayDraw();printf("one branch: bulb %06X at shared.night %d\n",s.px[0],shared.night);s.px.assign(111,0);menorah.loop();assert(pixels.size()==111);
  AsyncWebServerRequest q;server.m.at("/remote")(&q);printf("remote page %zu bytes: %s\n",q.r.body.size(),q.r.body.substr(q.r.body.find("<table>"),170).c_str());FILE*h=fopen("/tmp/remote.html","w");fputs(q.r.body.c_str(),h);fclose(h);
  // the log: every press once, with code, remote and age
  auto lg=[&](unsigned long a){AsyncWebServerRequest q;if(a)q.a["after"]=std::to_string(a);server.m.at("/log")(&q);return q.r.body;};auto cnt=[](const std::string&x,const char*w){int n=0;for(size_t i=0;(i=x.find(w,i))!=std::string::npos;i++)n++;return n;};
@@ -76,7 +79,7 @@ int main(){
  menorah.onEspNowMessage(MAC1,junk,5);assert(lg(n1+2).find("[0,-1,\"040506\",\"0102030405\"]")!=std::string::npos);
  for(int i=0;i<40;i++)push(9);assert(cnt(lg(0),"[")==33&&cnt(lg(999999),"[")==33&&cnt(lg(pressCount-2),"[")==3&&get().find("\"lg\":"+std::to_string(pressCount))!=std::string::npos);
  // Count LEDs
- uint8_t pin[5]={5,255,255,255,255};auto wire=[&](std::vector<int>c,int mdl){busConfigs.clear();unsigned at=0;for(int k:c){busConfigs.emplace_back(22,pin,at,k,1,false,0,0,0,55,850,0,"");at+=k;}strip.finalizeInit();CFG["model"]=mdl;menorah.readFromConfig(r);menorah.loop();};
+ uint8_t pin[5]={5,255,255,255,255};auto wire=[&](std::vector<int>c,int mdl){busConfigs.clear();unsigned at=0;for(int k:c){busConfigs.emplace_back(22,pin,at,k,1,false,0,0,0,55,850,0,"");at+=k;}strip.finalizeInit();CFGS.erase("shape");CFG["model"]=mdl;menorah.readFromConfig(r);menorah.loop();};
  auto count=[&](int s,int n){AsyncWebServerRequest q;if(s>=0)q.a={{"s",std::to_string(s)},{"n",std::to_string(n)}};server.m.at("POST /tool")(&q);menorah.loop();strip.s.px.assign(strip.s.px.size(),0x777777);menorah.handleOverlayDraw();return q.r.body;};
  auto lit=[&](unsigned first,int n){for(unsigned i=0;i<strip.s.px.size();i++){int k=(int)i-(int)first+1;uint32_t w=k<1||k>n?0:k==n?0xFF0000:k%10?0x6E6E6E:0x003CFF;if((strip.s.px[i]&0xFFFFFF)!=w){printf("LED %u is %06X, want %06X\n",i,strip.s.px[i],w);return false;}}return true;};
  wire({30},0);push(1);assert(count(8,1)=="{\"one\":1,\"bulb\":0}");assert(lit(0,1)&&strip.s.px.size()>=631);int in0=inits;for(int n:{2,10,11,30,31,144,600}){count(8,n);assert(lit(0,n));}count(0,25);assert(lit(0,25)&&inits==in0);puts("bench strip: counts past its set length");
@@ -104,9 +107,19 @@ int main(){
  // a save while counting: the lines go back first, then counting goes on
  count(8,5);post({{"cal","8:0:20:0:1"}});wled();assert(BUSES[0].c.count>600&&strip.s.px[1]);count(-1,0);assert(BUSES[0].c.count==131);
  post({{"co","2"}});wled();for(auto&b:BUSES)assert(b.c.colorOrder==2);
- for(int k:{1,3,4,2,0}){post({{"st",std::to_string(k)}});wled();for(auto&b:BUSES)assert(b.c.type==STRIPS[k].type&&b.c.ma==STRIPS[k].milliAmps&&b.c.colorOrder==2&&b.c.maMax==3000);assert(get().find("\"st\":"+std::to_string(k))!=std::string::npos);}post({{"st","5"}});i0=inits;wled();assert(inits==i0);post({{"st","1"}});wled();
+ for(int k:{1,3,4,5,6,7,8,9,2,0}){post({{"st",std::to_string(k)}});wled();for(auto&b:BUSES)assert(b.c.type==STRIPS[k].type&&b.c.ma==STRIPS[k].milliAmps&&b.c.colorOrder==2&&b.c.maMax==3000);assert(get().find("\"st\":"+std::to_string(k))!=std::string::npos);}post({{"st","10"}});i0=inits;wled();assert(inits==i0);post({{"st","1"}});wled();
  post({{"ft","6"}});wled();assert(BUSES.size()==8&&BUSES[0].c.ma==255&&adjustText()==""&&pixels.size()==strip.s.px.size());
  setPaired(readPaired("090909"));post({{"reset","1"}});wled();assert(!paired.count);assert(BUSES.size()==9&&BUSES[0].c.pins[0]==5&&BUSES[0].c.colorOrder==2&&strip.s.mode==18&&shared.night==1);
+ // the technical settings: refused, kept, saved, and gone again
+ {post({{"cal","8:0:-10:1:1,0:2:0:0:0"}});wled();i0=inits;for(auto&b:{"","120","0,0,0,0,0,0,0,0,0","120,92,39.5,130,110,5,12,60,1","72,55,39.5,61,65.2,5,0,60,x","72,55,39.5,61,65.2,5,0,60,1,2","inf,55,39.5,61,65.2,5,0,60,1"})post({{"sh",b}});wled();assert(shared.shape.height==72&&inits==i0);
+  for(auto&k:{"sp","wh","mx"})post({{k,"99999"}});wled();assert(inits==i0&&shared.skip==0&&shared.white==0);
+  post({{"sh","100,80,45,90,95.5,4,10,60,3"},{"sp","2"},{"wh","1"},{"mx","2500"}});wled();menorah.loop();assert(BUSES.size()==10&&shared.model.sections==10&&BUSES[0].c.count==56+1&&BUSES[0].c.skip==2&&BUSES[0].c.aw==1&&BUSES[9].c.maMax==2500&&pixels.size()==strip.s.px.size());
+  assert(shapeText()=="100,80,45,90,95.5,4,10,60,3"&&get().find("\"wh\":1,\"sp\":2,\"mx\":2500")!=std::string::npos);
+  for(auto&e:EFFECTS){strip.s.mode=e.id;strip.s.call=1;for(uint32_t t:{16000u*3,16000u*11,16000u*19}){strip.s.step=t;e.run();}}
+  const unsigned full=BUSES[0].c.count;post({{"cal","8:0:-10:1:1:1"}});wled();assert(BUSES[0].c.count==shared.model.s[0].count-10&&BUSES[0].c.count<full&&!pixels[0].bulb);count(8,3);assert(strip.s.px[0]&&strip.s.px[2]&&!strip.s.px[3]);count(-1,0);
+  menorah.addToConfig(r);const std::string c0=adjustText();shared=Shared();MenorahUsermod boot;boot.readFromConfig(r);assert(shapeText()=="100,80,45,90,95.5,4,10,60,3"&&adjustText()==c0&&c0.find("8:0:-10:1:1:1")!=std::string::npos);
+  CFGS.erase("shape");shared=Shared();assert(!boot.readFromConfig(r)&&shared.size==1&&shared.shape.height==72); // saved by an older version
+  menorah.setup();menorah.loop();wled();post({{"reset","1"}});wled();assert(shapeText()=="72,55,39.5,61,65.2,5,0,60,1"&&BUSES.size()==9&&BUSES[0].c.skip==2);post({{"sp","0"},{"wh","0"},{"mx","5000"}});wled();puts("technical settings ok");}
  // a new start with the same settings changes nothing
  {menorah.addToConfig(r);i0=inits;shared=Shared();MenorahUsermod boot;boot.readFromConfig(r);boot.setup();boot.loop();assert(!doInitBusses&&inits==i0);menorah.setup();}
  puts("lines, shared.pins, calibration, size, reset ok");}

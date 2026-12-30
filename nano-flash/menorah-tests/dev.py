@@ -118,6 +118,19 @@ with sync_playwright() as p:
     for _ in range(3):g.click('#kc1');g.click('#ku1')
     g.click('#kf');w(300);n8=int(g.inner_text('#kn'));a=col();m=sum(int(v) for v in re.findall(r'\*(\d+)',a.split(']')[0]));chk('longer right away',m==n8,m,n8);g.screenshot(path='/tmp/dev_cal.png');g.click('#kg');w(900)
     print('  cal',st()['cal']);chk('calibration kept on the menorah',re.search(r'8:3:-?\d+:1:',st()['cal']) and int(do('LINES 0').split()[0].split(':')[1])==n8+1,do('LINES 0'))
+    # technical settings
+    val=lambda k:g.input_value(f'[data-t="{k}"]');L0=do('LINES 0').split();chk('preset is shown',[val(k) for k in('H','W','angle','tip','stem','foot','top','density','per','limit')]==['120','92','39.5','105','110.7','5','12','60','1','5000'] and st()['sh']=='120,92,39.5,105,110.7,5,12,60,1',st()['sh'])
+    bad=lambda k,v:(g.fill(f'[data-t="{k}"]',v),g.is_visible('#te') and g.is_disabled('#tg') and T('te'))[1]
+    print('  refused:',[bad(*q) or 'NOT REFUSED' for q in[('H','20'),('H','abc')]],[(g.click('#tu'),bad(*q) or 'NOT REFUSED')[1] for q in[('angle','5'),('tip','130'),('foot','70'),('top','60'),('density','300'),('per','1.5'),('limit','50'),('limit','')]]);g.click('#tu');chk('undo changes',val('limit')=='5000' and g.is_disabled('#tg') and not g.is_visible('#te'))
+    for q in ['20,92,39.5,105,110.7,5,12,60,1','120,92,39.5,105,110.7,5,12,60','nan,92,39.5,105,110.7,5,12,60,1','120,92,39.5,105,110.7,5,12,300,1']:do('POST sh='+q)
+    chk('the menorah refuses the same',st()['sh']=='120,92,39.5,105,110.7,5,12,60,1' and do('LINES 0').split()==L0)
+    for k,v in [('H','96'),('W','80'),('tip','84'),('stem','88'),('top','0'),('density','30'),('skip','1'),('limit','3000')]:g.fill(f'[data-t="{k}"]',v)
+    g.select_option('[data-t="white"]','2');g.locator('[data-b="4"]').click() if 0 else None;g.click('#tg');w(1200);q=st();n=[int(x.split(':')[1]) for x in do('LINES 0').split()]
+    shown=[int(x) for x in re.findall(r'(\d+)(?: ✓)?(?=\n|$)',g.inner_text('#fp')) ];chk('new shape is saved',q['sh']=='96,80,39.5,84,88,5,0,30,1' and (q['wh'],q['sp'],q['mx'])==(2,1,3000),q['sh'],q['wh'],q['sp'],q['mx']);chk('one-piece stem: 9 lines',len(n)==9,n)
+    chk('counted part keeps its LEDs, the page shows the same counts',n[0]==n8+1 and [g.evaluate(f'lenOfTest({i})') for i in(8,7,6,5,3,2,1,0,4)]==[v-1 for v in n],n) if g.evaluate('typeof lenOfTest')=='function' else chk('counted part keeps its LEDs',n[0]==n8+1,n[0],n8,g.inner_text('#fp').replace(chr(10),' '))
+    g.locator('#tl [data-b="7"]').click();g.click('#tg');w(1000);n2=[int(x.split(':')[1]) for x in do('LINES 0').split()];chk('night 2 without a bulb: one LED less on its line',n2[1]==n[1]-1 and n2[0]==n[0] and re.search(r'7:0:0:0:0:1',st()['cal']),st()['cal']);g.screenshot(path='/tmp/dev_tech.png',full_page=True)
+    g.click('#tp');w(1200);q=st();chk('back to preset',q['sh']=='120,92,39.5,105,110.7,5,12,60,1' and q['cal']=='' and (q['wh'],q['sp'],q['mx'])==(0,0,5000) and [x.split(':')[1] for x in do('LINES 0').split()]==['111','84','56','29','29','56','84','111','143','19'],do('LINES 0'))
+    g.click('#un');w(1200);chk('undo brings the shape back',st()['sh']=='96,80,39.5,84,88,5,0,30,1' and '7:0:0:0:0:1' in st()['cal'],st()['cal']);do('POST sh=120,92,39.5,105,110.7,5,12,60,1&cal=8:3:'+str(n8-110)+':1:1&sp=0&wh=0&mx=5000');w(1200)
     # color order, pins, size, reset
     g.select_option('#co','1');w(900);chk('color order on every line',all(x.endswith(':1') for x in do('LINES 0').split()))
     g.select_option('#sk','1');w(900);chk('strip type',st()['st']==1 and g.inner_text('#sh1').startswith('12V'),g.inner_text('#sh1'))

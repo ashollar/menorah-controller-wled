@@ -48,7 +48,7 @@ class MenorahUsermod : public Usermod {
 public:
   void setup() override {
     if (!shared.mineCount) startMine();
-    buildMap(shared.size, strip.getLengthTotal());
+    buildMap(strip.getLengthTotal());
     shared.rebuild = false;
     // each menorah gets its own Wi-Fi name: "Menorah-" and the last 6 characters of the board's number
     if (strcmp_P(apSSID, PSTR(WLED_AP_SSID)) == 0) snprintf_P(apSSID, 33, PSTR(WLED_AP_SSID "-%s"), escapedMac.c_str() + 6);
@@ -70,7 +70,7 @@ public:
     if (!shared.laidOut) { shared.laidOut = true; shared.rebuild = true; if (layLines()) return; }
     if (!toolOn() && (shared.rebuild || (shared.size == ONE_BRANCH && bench()))) { // settings arrive on another task, so the map is only rebuilt here
       shared.rebuild = false;
-      buildMap(shared.size, strip.getLengthTotal());
+      buildMap(strip.getLengthTotal());
     }
     if (!shared.started) { // first pass: everything is running, go back to how it was
       shared.started = true;

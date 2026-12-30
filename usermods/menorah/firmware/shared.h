@@ -21,10 +21,16 @@ struct Shared {
 
   // the menorah and its wiring, set on the Advanced page
   uint8_t  size = 0;                  // 0 = 10 ft, 1 = 6 ft, 2 = one branch on the bench
+  Shape    shape = PRESETS[0];        // change it with useShape(), so the model follows
+  Model    model = modelOf(PRESETS[0]); // the sections and their LED counts, worked out from the shape
   Adjust   adjust[SECTIONS];          // calibration of each section
   int8_t   pins[PARTS];
-  uint8_t  order = 0;                 // color order of the strips, WLED's numbers
+  // The strips. These are WLED's own LED settings, read back from it after every change
+  uint8_t  order = 0;                 // color order, WLED's numbers
   int8_t   stripType = 0;             // which of STRIPS, -1 = something else was picked in WLED's own settings
+  uint8_t  white = 0;                 // strips with a white LED: 0 = off, 1 = on top of the colors, 2 = instead of mixing white. WLED's numbers
+  uint8_t  skip = 0;                  // LEDs at the start of every line that stay dark
+  uint16_t limit = LINE_MILLIAMPS;    // mA for each line
   uint16_t badLines = 0;              // sections whose data line could not start, one bit each
   volatile bool oneStrip = true;      // on the bench: one strip that isn't a whole menorah
   volatile bool bulbFirst = false;    // that strip starts with a bulb
@@ -40,3 +46,5 @@ struct Shared {
   Shared() { memset(tune, 128, sizeof(tune)); memcpy(pins, FACTORY_PINS, sizeof(pins)); }
 };
 static Shared shared;
+
+static void useShape(const Shape& shape) { shared.shape = shape; shared.model = modelOf(shape); }

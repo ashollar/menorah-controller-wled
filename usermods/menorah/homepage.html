@@ -72,6 +72,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
 .nav{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:start;padding:12px 16px;border-radius:16px}.nav small{display:block;color:var(--soft);font-weight:400;font-size:15px}.nav::after{content:"";width:9px;height:9px;border:solid;border-width:2.5px 2.5px 0 0;transform:rotate(45deg);flex:none}
 [hidden]{display:none!important}
 #pl{display:grid;gap:8px}#pl h4{margin:10px 0 0;font-size:15px;color:var(--soft)}#pl label{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:12px;align-items:center}.sel{font:inherit;color:var(--ink);background:var(--key);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:6px 10px}#pl select{font:inherit;color:var(--ink);background:var(--key);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:6px 10px;width:100%}#pl .ch select{border-color:var(--sun)}
+#tl{display:grid;gap:8px}#tl h4{margin:10px 0 0;font-size:15px;color:var(--soft)}#tl label{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:12px;align-items:center}#tl :is(input,select){font:inherit;color:var(--ink);background:var(--key);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:6px 10px;width:100%}#tl .ch :is(input,select){border-color:var(--sun)}#tl .bl{display:flex;flex-wrap:wrap;gap:8px}
 #tb{position:absolute;z-index:1;top:10px;inset-inline-end:10px;display:flex;flex-direction:column-reverse;gap:8px;align-items:flex-end}#tb>button{min-width:44px;background:#16284fcc}#lb{padding:0 10px;font-size:15px;font-weight:700}#gear{padding:0;display:grid;place-items:center}
 #lm{position:absolute;top:0;inset-inline-end:calc(100% + 8px);display:grid;gap:4px;padding:6px;background:#0a1836;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 22px #000b}#lm button{min-width:112px;text-align:start}
 @media(min-width:1000px){#tb{top:auto;bottom:24px;inset-inline-end:24px;flex-direction:row}#lm{top:auto;bottom:52px;inset-inline-end:0}}
@@ -145,9 +146,13 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
     <button id="st" class="nav"></button>
     <button id="cn1" class="nav"><span>2. Count LEDs<small>Light up a strip one LED at a time to find its length</small></span></button>
     <button id="cal" class="nav"><span>3. Line up the lights<small>Only if effects don't look level across the menorah</small></span></button>
-    <div class="row" style="border-top:1px solid var(--line);padding-top:12px"><b>Strip type</b><select id="sk" class="sel" aria-label="Strip type"></select></div><p class="soft" id="sh1"></p>
-    <div class="row"><b>Strip color order</b><select id="co" class="sel" aria-label="Strip color order"></select></div><p class="soft">If red, green and blue come out wrong in the self-test, try the others until they match.</p></div>
+  </div>
   <div class="card"><h3>Menorah size</h3><p>Set at the factory. Only change it if this controller was moved to a different menorah.</p><div class="row" id="fts" role="group" aria-label="Menorah size"></div><p class="soft">LEDs in each section, not counting the bulb. A ✓ means it was counted, the rest are estimates.</p><div id="fp"></div></div>
+  <div class="card"><h3>Strips</h3><p>These two change the lights right away.</p>
+    <div class="row"><b>Strip type</b><select id="sk" class="sel" aria-label="Strip type"></select></div><p class="soft" id="sh1"></p>
+    <div class="row"><b>Strip color order</b><select id="co" class="sel" aria-label="Strip color order"></select></div><p class="soft">If red, green and blue come out wrong in the self-test, try the others until they match.</p></div>
+  <div class="card"><h3>Technical settings</h3><p>The measures and limits everything else is worked out from. The size button fills them in. Sections you counted keep their number of LEDs.</p><div id="tl"></div><p id="te" role="status" hidden></p>
+    <div class="row"><button class="go" id="tg">Save</button><button id="tu">Undo changes</button><button id="tp">Back to preset</button></div></div>
   <div class="card"><h3>Pinout</h3><p>Which pin on the controller each part is wired to. Pick a pin that's already taken and the two parts swap.</p>
     <div class="row pre" id="bds" role="group" aria-label="Controller board"></div>
     <p class="soft" id="pn1" hidden>Only the LED data lines are used so far. The sensor, buttons, button lights and clock chip pins are saved for a later update.</p><div id="pl"></div><p class="soft" id="pf"></p><p id="pm" role="status" hidden></p>
@@ -542,7 +547,6 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["WS2811, old slow kind","WS2811, הסוג הישן והאיטי","WS2811，旧款低速"],
 ["Only if the strip stays dark or flickers as WS2811, 12V.","רק אם הפס נשאר כבוי או מהבהב במצב WS2811, 12V.","仅当选择 WS2811，12V 时灯带不亮或闪烁才使用。"],
 ["SK6812 or WS2814, with white","SK6812 או WS2814, עם לבן","SK6812 或 WS2814，带白光"],
-["4 colors in each LED. The separate white stays off for now.","4 צבעים בכל לד. הלבן הנפרד נשאר כבוי בינתיים.","每颗 LED 有 4 种颜色。独立白光目前保持关闭。"],
 ["Sunset sensor","חיישן שקיעה","日落传感器"],
 ["Blue button","כפתור כחול","蓝色按钮"],
 ["Green button","כפתור ירוק","绿色按钮"],
@@ -570,7 +574,49 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["No remote found. Try again, closer to the menorah","לא נמצא שלט. נסו שוב, קרוב יותר לחנוכייה","未找到遥控器。请靠近烛台再试"],
 ["Paired with remote {0}","צומד לשלט {0}","已与遥控器 {0} 配对"],
 ["Removed remote {0}","שלט {0} הוסר","已移除遥控器 {0}"],
-["Any remote works again","כל שלט עובד שוב","任何遥控器都可再次使用"]];
+["Any remote works again","כל שלט עובד שוב","任何遥控器都可再次使用"],
+["Strips","פסי הלדים","灯带"],
+["These two change the lights right away.","שני אלה משנים את האורות מיד.","这两项会立即改变灯光。"],
+["Technical settings","הגדרות טכניות","技术设置"],
+["The measures and limits everything else is worked out from. The size button fills them in. Sections you counted keep their number of LEDs.","המידות והמגבלות שמהן מחושב כל השאר. כפתור הגודל ממלא אותן. חלקים שספרתם שומרים על מספר הלדים שלהם.","其他一切都由这些尺寸和限制计算得出。尺寸按钮会自动填写。已数过的部分保持其 LED 数量。"],
+["Back to preset","חזרה לברירת המחדל","恢复预设"],
+["Shape, in inches","צורה, באינצ'ים","形状（英寸）"],
+["Total height","גובה כולל","总高度"],
+["Width, outer flame to outer flame","רוחב, מלהבה חיצונית ללהבה חיצונית","宽度，最外侧两焰之间"],
+["Height where the arms end","הגובה שבו הקנים נגמרים","灯臂顶端的高度"],
+["Height where the stem lights end","הגובה שבו אורות הקנה המרכזי נגמרים","主干灯光顶端的高度"],
+["Height where the stem lights start","הגובה שבו אורות הקנה המרכזי מתחילים","主干灯光起点的高度"],
+["Arm angle, degrees from straight up","זווית הקנים, מעלות מהאנך","灯臂角度，与垂直方向的度数"],
+["Length of the top that comes off, 0 = none","אורך החלק העליון הנשלף, 0 = אין","可拆顶部的长度，0 = 无"],
+["LEDs","לדים","LED"],
+["LEDs in one meter of strip","לדים במטר אחד של פס","每米灯带的 LED 数"],
+["LEDs that light as one","לדים שנדלקים כאחד","同时亮起的 LED 数"],
+["Strips and power","פסים וחשמל","灯带与电源"],
+["White LEDs","לדים לבנים","白色 LED"],
+["LEDs to skip at the start of each line","לדים לדילוג בתחילת כל קו","每条线路开头跳过的 LED"],
+["Power limit for each line, mA","מגבלת זרם לכל קו, mA","每条线路的电流上限，mA"],
+["Add to the colors","תוספת לצבעים","叠加到颜色"],
+["Replace mixed white","במקום לבן מעורב","代替混合白光"],
+["Parts with a flame bulb","חלקים עם נורת להבה","带火焰灯泡的部分"],
+["{0}: use a whole number.","{0}: הזינו מספר שלם.","{0}：请输入整数。"],
+["{0}: use {1} to {2}.","{0}: הזינו בין {1} ל-{2}.","{0}：请输入 {1} 到 {2}。"],
+["The arms and the stem have to end below the total height.","הקנים והקנה המרכזי חייבים להיגמר מתחת לגובה הכולל.","灯臂和主干的顶端必须低于总高度。"],
+["The stem lights have to start in the lower half.","אורות הקנה המרכזי חייבים להתחיל בחצי התחתון.","主干灯光必须从下半部分开始。"],
+["The arms and the stem have to end at least 6 inches above where the stem lights start.","הקנים והקנה המרכזי חייבים להיגמר לפחות 6 אינץ' מעל תחילת אורות הקנה המרכזי.","灯臂和主干的顶端必须比主干灯光起点高至少 6 英寸。"],
+["The top can be half of the stem at most.","החלק העליון יכול להיות לכל היותר חצי מהקנה המרכזי.","顶部最多为主干的一半。"],
+["That would be more than {0} LEDs in one part.","זה יותר מ-{0} לדים בחלק אחד.","这样一个部分会超过 {0} 颗 LED。"],
+["Technical settings saved","ההגדרות הטכניות נשמרו","技术设置已保存"],
+["Technical settings were not saved","ההגדרות הטכניות לא נשמרו","技术设置未保存"],
+["Back to the {0} preset","חזרה לברירת המחדל של {0}","已恢复 {0} 预设"],
+["4 colors in each LED. What the white does is under Technical settings.","4 צבעים בכל לד. מה הלבן עושה נקבע בהגדרות הטכניות.","每颗 LED 有 4 种颜色。白光的作用在技术设置中设定。"],
+["TM1814, with white","TM1814, עם לבן","TM1814，带白光"],
+["12V, 4 colors in each LED.","12V, 4 צבעים בכל לד.","12V，每颗 LED 4 种颜色。"],
+["WS2805, with two whites","WS2805, עם שני גווני לבן","WS2805，带两种白光"],
+["5 colors in each LED: red, green, blue, warm and cool white.","5 צבעים בכל לד: אדום, ירוק, כחול, לבן חם ולבן קר.","每颗 LED 5 种颜色：红、绿、蓝、暖白和冷白。"],
+["16 bits for each color, so it dims more smoothly.","16 סיביות לכל צבע, ולכן העמעום חלק יותר.","每种颜色 16 位，调光更平滑。"],
+["UCS8904, with white","UCS8904, עם לבן","UCS8904，带白光"],
+["16 bits for each color, 4 colors in each LED.","16 סיביות לכל צבע, 4 צבעים בכל לד.","每种颜色 16 位，每颗 LED 4 种颜色。"],
+["Needs the signal all the time, also when it is dark.","צריך אות כל הזמן, גם כשהוא כבוי.","即使熄灭也需要持续信号。"]];
 const LKEY='bol-lang',LANGS={en:['ENG','English'],he:['עבר','עברית'],zh:['中文','中文']},DIC={he:{},zh:{}};for(const[e,h,z]of WORDS){DIC.he[e]=h;DIC.zh[e]=z}
 let lang='en';try{const l=localStorage.getItem(LKEY);if(LANGS[l])lang=l}catch(e){}
 const tr=k=>DIC[lang]?.[k]??k,_=(q,...v)=>tr(q.reduce((a,b,i)=>a+`{${i-1}}`+b)).replace(/\{(\d)\}/g,(m,i)=>v[i]);
@@ -579,19 +625,21 @@ const E=(()=>{
 /* The menorah's shape: where every LED is. All sizes in inches. Also the routes the traveling lights take */
 const frac=fr,rgb=c=>c,S={ft:10,geo:{},A:[255,255,255],B:[0,40,255],pal:null,size:128,night:5};
 /* ---- geometry in inches ---- */
-const SPEC={10:{H:120,W:96,base:40,angle:39.5,tip:105,density:60},6:{H:72,W:59,base:28,angle:39.5,tip:61,density:60}};
+/* the sizes, the same numbers as PRESETS in firmware/shape.h. H = height, W = outer flame to outer flame, tip = where the arms end, stem = where the stem's lights end, foot = where they start,
+   top = how much of the stem comes off as a part of its own (0 = one piece), density = LEDs in a meter, per = LEDs that light as one. SHAPE = their order when sent and saved */
+const SHAPE=['H','W','angle','tip','stem','foot','top','density','per'],SPEC={10:{H:120,W:92,angle:39.5,tip:105,stem:110.7,foot:5,top:12,density:60,per:1},6:{H:72,W:55,angle:39.5,tip:61,stem:65.2,foot:5,top:0,density:60,per:1}};
 /* arms 0..8 left to right seen from the front, 4 = center stem. Night 1 is the far right. */
 const ORDER=[8,7,6,5,3,2,1,0];
 let G,ARMS,LED;
 function build(){
-  const g=S.geo[S.ft]; G=g; const half=g.W/2-2, foot=5;
+  const g=S.geo[S.ft]; G=g; const half=g.W/2, foot=g.foot;
   ARMS=[];
   for(let a=0;a<9;a++){
-    if(a===4){const top=g.H-(g.H-g.tip)*.62;ARMS.push({a,x0:0,y0:foot,x1:0,y1:top,len:top-foot,start:0});continue}
+    if(a===4){const top=g.stem;ARMS.push({a,x0:0,y0:foot,x1:0,y1:top,len:top-foot,start:0});continue}
     const x=half*(a-4)/4, rise=Math.abs(x)/Math.tan(g.angle*PI/180), j=Math.max(foot+4,g.tip-rise);
     ARMS.push({a,x0:0,y0:j,x1:x,y1:g.tip,len:Math.hypot(x,g.tip-j),start:j-foot});
   }
-  const mx=Math.max(...ARMS.map(r=>r.start+r.len)); LED=[]; const pitch=39.37/g.density; let i=0;
+  const mx=Math.max(...ARMS.map(r=>r.start+r.len)); LED=[]; const pitch=39.37/g.density*g.per; let i=0;
   for(const r of ARMS){const n=Math.max(2,Math.round(r.len/pitch));r.n=n;r.first=i;
     for(let k=0;k<n;k++,i++){const u=(k+.5)/n;
       LED.push({i,a:r.a,u,q:(r.start+u*r.len)/mx,x:(r.x0+(r.x1-r.x0)*u)/half,y:(r.y0+(r.y1-r.y0)*u)/g.H,u0:k/n,u1:(k+1)/n,r:hash(i+1),r2:hash(i+977),c:[0,0,0]})}}
@@ -604,7 +652,7 @@ function build(){
 }
 const ROUTE={},TWIN={};
 const trail=(pos,L,head,len)=>{let v=0;for(const q of pos){const d=((head-q)%L+L)%L;v=Math.max(v,d<L-2?Math.exp(-d/len)*(d<len*5?1:0):1-(L-d)/2)}return v};
-S.geo=SPEC;build();
+S.geo={...SPEC};build();
 /* What several effects use. In every effect: p = one LED, t = seconds, s.A and s.B = the two colors, s.z = intensity 0 to 1, s.n = tonight's number.
    p.x -1 to 1 left to right, p.y 0 to 1 up the menorah, p.a arm 0-8 (4 = stem), p.u 0 to 1 along the arm, p.q 0 to 1 from the foot, p.r and p.r2 = fixed random numbers.
    An effect returns [red, green, blue], 0 to 255. Its number, names, style and settings are in effects.json */
@@ -1034,16 +1082,17 @@ const LIST=[{"no":18,"id":"rise","en":"Rise to the flames","he":"עולה אל �
 {"no":107,"id":"rzig","en":"Colors up and down","he":"צבעים למעלה ולמטה","zh":"彩色上下流动","about":"Colors run up one arm and down the next","style":"patterns","color":"full","speed":true,"intensity":true,"demo":"themed","picture":1.3}];
 const FX=LIST.map(e=>({...e,f:DRAW[e.id]}));
 const LOOK=[{n:'Ocean to sky',c:OCEAN,s:1},{n:'Fire and ice',c:FICE,s:1},{n:'Northern lights',c:NORTH,s:1},{n:'Jewel tones',c:JEWEL,s:1}];
-return{round,even,S,FX,ORDER,bulb,LOOK,get ARMS(){return ARMS},get LED(){return LED},get G(){return G},setFt:f=>{S.ft=f;build()}}})();
+return{round,even,S,FX,ORDER,bulb,LOOK,get ARMS(){return ARMS},get LED(){return LED},get G(){return G},SPEC,SHAPE,setFt:(f,shape)=>{S.ft=f;S.geo[f]=shape||SPEC[f];build()}}})();
 /* The menorah sizes and their 10 sections. S = everything the owner set, by = effects by id */
 const{FX,ORDER}=E,S={},by=Object.fromEntries(FX.map(f=>[f.id,f]));
 for(const f of FX)Object.defineProperty(f,'name',{get:()=>f[lang]||f.en});
-/* one preset per menorah. Each has its size, how many inches of the stem come off as a separate top (0 = one-piece stem), and through SEC the built-in pixel count of every section. Counts never include pixel 0, the bulb. Until real strips are counted they come from the drawing, at 60 LEDs a meter */
-const MODELS={10:{get n(){return tr('10 ft')},top:12},6:{get n(){return tr('6 ft')},top:0}};
-let ARMS,LED,H,MINI,SEC;
-const useModel=()=>{if(!MODELS[S.ft])S.ft=10;if(E.S.ft!==S.ft||!LED){E.setFt(S.ft)}({ARMS,LED}=E);H=E.G.H;MINI=LED.filter((p,i)=>i%4===1);
-  SEC=ARMS.map(r=>({get n(){return r.a===4?tr('Stem'):_`Night ${ORDER.indexOf(r.a)+1}`},bulb:r.a!==4||!MODELS[S.ft].top,L:[]}));SEC.push({get n(){return tr('Top')},bulb:true,L:[]});
-  for(const p of LED){const k=p.a===4&&p.y*H>ARMS[4].y1-MODELS[S.ft].top?9:p.a;p.sec=k;p.k=SEC[k].L.length;SEC[k].L.push(p)}};
+/* one preset per menorah: its measures are in js/shape.js. The built-in LED count of every section comes from them, never counting pixel 0, the bulb. S.shape = other measures, set on the Advanced page, null = the preset */
+const MODELS={10:{get n(){return tr('10 ft')}},6:{get n(){return tr('6 ft')}}},{SPEC,SHAPE}=E;
+const shapeList=g=>SHAPE.map(k=>g[k]),shapeNow=()=>S.shape||shapeList(SPEC[S.ft]),shapeOf=L=>Object.fromEntries(SHAPE.map((k,i)=>[k,L[i]]));
+let ARMS,LED,H,MINI,SEC,shapeWas='';
+const useModel=()=>{if(!MODELS[S.ft])S.ft=10;const now=S.ft+':'+shapeNow();if(shapeWas!==now){shapeWas=now;E.setFt(S.ft,shapeOf(shapeNow()))}({ARMS,LED}=E);H=E.G.H;MINI=LED.filter((p,i)=>i%4===1);
+  SEC=ARMS.map(r=>({get n(){return r.a===4?tr('Stem'):_`Night ${ORDER.indexOf(r.a)+1}`},get bulb(){return(r.a!==4||!E.G.top)!==!!S.cal?.[r.a]?.[3]},L:[]}));SEC.push({get n(){return tr('Top')},get bulb(){return!S.cal?.[9]?.[3]},L:[]});
+  for(const p of LED){const k=p.a===4&&E.G.top&&p.y*H>ARMS[4].y1-E.G.top?9:p.a;p.sec=k;p.k=SEC[k].L.length;SEC[k].L.push(p)}};
 const secs=()=>[9,4,8,7,6,5,3,2,1,0].filter(i=>SEC[i].L.length);
 /* The built-in color themes and the 9 basic colors */
 const ONE=[['White',W3],['Blue',[0,40,255]],['Red',[255,0,0]],['Green',[0,220,40]],['Orange',[255,80,0]],['Yellow',[255,180,0]],['Purple',[140,0,255]],['Pink',[255,20,110]],['Black',[0,0,0]]];
@@ -1060,7 +1109,7 @@ const MOVED={rup:'supb',rainbow:'supb',arrows:'aup',rring:'coutb',spinrays:'rray
 const DEV=0;
 const CKEY='bol-cut';let cut=new Set(DEV?FX.filter(f=>!DEV.includes(f.no)).map(f=>f.id):[]);if(!DEV)try{cut=new Set((JSON.parse(localStorage.getItem(CKEY))||[]).filter(i=>by[i]))}catch(e){}
 const begin=()=>{const L=START.filter(i=>!cut.has(i));return L.length?L:[FX.find(f=>!cut.has(f.id)).id]};
-const KEY='bol-home-2',DEF=()=>({on:1,night:5,mode:'sun',delay:0,eco:'off',bri:5,fx:'rise',mine:begin(),own:[],sel:CS[0].id,live:CS[0].c,sm:0,tune:{},ft:10,board:'nano',pins:{},co:0,st:0,lock:0,pair:[]});
+const KEY='bol-home-2',DEF=()=>({on:1,night:5,mode:'sun',delay:0,eco:'off',bri:5,fx:'rise',mine:begin(),own:[],sel:CS[0].id,live:CS[0].c,sm:0,tune:{},ft:10,board:'nano',pins:{},co:0,st:0,shape:null,white:0,skip:0,limit:5000,lock:0,pair:[]});
 Object.assign(S,DEF());try{let o=JSON.parse(localStorage.getItem(KEY));if(o&&!('live' in o)){o.own=(o.cs||[]).filter(c=>c.id[0]==='u'&&c.c).map(c=>({...c,c:c.c[1]?c.c:[c.c[0],[0,0,0]]}));delete o.cs;delete o.sel;delete o.sh}
   if(o){Object.assign(S,o);S.mine=[...new Set(S.mine.map(i=>MOVED[i]||i))].filter(i=>by[i]&&!cut.has(i));S.fx=MOVED[S.fx]||S.fx;if(!S.mine.length)S.mine=begin();if(!by[S.fx]||cut.has(S.fx))S.fx=S.mine[0]}}catch(e){}
 if(!S.live){const q=CS.find(c=>c.id==='Full color');S.live=q.c.map(c=>[...c]);S.sm=1;S.sel=q.id} /* saved before Rainbow was a theme like the others */
@@ -1103,7 +1152,7 @@ const size=()=>{D=Math.min(devicePixelRatio||1,2);W=cv.clientWidth||1;HH=cv.clie
 /* keep pop-ups clear of the on-screen keyboard */
 const vv=window.visualViewport;vv?.addEventListener('resize',()=>document.documentElement.style.setProperty('--kb',Math.max(0,innerHeight-vv.height)+'px'));
 function draw(){
-  const top=innerWidth<1000?14:90,in1=H/120,sc=Math.min((HH-top-10)/125,W*.94/100)/in1,X=v=>W/2+v*sc,Y=v=>HH-14-v*sc,f=by[S.fx],s=env(S.fx),b=S.on?S.bri/5:0,q=test&&STEPS[test.i];
+  const top=innerWidth<1000?14:90,in1=H/120,sc=Math.min((HH-top-10)/125,W*.94/Math.max(100,2*ARMS[8].x1/in1+8))/in1,X=v=>W/2+v*sc,Y=v=>HH-14-v*sc,f=by[S.fx],s=env(S.fx),b=S.on?S.bri/5:0,q=test&&STEPS[test.i];
   x.setTransform(D,0,0,D,0,0);x.clearRect(0,0,W,HH);l.globalCompositeOperation='source-over';l.fillStyle='#000';l.fillRect(0,0,lo.width,lo.height);l.globalCompositeOperation='lighter';
   x.fillStyle='#fff';for(let i=0;i<50;i++){x.globalAlpha=.15+.5*hash(i+5);x.fillRect(hash(i)*W,hash(i+300)*HH*.7,1.3,1.3)}x.globalAlpha=1;
   const seg=(c,x0,y0,x1,y1,w,k)=>{c.strokeStyle=k;c.lineWidth=w;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke()};
@@ -1112,7 +1161,7 @@ function draw(){
   for(const p of LED){const r=ARMS[p.a],c=cal?calC(p):cnt?cntC(p):q?q.l===p.a?q.c:[0,0,0]:mul(f.f(p,T,s),b),m=Math.max(...c);if(m<4)continue;const dx=r.x1/r.len,dy=(r.y1-r.y0)/r.len,k=css(mix(c,[m,m,m],.2)),x0=r.x1*p.u0,x1=r.x1*p.u1,y0=r.y0+(r.y1-r.y0)*p.u0,y1=r.y0+(r.y1-r.y0)*p.u1;
     for(const o of[-.75*in1,.75*in1])seg(x,X(x0-dy*o),Y(y0+dx*o),X(x1-dy*o),Y(y1+dx*o),Math.max(1,.8*sc*in1),k);
     seg(l,X(x0)/8,Y(y0)/8,X(x1)/8,Y(y1)/8,Math.max(.6,2.4*sc*in1/8),css(c))}
-  for(const r of ARMS){const on=cal||cnt?false:q?q.b===r.a:S.on&&E.bulb(S.fx,r.a,T,warm),h=8.5*sc*in1,a=X(r.x1),c=Y(r.y1+in1);
+  for(const r of ARMS){if(!SEC[r.a===4&&E.G.top?9:r.a].bulb)continue;const on=cal||cnt?false:q?q.b===r.a:S.on&&E.bulb(S.fx,r.a,T,warm),h=8.5*sc*in1,a=X(r.x1),c=Y(r.y1+in1);
     const fl=(g,a,c,h)=>{g.beginPath();g.moveTo(a,c-h);g.bezierCurveTo(a+h*.5,c-h*.45,a+h*.3,c,a,c);g.bezierCurveTo(a-h*.3,c,a-h*.5,c-h*.45,a,c-h);g.fill()};
     x.fillStyle=on?'#ffc53a':'#56607a';fl(x,a,c,h);if(on){x.fillStyle='#fff3c4';fl(x,a,c-h*.05,h*.55);l.fillStyle='#d07818';fl(l,a/8,c/8,h/8*1.3)}}
   x.globalCompositeOperation='lighter';x.imageSmoothingQuality='high';x.globalAlpha=.8;x.drawImage(lo,0,0,lo.width*8,lo.height*8);x.globalAlpha=1;x.globalCompositeOperation='source-over';
@@ -1196,10 +1245,10 @@ $('prl').onclick=e=>{const a=e.target.dataset.un;if(a)pairSet(S.pair.filter(v=>v
 /* Talking to the menorah. Only used when the page runs on it: DEV is 0 in the preview */
 /* on the controller: ask how the menorah is set a few times a second, so remote presses show here, and send only what changed here */
 const LOST="Lost the menorah. Check that you're on its Wi-Fi";let link=null,dev=null,raw='',busy=false,quiet=0,miss=0,met=false;
-const want=()=>{const[sx,ix]=tune(S.fx),d=dev||{};return{on:S.on?1:0,bri:S.bri,night:S.night,fx:by[S.fx].no,sx,ix,rb:0,sm:S.sm?1:0,c:S.live.map(c=>hex(c).slice(1)).join(),mine:S.mine.map(i=>by[i].no).join(),ft:S.ft,cal:calText(S.cal,S.cnt),pins:pinWas().map(v=>v??-1).join(),co:S.co,st:S.st,pair:S.pair.join()}};
-/* calibration as text, only sections with something set: section:shift:LEDs more or fewer:flipped:counted */
-const calText=(v,c)=>SEC.map((q,i)=>[i,...(v?.[i]||[0,0,0]).map(Number),c?.[i]?1:0]).filter(a=>a.slice(1).some(Boolean)).map(a=>a.join(':')).join();
-let board='',badL=0,badW=0;const takeSetup=s=>{S.board=board;S.co=s.co;S.st=s.st;if(S.ft!==s.ft){S.ft=s.ft;T=0;warm=false}useModel();delete S.cal;delete S.cnt;if(s.cal){S.cal=fresh();S.cnt={};for(const v of s.cal.split(',')){const[i,o,d,f,c]=v.split(':').map(Number);S.cal[i]=[o,d,f];if(c)S.cnt[i]=1}}
+const want=()=>{const[sx,ix]=tune(S.fx),d=dev||{};return{on:S.on?1:0,bri:S.bri,night:S.night,fx:by[S.fx].no,sx,ix,rb:0,sm:S.sm?1:0,c:S.live.map(c=>hex(c).slice(1)).join(),mine:S.mine.map(i=>by[i].no).join(),ft:S.ft,cal:calText(S.cal,S.cnt),pins:pinWas().map(v=>v??-1).join(),co:S.co,st:S.st,sh:shapeNow().join(),wh:S.white,sp:S.skip,mx:S.limit,pair:S.pair.join()}};
+/* calibration as text, only sections with something set: section:shift:LEDs more or fewer:flipped:counted, and :1 for the other bulb */
+const calText=(v,c)=>SEC.map((q,i)=>{const[o=0,d=0,f=0,b=0]=v?.[i]||[];return[i,+o,+d,+f,c?.[i]?1:0,...(b?[1]:[])]}).filter(a=>a.slice(1).some(Boolean)).map(a=>a.join(':')).join();
+let board='',badL=0,badW=0;const takeSetup=s=>{S.board=board;S.co=s.co;S.st=s.st;S.white=s.wh;S.skip=s.sp;S.limit=s.mx;if(S.ft!==s.ft){S.ft=s.ft;T=0;warm=false}{const L=s.sh.split(',').map(Number);S.shape=L.join()===shapeList(SPEC[S.ft]).join()?null:L}useModel();delete S.cal;delete S.cnt;if(s.cal){S.cal=fresh();S.cnt={};for(const v of s.cal.split(',')){const[i,o,d,f,c,b=0]=v.split(':').map(Number);S.cal[i]=[o,d,f,b];if(c)S.cnt[i]=1}}
   const was=pinWas().join(),now=s.pins.split(',').map(v=>+v<0?null:+v);S.pins={[board]:now};if(now.join()!==was||!pd.length||!met)pinNew();met=true};
 const ask=async(o,to='/menorah')=>{const a=new AbortController(),t=setTimeout(()=>a.abort(),2500);try{const q=await fetch(to,{cache:'no-store',signal:a.signal,...o});if(!q.ok)throw 0;return await q.text()}finally{clearTimeout(t)}};
 const send=async()=>{if(!DEV||!dev||busy)return;const w=want(),d={};for(const k in w)if(w[k]!==dev[k])d[k]=w[k];if('fx'in d){delete d.sx;delete d.ix}if(!Object.keys(d).length)return;
@@ -1226,21 +1275,21 @@ function ui(){
   $('now').textContent=cal?tr('Line up the lights'):cnt?tr('Count LEDs'):test?tr('Self-test'):by[S.fx].name;$('st').innerHTML=test?`<span>${tr('Stop self-test')}<small>${STEPS[test.i].n}</small></span>`:`<span>${tr('1. Self-test')}<small>${tr('Lights every bulb and branch by itself, to check the wiring')}</small></span>`;press('st',test);$('da').textContent=demo?tr('Stop demo'):tr('Demo');press('da',demo);$('dst').hidden=!demo&&!test;$('dst').setAttribute('aria-label',test?tr('Stop self-test'):tr('Stop demo'));
   $('pos').textContent=DEV&&!link?(link===null?tr('Connecting…'):tr(LOST)):DEV&&lost&&(cal||test)?tr(LOST):cal?tr('Watch the line'):cnt?_`${SEC[cnt.s].n}, ${cnt.n} lit`:test?STEPS[test.i].n:note||(demo&&S.on?_`Demo ${demo.i+1} of ${demo.list.length}`+' · ':'')+(S.on?(by[S.fx].color==='fixed'?tr('Fixed colors'):nameC()):tr('Lights are off'));
   badges();
-  setup();
+  setup();techUi();
   $('mh').textContent=_`${S.mine.length} of ${MAX}. S3 and S4 on the remote step through these in order.`;$('edit').textContent=editing?tr('Done'):tr('Edit list');press('edit',editing);$('reset').hidden=!editing;
   const g=S.mine+'|'+editing;if(g!==sig){sig=g;rowMine()}marks();rvUi();schemes();watch();$('wt').textContent=S.lock?tr('A password is set.'):tr('No password. Anyone nearby can join and change the lights.');$('wo').textContent=S.lock?tr('Change password'):tr('Set a password');$('wr').hidden=!S.lock;for(const b of $('fts').children)b.setAttribute('aria-pressed',b.dataset.ft==S.ft);$('fp').innerHTML=secs().map(i=>`<span>${SEC[i].n}</span><b>${lenOf(i)}${S.cnt?.[i]?' ✓':''}</b>`).join('');
-  const l=JSON.stringify([S.live,S.night,S.ft]);if(l!==look){if(look){minis($('mine'));minis($('all'))}look=l}save();$('co').value=S.co;$('sk').value=S.st;$('sh1').textContent=tr(STRIP[S.st]?.[1]||'Set on the technical page.');push();
+  const l=JSON.stringify([S.live,S.night,S.ft,S.shape]);if(l!==look){if(look){minis($('mine'));minis($('all'))}look=l}save();$('co').value=S.co;$('sk').value=S.st;$('sh1').textContent=tr(STRIP[S.st]?.[1]||'Set on the technical page.');push();
 }
 /* Advanced: line up the lights (calibration) */
-/* calibration: 10 sections, each with a shift in LEDs, a count and a direction. Section 4 is the stem, 9 is the top foot that comes off. In the preview the settings only show inside calibration */
-let cal=null;const fresh=()=>SEC.map(()=>[0,0,0]);
+/* calibration: 10 sections, each with a shift in LEDs, a count, a direction, and 1 if it has a bulb where this menorah normally doesn't, or the other way around. Section 4 is the stem, 9 is the top foot that comes off. In the preview the settings only show inside calibration */
+let cal=null;const fresh=()=>SEC.map(()=>[0,0,0,0]);
 const calC=p=>{const q=SEC[p.sec],N=q.L.length,[o,d,f]=cal.v[p.sec],i=f?N-1-p.k:p.k,a=q.L[0].y*H,b=q.L[N-1].y*H,y=a+(b-a)*(i-o)/(N+d-1),line=(96.5+(still?0:4*Math.sin(performance.now()/1100)))*H/120,me=p.sec===cal.s;return Math.abs(y-line)<H/60?me?[255,200,0]:W3:me?[60,42,0]:[0,0,0]};
-function calUi(){const[o,d,f]=cal.v[cal.s];$('kp').innerHTML=secs().map(i=>`<button data-s="${i}" aria-pressed="${i===cal.s}">${SEC[i].n}${cal.v[i].some(Boolean)?' *':''}</button>`).join('');$('ko').textContent=(o>0?'+':'')+o;$('kn').textContent=SEC[cal.s].L.length+d;$('kb').textContent=_`Built in for the ${MODELS[S.ft].n}: ${SEC[cal.s].L.length}.`+' '+(SEC[cal.s].bulb?tr('The bulb is not counted. It comes first, as pixel 0.'):tr('This section has no bulb.'));push();press('kf',f);$('kr0').disabled=!cal.v[cal.s].some(Boolean);$('kra').disabled=!cal.v.flat().some(Boolean)}
+function calUi(){const[o,d,f]=cal.v[cal.s];$('kp').innerHTML=secs().map(i=>`<button data-s="${i}" aria-pressed="${i===cal.s}">${SEC[i].n}${cal.v[i].slice(0,3).some(Boolean)?' *':''}</button>`).join('');$('ko').textContent=(o>0?'+':'')+o;$('kn').textContent=SEC[cal.s].L.length+d;$('kb').textContent=_`Built in for the ${MODELS[S.ft].n}: ${SEC[cal.s].L.length}.`+' '+(SEC[cal.s].bulb?tr('The bulb is not counted. It comes first, as pixel 0.'):tr('This section has no bulb.'));push();press('kf',f);$('kr0').disabled=!cal.v[cal.s].slice(0,3).some(Boolean);$('kra').disabled=!cal.v.some(v=>v.slice(0,3).some(Boolean))}
 const calSet=(i,v)=>{cal.v[cal.s][i]=v;calUi()};
 $('cal').onclick=()=>{test=null;demoStop();cal={s:secs()[0],v:(S.cal||fresh()).map(v=>[...v])};calUi();ui();$('kd').showModal();$('kd').scrollTop=0;$('kp').scrollLeft=0};
 $('kp').onclick=e=>{const i=e.target.dataset.s;if(i){const x=$('kp').scrollLeft;cal.s=+i;calUi();$('kp').scrollLeft=x}};
 $('kd1').onclick=()=>calSet(0,Math.max(-20,cal.v[cal.s][0]-1));$('ku1').onclick=()=>calSet(0,Math.min(20,cal.v[cal.s][0]+1));$('kc0').onclick=()=>calSet(1,Math.max(2-SEC[cal.s].L.length,cal.v[cal.s][1]-1));$('kc1').onclick=()=>calSet(1,Math.min(CMAX-SEC[cal.s].L.length,cal.v[cal.s][1]+1));$('kf').onclick=()=>calSet(2,cal.v[cal.s][2]?0:1);
-$('kr0').onclick=()=>{cal.v[cal.s]=[0,0,0];calUi()};$('kra').onclick=()=>{cal.v=fresh();cal.z=1;calUi()};
+$('kr0').onclick=()=>{cal.v[cal.s]=[0,0,0,cal.v[cal.s][3]];calUi()};$('kra').onclick=()=>{cal.v=fresh().map((v,i)=>[0,0,0,cal.v[i][3]]);cal.z=1;calUi()};
 $('kx').onclick=()=>$('kd').close();$('kg').onclick=()=>{S.cal=cal.v;if(S.cnt)for(const i in S.cnt)if(!cal.v[i][1]&&!cal.v[i][0]&&!cal.v[i][2]&&cal.z)delete S.cnt[i];$('kd').close();toast(tr('Calibration saved'),null)};$('kd').onclose=()=>{cal=null;ui()};
 /* Advanced: Count LEDs */
 /* LED counter: lights the first n LEDs of one section, the last of them red and every 10th blue. LED 1 is the one after the bulb. In the preview a strip ends at its estimated length. On the controller the real strip shows it, however long it is, and the picture stops at the estimate */
@@ -1275,7 +1324,7 @@ const watch=()=>{const f=by[S.fx],n={Lights:S.on?tr('on'):tr('off'),Effect:f.nam
 $('lf').onclick=e=>{const k=e.target.dataset.k;if(k){logK=k;logUi();$('lg').scrollTop=0}};$('lp').onclick=()=>{logP=!logP;logUi()};$('lx').onclick=()=>{LOG.length=0;logUi()};
 $('lc').onclick=async()=>{const t=LOG.filter(e=>logK==='all'||e.k===logK).map(e=>`${e.t}  ${e.k.padEnd(7)} ${e.m}`).join('\n');let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch(e){}a.remove()}$('lc').textContent=ok?tr('Copied'):tr("Can't copy here");setTimeout(()=>$('lc').textContent=tr('Copy'),2000)};
 /* Advanced: strip type and color order */
-const STRIP=[['WS2812B, 5V','5V only. 12V would burn it.'],['WS2815, 12V','12V, and every LED is controlled by itself.'],['WS2811, 12V','12V. Usually 3 LEDs light as one, so counts are groups of 3.'],['WS2811, old slow kind','Only if the strip stays dark or flickers as WS2811, 12V.'],['SK6812 or WS2814, with white','4 colors in each LED. The separate white stays off for now.']];
+const STRIP=[['WS2812B, 5V','5V only. 12V would burn it.'],['WS2815, 12V','12V, and every LED is controlled by itself.'],['WS2811, 12V','12V. Usually 3 LEDs light as one, so counts are groups of 3.'],['WS2811, old slow kind','Only if the strip stays dark or flickers as WS2811, 12V.'],['SK6812 or WS2814, with white','4 colors in each LED. What the white does is under Technical settings.'],['TM1814, with white','12V, 4 colors in each LED.'],['WS2805, with two whites','5 colors in each LED: red, green, blue, warm and cool white.'],['UCS8903','16 bits for each color, so it dims more smoothly.'],['UCS8904, with white','16 bits for each color, 4 colors in each LED.'],['GS8608','Needs the signal all the time, also when it is dark.']];
 $('co').innerHTML=['GRB','RGB','BRG','RBG','BGR','GBR'].map((n,i)=>`<option value="${i}">${n}</option>`).join('');$('co').value=S.co;$('sk').onchange=()=>{S.st=+$('sk').value;log('change',_`Strip type: ${tr(STRIP[S.st][0])}`);ui()};$('co').onchange=()=>{S.co=+$('co').value;log('change',_`Strip color order: ${$('co').selectedOptions[0].text}`);ui()};
 /* The 12-button remote: layout, what each key does, and the codes the real one sends */
 /* the remote: key, what it does, action, spoken name. Same order as the real one */
@@ -1297,7 +1346,7 @@ const toast=(m,u)=>{log('system',m);undo=u;$('tm').textContent=m;$('un').hidden=
 $('un').onclick=()=>{$('toast').hidden=true;undo?.()};
 /* three pages: home, Settings, and Advanced inside Settings. The phone's back button steps back through them too */
 const PG={home:'home',set:'setp',adv:'advp'},UP={set:'home',adv:'set'};let pg='home';const pgY={home:0,set:0};
-const show=(to,back)=>{if(to===pg)return;pairEnd();const from=pg;if(from==='adv'&&!$('pg').disabled)toast(tr('Pin changes were not saved'),null);if(!back)pgY[from]=scrollY;pg=to;for(const k in PG)$(PG[k]).hidden=k!==to;$('gear').hidden=to!=='home';editing=false;if(to==='adv'){pinNew();logUi()}ui();if(back)size();scrollTo(0,back?pgY[to]:0);(back?$(from==='adv'&&to==='set'?'ao':'so'):$(to==='adv'?'ah':'sh')).focus({preventScroll:true})};
+const show=(to,back)=>{if(to===pg)return;pairEnd();const from=pg;if(from==='adv'&&!$('pg').disabled)toast(tr('Pin changes were not saved'),null);else if(from==='adv'&&techDirty())toast(tr('Technical settings were not saved'),null);if(!back)pgY[from]=scrollY;pg=to;for(const k in PG)$(PG[k]).hidden=k!==to;$('gear').hidden=to!=='home';editing=false;if(to==='adv'){pinNew();techNew();logUi()}ui();if(back)size();scrollTo(0,back?pgY[to]:0);(back?$(from==='adv'&&to==='set'?'ao':'so'):$(to==='adv'?'ah':'sh')).focus({preventScroll:true})};
 const open=to=>{show(to);try{history.pushState({pg:to},'')}catch(e){}},backUp=()=>{let h=0;try{h=history.state?.pg}catch(e){}show(UP[pg]||'home',true);if(h)try{history.back()}catch(e){}};
 $('gear').onclick=$('so').onclick=()=>open('set');$('ao').onclick=()=>open('adv');for(const b of document.querySelectorAll('.bk'))b.onclick=backUp;
 addEventListener('popstate',e=>{for(const d of document.querySelectorAll('dialog[open]'))d.close();const to=e.state?.pg||'home',o=['home','set','adv'];show(to,o.indexOf(to)<o.indexOf(pg))});try{history.scrollRestoration='manual';if(history.state?.pg)history.replaceState(null,'')}catch(e){}
@@ -1307,7 +1356,7 @@ const PARTS=[...[1,2,3,4,5,6,7,8].map(n=>['Night '+n,'d']),['Stem','d'],['Top','
 PGROUP=[['LED data lines',[9,8,0,1,2,3,4,5,6,7]],['Sunset sensor',[10]],['Box buttons',[11,12,13,14]],['Button lights',[15,16]],['Clock chip',[17,18]]],
 BOARDS={nano:{n:'Arduino Nano ESP32',name:{44:'D0',43:'D1',5:'D2',6:'D3',7:'D4',8:'D5',9:'D6',10:'D7',17:'D8',18:'D9',21:'D10',38:'D11',47:'D12',48:'D13',1:'A0',2:'A1',3:'A2',4:'A3',11:'A4',12:'A5',13:'A6',14:'A7'},order:[44,43,5,6,7,8,9,10,17,18,21,38,47,48,1,2,3,4,11,12,13,14],a:[1,2,3,4,5,6,7,8,9,10],i:[],def:[5,6,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,11,12]},
 esp32:{n:'Regular ESP32',name:{},order:[2,4,5,13,14,15,16,17,18,19,21,22,23,25,26,27,32,33,34,35,36,39],a:[32,33,34,35,36,39],i:[34,35,36,39],def:[16,17,18,19,23,25,26,27,13,14,36,33,34,35,39,4,5,21,22]}};
-let pd=[];const pinWas=()=>S.pins[S.board]?.length===PARTS.length?S.pins[S.board]:BOARDS[S.board].def,pinNew=()=>{pd=[...pinWas()];$('pm').hidden=true;pinUi()},pinHas=k=>k!==9||MODELS[S.ft].top>0,
+let pd=[];const pinWas=()=>S.pins[S.board]?.length===PARTS.length?S.pins[S.board]:BOARDS[S.board].def,pinNew=()=>{pd=[...pinWas()];$('pm').hidden=true;pinUi()},pinHas=k=>k!==9||E.G.top>0,
 pinOk=(k,g)=>{const b=BOARDS[S.board],t=PARTS[k][1];return g==null||(t==='a'?b.a.includes(g):t==='i'||!b.i.includes(g))},pinName=g=>{const n=BOARDS[S.board].name[g];return n?`${n} (GPIO ${g})`:'GPIO '+g},partName=k=>k<8?_`Night ${k+1}`:tr(PARTS[k][0]);let pmBad=false;const badSay=()=>{const L=secs().filter(i=>badL>>i&1).map(i=>SEC[i].n);return L.length>1?_`${L.join(', ')} could not start on those pins. Pick another.`:L.length?_`${L[0]} could not start on that pin. Pick another.`:''},pinSay=m=>{pmBad=!m&&!!badSay();m=m||badSay();$('pm').hidden=!m;$('pm').textContent=m};
 function pinUi(){const b=BOARDS[S.board],w=pinWas();for(const x of $('bds').children)x.setAttribute('aria-pressed',x.dataset.b===S.board);
   $('pl').innerHTML=PGROUP.map(([t,ks])=>`<h4>${tr(t)}</h4>`+ks.filter(pinHas).map(k=>`<label${pd[k]!==w[k]?' class="ch"':''}><span>${partName(k)}</span><select data-p="${k}"><option value="">${tr('Not used')}</option>${b.order.filter(g=>pinOk(k,g)).map(g=>{const u=pd.findIndex((v,i)=>v===g&&i!==k&&pinHas(i));return`<option value="${g}"${pd[k]===g?' selected':''}>${pinName(g)}${u<0?'':', '+partName(u)}</option>`}).join('')}</select></label>`).join('')).join('');
@@ -1316,6 +1365,32 @@ function pinUi(){const b=BOARDS[S.board],w=pinWas();for(const x of $('bds').chil
 $('bds').onclick=e=>{const k=e.target.dataset.b;if(k&&k!==S.board){S.board=k;pinNew();ui()}};
 $('pl').onchange=e=>{const k=+e.target.dataset.p,g=e.target.value===''?null:+e.target.value,old=pd[k],u=g==null?-1:pd.findIndex((v,i)=>v===g&&i!==k);pd[k]=g;let m='';if(u>=0){const ok=old!=null&&pinOk(u,old);pd[u]=ok?old:null;if(pinHas(u))m=ok?_`${partName(u)} moved to ${pinName(old)}.`:_`${partName(u)} has no pin now. Pick one for it.`}pinUi();pinSay(m);$('pl').querySelector(`[data-p="${k}"]`).focus({preventScroll:true})};
 $('pg').onclick=()=>{S.pins={...S.pins,[S.board]:[...pd]};pinNew();ui();toast(tr(DEV?'Pins saved. The lights start again on the new pins':'Pins saved. The menorah restarts to use them'),null)};$('pu').onclick=pinNew;$('pd').onclick=()=>{pd=[...BOARDS[S.board].def];pinUi();pinSay(tr('Factory pins are back. Press Save pins to keep them.'))};
+/* Advanced: technical settings. The shape of the menorah, which parts have a bulb, and the strips' limits */
+/* td = the numbers being edited, by name. Nothing changes until Save. The limits are the same as readShape() in firmware/settings.h, which refuses the same things */
+const TECH=[['Shape, in inches',[['H','Total height',12,300],['W','Width, outer flame to outer flame',6,300],['tip','Height where the arms end',6,300],['stem','Height where the stem lights end',6,300],['foot','Height where the stem lights start',0,150],['angle','Arm angle, degrees from straight up',10,80],['top','Length of the top that comes off, 0 = none',0,150]]],
+['LEDs',[['density','LEDs in one meter of strip',10,300],['per','LEDs that light as one',1,20,1]]],
+['Strips and power',[['white','White LEDs'],['skip','LEDs to skip at the start of each line',0,10,1],['limit','Power limit for each line, mA',100,20000,1]]]],
+WHITE=['Off','Add to the colors','Replace mixed white'];
+let td={},tsig='';const techNow=()=>({...shapeOf(shapeNow()),white:S.white,skip:S.skip,limit:S.limit,...Object.fromEntries(SEC.map((q,i)=>['b'+i,q.bulb]))});
+const techDirty=()=>{const w=techNow();return Object.keys(td).some(k=>String(td[k])!==String(w[k]))},techNew=()=>{td={};tsig='';techUi()};
+/* what is wrong with these numbers, or '' */
+const techBad=v=>{for(const[,L]of TECH)for(const[k,n,a,b,whole]of L)if(a!=null&&!(v[k]>=a&&v[k]<=b&&(!whole||v[k]%1===0)))return whole&&v[k]>=a&&v[k]<=b?_`${tr(n)}: use a whole number.`:_`${tr(n)}: use ${a} to ${b}.`;
+  if(v.tip>v.H||v.stem>v.H)return tr('The arms and the stem have to end below the total height.');if(v.foot>v.H/2)return tr('The stem lights have to start in the lower half.');if(v.tip<v.foot+6||v.stem<v.foot+6)return tr('The arms and the stem have to end at least 6 inches above where the stem lights start.');if(v.top>(v.stem-v.foot)/2)return tr('The top can be half of the stem at most.');
+  const p=39.37/v.density*v.per,far=Math.hypot(v.W/2,Math.min(v.tip-v.foot-4,v.W/2/Math.tan(v.angle*PI/180)));return Math.max((v.stem-v.foot)/p,far/p)>CMAX?_`That would be more than ${CMAX} LEDs in one part.`:''};
+const techRead=()=>{const v={...techNow(),...td};for(const[,L]of TECH)for(const[k]of L)v[k]=String(v[k]).trim()===''?NaN:Math.round(+String(v[k]).replace(',','.')*10)/10;return v};
+const techMark=()=>{const w=techNow(),d=techDirty(),bad=d?techBad(techRead()):'';for(const e of $('tl').querySelectorAll('[data-t]')){const k=e.dataset.t;e.parentNode.classList.toggle('ch',k in td&&String(td[k])!==String(w[k]))}
+  $('te').hidden=!bad;$('te').textContent=bad;$('tg').disabled=!d||!!bad;$('tu').disabled=!d;$('tp').disabled=!S.shape&&!d&&!S.skip&&!S.white&&S.limit===5000&&!S.cal?.flat().some(Boolean)&&!Object.keys(S.cnt||{}).length};
+function techUi(){const w=techNow(),v={...w,...td},sig=lang+JSON.stringify([w,Object.keys(td).filter(k=>k[0]==='b'||k==='white').map(k=>[k,td[k]])]);if(sig!==tsig){tsig=sig;
+  $('tl').innerHTML=TECH.map(([t,L])=>`<h4>${tr(t)}</h4>`+L.map(([k,n])=>`<label><span>${tr(n)}</span>${k==='white'?`<select data-t="white">${WHITE.map((q,i)=>`<option value="${i}"${+v.white===i?' selected':''}>${tr(q)}</option>`).join('')}</select>`:`<input data-t="${k}" type="text" inputmode="decimal" autocomplete="off" value="${esc(v[k])}">`}</label>`).join('')).join('')+`<h4>${tr('Parts with a flame bulb')}</h4><div class="bl">${secs().map(i=>`<button data-b="${i}" aria-pressed="${v['b'+i]}">${SEC[i].n}</button>`).join('')}</div>`}techMark()}
+$('tl').oninput=e=>{const k=e.target.dataset.t;if(k){td[k]=e.target.value;techMark()}};
+$('tl').onclick=e=>{const i=e.target.dataset.b;if(i==null)return;const v={...techNow(),...td};td['b'+i]=!v['b'+i];techUi();$('tl').querySelector(`[data-b="${i}"]`).focus({preventScroll:true})};
+/* techPut(): new measures bring other built-in LED counts. Parts that were counted or changed by hand keep the LEDs they have, like changeShape() in firmware/apply.h */
+const techPut=(v,bulbs)=>{const had=SEC.map((q,i)=>q.L.length?lenOf(i):0);S.white=+v.white;S.skip=v.skip;S.limit=v.limit;const L=SHAPE.map(k=>v[k]);S.shape=L.join()===shapeList(SPEC[S.ft]).join()?null:L;useModel();
+  const c=(S.cal||fresh()).map((q,i)=>{if(!SEC[i].L.length)return[0,0,0,0];const n=[...q];if(had[i]&&(q[1]||S.cnt?.[i]))n[1]=had[i]-SEC[i].L.length;return n});
+  if(bulbs)SEC.forEach((q,i)=>{const usual=i===4?!E.G.top:true;c[i][3]=i in bulbs&&q.L.length&&bulbs[i]!==usual?1:0});S.cal=c;if(!c.flat().some(Boolean)&&!Object.keys(S.cnt||{}).length)delete S.cal};
+const techKeep=()=>({shape:S.shape,white:S.white,skip:S.skip,limit:S.limit,cal:S.cal&&S.cal.map(v=>[...v]),cnt:S.cnt&&{...S.cnt}}),techBack=k=>{for(const q in k)if(k[q]===undefined)delete S[q];else S[q]=k[q];useModel();techNew();ui()};
+$('tg').onclick=()=>{const v=techRead();if(techBad(v))return techMark();const was=techKeep(),b={};for(const i of secs())if('b'+i in td)b[i]=td['b'+i];else b[i]=SEC[i].bulb;if(!E.G.top!==!v.top&&!('b4'in td))delete b[4];techPut(v,b);techNew();ui();toast(tr('Technical settings saved'),()=>techBack(was))};
+$('tu').onclick=techNew;$('tp').onclick=()=>{const was=techKeep();S.shape=null;S.white=S.skip=0;S.limit=5000;delete S.cal;delete S.cnt;useModel();techNew();ui();toast(_`Back to the ${MODELS[S.ft].n} preset`,()=>techBack(was))};
 /* Settings: Wi-Fi password */
 /* Wi-Fi password, off unless the owner sets one. This preview only remembers that there is one, never the password. Wi-Fi allows 8-63 plain characters */
 $('wo').onclick=()=>{$('pwi').value='';$('pwe').textContent='';$('pw').showModal();$('pw').scrollTop=0;$('pwi').focus()};$('pwx').onclick=()=>$('pw').close();
@@ -1323,11 +1398,11 @@ $('pwf').onsubmit=e=>{e.preventDefault();const v=$('pwi').value,m=v.length<8?tr(
 $('wr').onclick=()=>{S.lock=0;ui();toast(tr('Password removed. Phones need to join again'),null)};
 /* Advanced: menorah size, update and hard reset */
 /* menorah presets. Calibration belongs to one size, so changing size starts it fresh, with Undo */
-$('fts').onclick=e=>{const k=+e.target.dataset.ft;if(!k||k===S.ft)return;test=null;demoStop();const was=[S.ft,S.cal,S.cnt],go=(f,c,n)=>{S.ft=f;if(c)S.cal=c;else delete S.cal;if(n)S.cnt=n;else delete S.cnt;useModel();T=0;warm=false;pinNew();ui()};go(k);toast(_`Set to ${MODELS[k].n}`,()=>go(...was))};
+$('fts').onclick=e=>{const k=+e.target.dataset.ft;if(!k||k===S.ft)return;test=null;demoStop();const was=[S.ft,S.cal,S.cnt,S.shape],go=(f,c,n,g=null)=>{S.ft=f;S.shape=g;if(c)S.cal=c;else delete S.cal;if(n)S.cnt=n;else delete S.cnt;useModel();T=0;warm=false;pinNew();ui()};go(k);toast(_`Set to ${MODELS[k].n}`,()=>go(...was))};
 /* Advanced: update and hard reset. The controller does the real install; here only the choice is shown */
 $('ub').onclick=()=>$('uf').click();$('uf').onchange=()=>{const f=$('uf').files[0];if(!f)return;$('um').hidden=false;$('um').textContent=/\.bin$/i.test(f.name)?_`Chosen: ${f.name}. Installing works once this page is connected to the new firmware. Nothing was changed.`:_`${f.name} isn't an update file. Its name should end in .bin.`;$('uf').value=''};
 $('hb').onclick=()=>{$('hd').showModal();$('hd').scrollTop=0};$('hx').onclick=()=>$('hd').close();
-$('hg').onclick=async()=>{test=null;demoStop();if(DEV){try{await ask({method:'POST',body:new URLSearchParams({reset:1})})}catch(e){$('hd').close();return toast(tr("Not reset. Check that you're on the menorah's Wi-Fi, then try again"),null)}dev=null;raw='';S.own=[];S.tune={};editing=false;$('hd').close();ui();return toast(tr('Everything is back to new'),null)}const{ft,board,co,st}=S;for(const k in S)delete S[k];Object.assign(S,DEF(),{ft,board,co,st});pinNew();editing=false;$('hd').close();ui();rowAll();$('mine').scrollLeft=$('pals').scrollLeft=0;toast(tr('Everything is back to new'),null)};
+$('hg').onclick=async()=>{test=null;demoStop();if(DEV){try{await ask({method:'POST',body:new URLSearchParams({reset:1})})}catch(e){$('hd').close();return toast(tr("Not reset. Check that you're on the menorah's Wi-Fi, then try again"),null)}dev=null;raw='';S.own=[];S.tune={};editing=false;$('hd').close();ui();return toast(tr('Everything is back to new'),null)}const{ft,board,co,st,white,skip,limit}=S;for(const k in S)delete S[k];Object.assign(S,DEF(),{ft,board,co,st,white,skip,limit});useModel();pinNew();editing=false;$('hd').close();ui();rowAll();$('mine').scrollLeft=$('pals').scrollLeft=0;toast(tr('Everything is back to new'),null)};
 /* The color wheel pop-up */
 /* the color wheel pop-up. One picker for the live colors and for the scheme editor: wheel(title, start color, called on every change, called at the end) */
 let wh=0,ws=0,wv=1,wf=null,we=null;

@@ -40,6 +40,11 @@ The firmware is one add-on in parts, in firmware/. How they work together (Aharo
 - The lights read shared.h: effects/ (in the same groups as the page, _shared.h has what they all use, effect_table.h is the list), bulbs.h (dimming and the 9 bulbs), tools.h (Count LEDs, self-test, line up).
 - settings.h: saving and loading. lines.h: the data lines in WLED. shape.h, led_map.h: sizes and where every LED is. wiring.h: strip types and factory pins. portal.h: the Wi-Fi pop-up.
 - menorah.cpp only starts the parts and gives each its turn.
+Technical numbers are settings, not code (row 82). The page part is js/technical.js.
+- The shape (height, width, angle and so on) is saved as "shape". PRESETS in shape.h and SPEC in js/shape.js have the same numbers for 10 ft and 6 ft, and both work out the built-in LED counts from them the same way. match.js checks that they agree, also on a made-up shape.
+- Strip type, color order, white, skipped LEDs and power limit live in WLED's own LED settings. lines.h writes them there and reads them back.
+- A counted section keeps its number of LEDs when the shape changes.
+- Not a setting yet, because nothing uses them: bulb type (dimmable or not) and the sensor threshold.
 
 ## Tests, in nano-flash/menorah-tests (Linux, with Playwright)
 - t.cpp: the firmware by itself. g++ -std=gnu++17 -fsanitize=address,undefined -I. t.cpp -o /tmp/t && /tmp/t
@@ -69,10 +74,13 @@ Aharon tested an earlier version with a strip: mostly works, some colors off. Co
 4. DONE in the firmware on next, not on the board: Rainbow is a normal theme of 6 colors, the firmware has no rainbow setting anymore. Two-color effects move slowly through blended themes of 3 colors or more, see pair() in js/colors.js, colorA() and colorB() in effects/_shared.h.
 5. DONE in the firmware on next, not on the board: only Count the nights changes the bulbs. Shamash, then nights 1 to 8, right to left, during its first round.
 6. DONE in the firmware on next, not on the board: optional remote pairing, see js/pairing.js and firmware/remote.h. The list survives a power loss, other remotes are ignored but still show in the log, a hard reset clears it.
-7. Speed and intensity kept after a power loss: DONE in the firmware on next, not on the board. Still to do: timer, delay, saving power, Wi-Fi password, box buttons, update from the page. These parts of the page are hidden on the board (class "pre").
+7. Rows 69, 82 and 83 of the features sheet: DONE in the firmware on next, not on the board. Pins without the two button lights that don't exist, all technical settings on the Advanced page, and the new structure.
+8. Speed and intensity kept after a power loss: DONE in the firmware on next, not on the board. Still to do: timer, delay, saving power, Wi-Fi password, box buttons, update from the page. These parts of the page are hidden on the board (class "pre").
 Another name for something can already be taken by Arduino: wled.h knows some of those names, the rest only shows in the real build.
 
 ## Waiting on Aharon
+- Can customers change the risky settings (strip type, power limit, pins), or do those need a code? Now everything is open on the Advanced page.
+- Effects as files (row 81): the recipe format. Version number (row 84): only suggested so far.
 - Real LED counts, strip type and voltage, and the color order that worked. Does the remote send anything while a button is held (hold the moon for 5 seconds and look in the log)?
 - Which end of each strip gets data (assumed: flame end for branches and top, bottom for the 10 ft main stem). What happens after night 8. QR names.
 - Hebrew and Chinese wording checked by native speakers.

@@ -4,7 +4,7 @@
 // 111-130. Stripes, circles and arrows, in every color of the theme. Always fully lit. One formula makes all 20:
 // a shape (how far along the pattern each LED is, in menorah heights), a way to move (1 or -1), and clean or smooth edges.
 // Intensity makes 1.5 to 12 stripes over the full height, so a stripe is the same size in every theme.
-typedef float (*Shape)(const Pixel& p);
+typedef float (*Along)(const Pixel& p);
 static float byHeight(const Pixel& p)   { return p.y; }
 static float bySide(const Pixel& p)     { return p.x * WIDE; }
 static float fromStem(const Pixel& p)   { return fabsf(p.x) * WIDE * 1.5f; }
@@ -13,7 +13,7 @@ static float fromHeart(const Pixel& p)  { return hypotf(p.x * WIDE, p.y - 0.6f) 
 static float pointUp(const Pixel& p)    { return p.y + fabsf(p.x) * WIDE; }
 static float pointDown(const Pixel& p)  { return p.y - fabsf(p.x) * WIDE; }
 
-static void pat(Shape at, int way, bool soft) {
+static void pat(Along at, int way, bool soft) {
   const double t = fxTime();
   const int n = shared.themeSize;
   uint32_t color[6];
