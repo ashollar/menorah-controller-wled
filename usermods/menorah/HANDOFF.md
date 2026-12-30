@@ -76,11 +76,11 @@ Technical numbers are settings, not code. The page part is js/technical.js.
 
 ## Flashing
 - By hand: nano-flash/AUTO BUILD AND FLASH.bat. Result in nano-flash/build-log.txt (BUILD OK, FLASH OK). It erases the settings on the board.
-- While Aharon is away: he leaves nano-flash/REMOTE FLASH.bat open. Then write one word to nano-flash/flash-request.txt: build (no flash), keep (flash, settings stay) or flash (settings erased). Write it under another name and rename it, so it's never read half-written. The window takes the file away, and build-log.txt ends with ALL DONE. Only after he said to flash in the chat. build is tested and works (Dec 30, about 35 seconds). keep and flash are NOT tested, try them first while he is there: does the board start by itself afterwards, without pressing RST?
+- While Aharon is away: he leaves nano-flash/REMOTE FLASH.bat open. Then write one word to nano-flash/flash-request.txt: build (no flash), keep (flash, settings stay) or flash (settings erased). Write it under another name and rename it, so it's never read half-written. The window takes the file away, and build-log.txt ends with ALL DONE. Only after he said to flash in the chat. build is tested and works (Dec 30, about 35 seconds). keep worked on Dec 30, 6:31 PM, about 30 seconds. Not known yet: does the board start by itself afterwards, without pressing RST? flash is not tested.
 
-## On the board now: tag flashed-dec-29 (Dec 29, 4:26 PM)
-18 effects, the old remote layout (S1 color A, S2 color B, S5 faster, S6 intensity, S7 slower), My effects, themes, log, Advanced page with self-test, Count LEDs, line up the lights, strip type, color order, size, pins and hard reset. The firmware on next is far ahead of it, see below. It builds (Dec 30), nothing of it was flashed yet.
-Aharon tested an earlier version with a strip: mostly works, some colors off. Color order or strip type is the likely reason, not confirmed.
+## On the board now: commit 39e52feb (Dec 30, 6:31 PM)
+Flashed with REMOTE FLASH.bat, "keep", so the settings from before are still on it. esptool checked every part it wrote. Not confirmed yet: that it starts, and everything in the list below. When Aharon says it works: merge next into main and add a tag.
+Before that it was the tag flashed-dec-29, with 18 effects and the old remote layout. Aharon tested that kind of version with a strip: mostly works, some colors off. Color order or strip type is the likely reason, not confirmed.
 
 ## Still open
 ### Aharon decides
@@ -109,10 +109,10 @@ Aharon's prototype will tell most of these.
 - Marbles (137) and Mixing paint (138) in the firmware. They are only in the preview, until Aharon likes them.
 - Effects as files, QR codes, the update page and the homepage on the store.
 ### Written, never tried on a menorah
-- Everything in the firmware on next. It needs one flash by cable first: the board has WLED's old release name, so it can't be updated through the page.
+- Everything in the firmware on next. It is on the board since Dec 30, 6:31 PM, nothing of it is confirmed yet.
 - How many pictures a second the board makes. Fireworks first, then Growing tree.
 - More than one data line at a time. 6 of the 10 use the parallel method (LCD).
-- Update through the page, flashing with REMOTE FLASH.bat (keep and flash), both GitHub bots.
+- Update through the page, flashing with REMOTE FLASH.bat and erasing (flash), both GitHub bots.
 - The Wi-Fi pop-up on iPhone and Android, and WLED's phone apps.
 ### Before selling
 - Hebrew and Chinese wording checked by native speakers.
