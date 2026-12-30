@@ -1,17 +1,17 @@
 # Builds the menorah firmware on GitHub. It only runs when someone presses the button:
 # Actions > Build menorah firmware > Run workflow. It builds the branch next, unless another one is typed in.
 #   Version empty:  a test build. The file is at the bottom of the run's page for 30 days.
-#   Version 0.5.0:  anything under 1.0.0 is a release only here, for us. Nothing goes to customers.
-#   Version 1.0.0:  and up, a release for customers. It also goes to the public page for customers, github.com/ashollar/menorah-firmware:
-#                   the newest update file, its details in menorah-update.json, and one release for each version.
-#   For that it needs a secret here named PUBLIC_REPO_TOKEN: a GitHub token that can write to the public page and nothing else.
+#   Version 0.5.0:  anything under 1.0.0 is a release marked "pre-release", for us and for testing.
+#   Version 1.0.0:  and up is a release for customers. The newest one is always at
+#                   https://github.com/ashollar/menorah-controller-wled/releases/latest/download/menorah-update.bin
+# GitHub adds the exact source to every release by itself, which WLED's licence asks for.
 name: Build menorah firmware
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version, like 0.5.0. Under 1.0.0 stays private, from 1.0.0 it goes to customers. Empty = test build'
+        description: 'Version, like 0.5.0. Under 1.0.0 is for testing, from 1.0.0 it is for customers. Empty = test build'
         type: string
         default: ''
       branch:
@@ -34,7 +34,6 @@ jobs:
     env:
       TYPED: ${{ inputs.version }}
       GH_TOKEN: ${{ github.token }}
-      PUBLIC: ashollar/menorah-firmware
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,17 +41,12 @@ jobs:
 
       - name: Check the version number
         if: inputs.version != ''
-        env:
-          TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
         run: |
           VERSION="${TYPED#v}" # v0.5.0 is fine too
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::The version has to look like 1.0.0"; exit 1; }
           if gh release view "v$VERSION" >/dev/null 2>&1 || git ls-remote --exit-code --tags origin "v$VERSION" >/dev/null; then echo "::error::Version $VERSION already exists. Pick a higher one"; exit 1; fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          if [[ "$VERSION" == 0.* ]]; then echo "Version $VERSION stays private"; exit 0; fi
-          echo "CUSTOMERS=yes" >> "$GITHUB_ENV"
-          [ -n "$TOKEN" ] || { echo "::error::The secret PUBLIC_REPO_TOKEN is missing, so this can't go to the public page"; exit 1; }
-          GH_TOKEN="$TOKEN" gh repo view "$PUBLIC" >/dev/null || { echo "::error::Can't open $PUBLIC with that token"; exit 1; }
+          if [[ "$VERSION" != 0.* ]]; then echo "CUSTOMERS=yes" >> "$GITHUB_ENV"; fi
 
       - uses: actions/setup-python@v5
         with:
@@ -94,6 +88,7 @@ jobs:
           cp .pio/build/menorah_nano/firmware.bin out/menorah-update.bin
           jq -n --arg version "${VERSION:-test}" --arg commit "$(git rev-parse HEAD)" --arg made "$(date -u +%F)" --arg sha256 "$(sha256sum out/menorah-update.bin | cut -d' ' -f1)" --argjson bytes "$(stat -c %s out/menorah-update.bin)" \
             '{version: $version, file: "menorah-update.bin", board: "Arduino Nano ESP32", bytes: $bytes, sha256: $sha256, made: $made, commit: $commit}' > out/menorah-update.json
+          cp LICENSE NOTICE.md out/
           cat out/menorah-update.json | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
@@ -106,20 +101,4 @@ jobs:
         if: inputs.version != ''
         run: |
           if [ "$CUSTOMERS" = yes ]; then kind=--latest; else kind=--prerelease; fi
-          gh release create "v$VERSION" out/menorah-update.bin out/menorah-update.json --target "$(git rev-parse HEAD)" --title "Menorah firmware $VERSION" --notes "Built from $(git rev-parse --short HEAD)." $kind
-
-      - name: Put it on the public page
-        if: env.CUSTOMERS == 'yes'
-        env:
-          GH_TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
-        run: |
-          gh auth setup-git
-          git clone --depth 1 "https://github.com/$PUBLIC" public || { echo "::error::Can't get $PUBLIC"; exit 1; }
-          cp out/menorah-update.bin out/menorah-update.json public/
-          cd public
-          git config user.name "Menorah build bot"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add menorah-update.bin menorah-update.json
-          git commit -m "Version $VERSION"
-          git push origin HEAD
-          gh release create "v$VERSION" menorah-update.bin menorah-update.json -R "$PUBLIC" --title "Menorah update $VERSION" --notes "Download menorah-update.bin, join the menorah's Wi-Fi, open Settings and choose it under Update firmware."
+          gh release create "v$VERSION" out/menorah-update.bin out/menorah-update.json out/LICENSE out/NOTICE.md --target "$(git rev-parse HEAD)" --title "Menorah firmware $VERSION" --notes "To install: download menorah-update.bin, join the menorah's Wi-Fi, open Settings and choose it under Update firmware. Built from $(git rev-parse --short HEAD). Based on WLED, open source under the EUPL 1.2, see NOTICE.md." $kind
