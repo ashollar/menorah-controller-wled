@@ -3,7 +3,7 @@ let dr=null,pv=null;const cdraw=()=>{S.live=dr.c.map(c=>[...c]);S.sm=dr.s||0;bad
 const endPv=()=>{if(pv){[S.live,S.sm]=pv;pv=null;ui()}};
 const form=o=>{keepFx();dr={id:o?.id,s:o?.s??S.sm,c:(o?.c||S.live||OWN).map(c=>c.map(Math.round))};$('ct').textContent=o?tr('Edit theme'):tr('New color theme');$('cn').value=o?o.n:'';$('ce').textContent='';$('cdel').hidden=!o;pv=[S.live,S.sm];cdraw();$('cd').showModal();$('cd').scrollTop=0};
 const cchange=(m,fn)=>{const was=[S.own,S.live,S.sel,S.sm];S.own=[...S.own];fn();ui();toast(m,()=>{[S.own,S.live,S.sel,S.sm]=was;ui()})};
-$('cdel').onclick=()=>{const o=S.own.find(c=>c.id===dr.id);$('cd').close();endPv();cchange(_`Deleted ${o.n}`,()=>{S.own=S.own.filter(c=>c!==o);if(S.sel===o.id)S.sel=''})};
+$('cdel').onclick=()=>{const o=S.own.find(c=>c.id===dr.id);$('cd').close();endPv();cchange(_`Deleted ${o.n}`,()=>{S.own=S.own.filter(c=>c!==o);if(S.sel===o.id)byHand()})};
 $('cx').onclick=()=>$('cd').close();$('cd').onclose=endPv;
 $('cs').onclick=e=>{const d=e.target.dataset;if(d.w)return wheel(_`Color ${'ABCDEF'[d.w]}`,dr.c[d.w],c=>{dr.c[d.w]=c;cdraw()});if(d.l)mv(dr.c,d.l+',-1');else if(d.x)dr.c.splice(+d.x,1);else return;cdraw()};$('cp').onclick=()=>{dr.c.push([255,255,255]);cdraw()};
 $('cf').onsubmit=e=>{e.preventDefault();const n=$('cn').value.trim();if(!n){$('ce').textContent=tr('Give the theme a name first.');$('cn').focus();return}const o={id:dr.id||'u'+Date.now().toString(36),n,c:dr.c,s:dr.s};$('cd').close();endPv();cchange(_`Saved ${n}`,()=>{const k=S.own.findIndex(c=>c.id===o.id);k<0?S.own.unshift(o):S.own[k]=o;S.live=o.c.map(c=>[...c]);S.sm=o.s||0;S.sel=o.id});$('pals').scrollLeft=0};

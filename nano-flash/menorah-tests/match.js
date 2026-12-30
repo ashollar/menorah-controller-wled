@@ -12,7 +12,7 @@ const C=read('js/colors.js'),pair=new Function('E','S','const '+C.match(/STEADY=
 // The board makes its random numbers another, faster way. Here the page's code gets the same ones, so that random effects can be compared too
 const rnd=(x,y)=>{let h=(Math.imul(x,374761393)+Math.imul(y,668265263))>>>0;h=Math.imul(h^(h>>>13),1274126177)>>>0;return((h^(h>>>16))&0xFFFF)/65535};
 // The demo: how long each effect stays on, and which themes it is shown in
-const T=new Function('E','tr',read('js/helpers.js').replace(/document/g,'({})')+read('js/theme_list.js')+line('js/demo.js','const SUIT=')+'return{CS,SUIT}')({LOOK:new Function(read('js/helpers.js').replace(/document/g,'({})')+line('js/effects/_shared.js','const JEWEL=')+line('js/engine.js','const LOOK=')+'return LOOK')()},x=>x);
+const T=new Function('E','tr','S',read('js/helpers.js').replace(/document/g,'({})')+read('js/theme_list.js')+line('js/demo.js','const SUIT=')+'return{CS,SUIT}')({LOOK:new Function(read('js/helpers.js').replace(/document/g,'({})')+line('js/effects/_shared.js','const JEWEL=')+line('js/engine.js','const LOOK=')+'return LOOK')()},x=>x,{});
 const hex6=c=>c.map(v=>v.toString(16).padStart(2,'0')).join(''),demos=[];
 const only=process.argv.slice(2).map(Number),un=h=>[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)),px=[[],[],[]],geo=[],res={};let ft=-1;
 for(const l of fs.readFileSync(0,'utf8').split('\n')){const w=l.split(' ');

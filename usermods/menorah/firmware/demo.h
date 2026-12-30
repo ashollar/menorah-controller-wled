@@ -5,7 +5,7 @@
 
 struct DemoTheme { bool smooth; uint8_t n; uint32_t color[6]; };
 static const DemoTheme CLASSY_THEMES[] = {
-  {false, 2, {0x0028FF, 0xFFFFFF}}, {false, 2, {0xFF960F, 0xFFEBC8}},
+  {false, 2, {0x0028FF, 0xFFFFFF}},
   {true, 5, {0x00BE5A, 0x00AAAA, 0x0A32BE, 0x640ABE, 0x003C78}}, {true, 5, {0x00148C, 0x0082BE, 0xBEEBFF, 0x4646E6, 0x140078}}};
 static const DemoTheme FUN_THEMES[] = {
   {false, 3, {0x0F5FC8, 0xFFBE00, 0xFFFFFF}}, {false, 3, {0x00A5E8, 0xFF8C3C, 0xFFFFFF}}, {false, 4, {0xEE283C, 0x1E41C8, 0x00B4A0, 0xFFB928}},
@@ -17,7 +17,7 @@ static const DemoTheme FULL_THEMES[] = {
   {false, 3, {0x00A5AA, 0xFFFFFF, 0x00161A}}, {true, 5, {0x00BE5A, 0x00AAAA, 0x0A32BE, 0x640ABE, 0x003C78}}};
 struct DemoThemes { const DemoTheme* list; uint8_t n; };
 static const DemoThemes DEMO_THEMES[] = { // in the order of enum Suits
-  {nullptr, 0}, {CLASSY_THEMES, 4}, {FUN_THEMES, 6}, {FULL_THEMES, 10}, {CLASSY_THEMES, 1}, {FUN_THEMES + 5, 1}};
+  {nullptr, 0}, {CLASSY_THEMES, 3}, {FUN_THEMES, 6}, {FULL_THEMES, 10}, {CLASSY_THEMES, 1}, {FUN_THEMES + 5, 1}};
 
 constexpr uint8_t EFFECT_COUNT = sizeof(EFFECTS) / sizeof(EFFECTS[0]);
 static uint8_t playlist[EFFECT_COUNT];

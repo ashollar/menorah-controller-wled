@@ -3,8 +3,9 @@
    On the menorah it runs by itself, see firmware/demo.h, and the page only shows which one is on. What is here plays it in the preview, the same way. DEMO sits with the effects, as number 136, so it can go in My effects too */
 let demo=null,test=null;
 /* "demo" in effects.json is one of these lists, or the name of a theme */
-const SUIT={classy:['Blue and white','Gold and white','Northern lights','Ocean to sky'],fun:['Campus','CTeen','CKids','Red, white, blue','Friendship Circle','Fire and ice'],themed:['Full color','Jewel tones','CTeen','Ocean to sky','Campus','Fire and ice','Red, white, blue','Chabad','CYP / YJP','Northern lights']};
-const theme=c=>{S.live=c.c&&c.c.map(v=>[...v]);S.sm=c.s||0;S.sel=c.id};
+const SUIT={classy:['Two colors','Northern lights','Ocean to sky'],fun:['Campus','CTeen','CKids','Red, white, blue','Friendship Circle','Fire and ice'],themed:['Full color','Jewel tones','CTeen','Ocean to sky','Campus','Fire and ice','Red, white, blue','Chabad','CYP / YJP','Northern lights']};
+/* Two colors in the demo is always blue and white, whatever the owner's two are */
+const theme=c=>{S.live=(c===TWO?TWO_START:c.c).map(v=>[...v]);S.sm=c.s||0;S.sel=c===TWO?'':c.id};
 const demoAt=i=>{const n=demo.list.length;if(i>=n){demo.list=shuffle(demo.list[n-1]);i=0}demo.i=i;demo.t=0;const f=by[demo.list[i]];S.fx=f.id;S.tune={};T=0;warm=false;
   if(f.color!=='fixed'){const L=SUIT[f.demo]||[f.demo],k=demo.k[f.demo]=(demo.k[f.demo]??-1)+1;theme(CS.find(c=>c.id===L[k%L.length]))}ui()};
 /* back = what comes back: 'all', 'colors' when another effect is coming, '' to stay on what shows now. On the menorah, dev is what it was told last: forgetting a part of it makes send() say it again, also if it looks the same */

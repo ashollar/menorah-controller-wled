@@ -82,7 +82,8 @@ static void stepEffect(int by) {
 // A and B are never the same color. The remote works with two colors, so the rest of the theme drops
 static void stepColor(uint8_t slot) {
   endDemo(false, false);
-  if (shared.themeSize > 2) { shared.themeSize = 2; shared.themeSmooth = false; }
+  shared.themeSize = 2;
+  shared.themeSmooth = false;
   Segment& seg = strip.getMainSegment();
   int k = -1;
   for (int i = 0; i < 9; i++) if (BASIC[i] == (seg.colors[slot] & 0xFFFFFF)) k = i;

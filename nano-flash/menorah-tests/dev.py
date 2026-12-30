@@ -93,7 +93,7 @@ with sync_playwright() as p:
     if g.locator('#lv button').count()==0:g.locator('#pals [data-use]').nth(1).click();w()
     g.locator('#lv button').first.click();g.wait_for_timeout(300);bx=g.locator('#wh').bounding_box();g.mouse.move(bx['x']+30,bx['y']+90);g.mouse.down()
     for i in range(20):g.mouse.move(bx['x']+30+i*5,bx['y']+90);g.wait_for_timeout(30)
-    g.mouse.up();w();chk('wheel live',len(posts)>n+2,len(posts)-n,st()['c']);g.click('#px');w();chk('wheel kept',T('pos')=='Custom colors',T('pos'))
+    g.mouse.up();w();chk('wheel live',len(posts)>n+2,len(posts)-n,st()['c']);g.click('#px');w();chk('wheel kept',T('pos')=='Two colors',T('pos'));g.locator('#pals [data-use]').nth(1).click();w();do('PRESS 20');w();do('PRESS 22');w();q=st();tile=lambda:g.locator('#pals .sm i').first.evaluate('e=>e.style.background');k=tile();chk('colors from the remote show on Two colors',T('pos')=='Two colors' and q['c'].count(',')==1 and 'rgb(%d, %d, %d)'%tuple(bytes.fromhex(q['c'][:6])) in k,q['c'],k[:60]);g.locator('#pals [data-use]').nth(1).click();w();chk('the tile keeps them',tile()==k);g.locator('#pals [data-use]').first.click();w();chk('and brings them back',st()['c']==q['c'],st()['c'])
     # demo, then remote ends it
     was=st();do('PRESS 20');w();was=st();dm=lambda:st()['dm'];g.click('#all [data-run=demo]');w(1500);chk('demo runs on the menorah',dm()==1 and g.is_visible('#dst') and T('pos').startswith('Demo 1 of 76') and 'on' in g.locator('#all [data-id=demo]').get_attribute('class'),dm(),T('now'),T('pos'))
     a=st();do('PRESS 20');w();q=st();chk('remote color ends it, the effect stays',q['dm']==0 and q['fx']==a['fx'] and not g.is_visible('#dst'),T('now'),T('pos'))

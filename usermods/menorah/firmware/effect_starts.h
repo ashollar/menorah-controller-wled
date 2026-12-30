@@ -2,7 +2,7 @@
 // Made by make_page.py from page/effects.json. Do not edit.
 // How each effect starts, every time it is turned on: speed and intensity as WLED has them (128 = 50%), 0 = it has no such setting.
 // top = how many times faster than normal it is at 100%. suits = which themes the demo shows it in, see demo.h
-enum Suits : uint8_t { ITS_OWN, CLASSY, FUN, FULL, BLUE_WHITE, FIRE_ICE };
+enum Suits : uint8_t { ITS_OWN, CLASSY, FUN, FULL, TWO_COLORS, FIRE_ICE };
 struct Start { uint8_t id; float top; uint8_t speed, intensity; Suits suits; };
 static const Start STARTS[] = {
   {1, 4.0f, 128, 128, FUN}, // Bumper lights
@@ -16,7 +16,7 @@ static const Start STARTS[] = {
   {14, 4.0f, 0, 0, FULL}, // Left and right
   {15, 8.0f, 128, 128, CLASSY}, // Aurora
   {18, 4.0f, 128, 128, CLASSY}, // Rise to the flames
-  {19, 8.0f, 128, 0, BLUE_WHITE}, // Count the nights
+  {19, 8.0f, 128, 0, TWO_COLORS}, // Count the nights
   {21, 1.85f, 128, 128, ITS_OWN}, // Charge up
   {24, 4.0f, 128, 128, FUN}, // Traveling light
   {25, 8.0f, 128, 0, FULL}, // Painter
@@ -28,7 +28,7 @@ static const Start STARTS[] = {
   {44, 8.0f, 128, 0, FULL}, // Turning halves
   {45, 4.0f, 128, 128, FULL}, // Kaleidoscope
   {47, 6.0f, 128, 128, FUN}, // Lava lamp
-  {48, 4.0f, 128, 128, BLUE_WHITE}, // Spinning dreidel
+  {48, 4.0f, 128, 128, TWO_COLORS}, // Spinning dreidel
   {50, 6.0f, 128, 128, FUN}, // Orbiting lights
   {52, 8.0f, 128, 128, ITS_OWN}, // Growing tree
   {56, 6.0f, 128, 128, ITS_OWN}, // Galaxy
