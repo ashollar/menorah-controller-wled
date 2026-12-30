@@ -18,6 +18,7 @@ Read this first. The two sheets hold the decisions, this file holds how the code
 
 ## Git
 - main = what is on the board. next = what we are working on. After a flash that works: merge next into main and add a tag, like flashed-dec-29.
+- WLED's own GitHub jobs (.github/workflows) are deleted, delete them again after an update from WLED. main and next are on GitHub since Dec 30. The tag flashed-dec-29 is only on the laptop: its commit still has those jobs, and uploading it would start one.
 - origin is Aharon's GitHub. upstream is WLED itself, only for getting updates. This is WLED 16.1.0 (tag v16.1.0) plus our commits.
 - Our files: usermods/menorah, nano-flash, platformio_override.ini, a block in .gitignore, and one switch in wled00/FX.cpp (WLED_DISABLE_BUILTIN_FX leaves out WLED's own effects).
 
@@ -52,21 +53,21 @@ menorah.cpp runs the menorah. The rest of the firmware is in firmware/:
 
 ## Flashing
 - By hand: nano-flash/AUTO BUILD AND FLASH.bat. Result in nano-flash/build-log.txt (BUILD OK, FLASH OK). It erases the settings on the board.
-- While Aharon is away: he leaves nano-flash/REMOTE FLASH.bat open. Then write one word to nano-flash/flash-request.txt: build (no flash), keep (flash, settings stay) or flash (settings erased). Write it under another name and rename it, so it's never read half-written. The window takes the file away, and build-log.txt ends with ALL DONE. Only after he said to flash in the chat. NOT tested yet, try it first while he is there: does the board start by itself afterwards, without pressing RST?
+- While Aharon is away: he leaves nano-flash/REMOTE FLASH.bat open. Then write one word to nano-flash/flash-request.txt: build (no flash), keep (flash, settings stay) or flash (settings erased). Write it under another name and rename it, so it's never read half-written. The window takes the file away, and build-log.txt ends with ALL DONE. Only after he said to flash in the chat. build is tested and works (Dec 30, about 35 seconds). keep and flash are NOT tested, try them first while he is there: does the board start by itself afterwards, without pressing RST?
 
 ## On the board now: tag flashed-dec-29 (Dec 29, 4:26 PM)
-18 effects, the old remote layout (S1 color A, S2 color B, S5 faster, S6 intensity, S7 slower), My effects, themes, log, Advanced page with self-test, Count LEDs, line up the lights, strip type, color order, size, pins and hard reset. The firmware on next is the same code, only split into parts. It has NOT been built for the board since the split.
+18 effects, the old remote layout (S1 color A, S2 color B, S5 faster, S6 intensity, S7 slower), My effects, themes, log, Advanced page with self-test, Count LEDs, line up the lights, strip type, color order, size, pins and hard reset. The firmware on next is far ahead of it, see below. It builds (Dec 30), nothing of it was flashed yet.
 Aharon tested an earlier version with a strip: mostly works, some colors off. Color order or strip type is the likely reason, not confirmed.
 
-## On the page but NOT in the firmware yet
+## Done and still to do in the firmware
 1. DONE in the firmware on next, not on the board: all 75 effects, each one matching the page LED by LED (match.js). They build. Not seen on a strip, and nobody measured yet how many pictures a second the board makes: look at Fireworks first, about 5 times the work of Bonfire, then Growing tree and Traveling light, 3 times. The 6 cut ones (3, 31, 40, 62, 97, 102) are out. My effects on a new menorah is START_MINE in effect_table.h, the same list as START in js/state.js.
 2. DONE in the firmware on next, not on the board: remote S1 intensity, S2 faster, S6 slower, S5 color A, S7 color B. S5 and S7 drop the extra colors of a theme.
 3. DONE in the firmware on next, not on the board: speed and intensity in 10 steps of 10%. Speed from a tenth of normal to 4 times, 1.85 times for effects that flash. See js/speed.js, and fxRate() and flashes() in effects/_shared.h.
 4. DONE in the firmware on next, not on the board: Rainbow is a normal theme of 6 colors, the firmware has no rainbow setting anymore. Two-color effects move slowly through blended themes of 3 colors or more, see pair() in js/colors.js, colorA() and colorB() in effects/_shared.h.
 5. DONE in the firmware on next, not on the board: only Count the nights changes the bulbs. Shamash, then nights 1 to 8, right to left, during its first round.
 6. DONE in the firmware on next, not on the board: optional remote pairing, see js/pairing.js and firmware/remote.h. The list survives a power loss, other remotes are ignored but still show in the log, a hard reset clears it.
-7. Speed and intensity kept after a power loss. Timer, delay, saving power, Wi-Fi password, box buttons, update from the page. These parts of the page are hidden on the board (class "pre").
-dev.py has to change along with 1 and 2.
+7. Speed and intensity kept after a power loss: DONE in the firmware on next, not on the board. Still to do: timer, delay, saving power, Wi-Fi password, box buttons, update from the page. These parts of the page are hidden on the board (class "pre").
+Another name for something can already be taken by Arduino: wled.h knows some of those names, the rest only shows in the real build.
 
 ## Waiting on Aharon
 - Real LED counts, strip type and voltage, and the color order that worked. Does the remote send anything while a button is held (hold the moon for 5 seconds and look in the log)?

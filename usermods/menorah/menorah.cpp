@@ -42,7 +42,7 @@ class MenorahUsermod : public Usermod {
   uint32_t savedColor[6] = {0x0028FF, 0xFFFFFF}; // the theme from before a power loss
   uint8_t  mine[MAX_MINE];     // My effects, what S3 and S4 step through
   uint8_t  mineCount = 0;
-  uint8_t  tune[MAX_NUMBER + 1][2];       // speed and intensity, remembered for each effect until power off
+  uint8_t  tune[MAX_NUMBER + 1][2];       // speed and intensity, remembered for each effect
   bool     started = false;
   volatile bool rebuild = false;
   uint32_t saveAt = 0;         // 0 = nothing to save
@@ -383,6 +383,33 @@ class MenorahUsermod : public Usermod {
     return text;
   }
 
+  // "18:153:128" = effect 18, speed 153, intensity 128. Effects still at 50% are left out
+  String tuneText() const {
+    String text;
+    char part[16];
+    for (const Effect& e : EFFECTS) {
+      const uint8_t* t = tune[e.id];
+      if (t[0] == 128 && t[1] == 128) continue;
+      snprintf(part, sizeof(part), "%s%u:%u:%u", text.length() ? "," : "", e.id, t[0], t[1]);
+      text += part;
+    }
+    return text;
+  }
+
+  void readTune(const char* text) {
+    memset(tune, 128, sizeof(tune));
+    while (*text) {
+      long v[3];
+      char* end;
+      for (int k = 0; k < 3; k++) {
+        v[k] = strtol(text, &end, 10);
+        if (end == text || v[k] < 0 || v[k] > 255) return;
+        text = *end ? end + 1 : end;
+      }
+      if (v[0] <= MAX_NUMBER && isEffect(v[0])) { tune[v[0]][0] = v[1]; tune[v[0]][1] = v[2]; }
+    }
+  }
+
   void sendState(AsyncWebServerRequest* request) const {
     const Segment& seg = strip.getMainSegment();
     char part[160];
@@ -404,9 +431,10 @@ class MenorahUsermod : public Usermod {
   }
 
 public:
+  MenorahUsermod() { memset(tune, 128, sizeof(tune)); }
+
   void setup() override {
     if (!pinsRead) memcpy(pins, FACTORY_PINS, sizeof(pins));
-    memset(tune, 128, sizeof(tune));
     if (!mineCount) startMine();
     buildMap(model, strip.getLengthTotal());
     rebuild = false;
@@ -500,6 +528,7 @@ public:
     top[F("theme")] = colorText();
     top[F("smooth")] = themeSmooth;
     top[F("mine")] = mineText();
+    top[F("tune")] = tuneText();
     top[F("cal")] = adjustText();
     top[F("paired")] = pairedText();
     top[F("pins")] = pinsText();
@@ -515,6 +544,7 @@ public:
     ok &= getJsonValue(top[F("smooth")], themeSmooth, false);
     String text;
     if (getJsonValue(top[F("mine")], text)) { const uint8_t n = readMine(text.c_str(), mine); if (n) mineCount = n; } else ok = false;
+    if (getJsonValue(top[F("tune")], text)) readTune(text.c_str()); else ok = false;
     if (getJsonValue(top[F("cal")], text)) readAdjust(text.c_str(), adjust); else ok = false;
     if (getJsonValue(top[F("paired")], text)) setPaired(readPaired(text.c_str())); else ok = false;
     if (getJsonValue(top[F("pins")], text) && readPins(text.c_str(), pins)) pinsRead = true;
