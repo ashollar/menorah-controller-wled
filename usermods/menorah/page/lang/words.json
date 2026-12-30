@@ -379,6 +379,7 @@
 ["Downloads this menorah's setup as a file: size, measures, LED counts, calibration, strips and pins. Use it to make this the preset for new menorahs. Save your changes first.", "מוריד את הגדרות המנורה כקובץ: גודל, מידות, מספר הלדים, כיול, פסים ופינים. אפשר להשתמש בו כהגדרה מוכנה למנורות חדשות. קודם שמרו את השינויים.", "将本灯台的配置下载为文件：尺寸、测量值、LED 数量、校准、灯带和引脚。可用作新灯台的预设。请先保存更改。"],
 ["Effects, colors, nights and remotes are not in it. If nothing downloads, open 4.3.2.1 in your normal browser.", "אפקטים, צבעים, לילות ושלטים לא נכללים. אם שום דבר לא יורד, פתחו את 4.3.2.1 בדפדפן הרגיל.", "不包含效果、颜色、夜数和遥控器。如果没有下载，请在常用浏览器中打开 4.3.2.1。"],
 ["Download setup file", "הורדת קובץ ההגדרות", "下载配置文件"],
+["Preview only: the file downloads from the menorah itself", "תצוגה בלבד: הקובץ יורד מהמנורה עצמה", "仅为预览：文件从灯台本身下载"],
 ["Setup file downloaded", "קובץ ההגדרות הורד", "配置文件已下载"],
 ["Technical settings", "הגדרות טכניות", "技术设置"],
 ["The measures and limits everything else is worked out from. The size button fills them in. Sections you counted keep their number of LEDs.", "המידות והמגבלות שמהן מחושב כל השאר. כפתור הגודל ממלא אותן. חלקים שספרתם שומרים על מספר הלדים שלהם.", "其他一切都由这些尺寸和限制计算得出。尺寸按钮会自动填写。已数过的部分保持其 LED 数量。"],
