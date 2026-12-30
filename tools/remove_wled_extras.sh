@@ -8,7 +8,8 @@ out=(
   # WLED's add-ons, all but ours
   $(git ls-files usermods | cut -d/ -f2 | sort -u | grep -vx menorah | sed 's|^|usermods/|' | tr ' ' '?')
   # how to help with WLED, and its own robots
-  AGENTS.md CHANGELOG.md CODE_OF_CONDUCT.md CONTRIBUTING.md docs test include boards .coderabbit.yaml
+  AGENTS.md CHANGELOG.md CODE_OF_CONDUCT.md CONTRIBUTING.md test include boards .coderabbit.yaml
+  $(git ls-files docs | grep -vxE 'docs/(features|effects)\.md' || true) # those two are ours
   .github/FUNDING.yml .github/ISSUE_TEMPLATE .github/PULL_REQUEST_TEMPLATE.md .github/agent-build.instructions.md .github/copilot-instructions.md .github/platformio_release.ini.template
   $(git ls-files .github/workflows | grep -v '/menorah-' || true)
   # settings for other editors, and samples

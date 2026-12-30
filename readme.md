@@ -14,7 +14,9 @@ It is built on [WLED](https://github.com/wled/WLED) 16.1.0. WLED drives the LEDs
 | --- | --- |
 | [usermods/menorah/firmware](../../tree/next/usermods/menorah/firmware) | Our firmware, one file for each topic |
 | [usermods/menorah/page](../../tree/next/usermods/menorah/page) | The homepage for the phone, in parts |
-| [usermods/menorah/HANDOFF.md](../../blob/next/usermods/menorah/HANDOFF.md) | What is done, what isn't, what was decided. Read it before starting work |
+| [docs/features.md](../../blob/next/docs/features.md) | Every feature: what was decided, how it works, when it is right |
+| [docs/effects.md](../../blob/next/docs/effects.md) | Every effect, in use and cut |
+| [usermods/menorah/HANDOFF.md](../../blob/next/usermods/menorah/HANDOFF.md) | How we work, the details, and what is still open. Read it before starting work, people and AI |
 | [nano-flash](../../tree/next/nano-flash) | Building and flashing on Windows |
 | [nano-flash/menorah-tests](../../tree/next/nano-flash/menorah-tests) | Our tests |
 | [platformio_override.ini](../../blob/next/platformio_override.ini) | Our build settings: board and names |
@@ -83,6 +85,7 @@ The effects are in three files, grouped by how they work:
 3. Run `python make_page.py` and open `homepage.html`. Change it until it looks right. No board needed.
 4. Write the same effect in `firmware/effects/`, and add it to `firmware/effect_table.h`. Raise `MAX_NUMBER` there.
 5. Run `python make_page.py board`, then the `match` test. It compares both versions, LED by LED.
+6. Give it a row in `docs/effects.md`.
 
 Nothing may flash more than 3 times a second, for people who can't take flashing. An effect that flashes gets `"top": 1.85` in `effects.json`.
 
