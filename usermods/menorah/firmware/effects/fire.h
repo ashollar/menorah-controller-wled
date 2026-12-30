@@ -1,18 +1,6 @@
 #pragma once
 // Fire. In every effect: A = main color, B = background, t = time, z = intensity 0-1
 
-// Smooth noise for fire. Whole numbers only, so it's fast enough to run for every LED.
-static inline float noiseAt(int32_t x, int32_t y) {
-  uint32_t h = (uint32_t)x * 374761393u + (uint32_t)y * 668265263u;
-  h = (h ^ (h >> 13)) * 1274126177u;
-  return ((h ^ (h >> 16)) & 0xFFFF) / 65535.0f;
-}
-static float noise(float x, int32_t xBase, float y) {
-  const float fx = floorf(x), fy = floorf(y), u = smooth(x - fx), v = smooth(y - fy);
-  const int32_t i = (int32_t)fx + xBase, j = (int32_t)fy;
-  const float a = noiseAt(i, j) * (1 - u) + noiseAt(i + 1, j) * u, b = noiseAt(i, j + 1) * (1 - u) + noiseAt(i + 1, j + 1) * u;
-  return a * (1 - v) + b * v;
-}
 static uint32_t fireColor(float h) { // 0 = black, then red, orange, yellow, 1 = almost white
   static const uint8_t F[6][3] = {{0,0,0}, {110,6,0}, {235,38,0}, {255,120,0}, {255,190,40}, {255,235,170}};
   h = clamp1(h) * 5;

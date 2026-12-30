@@ -50,9 +50,23 @@ static inline float edge(float d, float w) { return clamp1(d / w + 0.5f); }     
 static inline float bell(float d, float w) { d /= w; return d * d > 20 ? 0 : expf(-d * d); }
 static inline float zigzag(double x) { return fabsf(frac(x) * 2 - 1); }
 static inline float turn(double a) { return (float)fmod(a, TWO_PI); }                    // keeps long-running angles small and exact
-static inline float hashOf(int n) { return frac(sin(n * 127.1) * 43758.5453); }          // same fixed "random" numbers as the homepage. Slow: per frame only
+static inline float hashOf(double n) { return frac(sin(n * 127.1) * 43758.5453); }        // same fixed "random" numbers as the homepage. Slow: per frame only
 static inline float squared(float v) { return v * v; }
 constexpr float WIDE = 0.39f;                                                            // half width in menorah heights, so circles look round
+
+// Random numbers from two whole numbers, always the same ones. Fast enough to run for every LED.
+static inline float randomAt(int32_t x, int32_t y) {
+  uint32_t h = (uint32_t)x * 374761393u + (uint32_t)y * 668265263u;
+  h = (h ^ (h >> 13)) * 1274126177u;
+  return ((h ^ (h >> 16)) & 0xFFFF) / 65535.0f;
+}
+// Smooth noise, 0-1. xBase and yBase are the whole part of numbers that grow with time, so that it stays smooth after days of running.
+static float noise(float x, int32_t xBase, float y, int32_t yBase = 0) {
+  const float fx = floorf(x), fy = floorf(y), u = smooth(x - fx), v = smooth(y - fy);
+  const int32_t i = (int32_t)fx + xBase, j = (int32_t)fy + yBase;
+  const float a = randomAt(i, j) * (1 - u) + randomAt(i + 1, j) * u, b = randomAt(i, j + 1) * (1 - u) + randomAt(i + 1, j + 1) * u;
+  return a * (1 - v) + b * v;
+}
 
 // Runs an effect's color function for every LED. Bulbs stay black here, the usermod lights them last.
 template <typename F> static void paint(F color) {
@@ -62,6 +76,16 @@ template <typename F> static void paint(F color) {
     SEGMENT.setPixelColor(i, p.bulb ? BLACK : color(p));
   }
 }
+
+// The same, for effects that also use the LED's own number i, for example for randomAt(i, 1)
+template <typename F> static void paintEach(F color) {
+  const unsigned n = SEGLEN;
+  for (unsigned i = 0; i < n; i++) {
+    const Pixel p = pixelAt(i, n);
+    SEGMENT.setPixelColor(i, p.bulb ? BLACK : color(p, i));
+  }
+}
+static uint32_t dim(uint32_t c, float k) { return colorMix(BLACK, c, k); }
 
 // The active theme. Its first two colors are WLED's own color 1 and 2 (A and B), so WLED and the remote can change them.
 static uint32_t moreColors[4];      // colors 3-6

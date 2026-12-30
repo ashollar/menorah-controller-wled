@@ -305,7 +305,7 @@ class MenorahUsermod : public Usermod {
   void stepTune(int which, int by) {
     Segment& seg = strip.getMainSegment();
     const uint8_t number = toNumber(seg.mode);
-    if (number > MAX_NUMBER || number == SOLID || (which == 1 && noIntensity(number))) return; // Solid has neither
+    if (number > MAX_NUMBER || (which ? noIntensity(number) : noSpeed(number))) return;
     uint8_t& v = tune[number][which];
     const int step = by < 0 ? max(1, (int)ceilf(v / 25.5f - 0.03f) - 1) : (int)(v / 25.5f + 0.03f) + 1;
     v = ((step > 10 ? (by ? 10 : 1) : step) * 51 + 1) / 2;
