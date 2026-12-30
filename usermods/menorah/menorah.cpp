@@ -57,7 +57,7 @@ public:
     shared.rebuild = false;
     // each menorah gets its own Wi-Fi name: "Menorah-" and the last 6 characters of the board's number
     if (strcmp_P(apSSID, PSTR(WLED_AP_SSID)) == 0) snprintf_P(apSSID, 33, PSTR(WLED_AP_SSID "-%s"), escapedMac.c_str() + 6);
-    if (strcmp_P(serverDescription, PSTR("WLED")) == 0) strlcpy_P(serverDescription, PSTR(SERVERNAME), sizeof(serverDescription)); // the name in WLED's phone apps, also when settings were kept
+    if (strcmp_P(serverDescription, PSTR("WLED")) == 0) strncpy_P(serverDescription, PSTR(SERVERNAME), sizeof(serverDescription) - 1); // the name in WLED's phone apps, also when settings were kept
     apBehavior = AP_BEHAVIOR_ALWAYS; // the menorah's own Wi-Fi never turns off
     enableESPNow = true;             // listen for remotes
     setupPortal();                   // runs before WLED adds its own pages, so ours answer first
