@@ -25,7 +25,7 @@ def walk(g):
         c('#lv button');snap(l+' wheel');c('#dots [data-c="4"]');c('#px');snap(l+' color')
         c('#gear');snap(l+' set');c('[data-m="24"]');c('#dp');c('[data-e=eco]');c('#prb');snap(l+' pair');c('#prt');snap(l+' paired');c('#pra')
         c('#wo');snap(l+' wifi');g.fill('#pwi','12345678');c('#pwf .go');snap(l+' wifi set');c('#wr')
-        c('#ao');snap(l+' adv');g.select_option('#sk','2');g.select_option('#co','1');g.select_option('[data-p="0"]','6');snap(l+' pins');c('#pg');snap(l+' pins saved')
+        c('#ao');g.locator('#fi').count() and (g.fill('#fi','250836044'),c('#fc button'));snap(l+' adv');g.select_option('#sk','2');g.select_option('#co','1');g.select_option('[data-p="0"]','6');snap(l+' pins');c('#pg');snap(l+' pins saved')
         c('#st');snap(l+' test');c('#st');c('#cn1');c('[data-n="50"]');snap(l+' count');c('#ng');snap(l+' counted');c('#nx');c('#cal');c('#kc1');c('#ku1');snap(l+' cal');c('#kg')
         c('#fts [data-ft="6"]');snap(l+' 6ft');c('#un');c('#hb');snap(l+' reset');c('#hg');snap(l+' was reset')
         g.evaluate("history.back()");g.wait_for_timeout(150);g.evaluate("history.back()");g.wait_for_timeout(150);snap(l+' back')

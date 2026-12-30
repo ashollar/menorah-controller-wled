@@ -35,7 +35,7 @@ The homepage online: https://ashollar.github.io/menorah-controller-wled/ once Pa
 ## Where things are, in usermods/menorah
 page/ is the homepage in parts. Edit these, never homepage.html.
 - page.html lists the parts in order. css/ and html/ are the looks and the text.
-- effects.json: one line for each effect. Number, names in 3 languages, style, color type, speed and intensity yes or no, "start" (the speed and intensity it starts at every time it is turned on, in percent) and "top" (how many times faster than normal it is at 100%). The order is the order on the page. Numbers are never used again. New effects get the next free number, from 136 (133 and 134 were used and cut).
+- effects.json: one line for each effect. Number, names in 3 languages, style, color type, speed and intensity yes or no, "start" (the speed and intensity it starts at every time it is turned on, in percent) and "top" (how many times faster than normal it is at 100%). The order is the order on the page. Numbers are never used again. New effects get the next free number, from 137 (133 and 134 were used and cut).
 - js/effects/: how each effect is drawn, grouped by how it works, not by its style on the page. patterns = a formula over the whole menorah in the theme's colors, moving = things that move in the theme's colors, own_colors = the theme doesn't change it (color "fixed" in effects.json). _shared.js explains what an effect gets. The style in effects.json is only the filter on the page.
 - js/shape.js, bulbs.js, sizes.js: the menorah. js/remote.js, pairing.js, colors.js, theme_list.js, theme_editor.js, wheel.js, speed.js, demo.js, timer.js, wifi.js and so on: one topic each. The first line of every file says what it does.
 - lang/words.json: every text in English, Hebrew, Chinese. New text on the page needs a line here, or it shows in English.
@@ -45,7 +45,7 @@ make_page.py joins the parts:
 - python make_page.py check: says whether all three files are up to date.
 The firmware is one add-on in parts, in firmware/. How they work together (Aharon's rule):
 - Parts don't call each other to ask for something. shared.h holds everything they share: night, brightness, theme, My effects, sizes, pins and so on.
-- Inputs only leave a request, in requests.h: leave(NEXT_NIGHT) for one step like a button press, or a Change with values. Inputs now: remote.h, web.h (the page), buttons.h (the whole box panel, one file, because some presses are two buttons together), timer.h (24 hours), sensor.h (sunset), size_switch.h (one DIP switch: open = 10 ft, closed = 6 ft, read at every start). A new one is one new file, its #include and a line in menorah.cpp.
+- Inputs only leave a request, in requests.h: leave(NEXT_NIGHT) for one step like a button press, or a Change with values. Inputs now: remote.h, web.h (the page), demo.h (the next effect of the demo), buttons.h (the whole box panel, one file, because some presses are two buttons together), timer.h (24 hours), sensor.h (sunset), size_switch.h (one DIP switch: open = 10 ft, closed = 6 ft, read at every start). A new one is one new file, its #include and a line in menorah.cpp.
 - Nobody tells the button lights or the bulbs to change. buttons.h and bulbs.h read shared.h every time and show what it says. Something that shows for a moment, like the delay number on the bulbs, is an Until in shared.h that ends by itself. An empty clock battery goes before the normal button light.
 - saving.h: eco and dimmer at night. clock.h: what time it is, set by the phone each time the page opens.
 - apply.h is the one place that carries requests out and changes what the owner set.
@@ -84,22 +84,20 @@ Aharon tested an earlier version with a strip: mostly works, some colors off. Co
 
 ## Still open
 ### Aharon decides
-- Can customers change the risky settings (strip type, power limit, pins), or do those need a code? Now everything is open on the Advanced page.
-- Program names in the color themes (Chabad, CTeen, CKids, Friendship Circle, CYP / YJP, Campus): are they allowed? They are public now.
-- A slider for white, from candle to daylight, under the color wheel?
-- Demo mode runs on the phone and stops when the page closes. Should the menorah run it by itself?
+- Program names in the color themes (Chabad, CTeen, CKids, Friendship Circle, CYP / YJP, Campus). Aharon will come back to it, maybe generic names like Kids instead of CKids. They are public now.
 - Themes that someone makes stay on their phone. Should the menorah keep them, so every phone sees them?
 - Effects as files: the recipe format.
 - The brightness slider in WLED's phone app also dims the bulbs. Fix it or leave it?
 - The tag flashed-dec-29: leave it on the laptop only, or clean it up and upload it?
 - Two things are in the code without a yes: the first start opens our homepage and not WLED's welcome screen, and every open page follows the menorah.
 ### Facts we need
+Aharon's prototype will tell most of these.
 - Real LED counts of every section, both sizes. Now they are estimates from the drawing at 60 LEDs a meter.
 - Strip type and voltage, and the color order that worked in the first strip test.
 - Which end of each strip gets data. Assumed: the flame end for branches and top, the bottom for the 10 ft main stem.
 - The type of clock chip. readChip() and writeChip() in clock.h are empty until then.
 - The sunset threshold from the logger. Without it, sunset, eco and dimmer do nothing.
-- Do the box buttons connect to ground, and are their lights on when the pin is high? Assumed yes.
+- Are the box button lights on when the pin is high? Assumed yes.
 - Does the remote send anything while a button is held? Hold the moon for 5 seconds and look in the log.
 - The Wi-Fi name for the QR codes. Now every menorah has another name, so every box would need its own code.
 ### Decided, not written yet

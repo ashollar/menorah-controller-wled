@@ -8,7 +8,7 @@
 #lm{position:absolute;top:0;inset-inline-end:calc(100% + 8px);display:grid;gap:4px;padding:6px;background:#0a1836;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 22px #000b}#lm button{min-width:112px;text-align:start}
 @media(min-width:1000px){#tb{top:auto;bottom:24px;inset-inline-end:24px;flex-direction:row}#lm{top:auto;bottom:52px;inset-inline-end:0}}
 /* right to left. The remote stays like the real one, and so do numbers with a sign */
-.rem,.nn,.nb,#wv{direction:ltr}[dir=rtl] .rem small{direction:rtl}#ko,#kn,#wx,#g6{direction:ltr;unicode-bidi:isolate}
+.rem,.nn,.nb,#wv,#whi{direction:ltr}[dir=rtl] .rem small{direction:rtl}#ko,#kn,#wx,#g6{direction:ltr;unicode-bidi:isolate}
 [dir=rtl] :is(.a,#rp,#rn,.ed [data-mv],#cs [data-l]){transform:scaleX(-1)}[dir=rtl] .nav::after{transform:rotate(-135deg)}
 @media(min-width:1000px){[dir=rtl] dialog{inset:var(--ph,0px) auto var(--kb,0px) 0}}
 #lg{height:264px;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace}#lg div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;padding:4px 0;border-bottom:1px solid #16284f}#lg time{color:var(--soft)}#lg .remote{color:var(--sun)}#lg .system{color:#8fc7ff}
@@ -17,5 +17,6 @@
 #wd .cf{justify-items:center}#wd .cf>*{max-width:100%}
 #wh{position:relative;width:min(220px,62vw);aspect-ratio:1;border-radius:50%;touch-action:none;cursor:crosshair;background:radial-gradient(closest-side,#fff,#fff0),conic-gradient(from 90deg,red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
 #wh b{position:absolute;width:30px;height:30px;margin:-15px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #000,0 2px 8px #000a;pointer-events:none}
-#wv{appearance:none;-webkit-appearance:none;height:28px;border-radius:14px;border:1px solid var(--line)}#wv::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid #03050b}#wv::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #03050b}
+:is(#wv,#whi){appearance:none;-webkit-appearance:none;height:28px;border-radius:14px;border:1px solid var(--line)}:is(#wv,#whi)::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid #03050b}:is(#wv,#whi)::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #03050b}
 #dots{display:grid;grid-template-columns:repeat(5,44px);gap:8px 14px;justify-content:center}
+#fs{display:grid;gap:16px}

@@ -14,6 +14,13 @@ struct Until { // on for some time, then off by itself
   bool running() { if (on && (int32_t)(millis() - end) >= 0) on = false; return on; }
 };
 
+struct Look { // an effect, how it was set, and its theme
+  uint8_t  effect = 18, speed = 128, intensity = 128;
+  uint8_t  size = 2;                  // of the theme, 2-6
+  uint32_t color[6] = {0x0028FF, 0xFFFFFF};
+  bool     smooth = false;
+};
+
 struct Shared {
   // the night and the lights. On and off is WLED's own "bri", the effect with its speed and intensity is in WLED's segment
   uint8_t  night = 1;                 // 0-8
@@ -39,6 +46,8 @@ struct Shared {
   // effects
   uint8_t  mine[MAX_MINE];            // My effects, what S3 and S4 step through
   uint8_t  mineCount = 0;
+  uint8_t  demo = 0;                  // demo: which effect of this round is on, from 1. 0 = no demo
+  Look     before;                    // what was on before the demo, for when it is stopped
 
   // the menorah and its wiring, set on the Advanced page
   uint8_t  size = 0;                  // 0 = 10 ft, 1 = 6 ft, 2 = one branch on the bench

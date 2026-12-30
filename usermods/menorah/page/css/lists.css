@@ -10,3 +10,5 @@
 .fx .tg{background:var(--sun);color:#03050b;font-weight:700}.fx .tg[data-in]{background:var(--key);color:var(--ink);font-weight:400}
 .ch{display:flex;gap:8px}.fl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center}.fl>span{font-weight:700}.fl .sc{margin-inline-start:0;padding-inline-start:0;scroll-padding-inline-start:0}.fl button:disabled{opacity:.45}.ch button{flex:none;white-space:nowrap;border-radius:22px}.ton .ch button[aria-pressed=false]{background:#13264f}
 .txt{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px}
+/* DEMO has its name where the others have a picture */
+.dm{display:grid;place-items:center;height:132px;margin-bottom:8px;background:#03050b;color:var(--sun);font-size:38px;font-weight:900;letter-spacing:.02em;text-transform:uppercase;line-height:1}

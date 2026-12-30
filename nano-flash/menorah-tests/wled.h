@@ -38,6 +38,7 @@ class Print{public:virtual void write()=0;};class Stream:public Print{};class Cl
 #include <map>
 #include <string>
 #include <cstring>
+static uint32_t esp_random(){static uint32_t s=2463534242u;s^=s<<13;s^=s>>17;s^=s<<5;return s;}
 #define TWO_PI 6.283185307179586
 #define PI 3.1415926535897932384626433832795
 #define constrain(a,l,h) ((a)<(l)?(l):((a)>(h)?(h):(a)))

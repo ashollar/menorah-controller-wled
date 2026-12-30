@@ -8,6 +8,7 @@
  *                          md = when the night moves on, 0 by hand 1 at sunset 2 every 24 hours, dl = delay 0-8, ec = saving power, 0 no 1 eco 2 dimmer at night,
  *                          lr = 1 locks the remotes, lb = 1 locks the buttons on the box,
  *                          tm = the time on the phone, seconds since 1970. sl = the sensor's threshold in mV, 0 = no sensor (not on the page yet)
+ *                          dm = 1 starts the demo, 0 stops it. In GET it is which effect of the round is on, 0 = no demo. fx is always the effect that shows
  *                          pairing 1 = add the next remote that presses ON, 0 = stop waiting
  * GET  /log?after=N        remote presses after number N. "lg" in /menorah is the newest number
  * POST /tool               self-test, Count LEDs and Line up the lights, see above
@@ -38,7 +39,8 @@ static void receiveChange(AsyncWebServerRequest* request) {
   if ((v = numberIn(request, "lr", 0, 1)) >= 0) c.lockRemotes = v;
   if ((v = numberIn(request, "lb", 0, 1)) >= 0) c.lockBox = v;
   if ((v = numberIn(request, "sl", 0, 3300)) >= 0) c.sunLevel = v;
-  if ((v = numberIn(request, "fx", 1, MAX_NUMBER)) >= 0 && isEffect(v)) c.effect = v;
+  if ((v = numberIn(request, "fx", 1, MAX_NUMBER)) >= 0 && canShow(v)) c.effect = v;
+  if ((v = numberIn(request, "dm", 0, 1)) >= 0) c.demo = v;
   if ((v = numberIn(request, "sx", 0, 255)) >= 0) c.speed = v;
   if ((v = numberIn(request, "ix", 0, 255)) >= 0) c.intensity = v;
   if (request->hasArg("mine")) { const uint8_t n = readMine(request->arg("mine").c_str(), c.mine); if (n) c.mineCount = n; }
@@ -99,9 +101,9 @@ static void sendHomepage(AsyncWebServerRequest* request) {
 
 static void sendState(AsyncWebServerRequest* request) {
   const Segment& seg = strip.getMainSegment();
-  char part[240];
-  snprintf(part, sizeof(part), "{\"on\":%d,\"bri\":%u,\"night\":%u,\"fx\":%u,\"sx\":%u,\"ix\":%u,\"sm\":%d,\"md\":%u,\"dl\":%u,\"ec\":%u,\"lr\":%d,\"lb\":%d,\"lg\":%lu,\"c\":\"",
-           toolOn() ? !wasOff : bri > 0, shared.level, shared.night, toNumber(seg.mode), seg.speed, seg.intensity, shared.themeSmooth, shared.nightMode, shared.delay, shared.saving, shared.lockRemotes, shared.lockBox, (unsigned long)pressCount);
+  char part[260];
+  snprintf(part, sizeof(part), "{\"on\":%d,\"bri\":%u,\"night\":%u,\"fx\":%u,\"dm\":%u,\"sx\":%u,\"ix\":%u,\"sm\":%d,\"md\":%u,\"dl\":%u,\"ec\":%u,\"lr\":%d,\"lb\":%d,\"lg\":%lu,\"c\":\"",
+           toolOn() ? !wasOff : bri > 0, shared.level, shared.night, toNumber(seg.mode), shared.demo, seg.speed, seg.intensity, shared.themeSmooth, shared.nightMode, shared.delay, shared.saving, shared.lockRemotes, shared.lockBox, (unsigned long)pressCount);
   String text = part;
   text += colorText();
   text += "\",\"mine\":\"";

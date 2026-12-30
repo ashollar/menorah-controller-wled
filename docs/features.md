@@ -25,7 +25,7 @@ Shamash is on whenever any other bulb is on. Night 1 is at the far right, seen f
 
 **Decided** · In firmware · Waits on: UV sensor, threshold from the logger
 
-UV sensor sees day turn to night and adds one night. Blue light on the box is solid in this mode. The code is written Dec 30, but it stays off until we have the threshold from the logger.
+UV sensor sees day turn to night and adds one night, always, also when someone set the night by hand that day (Aharon, Dec 30). The timer does the same. Blue light on the box is solid in this mode. The code is written Dec 30, but it stays off until we have the threshold from the logger.
 
 **Right when:** Right for 7 days outdoors, cloudy days included.
 
@@ -207,9 +207,13 @@ Only Solid and our effects are in the list. WLED's own effects are in the firmwa
 
 **Decided** · In firmware · Waits on: Next flash, 9 branches
 
-Plays one round of every effect in random order, each in a color theme that suits it. Shuffles again each time through and runs until stopped. The settings from before come back when it stops. It runs on the phone, which sends each effect to the menorah. If the page closes or the phone sleeps, the menorah stays on the effect that was on.
+Plays one round of every effect in random order, each in a color theme that suits it. Shuffles again each time through and runs until stopped. The settings from before come back when it stops. 
 
-**Right when:** Runs a full round on the real menorah with no stops, then restores the old settings.
+The menorah runs it by itself, so it goes on when the phone is gone, and starts again after a power loss (Aharon, Dec 30). On the page it is a card named DEMO, in big letters with no picture, first in All effects. It can go in My effects, and then the remote reaches it too. Picking another effect ends it and brings the old theme back. Picking a color or a theme ends it and stays on the effect that shows. Off pauses it. A round takes about 11 minutes.
+
+**Right when:** Runs a full round on the real menorah with no phone near it, then restores the old settings.
+
+**In the code:** `firmware/demo.h` keeps the time and has the themes, `apply.h` does the rest. `page/js/demo.js` plays it in the preview. Its number is 136, but it is not an effect of its own. "demo" in `effects.json` says which themes suit an effect, and the `match` test checks that page and firmware agree.
 
 ### Background color on dark effects
 
@@ -313,7 +317,7 @@ Corrected Dec 30: only blue and green have a backlight. Night and brightness are
 
 **Right when:** All press types work with gloves on.
 
-**In the code:** `firmware/buttons.h`. It assumes that the buttons connect to ground and that the lights are on when the pin is high. On a regular ESP32, pins 34 and up are skipped for buttons: without a resistor they would press by themselves.
+**In the code:** `firmware/buttons.h`. The buttons connect to ground (Aharon, Dec 30). It assumes that the lights are on when the pin is high. On a regular ESP32, pins 34 and up are skipped for buttons: without a resistor they would press by themselves.
 
 ### What each box button does
 
@@ -399,7 +403,7 @@ Set only with S1, S2 and S6, on the page or the real remote. No sliders. Every e
 
 **Decided** · In firmware · Waits on: Next flash
 
-The active theme's colors, all in one row and all the same size. Tap one for a pop-up color wheel, with brightness, 9 basic colors and a color code. Swap A and B button.
+The active theme's colors, all in one row and all the same size. Tap one for a pop-up color wheel, with brightness, a slider for white from candlelight to daylight, 9 basic colors and a color code. Swap A and B button.
 
 **Right when:** Menorah changes while you pick.
 
@@ -476,6 +480,16 @@ On the Advanced page. For each of the 10 sections (9 on the 6 ft): move the ligh
 A page of its own, opened from the bottom of Settings, with a warning on top. Only for factory settings and technical things, decided Dec 30. Holds the log, calibration tools (self-test, count LEDs, line up the lights), menorah size, strips, technical settings, pinout, export setup and hard reset. The menorah stays in view. The phone's back button works.
 
 **Right when:** Opens and goes back to the same spot on iPhone and Android.
+
+### Code for factory settings
+
+**Decided** · In firmware · Waits on: Next flash
+
+On the Advanced page, the strips, the technical settings and the pins only open with a 9-digit code: 250836044 (25 Kislev, 8 nights, 36 lights, 44 with the shamash). Only to make people think twice, not real security (Aharon, Dec 30). Leaving the Advanced page locks them again. The log, the calibration tools, the menorah size, export and hard reset stay open.
+
+**Right when:** A wrong code opens nothing, the right one opens all three.
+
+**In the code:** `FACTORY_CODE` in `page/js/factory_code.js`. Only the page asks for it, the menorah itself doesn't.
 
 ### Optional Wi-Fi password
 
@@ -637,7 +651,7 @@ Leave REMOTE FLASH.bat open on the laptop, with the board plugged in. When Aharo
 
 ### All technical settings in one place
 
-**Decided** · In firmware · Waits on: Aharon's answer: who can change the risky ones. Next flash
+**Decided** · In firmware · Waits on: Next flash
 
 Asked for Dec 30. Rule: any technical number we might change later is a saved setting, not fixed in the code. All of them live together and are edited on the Advanced page, with no rebuild.
 
@@ -655,7 +669,7 @@ Impossible values are refused by the page and by the menorah. Back to preset fil
 
 Not in yet, because nothing uses them: bulb type and sensor threshold. A strip chip that WLED doesn't support still needs new firmware.
 
-Not decided: can customers change the risky ones (strip type, power limit, pins), or do those need a code only we have? For now everything is open.
+Strips, technical settings and pins need a 9-digit code, see Code for factory settings.
 
 **Right when:** Change any setting on the page: the lights follow with no rebuild, and it survives a power loss. Back to preset fixes a bad one.
 

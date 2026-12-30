@@ -21,7 +21,7 @@ static uint8_t readMine(const char* text, uint8_t* mine) {
     char* end;
     const long v = strtol(text, &end, 10);
     if (end == text) break;
-    bool ok = v > 0 && v <= MAX_NUMBER && isEffect(v);
+    bool ok = v > 0 && v <= MAX_NUMBER && canShow(v);
     for (int i = 0; i < n; i++) if (mine[i] == v) ok = false;
     if (ok) mine[n++] = v;
     text = *end ? end + 1 : end;
@@ -125,12 +125,13 @@ static String shapeText() {
   return text;
 }
 
-static String colorText() {
+static String colorText(bool saving = false) {
   const Segment& seg = strip.getMainSegment();
   String text;
   char hex[9];
-  for (int i = 0; i < shared.themeSize; i++) {
-    const uint32_t c = shared.started ? (i < 2 ? seg.colors[i] : shared.moreColors[i - 2]) : shared.savedColor[i];
+  const bool before = saving && shared.demo; // the demo's own colors are not saved
+  for (int i = 0; i < (before ? shared.before.size : shared.themeSize); i++) {
+    const uint32_t c = before ? shared.before.color[i] : shared.started ? (i < 2 ? seg.colors[i] : shared.moreColors[i - 2]) : shared.savedColor[i];
     snprintf(hex, sizeof(hex), "%s%06x", i ? "," : "", (unsigned)(c & 0xFFFFFF));
     text += hex;
   }
@@ -146,7 +147,7 @@ static String mineText() {
 
 static void saveSettings(JsonObject& root) {
   if (shared.started) {
-    shared.effect = toNumber(strip.getMainSegment().mode);
+    shared.effect = shared.demo ? DEMO : toNumber(strip.getMainSegment().mode);
   }
   JsonObject top = root.createNestedObject(F("Menorah"));
   top[F("model")] = shared.size;
@@ -154,6 +155,7 @@ static void saveSettings(JsonObject& root) {
   top[F("night")] = shared.night;
   top[F("level")] = shared.level;
   top[F("effect")] = shared.effect;
+  top[F("before")] = shared.before.effect;
   top[F("nightMode")] = shared.nightMode;
   top[F("delay")] = shared.delay;
   top[F("nextNight")] = shared.nightMode == EVERY_24H && clockNow() ? clockNow() + timerLeft() / 1000 : shared.nextNightAt;
@@ -161,8 +163,8 @@ static void saveSettings(JsonObject& root) {
   top[F("sunLevel")] = shared.sunLevel;
   top[F("lockRemotes")] = (bool)shared.lockRemotes;
   top[F("lockBox")] = shared.lockBox;
-  top[F("theme")] = colorText();
-  top[F("smooth")] = shared.themeSmooth;
+  top[F("theme")] = colorText(true);
+  top[F("smooth")] = shared.demo ? shared.before.smooth : shared.themeSmooth;
   top[F("mine")] = mineText();
   top[F("cal")] = adjustText();
   top[F("paired")] = pairedText();
@@ -176,6 +178,7 @@ static bool loadSettings(JsonObject& root) { // false = something was missing, s
   ok &= getJsonValue(top[F("night")], shared.night, 1);
   ok &= getJsonValue(top[F("level")], shared.level, 5);
   ok &= getJsonValue(top[F("effect")], shared.effect, 18);
+  ok &= getJsonValue(top[F("before")], shared.before.effect, 18);
   ok &= getJsonValue(top[F("smooth")], shared.themeSmooth, false);
   ok &= getJsonValue(top[F("nightMode")], shared.nightMode, AT_SUNSET);
   ok &= getJsonValue(top[F("delay")], shared.delay, 0);
@@ -204,7 +207,8 @@ static bool loadSettings(JsonObject& root) { // false = something was missing, s
   const uint8_t n = getJsonValue(top[F("theme")], text) ? readColors(text.c_str(), color) : 0;
   if (n >= 2 && !shared.started) { memcpy(shared.savedColor, color, sizeof(shared.savedColor)); shared.themeSize = n; }
   if (n < 2) ok = false;
-  if (!isEffect(shared.effect)) shared.effect = 18;
+  if (!canShow(shared.effect)) shared.effect = 18;
+  if (!isEffect(shared.before.effect)) shared.before.effect = 18;
   if (shared.night > 8) shared.night = 8;
   if (shared.level > 5) shared.level = 5;
   shared.rebuild = true;

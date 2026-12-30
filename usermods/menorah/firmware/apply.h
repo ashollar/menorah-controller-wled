@@ -3,11 +3,23 @@
 
 static const uint32_t BASIC[9] = {0xFFFFFF, 0x0028FF, 0xFF0000, 0x00DC28, 0xFF5000, 0xFFB400, 0x8C00FF, 0xFF146E, 0x000000}; // the remote's colors
 
-static void changed() {
+static void lightsChanged() {
   stateChanged = true;
   stateUpdated(CALL_MODE_BUTTON);
+}
+
+static void changed() {
+  lightsChanged();
   shared.saveAt = millis() + 5000; // saves once the pressing stops, to spare the memory chip
   if (!shared.saveAt) shared.saveAt = 1;
+}
+
+static void useColors(const uint32_t* color, uint8_t n) {
+  Segment& seg = strip.getMainSegment();
+  seg.setColor(0, color[0]);
+  seg.setColor(1, color[1]);
+  for (int i = 2; i < n; i++) shared.moreColors[i - 2] = color[i];
+  shared.themeSize = n;
 }
 
 // Turns an effect on. It always starts at its own speed and intensity, whatever they were changed to before
@@ -19,24 +31,57 @@ static void show(uint8_t number) {
   seg.intensity = start.intensity ? start.intensity : 128;
 }
 
-static void stepEffect(int by) {
-  const uint8_t now = toNumber(strip.getMainSegment().mode);
-  int k = -1;
-  for (int i = 0; i < shared.mineCount; i++) if (shared.mine[i] == now) k = i;
-  show(shared.mine[k < 0 ? (by > 0 ? 0 : shared.mineCount - 1) : (k + by + shared.mineCount) % shared.mineCount]);
-  turnLights(true);
+// ---- demo
+static void playNext() {
+  if (!shared.demo || shared.demo >= EFFECT_COUNT) { shufflePlaylist(toNumber(strip.getMainSegment().mode)); shared.demo = 0; }
+  const uint8_t number = playlist[shared.demo++];
+  if (const DemoTheme* theme = demoTheme(number)) { useColors(theme->color, theme->n); shared.themeSmooth = theme->smooth; }
+  show(number);
 }
 
-static void useColors(const uint32_t* color, uint8_t n) {
-  Segment& seg = strip.getMainSegment();
-  seg.setColor(0, color[0]);
-  seg.setColor(1, color[1]);
-  for (int i = 2; i < n; i++) shared.moreColors[i - 2] = color[i];
-  shared.themeSize = n;
+static void startDemo() {
+  if (shared.demo) return;
+  const Segment& seg = strip.getMainSegment();
+  Look& b = shared.before;
+  b.effect = toNumber(seg.mode);
+  b.speed = seg.speed;
+  b.intensity = seg.intensity;
+  b.size = shared.themeSize;
+  b.smooth = shared.themeSmooth;
+  for (int i = 0; i < b.size; i++) b.color[i] = i < 2 ? seg.colors[i] & 0xFFFFFF : shared.moreColors[i - 2];
+  playNext();
+}
+
+// Nothing back = it stays on the effect and the colors that are on now
+static void endDemo(bool effectBack, bool colorsBack) {
+  if (!shared.demo) return;
+  shared.demo = 0;
+  if (colorsBack) { useColors(shared.before.color, shared.before.size); shared.themeSmooth = shared.before.smooth; }
+  if (effectBack) {
+    show(shared.before.effect);
+    strip.getMainSegment().speed = shared.before.speed;
+    strip.getMainSegment().intensity = shared.before.intensity;
+  }
+}
+
+// Any effect, or the demo
+static void choose(uint8_t number) {
+  if (number == DEMO) return startDemo();
+  endDemo(false, true);
+  show(number);
+}
+
+static void stepEffect(int by) {
+  const uint8_t now = shared.demo ? DEMO : toNumber(strip.getMainSegment().mode);
+  int k = -1;
+  for (int i = 0; i < shared.mineCount; i++) if (shared.mine[i] == now) k = i;
+  choose(shared.mine[k < 0 ? (by > 0 ? 0 : shared.mineCount - 1) : (k + by + shared.mineCount) % shared.mineCount]);
+  turnLights(true);
 }
 
 // A and B are never the same color. The remote works with two colors, so the rest of the theme drops
 static void stepColor(uint8_t slot) {
+  endDemo(false, false);
   if (shared.themeSize > 2) { shared.themeSize = 2; shared.themeSmooth = false; }
   Segment& seg = strip.getMainSegment();
   int k = -1;
@@ -96,6 +141,7 @@ static void changeShape(const Shape& shape) {
 
 // Everything back to new, except the menorah size and what kind of strips it has
 static void resetAll() {
+  shared.demo = 0;
   shared.night = 1;
   shared.level = 5;
   shared.themeSmooth = false;
@@ -141,6 +187,7 @@ static void carryOut(int step) {
     case SAVING_ECO:      shared.saving = ECO; break;
     case SAVING_DIMMER:   shared.saving = DIMMER_AT_NIGHT; break;
     case HARD_RESET: { Change c; c.reset = true; apply(c); shared.flash.start(5000); return; } // the same as on the Advanced page
+    case NEXT_IN_DEMO: if (shared.demo) { playNext(); lightsChanged(); } return; // not saved: that would wear out the memory chip
     case NIGHT_PASSED: // the timer. The delay was only for the first time
       if (shared.nightMode != EVERY_24H) return;
       shared.timerSince += timerLength();
@@ -177,10 +224,13 @@ static void apply(const Change& c) {
     layLines(wish);
     shared.rebuild = true;
   }
+  // the demo ends when someone picks an effect (its own theme comes back), a color (it stays on this effect), or stops it (both come back)
+  if (c.demo == 0 || c.colorCount) endDemo(c.effect < 0 && !c.colorCount, !c.colorCount);
   if (c.colorCount) useColors(c.color, c.colorCount);
   if (c.smooth >= 0) shared.themeSmooth = c.smooth;
   if (c.mineCount) { memcpy(shared.mine, c.mine, sizeof(shared.mine)); shared.mineCount = c.mineCount; }
-  if (c.effect >= 0) show(c.effect);
+  if (c.effect >= 0) choose(c.effect);
+  else if (c.demo > 0) startDemo();
   Segment& seg = strip.getMainSegment();
   if (c.speed >= 0) seg.speed = c.speed;
   if (c.intensity >= 0) seg.intensity = c.intensity;

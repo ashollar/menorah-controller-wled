@@ -9,6 +9,7 @@
  */
 enum Step : uint8_t { TURN_ON, TURN_OFF, BRIGHTER, DIMMER, NEXT_NIGHT, EFFECT_BACK, EFFECT_NEXT, FASTER, SLOWER, INTENSITY, COLOR_A, COLOR_B,
   DIMMER_ROUND, NIGHT_BY_HAND, NIGHT_AT_SUNSET, NIGHT_EVERY_24H, NEXT_DELAY, SAVING_OFF, SAVING_ECO, SAVING_DIMMER, HARD_RESET, // the box
+  NEXT_IN_DEMO,
   // these happen by themselves, so they are never skipped. STARTS_DARK = it was already dark when the plug went in
   NIGHT_PASSED, SUNSET, SUNRISE, STARTS_DARK };
 static bool byItself(int step) { return step >= NIGHT_PASSED; }
@@ -43,6 +44,7 @@ struct Change {
   int8_t   on = -1, level = -1, night = -1, smooth = -1; // -1 = leave it as it is
   int8_t   nightMode = -1, delay = -1, saving = -1, lockRemotes = -1, lockBox = -1;
   int32_t  sunLevel = -1;
+  int8_t   demo = -1;
   int16_t  effect = -1, speed = -1, intensity = -1;
   uint8_t  mineCount = 0, mine[MAX_MINE];
   uint8_t  colorCount = 0;

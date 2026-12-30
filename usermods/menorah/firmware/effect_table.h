@@ -43,7 +43,8 @@ static void takeOverEffects() {
   for (const Effect& e : EFFECTS) strip.addEffect(e.id, e.run, e.data);
 }
 constexpr uint8_t SOLID = 9;
-constexpr uint8_t MAX_NUMBER = 135;    // the highest effect number. Raise it when adding effects
+constexpr uint8_t DEMO = 136;          // not an effect of its own: it plays all the others, see demo.h
+constexpr uint8_t MAX_NUMBER = 136;    // the highest number. Raise it when adding effects
 // My effects on a new menorah, in order. The same list as START in page/js/state.js. Ones that aren't in the firmware yet are skipped
 static const uint8_t START_MINE[] = {18, 127, 1, 2, 7, 5, 19, 48, 65, 71, 112, 124, 11};
 static uint8_t toNumber(uint8_t mode) { return mode == 0 ? SOLID : mode; } // 0 is WLED's own solid, there until our first effect starts
@@ -51,3 +52,4 @@ static bool isEffect(uint8_t number) {
   for (const Effect& e : EFFECTS) if (e.id == number) return true;
   return false;
 }
+static bool canShow(uint8_t number) { return number == DEMO || isEffect(number); }

@@ -37,14 +37,16 @@ def board():
 
 def starts():
     n = lambda e, i, has: (e['start'][i] * 51 + 10) // 20 if e[has] else 0
-    rows = [f"  {{{e['no']}, {float(e['top'])}f, {n(e, 0, 'speed')}, {n(e, 1, 'intensity')}}}, // {e['en']}\n" for e in sorted(effects, key=lambda e: e['no'])]
+    suits = {'classy': 'CLASSY', 'fun': 'FUN', 'themed': 'FULL', 'Blue and white': 'BLUE_WHITE', 'Fire and ice': 'FIRE_ICE'}
+    rows = [f"  {{{e['no']}, {float(e['top'])}f, {n(e, 0, 'speed')}, {n(e, 1, 'intensity')}, {'ITS_OWN' if e['color'] == 'fixed' else suits[e['demo']]}}}, // {e['en']}\n" for e in sorted(effects, key=lambda e: e['no'])]
     for e in effects:
         if any(p % 10 or not 10 <= p <= 100 for p in e['start']) or not 1 <= e['top'] <= 10: sys.exit(f"{e['en']}: start has to be 10, 20 ... 100, top 1 to 10")
     return '''#pragma once
 // Made by make_page.py from page/effects.json. Do not edit.
 // How each effect starts, every time it is turned on: speed and intensity as WLED has them (128 = 50%), 0 = it has no such setting.
-// top = how many times faster than normal it is at 100%
-struct Start { uint8_t id; float top; uint8_t speed, intensity; };
+// top = how many times faster than normal it is at 100%. suits = which themes the demo shows it in, see demo.h
+enum Suits : uint8_t { ITS_OWN, CLASSY, FUN, FULL, BLUE_WHITE, FIRE_ICE };
+struct Start { uint8_t id; float top; uint8_t speed, intensity; Suits suits; };
 static const Start STARTS[] = {
 ''' + ''.join(rows) + '};\n'
 

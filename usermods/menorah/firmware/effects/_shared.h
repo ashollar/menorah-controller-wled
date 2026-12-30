@@ -7,7 +7,7 @@ static inline float clamp1(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 
 // How each effect starts, from effects.json. One that isn't in the list gets the usual numbers
 static const Start& startOf(uint8_t number) {
-  static const Start USUAL = {0, 4, 128, 128};
+  static const Start USUAL = {0, 4, 128, 128, FULL};
   for (const Start& s : STARTS) if (s.id == number) return s;
   return USUAL;
 }

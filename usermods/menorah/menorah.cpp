@@ -40,6 +40,7 @@
 #include "firmware/effects/own_colors.h"  // fire, water, sky and others the theme doesn't change
 #include "firmware/effect_table.h"
 #include "firmware/bulbs.h"
+#include "firmware/demo.h"      // plays all the effects, one after another
 #include "firmware/portal.h"
 #include "firmware/remote.h"    // input: the remote
 #include "firmware/buttons.h"   // input: the box
@@ -78,8 +79,9 @@ public:
   void onUpdateBegin(bool begins) override {
     if (!begins || !shared.started) return;
     const Segment& seg = strip.getMainSegment();
-    shared.effect = toNumber(seg.mode);
-    for (int i = 0; i < shared.themeSize; i++) shared.savedColor[i] = i < 2 ? seg.colors[i] & 0xFFFFFF : shared.moreColors[i - 2];
+    shared.effect = shared.demo ? DEMO : toNumber(seg.mode);
+    if (shared.demo) { shared.themeSize = shared.before.size; shared.themeSmooth = shared.before.smooth; memcpy(shared.savedColor, shared.before.color, sizeof(shared.savedColor)); shared.demo = 0; }
+    else for (int i = 0; i < shared.themeSize; i++) shared.savedColor[i] = i < 2 ? seg.colors[i] & 0xFFFFFF : shared.moreColors[i - 2];
     shared.updating = true;
     shared.started = false;
   }
@@ -97,7 +99,8 @@ public:
     if (!shared.started) { // first pass: everything is running, go back to how it was
       shared.started = true;
       useColors(shared.savedColor, shared.themeSize);
-      show(shared.effect);
+      show(shared.effect == DEMO ? shared.before.effect : shared.effect);
+      if (shared.effect == DEMO) startDemo();
       bri = briLast = 255; // the 0-100% steps are ours, so that the bulbs stay bright
       stateChanged = true;
       stateUpdated(CALL_MODE_INIT);
@@ -108,6 +111,7 @@ public:
     runTimer();
     runSensor();
     if (!toolOn()) runSaving();
+    if (!toolOn()) runDemo();
     for (int step; (step = nextStep()) >= 0;) if (!toolOn() || byItself(step)) carryOut(step); // while counting, presses only show in the log
     Change c;
     if (nextChange(c)) apply(c);

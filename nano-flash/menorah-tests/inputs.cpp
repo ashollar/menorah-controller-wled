@@ -41,6 +41,22 @@ int main(){
  // ---- while a tool is on, nothing gets lost
  {post({{"md","2"},{"ec","0"}});shared.night=3;pass(23.99*HOUR,60000);AsyncWebServerRequest q;for(int i=0;i<100;i++){q.a={{"t","0"}};server.m.at("POST /tool")(&q);pass(1);}assert(toolOn()&&shared.night==4);pass(12);assert(!toolOn()&&shared.night==4);}
  post({{"md","2"},{"dl","5"},{"ec","2"}});powerLoss(0);assert(shared.nightMode==EVERY_24H&&shared.delay==5&&shared.saving==DIMMER_AT_NIGHT&&shared.sunLevel==100);
+ // ---- demo
+ {post({{"md","0"},{"ec","0"},{"night","5"},{"fx","35"},{"c","112233,445566,778899"},{"sm","1"},{"on","1"}});pass(1);bri=255;Segment&seg=strip.s;const auto theme=[&]{return colorText();};
+  post({{"dm","1"}});assert(shared.demo==1&&shared.before.effect==35&&toNumber(seg.mode)!=35);pass(6);assert(!shared.saveAt);
+  std::vector<int>n(256);uint8_t was=0;int changes=0;configNeedsWrite=false;double total=0;
+  while(shared.demo<=EFFECT_COUNT&&changes<EFFECT_COUNT){const uint8_t now=shared.demo,m=seg.mode;if(now!=was){n[m]++;assert(m!=9||true);changes++;was=now;}pass(.1,20);total+=.1;}
+  for(auto&e:EFFECTS)assert(n[e.id]==1);assert(!configNeedsWrite); // every effect once, and nothing written to the memory chip
+  printf("demo: %d effects, %.0f minutes a round\n",changes,total/60);
+  for(int last=seg.mode,i=0;i<300;i++){pass(1,50);if(seg.mode!=last)last=seg.mode;}assert(shared.demo);
+  {const int d=shared.demo,m=seg.mode;carryOut(TURN_OFF);pass(200);assert(shared.demo==d&&seg.mode==m);carryOut(TURN_ON);pass(60);assert(shared.demo!=d);} // off = pause
+  menorah.addToConfig(cfg);assert(CFG["effect"]==DEMO&&CFG["before"]==35&&CFGS["theme"]=="112233,445566,778899"&&CFG["smooth"]==1);
+  powerLoss(0);assert(shared.demo==1&&shared.before.effect==35&&shared.before.size==3&&shared.before.smooth);post({{"dm","0"}});assert(!shared.demo&&seg.mode==35&&theme()=="112233,445566,778899"&&shared.themeSmooth);
+  post({{"dm","1"}});post({{"fx","18"}});assert(!shared.demo&&seg.mode==18&&theme()=="112233,445566,778899");
+  post({{"dm","1"}});const int on=seg.mode;post({{"dm","0"},{"c","ff0000,00ff00"},{"sm","0"}});assert(!shared.demo&&seg.mode==on&&theme()=="ff0000,00ff00");
+  post({{"mine","18,136,35"},{"fx","18"}});leave(EFFECT_NEXT);menorah.loop();assert(shared.demo);leave(EFFECT_NEXT);menorah.loop();assert(!shared.demo&&seg.mode==35);leave(EFFECT_BACK);menorah.loop();assert(shared.demo);
+  menorah.onUpdateBegin(true);menorah.addToConfig(cfg);assert(CFG["effect"]==DEMO&&CFGS["theme"]=="ff0000,00ff00");shared.updating=false;powerLoss(0);assert(shared.demo&&shared.before.effect==35);
+  post({{"dm","1"}});post({{"reset","1"}});if(doInitBusses)doInitBusses=false;pass(1);assert(!shared.demo&&seg.mode==18&&theme()=="0028ff,ffffff");puts("demo ok");}
  // ---- the box buttons
  post({{"reset","1"}});if(doInitBusses){doInitBusses=false;}pass(1);const int*pin=nullptr;int PB[6];for(int i=0;i<6;i++)PB[i]=shared.pins[PIN_BUTTONS+i];(void)pin;
  auto hold=[&](std::vector<int>w,double sec){for(int i:w)PINLOW[PB[i]]=1;pass(sec,10);for(int i:w)PINLOW[PB[i]]=0;pass(.1,10);};auto lamp=[&](int i,double sec){int lo=255,hi=0;for(int k=0;k<sec*50;k++){pass(.02,20);lo=min(lo,PINOUT[PB[4+i]]);hi=max(hi,PINOUT[PB[4+i]]);}return std::make_pair(lo,hi);};

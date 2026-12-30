@@ -33,8 +33,8 @@ with sync_playwright() as p:
     def chk(n,ok,*x):print('ok ' if ok else 'FAIL',n,*x)
     chk('start',T('now')=='Rise to the flames' and not posts,T('now'),posts)
     chk('hidden',not g.is_visible('#rv') and g.is_visible('#so'))
-    chk('cards',g.locator('#all .fx').count()==FXN,g.locator('#mine .fx').count())
-    g.screenshot(path='/tmp/dev1.png');g.click('#gear');w(200);print('  settings:',g.inner_text('#setp').replace(chr(10),' | '));g.click('#ao');w(200);do('PRESS 19');w();do('PRESS 18');w();print('  adv:',g.inner_text('#advp').replace(chr(10),' | '));g.locator('#advp .bk').click();w(200);g.locator('#setp .bk').click();w(200)
+    chk('cards',g.locator('#all .fx').count()==FXN+1,g.locator('#mine .fx').count())
+    g.screenshot(path='/tmp/dev1.png');g.click('#gear');w(200);print('  settings:',g.inner_text('#setp').replace(chr(10),' | '));g.click('#ao');g.fill('#fi','250836044');g.click('#fc button');w(200);do('PRESS 19');w();do('PRESS 18');w();print('  adv:',g.inner_text('#advp').replace(chr(10),' | '));g.locator('#advp .bk').click();w(200);g.locator('#setp .bk').click();w(200)
     # remote -> page
     for code,what in [(19,'S4'),(3,'moon'),(8,'dim'),(16,'S1'),(17,'S2'),(20,'S5'),(21,'S6'),(22,'S7'),(2,'off')]:
         t=time.time();a=g.evaluate("document.body.innerText+document.querySelector('#lv').innerHTML");do(f'PRESS {code}')
@@ -68,7 +68,7 @@ with sync_playwright() as p:
     g.click('#pra');w();do('PRESS 3');w();chk('any remote works again',st()['pair']=='' and st()['night']==(n0+1)%9);g.locator('#setp .bk').click();w(200)
     # every effect starts at its own speed and intensity, always
     do('POST fx=127&sx=230&ix=51');w(700);shown=lambda:(g.inner_text('#g7'),g.inner_text('#g1'));chk('changed',shown()==('90%','20%'),shown());do('PRESS 19');w(500);a=(st()['sx'],st()['ix'],shown());do('PRESS 18');w(500);chk('remote: next and back start at the default',a==(128,128,('50%','50%')) and (st()['sx'],st()['ix'],shown())==(128,128,('50%','50%')),a)
-    g.click('#k7');w(400);chk('faster',st()['sx']==153);g.click('#k5');w(500);a=st()['sx'];g.click('#k3');w(500);chk('page: the same',a==128 and st()['sx']==128 and shown()[0]=='50%');g.click('#k7');g.click('#k1');w(500);q=(st()['fx'],st()['sx'],st()['ix']);g.click('#da');w(1500);chk('demo uses the defaults',st()['sx']==128,st()['fx']);g.click('#da');w(700);chk('after the demo it is as it was',q==(st()['fx'],st()['sx'],st()['ix'])==(127,153,153),q)
+    g.click('#k7');w(400);chk('faster',st()['sx']==153);g.click('#k5');w(500);a=st()['sx'];g.click('#k3');w(500);chk('page: the same',a==128 and st()['sx']==128 and shown()[0]=='50%');g.click('#k7');g.click('#k1');w(500);q=(st()['fx'],st()['sx'],st()['ix']);g.click('#all [data-run=demo]');w(1500);chk('demo uses the defaults',st()['sx']==128,st()['fx']);g.click('#dst');w(900);chk('after the demo it is as it was',q==(st()['fx'],st()['sx'],st()['ix'])==(127,153,153),q)
     # when the night moves on, and saving power: page to menorah and back
     chk('the phone sent the time',times and abs(int(times[-1][3:])-time.time())<200,times[-1:])
     g.click('#gear');w(400);on=lambda q:g.get_attribute(q,'aria-pressed')=='true';chk('timer and power saving show',g.is_visible('[data-m="24"]') and g.is_visible('[data-e=eco]') and on('[data-m=sun]') and on('[data-e=off]'))
@@ -87,7 +87,7 @@ with sync_playwright() as p:
     g.locator('#pals [data-use]').nth(6).click();w();print('  theme',st()['c'],st()['sm'],T('pos'))
     g.locator('#pals [data-use]').nth(1).click();w();chk('Rainbow is six blended colors',st()['c']=='ff0000,ffff00,00ff00,00ffff,0000ff,ff00ff' and st()['sm']==1 and 'Rainbow' in T('pos'),T('pos'))
     # add/remove in list
-    g.locator('#all .tg:not([data-in])').first.click();w();g.screenshot(path='/tmp/dev3.png');chk('mine',len(st()['mine'].split(','))==MN+1,st()['mine'])
+    g.locator('#all .tg:not([data-in])').nth(1).click();w();g.screenshot(path='/tmp/dev3.png');chk('mine',len(st()['mine'].split(','))==MN+1,st()['mine'])
     # color wheel live
     g.locator('#pals [data-use]').nth(0).click();w();n=len(posts)
     if g.locator('#lv button').count()==0:g.locator('#pals [data-use]').nth(1).click();w()
@@ -95,15 +95,21 @@ with sync_playwright() as p:
     for i in range(20):g.mouse.move(bx['x']+30+i*5,bx['y']+90);g.wait_for_timeout(30)
     g.mouse.up();w();chk('wheel live',len(posts)>n+2,len(posts)-n,st()['c']);g.click('#px');w();chk('wheel kept',T('pos')=='Custom colors',T('pos'))
     # demo, then remote ends it
-    was=st();do('PRESS 20');w();g.click('#da');w(1500);chk('demo runs',T('da')=='Stop demo',st()['fx']);g.click('#k5');w(1500);chk('demo step',T('da')=='Stop demo',T('pos'));do('PRESS 3');w();chk('remote ends demo',T('da')=='Demo',T('now'))
-    g.click('#da');w();g.click('#dst');w();print('  after demo',st())
+    was=st();do('PRESS 20');w();was=st();dm=lambda:st()['dm'];g.click('#all [data-run=demo]');w(1500);chk('demo runs on the menorah',dm()==1 and g.is_visible('#dst') and T('pos').startswith('Demo 1 of 76') and 'on' in g.locator('#all [data-id=demo]').get_attribute('class'),dm(),T('now'),T('pos'))
+    a=st();do('PRESS 20');w();q=st();chk('remote color ends it, the effect stays',q['dm']==0 and q['fx']==a['fx'] and not g.is_visible('#dst'),T('now'),T('pos'))
+    do('POST fx=%d'%was['fx']);do('POST c=%s&sm=%d'%(was['c'],was['sm']));w();g.click('#all [data-run=demo]');w();g.click('#dst');w(1000);q=st();chk('stop brings back the effect and the theme',[q[k] for k in('dm','fx','c','sm')]==[0,was['fx'],was['c'],was['sm']],q['fx'],q['c'])
+    g.click('#all [data-run=demo]');w();a=st();g.locator('#pals [data-use]').nth(3).click();w(1000);q=st();chk('a theme ends it, the effect stays',q['dm']==0 and q['fx']==a['fx'] and q['c']!=was['c'],q['fx'],q['c'],T('pos'))
+    do('POST c=%s&sm=%d'%(was['c'],was['sm']));w();g.click('#all [data-run=demo]');w();a=st();g.locator('#all [data-run=%s]'%('rise' if a['fx']!=18 else 'comets')).click();w(1000);q=st();chk('another effect ends it, the theme comes back',q['dm']==0 and q['fx'] in(18,35) and q['c']==was['c'],q['fx'],q['c'])
+    g.click('#all [data-run=demo]');w();x=st()['fx'];g.locator(f'#all [data-id]:not([data-id=demo]).on').count();i=g.evaluate("document.querySelector('#now').textContent");g.locator('#all .fx',has_text=i).first.locator('.run').click();w(1000);q=st();chk('picking the effect that is on also ends it',q['dm']==0 and q['fx']==x and q['c']==was['c'],q['fx'],x,q['c'])
+    m=st()['mine'];g.click('#all [data-tg=demo]');w();chk('demo in My effects',st()['mine']==m+',136',st()['mine']);do('POST fx=18');w();do('PRESS 18');w(1000);q=st();chk('S3 on the remote reaches it',q['dm']==1 and T('pos').startswith('Demo'),T('pos'));do('PRESS 19');w(1000);q=st();chk('S4 goes on from it',q['dm']==0 and q['fx']==18 and q['c']==was['c'],q['fx'])
+    do('PRESS 18');w();do('PRESS 2');w();chk('off keeps the demo for later',st()['on']==0 and dm()>0);do('PRESS 1');w();chk('on again',st()['on']==1 and dm()>0);do('POST dm=0&mine=%s'%m);w(1000);chk('the end',dm()==0 and not g.is_visible('#dst'))
     # two phones
     c2=b.new_context(viewport={'width':390,'height':844});g2=new(c2);g.click('#k4');w();chk('two phones',g2.inner_text('#g4')==g.inner_text('#g4'),g2.inner_text('#now'),g.inner_text('#now'))
     n=len(posts);w(2500);chk('quiet',len(posts)==n)
     # connection lost and back
     down=True;w(4500);chk('lost','Lost' in T('pos'),T('pos'));do('PRESS 19');down=False;w(1500);chk('back','Lost' not in T('pos'),T('pos'))
     # the log on the board: real presses, once each, newest on top
-    g.goto('http://127.0.0.1:8099/');w();g.click('#gear');g.click('#ao');w(300);g.click('#lf [data-k=remote]');g.click('#lx')
+    g.goto('http://127.0.0.1:8099/');w();g.click('#gear');g.click('#ao');g.fill('#fi','250836044');g.click('#fc button');w(300);g.click('#lf [data-k=remote]');g.click('#lx')
     chk('board shows the tools',all(g.is_visible(x) for x in['#cn1','#st','#cal','#co','#fp','#pl','#hb','#fts']) and  not g.is_visible('#bds'));print('  card:',g.inner_text('#cn1').replace(chr(10),' | '))
     from pathlib import Path;codes=[1,2,1,3,8,9,16,17,18,19,20,21,22,77]
     for q in codes:do(f'PRESS {q}');w(120)
@@ -123,7 +129,7 @@ with sync_playwright() as p:
     L=g.inner_text('#lg');chk('presses during count are in the log','S4, next effect · code 19' in L and 'OFF, off · code 2 ' in L)
     g.click('#cn1');w(300);g.evaluate('location.href="about:blank"');w(300);chk('page closed, still counting',lit()[0]>full)
     # self-test on the real lines
-    g.goto('http://127.0.0.1:8099/');w();g.click('#gear');g.click('#ao');w(300);col=lambda:do('COLORS 0');posts.clear()
+    g.goto('http://127.0.0.1:8099/');w();g.click('#gear');g.click('#ao');g.fill('#fi','250836044');g.click('#fc button');w(300);col=lambda:do('COLORS 0');posts.clear()
     chk('10 lines, first 4 on the usual outputs',do('LINES 0').split()[0].startswith('5:') and [x.split(':')[2] for x in do('LINES 0').split()]==['0']*4+['1']*6,do('LINES 0'))
     g.click('#st');w(300);a=col();chk('self-test, bulb 1 = night 8',a.count('FFFFFF*1')==1 and a.split(']')[7].startswith('[FFFFFF*1'),a,T('pos',g))
     do('PRESS 19');w(700);chk('remote S4 steps on','Bulb 2' in T('pos',g) or 'Bulb 3' in T('pos',g),T('pos',g))
@@ -155,7 +161,7 @@ with sync_playwright() as p:
     with g.expect_download() as d:g.click('#ex')
     d.value.save_as('/tmp/setup.json');q=json.load(open('/tmp/setup.json'));a=st();print(d.value.suggested_filename,q);chk('setup file is what the menorah has',all(str(q['settings'][k])==str(a[k]) for k in q['settings']) and len(q['settings'])==9 and len(q['leds'])>8,[(k,q['settings'][k],a[k]) for k in q['settings']])
     g.select_option('[data-p="0"]','6');g.click('#pg');w(900);L9=do('LINES 0').split();chk('two pins swapped',L9[0].startswith('6:') and L9[1].startswith('5:') and st()['pins'].startswith('6,5,7'),L9);g.screenshot(path='/tmp/dev_pins.png',full_page=True)
-    c4=b.new_context(viewport={'width':390,'height':844});g4=new(c4);g4.click('#gear');g4.click('#ao');w(300);chk('another phone sees it',g4.input_value('[data-p="0"]')=='6' and g4.input_value('#co')=='1' and g4.inner_text('#fp')==g.inner_text('#fp'),g4.inner_text('#fp').replace(chr(10),' '))
+    c4=b.new_context(viewport={'width':390,'height':844});g4=new(c4);g4.click('#gear');g4.click('#ao');g4.fill('#fi','250836044');g4.click('#fc button');w(300);chk('another phone sees it',g4.input_value('[data-p="0"]')=='6' and g4.input_value('#co')=='1' and g4.inner_text('#fp')==g.inner_text('#fp'),g4.inner_text('#fp').replace(chr(10),' '))
     g4.select_option('[data-p="9"]','20') if g4.locator('[data-p="9"] option[value="20"]').count() else None
     chk('size switch decides the size',g.is_disabled('#fts [data-ft="6"]') and g.is_visible('#fsw') and g.input_value('[data-p="19"]')=='14');g.locator('#advp').screenshot(path='/tmp/adv.png');g.select_option('[data-p="19"]','');g.click('#pg');w(1200);chk('switch not used: the page decides',not g.is_disabled('#fts [data-ft="6"]') and not g.is_visible('#fsw'))
     g.locator('#fts [data-ft="6"]').click();w(1200);chk('6 ft: 9 lines',len(do('LINES 0').split())==9 and st()['cal']=='' and st()['ft']==6 and 'Top' not in g4.inner_text('#fp'),do('LINES 0'))
@@ -164,5 +170,5 @@ with sync_playwright() as p:
     g.click('#hb');g.click('#hg');w(1200);q=st();chk('hard reset',q['cal']=='' and q['pins'].startswith('5,6,7') and q['co']==1 and q['st']==1 and q['night']==1 and q['fx']==18 and T('now',g)=='Rise to the flames' and g.input_value('[data-p="0"]')=='5',q)
     full=lit()[0];g.click('#cn1');w(300);g.evaluate('location.href="about:blank"');w(300)
     for _ in range(105):do('LIT 0')
-    chk('stops by itself',lit()[0]==full,lit(),full);g.goto('http://127.0.0.1:8099/');do('WIRE 30');w();g.click('#gear');g.click('#ao');g.click('#cn1');w(500);print('  bench:',g.inner_text('#nh'));chk('bench starts at LED 1',lit()[1:]==[0,1],lit());g.click('#nx');w(500)
+    chk('stops by itself',lit()[0]==full,lit(),full);g.goto('http://127.0.0.1:8099/');do('WIRE 30');w();g.click('#gear');g.click('#ao');g.fill('#fi','250836044');g.click('#fc button');g.click('#cn1');w(500);print('  bench:',g.inner_text('#nh'));chk('bench starts at LED 1',lit()[1:]==[0,1],lit());g.click('#nx');w(500)
     print('errors',errs)

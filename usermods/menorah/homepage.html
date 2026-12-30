@@ -51,6 +51,8 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--sun)}
 .fx .tg{background:var(--sun);color:#03050b;font-weight:700}.fx .tg[data-in]{background:var(--key);color:var(--ink);font-weight:400}
 .ch{display:flex;gap:8px}.fl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center}.fl>span{font-weight:700}.fl .sc{margin-inline-start:0;padding-inline-start:0;scroll-padding-inline-start:0}.fl button:disabled{opacity:.45}.ch button{flex:none;white-space:nowrap;border-radius:22px}.ton .ch button[aria-pressed=false]{background:#13264f}
 .txt{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px}
+/* DEMO has its name where the others have a picture */
+.dm{display:grid;place-items:center;height:132px;margin-bottom:8px;background:#03050b;color:var(--sun);font-size:38px;font-weight:900;letter-spacing:.02em;text-transform:uppercase;line-height:1}
 /* Colors and themes */
 .lv{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
 .lc{padding:7px 7px 9px;background:var(--mid);border-radius:14px;font-weight:650;text-align:center;line-height:1.2}.lc i{display:block;height:56px;border-radius:9px;background:var(--c);border:1px solid var(--line);margin-bottom:7px}
@@ -77,7 +79,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
 #lm{position:absolute;top:0;inset-inline-end:calc(100% + 8px);display:grid;gap:4px;padding:6px;background:#0a1836;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 22px #000b}#lm button{min-width:112px;text-align:start}
 @media(min-width:1000px){#tb{top:auto;bottom:24px;inset-inline-end:24px;flex-direction:row}#lm{top:auto;bottom:52px;inset-inline-end:0}}
 /* right to left. The remote stays like the real one, and so do numbers with a sign */
-.rem,.nn,.nb,#wv{direction:ltr}[dir=rtl] .rem small{direction:rtl}#ko,#kn,#wx,#g6{direction:ltr;unicode-bidi:isolate}
+.rem,.nn,.nb,#wv,#whi{direction:ltr}[dir=rtl] .rem small{direction:rtl}#ko,#kn,#wx,#g6{direction:ltr;unicode-bidi:isolate}
 [dir=rtl] :is(.a,#rp,#rn,.ed [data-mv],#cs [data-l]){transform:scaleX(-1)}[dir=rtl] .nav::after{transform:rotate(-135deg)}
 @media(min-width:1000px){[dir=rtl] dialog{inset:var(--ph,0px) auto var(--kb,0px) 0}}
 #lg{height:264px;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace}#lg div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;padding:4px 0;border-bottom:1px solid #16284f}#lg time{color:var(--soft)}#lg .remote{color:var(--sun)}#lg .system{color:#8fc7ff}
@@ -86,8 +88,9 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
 #wd .cf{justify-items:center}#wd .cf>*{max-width:100%}
 #wh{position:relative;width:min(220px,62vw);aspect-ratio:1;border-radius:50%;touch-action:none;cursor:crosshair;background:radial-gradient(closest-side,#fff,#fff0),conic-gradient(from 90deg,red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
 #wh b{position:absolute;width:30px;height:30px;margin:-15px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #000,0 2px 8px #000a;pointer-events:none}
-#wv{appearance:none;-webkit-appearance:none;height:28px;border-radius:14px;border:1px solid var(--line)}#wv::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid #03050b}#wv::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #03050b}
+:is(#wv,#whi){appearance:none;-webkit-appearance:none;height:28px;border-radius:14px;border:1px solid var(--line)}:is(#wv,#whi)::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid #03050b}:is(#wv,#whi)::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #03050b}
 #dots{display:grid;grid-template-columns:repeat(5,44px);gap:8px 14px;justify-content:center}
+#fs{display:grid;gap:16px}
 </style>
 </head>
 <body>
@@ -107,7 +110,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
   <div class="sc" id="pals" tabindex="0" role="group" aria-label="Color themes"></div>
 </div></section>
 <section><div class="wrap">
-  <div class="sh"><h2>All effects</h2><div class="row ar"><button class="a" data-by="-1" data-of="all" aria-label="Scroll all effects left">←</button><button class="a" data-by="1" data-of="all" aria-label="Scroll all effects right">→</button><button id="rv">Review</button><button id="da">Demo</button></div></div>
+  <div class="sh"><h2>All effects</h2><div class="row ar"><button class="a" data-by="-1" data-of="all" aria-label="Scroll all effects left">←</button><button class="a" data-by="1" data-of="all" aria-label="Scroll all effects right">→</button><button id="rv">Review</button></div></div>
   <div class="fl"><span aria-hidden="true">Style</span><div class="sc ch" id="gs" role="group" aria-label="Style"></div><span aria-hidden="true">Color</span><div class="sc ch" id="gc" role="group" aria-label="Color"></div></div><p class="soft" id="gh" role="status" hidden></p>
   <div class="card" id="rl" hidden><p id="rh" role="status"></p><textarea class="txt" id="rt" rows="4" readonly aria-label="Deleted effects"></textarea><button class="go" id="rc" style="justify-self:start">Copy list</button></div>
   <div class="sc" id="all" tabindex="0" role="group" aria-label="All effects"></div>
@@ -152,7 +155,10 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
     <button id="cal" class="nav"><span>3. Line up the lights<small>Only if effects don't look level across the menorah</small></span></button>
   </div>
   <div class="card"><h3>Menorah size</h3><p>Set at the factory. Only change it if this controller was moved to a different menorah.</p><div class="row" id="fts" role="group" aria-label="Menorah size"></div><p class="soft" id="fsw" hidden>The size switch in the box decides this when the menorah starts: open is 10 ft, closed is 6 ft. To pick the size here instead, set the Size switch pin below to Not used.</p><p class="soft">LEDs in each section, not counting the bulb. A ✓ means it was counted, the rest are estimates.</p><div id="fp"></div></div>
-  <div class="card"><h3>Strips</h3><p>These two change the lights right away.</p>
+  <form class="card" id="fc"><h3>Factory settings</h3><p>Strip type, technical settings and pins. They are set at the factory, and a wrong one can stop the lights from working.</p>
+    <label class="soft" for="fi">9-digit code<input class="txt" id="fi" inputmode="numeric" autocomplete="off" maxlength="11"></label><p id="fm" role="status" hidden></p><button class="go" style="justify-self:start">Open</button></form>
+  <div id="fs" hidden>
+  <div class="card"><h3 tabindex="-1" style="outline:0">Strips</h3><p>These two change the lights right away.</p>
     <div class="row"><b>Strip type</b><select id="sk" class="sel" aria-label="Strip type"></select></div><p class="soft" id="sh1"></p>
     <div class="row"><b>Strip color order</b><select id="co" class="sel" aria-label="Strip color order"></select></div><p class="soft">If red, green and blue come out wrong in the self-test, try the others until they match.</p></div>
   <div class="card"><h3>Technical settings</h3><p>The measures and limits everything else is worked out from. The size button fills them in. Sections you counted keep their number of LEDs.</p><div id="tl"></div><p id="te" role="status" hidden></p>
@@ -161,6 +167,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
     <div class="row pre" id="bds" role="group" aria-label="Controller board"></div>
     <p class="soft" id="pn1" hidden>The LED data lines, the buttons, their lights and the size switch are used now. The sensor and clock chip pins are saved for a later update.</p><div id="pl"></div><p class="soft" id="pf"></p><p id="pm" role="status" hidden></p>
     <div class="row"><button class="go" id="pg">Save pins</button><button id="pu">Undo changes</button><button id="pd">Factory pins</button></div></div>
+  </div>
   <div class="card"><h3>Export setup</h3><p>Downloads this menorah's setup as a file: size, measures, LED counts, calibration, strips and pins. Use it to make this the preset for new menorahs. Save your changes first.</p><p class="soft">Effects, colors, nights and remotes are not in it. If nothing downloads, open 4.3.2.1 in your normal browser.</p><button id="ex" style="justify-self:start">Download setup file</button></div>
   <div class="card"><h3>Hard reset</h3><p>Erases everything on this menorah and starts it like new. Try this last, if nothing else fixes the problem.</p><p class="soft">Holding the green and blue buttons on the box for 10 seconds does the same thing.</p><button id="hb" style="justify-self:start">Hard reset</button></div>
   <p class="soft" data-lk>Preview, not connected to a menorah.</p></div></section></div>
@@ -185,6 +192,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
 <dialog id="wd" aria-labelledby="pt"><div class="dh"><i id="wn"></i><h2 id="pt"></h2><button class="go" id="px">Done</button></div><div class="cf">
   <div id="wh" role="slider" tabindex="0" aria-label="Color wheel. Left and right change the color, up and down change how strong it is" aria-valuemin="0" aria-valuemax="360"><b id="wk"></b></div>
   <label class="soft" for="wv" style="width:100%">Brightness of this color<input type="range" id="wv" min="0" max="100"></label>
+  <label class="soft" for="whi" style="width:100%">White, from candlelight to daylight<input type="range" id="whi" min="0" max="100"></label>
   <div id="dots" role="group" aria-label="Basic colors"></div>
   <label class="soft" for="wx" style="width:100%">Color code, to match a logo<input class="txt" id="wx" maxlength="7" autocomplete="off" spellcheck="false"></label></div></dialog>
 <!-- Pop-ups: Wi-Fi password, hard reset, and the message at the bottom -->
@@ -256,6 +264,15 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Made by Beams of Light from WLED 16.1.0, by Christian Schwinne and the WLED contributors, and changed since December 2026. It is open source, under the license EUPL 1.2, and comes with no warranty of its own.","נוצר על ידי Beams of Light על בסיס WLED 16.1.0, מאת Christian Schwinne ותורמי WLED, ושונה מאז דצמבר 2026. קוד פתוח, ברישיון EUPL 1.2, ללא אחריות משלו.","由 Beams of Light 基于 WLED 16.1.0（作者 Christian Schwinne 及 WLED 贡献者）制作，自 2026 年 12 月起修改。开源，采用 EUPL 1.2 许可证，软件本身不提供保证。"],
 ["Source code: github.com/ashollar/menorah-controller-wled","קוד המקור: github.com/ashollar/menorah-controller-wled","源代码：github.com/ashollar/menorah-controller-wled"],
 ["Read the license","קריאת הרישיון","阅读许可证"],
+["Every effect, one after another","כל האפקטים, בזה אחר זה","逐个播放所有效果"],
+["White, from candlelight to daylight","לבן, מאור נר עד אור יום","白色，从烛光到日光"],
+["Factory settings","הגדרות יצרן","出厂设置"],
+["Strip type, technical settings and pins. They are set at the factory, and a wrong one can stop the lights from working.","סוג הפס, הגדרות טכניות ופינים. הם נקבעים במפעל, והגדרה שגויה עלולה להשבית את האורות.","灯带类型、技术设置和引脚。它们在出厂时已设定，设错可能导致灯不亮。"],
+["9-digit code","קוד בן 9 ספרות","9 位代码"],
+["Open","פתיחה","打开"],
+["That's not the code.","זה לא הקוד.","代码不正确。"],
+["The code has 9 digits.","הקוד בן 9 ספרות.","代码为 9 位数字。"],
+["Factory settings opened with the code","הגדרות היצרן נפתחו עם הקוד","已用代码打开出厂设置"],
 ["The Wi-Fi password comes in a later update.","סיסמת ה-Wi-Fi תגיע בעדכון הבא.","Wi-Fi 密码将在以后的更新中提供。"],
 ["Advanced","מתקדם","高级"],
 ["Preview, not connected to a menorah.","תצוגה מקדימה, לא מחובר לחנוכייה.","预览，未连接烛台。"],
@@ -1079,13 +1096,13 @@ const lit=a=>S.night>0&&(a===4||ORDER.indexOf(a)>=0&&ORDER.indexOf(a)<S.night);
 /* is this bulb on? */
 const bulb=(id,a,T,warm)=>{if(!lit(a))return false;const b=BULB[id];return !b||warm||T>=b.P()||b.f(a,T)};
 /* one round of an effect, in effect seconds. Short loops repeat to fill at least 8 */
-const LOOP={rall:()=>3*(S.pal?.c?.length||6),rstep:()=>2*(S.pal?.c?.length||6),rise:()=>1/.32,count:()=>(nn()+5)/.7,charge:()=>1/.08,travel:()=>ROUTE.L/105,paint:()=>(S.pal?.c?.length||2)*ROUTE.L/125,twins:()=>TWIN.L/70,stack:()=>tetris(S.size/255).P,crash:()=>1/.13,tree:()=>1/.045,volcano:()=>10,fireworks:()=>8.7};
+const LOOP={rall:()=>3*(S.pal?.c?.length||6),rstep:()=>2*(S.pal?.c?.length||6),rise:()=>1/.32,count:()=>(nn()+5)/.7,charge:()=>1/.08,travel:()=>ROUTE.L/105,paint:()=>(S.pal?.c?.length||2)*ROUTE.L/125,twins:()=>TWIN.L/70,stack:()=>tetris(S.size/255).P,crash:()=>1/.13,tree:()=>1/.045,volcano:()=>10,worm:()=>1100/30,fireworks:()=>8.7};
 const round=id=>{const p=LOOP[id]?LOOP[id]():8;return p*Math.ceil(7.9/p)};
-/* the list of effects comes from effects.json. style and color are the two filters, demo picks a fitting theme in Demo, picture = the second its little picture shows */
+/* the list of effects comes from effects.json. style and color are the two filters, demo = which themes the Demo shows it in, see js/demo.js, picture = the second its little picture shows */
 const LIST=[{"no":18,"id":"rise","en":"Rise to the flames","he":"עולה אל הלהבות","zh":"升向烛火","about":"A pulse climbs the stem, splits at every branch","style":"chanukah","color":"two","speed":true,"intensity":true,"start":[50,50],"top":4,"demo":"classy","picture":1.3},
-{"no":19,"id":"count","en":"Count the nights","he":"סופרים את הלילות","zh":"数夜数","about":"The stem fills, then one arm per night, stopping at tonight's number. The rest stay in B.","style":"chanukah","color":"two","speed":true,"intensity":false,"start":[50,50],"top":8,"demo":"classy","picture":4.2},
+{"no":19,"id":"count","en":"Count the nights","he":"סופרים את הלילות","zh":"数夜数","about":"The stem fills, then one arm per night, stopping at tonight's number. The rest stay in B.","style":"chanukah","color":"two","speed":true,"intensity":false,"start":[50,50],"top":8,"demo":"Blue and white","picture":4.2},
 {"no":66,"id":"lighthouse","en":"Shamash lighthouse","he":"מגדלור השמש","zh":"主烛灯塔","about":"A beam swings down from the shamash across every arm","style":"chanukah","color":"two","speed":true,"intensity":true,"start":[50,50],"top":4,"demo":"classy","picture":7},
-{"no":48,"id":"dreidel","en":"Spinning dreidel","he":"סביבון מסתובב","zh":"旋转陀螺","about":"A dreidel in A spins and wobbles over B","style":"chanukah","color":"two","speed":true,"intensity":true,"start":[50,50],"top":4,"demo":"fun","picture":2.4},
+{"no":48,"id":"dreidel","en":"Spinning dreidel","he":"סביבון מסתובב","zh":"旋转陀螺","about":"A dreidel in A spins and wobbles over B","style":"chanukah","color":"two","speed":true,"intensity":true,"start":[50,50],"top":4,"demo":"Blue and white","picture":2.4},
 {"no":28,"id":"spin","en":"Dreidel spin","he":"סיבוב סביבון","zh":"陀螺旋转","about":"Light sweeps across as if the menorah were turning","style":"chanukah","color":"two","speed":true,"intensity":true,"start":[50,50],"top":4,"demo":"fun","picture":1.9},
 {"no":24,"id":"travel","en":"Traveling light","he":"אור מטייל","zh":"漫游之光","about":"A light walks the whole menorah: up the stem, out an arm, back, and on to the next. Intensity adds more lights.","style":"chanukah","color":"two","speed":true,"intensity":true,"start":[50,50],"top":4,"demo":"fun","picture":4.2},
 {"no":26,"id":"twins","en":"Twin travelers","he":"שני מטיילים","zh":"双光漫游","about":"Two lights of A climb together over B, one exploring each side, meeting at the stem every time","style":"chanukah","color":"two","speed":true,"intensity":true,"start":[50,50],"top":4,"demo":"fun","picture":1.3},
@@ -1093,7 +1110,7 @@ const LIST=[{"no":18,"id":"rise","en":"Rise to the flames","he":"עולה אל �
 {"no":21,"id":"charge","en":"Charge up","he":"טעינה","zh":"充能","about":"Pulses race up faster and faster, colors heat from deep blue to white, then the flames blast.","style":"chanukah","color":"fixed","speed":true,"intensity":true,"start":[50,50],"top":1.85,"demo":"fun","picture":9},
 {"no":71,"id":"bonfire","en":"Bonfire","he":"מדורה","zh":"篝火","about":"One big fire: roaring at the base, thinning into tongues up the arms","style":"nature","color":"fixed","speed":true,"intensity":true,"start":[50,50],"top":1.85,"demo":"fun","picture":14},
 {"no":72,"id":"armfire","en":"Every arm burning","he":"כל הקנים בוערים","zh":"灯臂燃烧","about":"Flames start at each joint and lick up toward the tip","style":"nature","color":"fixed","speed":true,"intensity":true,"start":[50,50],"top":1.85,"demo":"fun","picture":1.9},
-{"no":77,"id":"cfire","en":"Fire in your colors","he":"אש בצבעים שלך","zh":"自选色火焰","about":"A bonfire that burns from color B at the base to color A at the edges","style":"nature","color":"two","speed":true,"intensity":true,"start":[50,50],"top":1.85,"demo":"themed","picture":14},
+{"no":77,"id":"cfire","en":"Fire in your colors","he":"אש בצבעים שלך","zh":"自选色火焰","about":"A bonfire that burns from color B at the base to color A at the edges","style":"nature","color":"two","speed":true,"intensity":true,"start":[50,50],"top":1.85,"demo":"Fire and ice","picture":14},
 {"no":74,"id":"embers","en":"Embers","he":"גחלים","zh":"余烬","about":"Glowing coals at the base send sparks up through the branches","style":"nature","color":"fixed","speed":true,"intensity":true,"start":[50,50],"top":4,"demo":"classy","picture":1.3},
 {"no":70,"id":"volcano","en":"Volcano","he":"הר געש","zh":"火山","about":"Pressure builds in the stem, erupts out every arm, then lava cools and slides back","style":"nature","color":"fixed","speed":true,"intensity":false,"start":[50,50],"top":4,"demo":"fun","picture":4.2},
 {"no":73,"id":"lava","en":"Lava flow","he":"זרם לבה","zh":"熔岩流","about":"Molten lava oozes down from the tips, with dark crust breaking apart","style":"nature","color":"fixed","speed":true,"intensity":true,"start":[50,50],"top":6,"demo":"fun","picture":1.3},
@@ -1164,6 +1181,8 @@ return{round,even,S,FX,ORDER,bulb,LOOK,get ARMS(){return ARMS},get LED(){return 
 /* The menorah sizes and their 10 sections. S = everything the owner set, by = effects by id */
 const{FX,ORDER}=E,S={},by=Object.fromEntries(FX.map(f=>[f.id,f]));
 for(const f of FX)Object.defineProperty(f,'name',{get:()=>f[lang]||f.en});
+/* the demo, see js/demo.js. It isn't in FX, because it plays all of those */
+by.demo={id:'demo',no:136,get name(){return tr('Demo')},get about(){return'Plays every effect, one after another'},color:'',speed:false,intensity:false,start:[50,50],top:4};
 /* one preset per menorah: its measures are in js/shape.js. The built-in LED count of every section comes from them, never counting pixel 0, the bulb. S.shape = other measures, set on the Advanced page, null = the preset */
 const MODELS={10:{get n(){return tr('10 ft')}},6:{get n(){return tr('6 ft')}}},{SPEC,SHAPE}=E;
 const shapeList=g=>SHAPE.map(k=>g[k]),shapeNow=()=>S.shape||shapeList(SPEC[S.ft]),shapeOf=L=>Object.fromEntries(SHAPE.map((k,i)=>[k,L[i]]));
@@ -1203,7 +1222,7 @@ const OWN=[W3,[0,40,255]],RAINBOW=CS.find(c=>c.id==='Full color'),STEADY=['solid
 const pair=(t,id)=>S.sm&&S.live.length>2&&!STEADY.includes(id)?[E.even(S.live,t*.04),E.even(S.live,t*.04+.5)]:S.live;
 const bar=(c,s)=>s?`linear-gradient(${lang==='he'?-90:90}deg,${c.map(css).join()})`:`linear-gradient(${lang==='he'?-90:90}deg,${c.map((v,j)=>`${css(v)} ${j/c.length*100}% ${(j+1)/c.length*100}%`).join()})`;
 /* live colors and schemes. Choosing a color during the demo ends it and stays on that effect */
-const keepFx=()=>{if(demo){demo.was.fx=S.fx;const f=S.fx,t=S.tune;demoStop(false);S.fx=f;S.tune=t}};
+const keepFx=()=>demoStop('');
 const schemesAll=()=>[...S.own,...CS],nameC=()=>schemesAll().find(c=>c.id===S.sel)?.n||tr('Custom colors');
 const useC=o=>{keepFx();S.live=o.c&&o.c.map(c=>[...c]);S.sm=o.s||0;S.sel=o.id;ui()};
 const setC=(i,c)=>{keepFx();const L=(S.live||OWN).map(v=>[...v]);L[i]=c;S.live=L;S.sel=''};
@@ -1249,7 +1268,7 @@ const mini=c=>{const g=c.getContext('2d'),f=by[c.dataset.m],t=f.picture,s=env(f.
 const mo=new IntersectionObserver(L=>{for(const e of L)if(e.isIntersecting){mo.unobserve(e.target);mini(e.target)}},{rootMargin:'150px'}),minis=root=>root.querySelectorAll('canvas[data-m]').forEach(c=>mo.observe(c));
 /* All effects with its two filters, and My effects */
 /* the two sideways rows. Cards are only rebuilt when a list changes, so scrolling and pictures stay steady */
-const card=(f,sub,end)=>`<div class="fx" data-id="${f.id}"><button class="run" data-run="${f.id}" title="${lang==='en'?esc(f.about):''}"><canvas width="124" height="116" data-m="${f.id}" aria-hidden="true"></canvas><span>${f.name}<small>${sub}</small></span></button>${end}</div>`;
+const card=(f,sub,end)=>`<div class="fx" data-id="${f.id}"><button class="run" data-run="${f.id}" title="${lang==='en'?esc(f.about):''}"${f.id==='demo'?` aria-label="${f.name}, ${sub}"`:''}>${f.id==='demo'?`<b class="dm" aria-hidden="true">${f.name}</b>`:`<canvas width="124" height="116" data-m="${f.id}" aria-hidden="true"></canvas>`}<span>${f.id==='demo'?'':f.name}<small>${sub}</small></span></button>${end}</div>`;
 /* two filters. Style = what it looks like, from effects.json, whose order is also the order here. Color = where its colors come from. */
 const STYLE={chanukah:'Chanukah',nature:'Nature and fire',calm:'Calm',playful:'Playful',patterns:'Patterns'},
 COL={two:'Two colors',full:'Full theme',fixed:'Fixed colors'},HELP={all:'',two:'These use colors A and B.',full:'These use every color in the active theme.',fixed:'These always keep the same colors. Themes don\'t change them.'};
@@ -1257,18 +1276,18 @@ let kind='all',col='all',sig='',look='';
 const found=()=>FX.filter(fits);
 function rowAll(){
   const L=found();
-  $('all').innerHTML=L.map(f=>card(f,`#${f.no} · ${tr(COL[f.color]).toLowerCase()}`,`<button class="tg" data-tg="${f.id}"></button>`)).join('')||`<p class="soft">${tr('No effects left here. Set Style to All and Color to Any.')}</p>`;$('all').scrollLeft=0;minis($('all'));marks();
+  $('all').innerHTML=(kind==='all'&&col==='all'&&!rev?card(by.demo,tr('Every effect, one after another'),'<button class="tg" data-tg="demo"></button>'):'')+(L.map(f=>card(f,`#${f.no} · ${tr(COL[f.color]).toLowerCase()}`,`<button class="tg" data-tg="${f.id}"></button>`)).join('')||`<p class="soft">${tr('No effects left here. Set Style to All and Color to Any.')}</p>`);$('all').scrollLeft=0;minis($('all'));marks();
 }
 function rowMine(){
   $('mine').innerHTML=S.mine.map((i,k)=>card(by[i],_`${k+1} on the remote`,editing?`<div class="ed"><button data-mv="${k},-1" aria-label="${_`Move ${by[i].name} left`}" ${k?'':'disabled'}>←</button><button data-mv="${k},1" aria-label="${_`Move ${by[i].name} right`}" ${k<S.mine.length-1?'':'disabled'}>→</button><button data-rm="${i}" ${S.mine.length>1?'':'disabled'}>${tr('Remove')}</button></div>`:'')).join('');minis($('mine'));
 }
 function marks(){
-  for(const c of document.querySelectorAll('.fx'))c.classList.toggle('on',c.dataset.id===S.fx);
+  for(const c of document.querySelectorAll('.fx'))c.classList.toggle('on',c.dataset.id===(demo?'demo':S.fx));
   const full=S.mine.length>=MAX;for(const b of $('all').querySelectorAll('.tg')){const f=by[b.dataset.tg],has=S.mine.includes(f.id);if(rev||cut.has(f.id)){const c=cut.has(f.id);b.textContent=c?tr('Bring back'):tr('Delete');b.disabled=false;b.removeAttribute('data-in');b.setAttribute('aria-label',`${b.textContent} ${f.name}`);continue}b.textContent=has?tr('Added'):full?tr('List is full'):tr('Add');b.toggleAttribute('data-in',has);b.disabled=!has&&full;b.setAttribute('aria-label',has?_`${f.name} is in My effects. Remove it`:_`Add ${f.name}`)}
 }
 const reveal=()=>{const c=$('mine').querySelector('.on');if(c)$('mine').scrollTo({left:c.offsetLeft-$('mine').clientWidth/2+c.clientWidth/2,behavior:still?'auto':'smooth'})};
 const change=(m,fn)=>{const was=[...S.mine];fn();ui();if(m)toast(m,()=>{S.mine=was;ui()})},drop=i=>S.mine.length>1?change(_`Removed ${by[i].name}`,()=>S.mine=S.mine.filter(v=>v!==i)):toast(tr('Keep at least one effect in the list'),null);
-const run=i=>{test=null;demoStop();S.fx=i;S.tune={};S.on=1;T=0;warm=false;ui()},step=d=>{if(test)return testAt(test.i+d);if(demo)return demoAt(demo.i+d);const k=S.mine.indexOf(S.fx),n=S.mine.length;run(S.mine[k<0?(d>0?0:n-1):(k+d+n)%n]);reveal()};
+const run=i=>{test=null;if(i==='demo')return demoStart();demoStop('colors');S.fx=i;S.tune={};S.on=1;T=0;warm=false;ui()},step=d=>{if(test)return testAt(test.i+d);const k=S.mine.indexOf(demo?'demo':S.fx),n=S.mine.length;run(S.mine[k<0?(d>0?0:n-1):(k+d+n)%n]);reveal()};
 const mv=(L,v)=>{const[k,d]=v.split(',').map(Number);[L[k],L[k+d]]=[L[k+d],L[k]]};
 const chips=()=>{if(kind==='cut'&&!cut.size)kind='all';const row=(id,L,on,n)=>{const x=$(id).scrollLeft;$(id).innerHTML=L.map(([k,t])=>{const c=n(k);return`<button data-k="${k}" aria-pressed="${k===on}"${c||k===on?'':' disabled'}>${tr(t)} ${c}</button>`}).join('');$(id).scrollLeft=x},cnt=t=>FX.filter(t).length;
 row('gs',[['all','All'],...Object.entries(STYLE),...(cut.size&&!DEV?[['cut','Deleted']]:[])],kind,k=>cnt(f=>inK(f,k)&&inC(f,col)));row('gc',[['all','Any'],...Object.entries(COL)],col,c=>cnt(f=>inK(f,kind)&&inC(f,c)));$('gh').hidden=col==='all';$('gh').textContent=tr(HELP[col])};
@@ -1285,19 +1304,23 @@ function rvUi(){$('rvb').hidden=!rev;$('rl').hidden=DEV||!rev&&!cut.size;$('rv')
 const saveCut=()=>{if(!DEV)try{localStorage.setItem(CKEY,JSON.stringify([...cut]))}catch(e){}chips();const x=$('all').scrollLeft;rowAll();$('all').scrollLeft=x;ui()};
 const del=(i,on)=>{if(on&&FX.length-cut.size<2)return;const was=[new Set(cut),[...S.mine],S.fx],L=found(),k=L.findIndex(f=>f.id===i);if(on){cut.add(i);S.mine=S.mine.filter(v=>v!==i);if(!S.mine.length)S.mine=begin();if(S.fx===i){const n=[...L.slice(k+1),...L.slice(0,Math.max(0,k)).reverse()].find(f=>!cut.has(f.id));run(n?n.id:S.mine[0])}}else cut.delete(i);saveCut();toast(on?_`Deleted ${by[i].name}`:_`Brought back ${by[i].name}`,()=>{[cut,S.mine,S.fx]=was;T=0;saveCut()})};
 const rvStep=d=>{const L=found(),k=L.findIndex(f=>f.id===S.fx),n=L.length;if(n)run(L[k<0?0:(k+d+n)%n].id);const c=$('all').querySelector('.on');if(c)$('all').scrollLeft=c.offsetLeft-$('all').clientWidth/2+c.clientWidth/2};
-$('rv').onclick=()=>{rev=!rev;if(rev){test=null;demoStop();if(!found().some(f=>f.id===S.fx))rvStep(1)}ui();size()};$('rp').onclick=()=>rvStep(-1);$('rn').onclick=()=>rvStep(1);$('rd').onclick=()=>del(S.fx,!cut.has(S.fx));
+$('rv').onclick=()=>{rev=!rev;rowAll();if(rev){test=null;demoStop();if(!found().some(f=>f.id===S.fx))rvStep(1)}ui();size()};$('rp').onclick=()=>rvStep(-1);$('rn').onclick=()=>rvStep(1);$('rd').onclick=()=>del(S.fx,!cut.has(S.fx));
 $('rc').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('rt').value);ok=true}catch(e){$('rt').focus();$('rt').select();try{ok=document.execCommand('copy')}catch(e){}}toast(ok?tr('List copied. Paste it in the chat'):tr('Press and hold the list to copy it'),null)};
 /* Demo: one round of every effect */
-/* demo mode: one round of every effect, each in a color theme that suits it, over and over until stopped. What was on before comes back afterwards and is never overwritten */
+/* demo mode: one round of every effect, each in a color theme that suits it, over and over until stopped. What was on before comes back afterwards and is never overwritten.
+   On the menorah it runs by itself, see firmware/demo.h, and the page only shows which one is on. What is here plays it in the preview, the same way. DEMO sits with the effects, as number 136, so it can go in My effects too */
 let demo=null,test=null;
-const SUIT={classy:['Blue and white','Gold and white','Northern lights','Ocean to sky'],fun:['Campus','CTeen','CKids','Red, white, blue','Friendship Circle','Fire and ice'],themed:['Full color','Jewel tones','CTeen','Ocean to sky','Campus','Fire and ice','Red, white, blue','Chabad','CYP / YJP','Northern lights']},FIT={star:'Blue and white',dreidel:'Blue and white',count:'Blue and white',tonight:'Blue and white',snow:'Blue and white',candle:'Gold and white',ceremony:'Gold and white',cfire:'Fire and ice'};
+/* "demo" in effects.json is one of these lists, or the name of a theme */
+const SUIT={classy:['Blue and white','Gold and white','Northern lights','Ocean to sky'],fun:['Campus','CTeen','CKids','Red, white, blue','Friendship Circle','Fire and ice'],themed:['Full color','Jewel tones','CTeen','Ocean to sky','Campus','Fire and ice','Red, white, blue','Chabad','CYP / YJP','Northern lights']};
 const theme=c=>{S.live=c.c&&c.c.map(v=>[...v]);S.sm=c.s||0;S.sel=c.id};
-const demoAt=i=>{const n=demo.list.length;if(i>=n){demo.list=shuffle(demo.list[n-1]);i=0}demo.i=Math.max(0,i);demo.t=0;const f=by[demo.list[demo.i]];S.fx=f.id;S.tune={};S.on=1;T=0;warm=false;
-  if(f.color!=='fixed'){const own=S.own.map(c=>c.id),L=FIT[f.id]?[FIT[f.id]]:[...SUIT[f.demo],...own],k=demo.k[f.demo]=(demo.k[f.demo]??-1)+1;theme(schemesAll().find(c=>c.id===L[k%L.length])||CS[0])}ui()};
-const demoStop=(colors=true)=>{if(!demo)return;const w=demo.was;demo=null;S.fx=w.fx;S.tune=w.tune;if(colors){S.live=w.live;S.sel=w.sel;S.sm=w.sm}T=0;warm=false};
+const demoAt=i=>{const n=demo.list.length;if(i>=n){demo.list=shuffle(demo.list[n-1]);i=0}demo.i=i;demo.t=0;const f=by[demo.list[i]];S.fx=f.id;S.tune={};T=0;warm=false;
+  if(f.color!=='fixed'){const L=SUIT[f.demo]||[f.demo],k=demo.k[f.demo]=(demo.k[f.demo]??-1)+1;theme(CS.find(c=>c.id===L[k%L.length]))}ui()};
+/* back = what comes back: 'all', 'colors' when another effect is coming, '' to stay on what shows now. On the menorah, dev is what it was told last: forgetting a part of it makes send() say it again, also if it looks the same */
+const demoStop=(back='all')=>{if(!demo)return;const w=demo.was;demo=null;T=0;warm=false;if(DEV){if(dev&&back==='colors')dev.fx=0;if(dev&&!back)dev.c='';return}
+  if(back==='all'){S.fx=w.fx;S.tune=w.tune}if(back){S.live=w.live;S.sel=w.sel;S.sm=w.sm}};
 /* every effect once, in a new random order each time through, never the same effect twice in a row */
 const shuffle=last=>{const L=FX.map(f=>f.id).filter(i=>!cut.has(i));for(let i=L.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[L[i],L[j]]=[L[j],L[i]]}if(L[0]===last)L.push(L.shift());return L};
-const demoToggle=()=>{test=null;if(demo){demoStop();return ui()}demo={list:shuffle(S.fx),k:{},was:{fx:S.fx,tune:S.tune,live:S.live,sel:S.sel,sm:S.sm}};demoAt(0)};
+const demoStart=()=>{if(demo)return;S.on=1;if(DEV){demo={i:0,list:shuffle()};return ui()}demo={list:shuffle(S.fx),k:{},was:{fx:S.fx,tune:S.tune,live:S.live,sel:S.sel,sm:S.sm}};demoAt(0)};
 /* Settings: when the night moves on, delay, saving power */
 /* same rules as the buttons on the box: the delay is for this run only, and changing the mode clears it */
 function setup(){
@@ -1326,7 +1349,7 @@ $('prl').onclick=e=>{const a=e.target.dataset.un;if(a)pairSet(S.pair.filter(v=>v
 const LOST="Lost the menorah. Check that you're on its Wi-Fi";let link=null,dev=null,raw='',busy=false,quiet=0,miss=0,met=false;
 /* the menorah's numbers for when the night moves on, and for saving power */
 const MODES=['off','sun','24'],SAVES=['off','eco','dim'];
-const want=()=>{const[sx,ix]=tune(S.fx),d=dev||{};return{on:S.on?1:0,bri:S.bri,night:S.night,fx:by[S.fx].no,sx,ix,sm:S.sm?1:0,md:MODES.indexOf(S.mode),dl:S.delay,ec:SAVES.indexOf(S.eco),lr:S.lockR?1:0,lb:S.lockB?1:0,c:S.live.map(c=>hex(c).slice(1)).join(),mine:S.mine.map(i=>by[i].no).join(),ft:S.ft,cal:calText(S.cal,S.cnt),pins:pinWas().map(v=>v??-1).join(),co:S.co,st:S.st,sh:shapeNow().join(),wh:S.white,sp:S.skip,mx:S.limit,pair:S.pair.join()}};
+const want=()=>{const[sx,ix]=tune(S.fx),d=dev||{};return{on:S.on?1:0,bri:S.bri,night:S.night,fx:by[S.fx].no,sx,ix,sm:S.sm?1:0,dm:demo?dev?.dm||1:0,md:MODES.indexOf(S.mode),dl:S.delay,ec:SAVES.indexOf(S.eco),lr:S.lockR?1:0,lb:S.lockB?1:0,c:S.live.map(c=>hex(c).slice(1)).join(),mine:S.mine.map(i=>by[i].no).join(),ft:S.ft,cal:calText(S.cal,S.cnt),pins:pinWas().map(v=>v??-1).join(),co:S.co,st:S.st,sh:shapeNow().join(),wh:S.white,sp:S.skip,mx:S.limit,pair:S.pair.join()}};
 /* calibration as text, only sections with something set: section:shift:LEDs more or fewer:flipped:counted, and :1 for the other bulb */
 const calText=(v,c)=>SEC.map((q,i)=>{const[o=0,d=0,f=0,b=0]=v?.[i]||[];return[i,+o,+d,+f,c?.[i]?1:0,...(b?[1]:[])]}).filter(a=>a.slice(1).some(Boolean)).map(a=>a.join(':')).join();
 let board='',badL=0,badW=0,sizeSw=0;const takeSetup=s=>{S.board=board;S.co=s.co;S.st=s.st;S.white=s.wh;S.skip=s.sp;S.limit=s.mx;if(S.ft!==s.ft){S.ft=s.ft;T=0;warm=false}{const L=s.sh.split(',').map(Number);S.shape=L.join()===shapeList(SPEC[S.ft]).join()?null:L}useModel();delete S.cal;delete S.cnt;if(s.cal){S.cal=fresh();S.cnt={};for(const v of s.cal.split(',')){const[i,o,d,f,c,b=0]=v.split(':').map(Number);S.cal[i]=[o,d,f,b];if(c)S.cnt[i]=1}}
@@ -1334,9 +1357,9 @@ let board='',badL=0,badW=0,sizeSw=0;const takeSetup=s=>{S.board=board;S.co=s.co;
 const ask=async(o,to='/menorah')=>{const a=new AbortController(),t=setTimeout(()=>a.abort(),2500);try{const q=await fetch(to,{cache:'no-store',signal:a.signal,...o});if(!q.ok)throw 0;return await q.text()}finally{clearTimeout(t)}};
 const send=async()=>{if(!DEV||!dev||busy)return;const w=want(),d={};for(const k in w)if(w[k]!==dev[k])d[k]=w[k];if('fx'in d){delete d.sx;delete d.ix;if(S.tune[S.fx]){d.sx=w.sx;d.ix=w.ix}}if(!Object.keys(d).length)return;
   dev=w;busy=true;try{await ask({method:'POST',body:new URLSearchParams(d)})}catch(e){dev=null}raw='';quiet=performance.now()+250;busy=false;send()};
-const take=s=>{const no=n=>FX.find(f=>f.no===n&&!cut.has(f.id)),f=no(s.fx);if(demo&&!(dev&&Object.keys(s).every(k=>k==='sx'||k==='ix'||s[k]===dev[k])))demo=null;
+const take=s=>{const no=n=>FX.find(f=>f.no===n&&!cut.has(f.id)),f=no(s.fx);demo=s.dm?{i:s.dm-1,list:FX.filter(f=>!cut.has(f.id))}:null;
   if(f){if(S.fx!==f.id){S.fx=f.id;T=0;warm=false}S.tune={[f.id]:[s.sx,s.ix]}}S.on=s.on;S.bri=s.bri;S.night=s.night;S.mode=MODES[s.md];S.delay=s.dl;S.eco=SAVES[s.ec];S.lockR=s.lr;S.lockB=s.lb;
-  S.live=s.c.split(',').map(h=>un('#'+h));S.sm=s.sm;const L=s.mine.split(',').map(n=>no(+n)?.id).filter(Boolean);if(L.length)S.mine=L;if(!met)logW=null;takeSetup(s);
+  S.live=s.c.split(',').map(h=>un('#'+h));S.sm=s.sm;const L=s.mine.split(',').map(n=>+n===136?'demo':no(+n)?.id).filter(Boolean);if(L.length)S.mine=L;if(!met)logW=null;takeSetup(s);
   const m=t=>t&&t.c.map(hex).join()===S.live.map(hex).join()&&(t.s||0)===S.sm,A=schemesAll();S.sel=(A.find(t=>t.id===S.sel&&m(t))||A.find(m))?.id||'';
   const P=s.pair?s.pair.split(','):[],was=S.pair,came=wait>0&&P.find(a=>!was.includes(a));S.pair=P;
   dev=s;dev=want();if(came)pairSet(P,_`Paired with remote ${came}`,was);else ui()};
@@ -1354,7 +1377,7 @@ if(DEV)setInterval(()=>{if(cnt||cal||test||told!=='')push(true)},2000);
 function ui(){
   if(badL!==badW){badW=badL;pinSay('')}
   const k=S.mine.indexOf(S.fx),t=tune(S.fx);press('k0',S.on);press('k2',!S.on);
-  $('now').textContent=cal?tr('Line up the lights'):cnt?tr('Count LEDs'):test?tr('Self-test'):by[S.fx].name;$('st').innerHTML=test?`<span>${tr('Stop self-test')}<small>${STEPS[test.i].n}</small></span>`:`<span>${tr('1. Self-test')}<small>${tr('Lights every bulb and branch by itself, to check the wiring')}</small></span>`;press('st',test);$('da').textContent=demo?tr('Stop demo'):tr('Demo');press('da',demo);$('dst').hidden=!demo&&!test;$('dst').setAttribute('aria-label',test?tr('Stop self-test'):tr('Stop demo'));
+  $('now').textContent=cal?tr('Line up the lights'):cnt?tr('Count LEDs'):test?tr('Self-test'):by[S.fx].name;$('st').innerHTML=test?`<span>${tr('Stop self-test')}<small>${STEPS[test.i].n}</small></span>`:`<span>${tr('1. Self-test')}<small>${tr('Lights every bulb and branch by itself, to check the wiring')}</small></span>`;press('st',test);$('dst').hidden=!demo&&!test;$('dst').setAttribute('aria-label',test?tr('Stop self-test'):tr('Stop demo'));
   $('pos').textContent=DEV&&!link?(link===null?tr('Connecting…'):tr(LOST)):DEV&&lost&&(cal||test)?tr(LOST):cal?tr('Watch the line'):cnt?_`${SEC[cnt.s].n}, ${cnt.n} lit`:test?STEPS[test.i].n:note||(demo&&S.on?_`Demo ${demo.i+1} of ${demo.list.length}`+' · ':'')+(S.on?(by[S.fx].color==='fixed'?tr('Fixed colors'):nameC()):tr('Lights are off'));
   badges();
   setup();techUi();
@@ -1393,7 +1416,7 @@ $('ng').onclick=async()=>{cntStop();cntUi();const{s,n}=cnt,v=(S.cal||fresh()).ma
 const WHO=a=>a===4?tr('shamash'):_`night ${ORDER.indexOf(a)+1}`,RGBW=[['red',[255,0,0]],['green',[0,255,0]],['blue',[0,0,255]],['white',W3]];
 const STEPS=[...ARMS.map(r=>({b:r.a,s:1.2,get n(){return _`Bulb ${r.a+1} of 9, ${WHO(r.a)}`}})),...ARMS.flatMap(r=>RGBW.map(([n,c])=>({l:r.a,c,s:.7,get n(){return _`Branch ${r.a+1} of 9, ${WHO(r.a)}, ${tr(n)}`}})))];
 const testAt=i=>{if(i>=STEPS.length){test=null;note=tr('Self-test finished');clearTimeout(nt);nt=setTimeout(()=>{note='';ui()},4000)}else test={i:Math.max(0,i),t:0};ui()},testToggle=()=>{log('system',test?tr('Self-test stopped'):tr('Self-test started'));if(test){test=null;return ui()}demoStop();testAt(0)};
-$('da').onclick=demoToggle;$('dst').onclick=()=>{test=null;demoStop();ui()};$('st').onclick=testToggle;
+$('dst').onclick=()=>{test=null;demoStop();ui()};$('st').onclick=testToggle;
 /* Advanced: the log */
 /* the log, newest on top. On the controller, presses on real remotes come from the menorah itself (see heard). at = when it happened */
 const LOG=[];let logK='all',logP=false,logW=null;
@@ -1414,7 +1437,7 @@ const svg=d=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke
 const sun=q=>svg(`<circle cx="12" cy="12" r="${q}"/>`+[0,45,90,135,180,225,270,315].map(a=>`<path d="M12 ${q>4?2.2:5}V${q>4?4.4:6}" transform="rotate(${a} 12 12)"/>`).join('')),moon=svg('<path d="M9 3.5a9 9 0 1 0 11.5 11.5A8 8 0 0 1 9 3.5z"/>');
 /* speed goes up or down in steps of 10% and stops at 10 and 100. Intensity has one key, so after 100 it starts again at 10 */
 let note='',nt=0;const lvl=(i,d)=>{const f=by[S.fx],w=tr(['Speed','Intensity'][i]);if(!(i?f.intensity:f.speed))note=i?_`${f.name} has no intensity setting`:_`${f.name} has no speed setting`;else{const t=[...tune(S.fx)],q=d<0?Math.max(1,Math.ceil(t[i]/25.5-.03)-1):Math.floor(t[i]/25.5+.03)+1;t[i]=Math.round((q>10?d?10:1:q)*25.5);S.tune={[S.fx]:t};note=`${w} ${pct(t[i])}`}clearTimeout(nt);nt=setTimeout(()=>{note='';ui()},1800)};
-const REM=[['ON','on',()=>S.on=1],['S1','intensity',()=>lvl(1)],['OFF','off',()=>{test=null;demoStop();S.on=0}],['S3','effect back',()=>step(-1)],[moon,'night',()=>S.night=(S.night+1)%9,'Moon'],['S4','next effect',()=>step(1)],
+const REM=[['ON','on',()=>S.on=1],['S1','intensity',()=>lvl(1)],['OFF','off',()=>{test=null;S.on=0}],['S3','effect back',()=>step(-1)],[moon,'night',()=>S.night=(S.night+1)%9,'Moon'],['S4','next effect',()=>step(1)],
 [sun(4.6),'brighter',()=>S.bri=Math.min(5,S.bri+1),'Large sun'],['S2','faster',()=>lvl(0,1)],[sun(3.2),'dimmer',()=>S.bri=Math.max(0,S.bri-1),'Small sun'],['S5','color A',()=>nextC(0)],['S6','slower',()=>lvl(0,-1)],['S7','color B',()=>nextC(1)]];
 /* little badges: what each key is set to now */
 const pct=v=>Math.round(v/2.55)+'%',BADGE={1:()=>by[S.fx].intensity?pct(tune(S.fx)[1]):'–',4:()=>S.night,6:()=>S.bri*20+'%',7:()=>by[S.fx].speed?pct(tune(S.fx)[0]):'–',9:()=>S.live[0],11:()=>S.live[1]};
@@ -1428,7 +1451,7 @@ const toast=(m,u)=>{log('system',m);undo=u;$('tm').textContent=m;$('un').hidden=
 $('un').onclick=()=>{$('toast').hidden=true;undo?.()};
 /* three pages: home, Settings, and Advanced inside Settings. The phone's back button steps back through them too */
 const PG={home:'home',set:'setp',adv:'advp'},UP={set:'home',adv:'set'};let pg='home';const pgY={home:0,set:0};
-const show=(to,back)=>{if(to===pg)return;pairEnd();const from=pg;if(from==='adv'&&!$('pg').disabled)toast(tr('Pin changes were not saved'),null);else if(from==='adv'&&techDirty())toast(tr('Technical settings were not saved'),null);if(!back)pgY[from]=scrollY;pg=to;for(const k in PG)$(PG[k]).hidden=k!==to;$('gear').hidden=to!=='home';editing=false;if(to==='adv'){pinNew();techNew();logUi()}ui();if(back)size();scrollTo(0,back?pgY[to]:0);(back?$(from==='adv'&&to==='set'?'ao':'so'):$(to==='adv'?'ah':'sh')).focus({preventScroll:true})};
+const show=(to,back)=>{if(to===pg)return;pairEnd();const from=pg;if(from==='adv'&&!$('pg').disabled)toast(tr('Pin changes were not saved'),null);else if(from==='adv'&&techDirty())toast(tr('Technical settings were not saved'),null);if(!back)pgY[from]=scrollY;pg=to;for(const k in PG)$(PG[k]).hidden=k!==to;$('gear').hidden=to!=='home';if(from==='adv')codeLock();editing=false;if(to==='adv'){pinNew();techNew();logUi()}ui();if(back)size();scrollTo(0,back?pgY[to]:0);(back?$(from==='adv'&&to==='set'?'ao':'so'):$(to==='adv'?'ah':'sh')).focus({preventScroll:true})};
 const open=to=>{show(to);try{history.pushState({pg:to},'')}catch(e){}},backUp=()=>{let h=0;try{h=history.state?.pg}catch(e){}show(UP[pg]||'home',true);if(h)try{history.back()}catch(e){}};
 $('gear').onclick=$('so').onclick=()=>open('set');$('ao').onclick=()=>open('adv');for(const b of document.querySelectorAll('.bk'))b.onclick=backUp;
 addEventListener('popstate',e=>{for(const d of document.querySelectorAll('dialog[open]'))d.close();const to=e.state?.pg||'home',o=['home','set','adv'];show(to,o.indexOf(to)<o.indexOf(pg))});try{history.scrollRestoration='manual';if(history.state?.pg)history.replaceState(null,'')}catch(e){}
@@ -1473,6 +1496,13 @@ const techPut=(v,bulbs)=>{const had=SEC.map((q,i)=>q.L.length?lenOf(i):0);S.whit
 const techKeep=()=>({shape:S.shape,white:S.white,skip:S.skip,limit:S.limit,cal:S.cal&&S.cal.map(v=>[...v]),cnt:S.cnt&&{...S.cnt}}),techBack=k=>{for(const q in k)if(k[q]===undefined)delete S[q];else S[q]=k[q];useModel();techNew();ui()};
 $('tg').onclick=()=>{const v=techRead();if(techBad(v))return techMark();const was=techKeep(),b={};for(const i of secs())if('b'+i in td)b[i]=td['b'+i];else b[i]=SEC[i].bulb;if(!E.G.top!==!v.top&&!('b4'in td))delete b[4];techPut(v,b);techNew();ui();toast(tr('Technical settings saved'),()=>techBack(was))};
 $('tu').onclick=techNew;$('tp').onclick=()=>{const was=techKeep();S.shape=null;S.white=S.skip=0;S.limit=5000;delete S.cal;delete S.cnt;useModel();techNew();ui();toast(_`Back to the ${MODELS[S.ft].n} preset`,()=>techBack(was))};
+/* Advanced: the 9-digit code for the strips, the technical settings and the pins */
+/* only to make people think twice. The code is right here for anyone to read, and the menorah itself doesn't ask for it. To change it, change this line */
+const FACTORY_CODE='250836044'; /* 25 Kislev, 8 nights, 36 lights, 44 with the shamash */
+const codeSay=m=>{$('fm').hidden=!m;$('fm').textContent=m};
+$('fc').onsubmit=e=>{e.preventDefault();const v=$('fi').value.replace(/\D/g,'');if(v!==FACTORY_CODE)return codeSay(v.length===9?tr("That's not the code."):tr('The code has 9 digits.'));$('fi').value='';codeSay('');$('fc').hidden=true;$('fs').hidden=false;log('system',tr('Factory settings opened with the code'));$('fs').querySelector('h3').focus({preventScroll:true})};
+/* leaving Advanced locks them again */
+const codeLock=()=>{$('fc').hidden=false;$('fs').hidden=true;$('fi').value='';codeSay('')};
 /* Settings: update firmware. The file goes to WLED's own /update, which refuses anything that isn't made for this menorah, and then it starts again */
 let ver='',upping=false;const upSay=m=>{$('um').hidden=!m;$('um').textContent=m};
 const verUi=()=>{$('uv').hidden=!ver;$('uv').textContent=ver==='test'?tr('Installed: a test version.'):_`Installed: version ${ver}.`};
@@ -1516,13 +1546,15 @@ $('hg').onclick=async()=>{test=null;demoStop();if(DEV){try{await ask({method:'PO
 let wh=0,ws=0,wv=1,wf=null,we=null;
 const toHSV=c=>{const[r,g,b]=c.map(v=>v/255),m=Math.max(r,g,b),d=m-Math.min(r,g,b);return[d?fr((m===r?(g-b)/d:m===g?2+(b-r)/d:4+(r-g)/d)/6):null,m?d/m:null,m]};
 const wc=v=>mul(mix(W3,hsv(wh),ws),v).map(Math.round);
-const wdraw=(keep)=>{const c=wc(wv),a=wh*2*PI,k=$('wk').style;k.left=50+Math.cos(a)*ws*50+'%';k.top=50+Math.sin(a)*ws*50+'%';k.background=css(wc(1));$('wn').style.background=css(c);$('wv').value=Math.round(wv*100);$('wv').style.background=`linear-gradient(90deg,#000,${css(wc(1))})`;$('wh').setAttribute('aria-valuenow',Math.round(wh*360));$('wh').setAttribute('aria-valuetext',hex(c));if(!keep)$('wx').value=hex(c);[...$('dots').children].forEach((b,i)=>b.setAttribute('aria-pressed',hex(ONE[i][1])===hex(c)));return c};
+/* whites on one line: candlelight at 0, pure white in the middle, cool daylight at 100. The slider stands at the nearest one to the color */
+const CANDLE=[255,140,40],DAY=[185,212,255],white=k=>k<.5?mix(CANDLE,W3,k*2):mix(W3,DAY,k*2-1),whiteOf=c=>{let b=0,m=1e9;for(let i=0;i<=100;i++){const w=white(i/100),d=Math.hypot(...w.map((v,j)=>v-c[j]));if(d<m-1e-6){m=d;b=i}}return b};
+const wdraw=(keep)=>{const c=wc(wv),a=wh*2*PI,k=$('wk').style;k.left=50+Math.cos(a)*ws*50+'%';k.top=50+Math.sin(a)*ws*50+'%';k.background=css(wc(1));$('wn').style.background=css(c);$('wv').value=Math.round(wv*100);$('wv').style.background=`linear-gradient(90deg,#000,${css(wc(1))})`;if(document.activeElement!==$('whi'))$('whi').value=whiteOf(wc(1));$('wh').setAttribute('aria-valuenow',Math.round(wh*360));$('wh').setAttribute('aria-valuetext',hex(c));if(!keep)$('wx').value=hex(c);[...$('dots').children].forEach((b,i)=>b.setAttribute('aria-pressed',hex(ONE[i][1])===hex(c)));return c};
 const wset=c=>{const[h,s,v]=toHSV(c);if(h!=null)wh=h;if(s!=null)ws=s;wv=v},wgo=keep=>wf(wdraw(keep));
 const wheel=(t,c,f,e)=>{wf=f;we=e;$('pt').textContent=t;wset(c);wdraw();$('wd').showModal();$('wd').scrollTop=0};
 const wat=e=>{const q=$('wh').getBoundingClientRect(),x=(e.clientX-q.left)/q.width*2-1,y=(e.clientY-q.top)/q.height*2-1;wh=fr(Math.atan2(y,x)/(2*PI));ws=Math.min(1,Math.hypot(x,y));if(ws<.06)ws=0;if(!wv)wv=1;wgo()};
 $('wh').onpointerdown=e=>{e.preventDefault();$('wh').setPointerCapture(e.pointerId);$('wh').focus();wat(e)};$('wh').onpointermove=e=>{if($('wh').hasPointerCapture(e.pointerId))wat(e)};
 $('wh').onkeydown=e=>{const k={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(!k)return;e.preventDefault();wh=fr(wh+k[0]/72);ws=cl(ws+k[1]*.05);wgo()};
-$('wv').oninput=e=>{wv=e.target.value/100;wgo()};$('wx').oninput=e=>{const m=e.target.value.trim().match(/^#?([0-9a-f]{6})$/i);if(m){wset(un('#'+m[1]));wgo(true)}};
+$('wv').oninput=e=>{wv=e.target.value/100;wgo()};$('whi').oninput=e=>{const v=wv||1;wset(white(e.target.value/100));wv=v;wgo()};$('whi').style.background=`linear-gradient(90deg,${[CANDLE,W3,DAY].map(css).join()})`;$('wx').oninput=e=>{const m=e.target.value.trim().match(/^#?([0-9a-f]{6})$/i);if(m){wset(un('#'+m[1]));wgo(true)}};
 $('dots').onclick=e=>{const i=e.target.dataset.c;if(i!=null){wset(ONE[i][1]);wgo()}};
 $('px').onclick=()=>$('wd').close();$('wd').onclose=()=>{we?.();we=null};$('wd').onclick=e=>{if(e.target===$('wd'))$('wd').close()};
 /* Making and changing your own themes */
@@ -1550,7 +1582,7 @@ $('lm').onclick=e=>{const l=e.target.dataset.l;if(!l)return;try{localStorage.set
 addEventListener('pointerdown',e=>{if(!e.target.closest('#lb,#lm'))langMenu(false)});addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('lm').hidden){langMenu(false);$('lb').focus()}});
 /* Starts everything. Keep it last */
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;let last=0;if(still)T=2.4;
-const frame=n=>{const dt=Math.min(.05,(n-last)/1000||0);last=n;if(!still)T+=dt*rate(tune(S.fx)[0],S.fx);else T=2.4;if(test){test.t+=dt;if(test.t>=STEPS[test.i].s)testAt(test.i+1)}else if(demo&&S.on){demo.t+=dt*rate(tune(S.fx)[0],S.fx);if(demo.t>=E.round(S.fx))demoAt(demo.i+1)}draw();requestAnimationFrame(frame)};
+const frame=n=>{const dt=Math.min(.05,(n-last)/1000||0);last=n;if(!still)T+=dt*rate(tune(S.fx)[0],S.fx);else T=2.4;if(test){test.t+=dt;if(test.t>=STEPS[test.i].s)testAt(test.i+1)}else if(demo&&S.on&&!DEV){demo.t+=dt*rate(tune(S.fx)[0],S.fx);if(demo.t>=E.round(S.fx))demoAt(demo.i+1)}draw();requestAnimationFrame(frame)};
 const devText=()=>{if(DEV){$('hl').textContent=tr("tonight's number, speed, intensity, colors and brightness")}};
 if(DEV){for(const e of document.querySelectorAll('.pre'))e.hidden=true;$('rv').hidden=true;$('later').hidden=false;$('pn1').hidden=false;$('hw').hidden=$('prt').hidden=true;poll()}
 if(DEV)$('lic').href='/license';
