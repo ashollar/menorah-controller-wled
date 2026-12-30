@@ -88,17 +88,31 @@ template <typename F> static void paintEach(F color) {
 }
 static uint32_t dim(uint32_t c, float k) { return colorMix(BLACK, c, k); }
 
+// Colors of an effect's own, in a list of n: from the first to the last for k = 0-1, or as a loop
+struct Rgb { uint8_t r, g, b; };
+static uint32_t between(const Rgb& a, const Rgb& b, float k) { return rgb(a.r + (b.r - a.r) * k, a.g + (b.g - a.g) * k, a.b + (b.b - a.b) * k); }
+static uint32_t along(const Rgb* list, int n, float k) {
+  k = clamp1(k) * (n - 1);
+  const int i = min(n - 2, (int)k);
+  return between(list[i], list[i + 1], k - i);
+}
+static uint32_t around(const Rgb* list, int n, float k) {
+  k = (k - floorf(k)) * n;
+  const int i = min(n - 1, (int)k);
+  return between(list[i], list[(i + 1) % n], smooth(k - i));
+}
+
 // The active theme. Its first two colors are WLED's own color 1 and 2 (A and B), so WLED and the remote can change them.
 static uint32_t moreColors[4];      // colors 3-6
 static uint8_t  themeSize = 2;      // 2-6
 static bool     themeSmooth = false; // blend from color to color, or clean bands
 
-// The whole theme as a loop, h = 0-1 once around
-static uint32_t themeColor(float h) {
+// The whole theme as a loop, h = 0-1 once around. blend = colors melt into each other, otherwise clean bands
+static uint32_t themeColor(float h, bool blend = themeSmooth) {
   h = (h - floorf(h)) * themeSize;
   const int i = min((int)h, themeSize - 1), next = (i + 1) % themeSize;
   auto color = [](int n) { return n < 2 ? (uint32_t)SEGCOLOR(n) : moreColors[n - 2]; };
-  return colorMix(color(i), color(next), themeSmooth ? h - i : smooth((h - i - 0.78f) / 0.22f));
+  return colorMix(color(i), color(next), blend ? h - i : smooth((h - i - 0.78f) / 0.22f));
 }
 
 // A and B for the two-color effects. On a blended theme with more than two colors they move through it slowly, half a theme apart.
