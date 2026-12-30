@@ -180,7 +180,7 @@ static const char _data_RZIG[] PROGMEM = "Colors up and down@!,!;!,!;;1;sx=128,i
 // 15. Soft clouds in every color of the theme drift across. Always blended.
 static void mode_aurora(void) {
   const double t = fxTime();
-  const float k = 1.5f + fxIntensity() * 3, slow = frac(t * 0.03);
+  const float k = strength(0.8f, 3, 8), slow = frac(t * 0.03);
   const float t1 = turn(t * 0.6), t2 = turn(t * 0.3), t3 = turn(t * 0.4), t4 = turn(t * 0.5);
   paint([&](const Pixel& p) {
     const float n = 0.5f + 0.5f * sinf(p.x * k + t1 + sinf(p.y * 4 - t2)) * cosf(p.y * 3 - t3);
@@ -253,7 +253,7 @@ static const char _data_KALEIDO[] PROGMEM = "Kaleidoscope@!,!;!,!;;1;sx=128,ix=1
 // 132. Steady color A with soft white sparkles on top. Intensity adds more.
 static void mode_glitter(void) {
   const double t = fxTime();
-  const float many = 0.08f + 0.5f * fxIntensity();
+  const float many = strength(0.04f, 0.33f, 1);
   const uint32_t A = dim(colorA(), 0.6f);
   paintEach([&](const Pixel&, unsigned i) {
     const double e = t * (0.45f + randomAt(i, 1) * 0.6f) + randomAt(i, 2) * 9; // each LED has its own rhythm

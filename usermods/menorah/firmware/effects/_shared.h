@@ -36,6 +36,12 @@ static float fxIntensity() {
   return k < 0.5f ? max(0.0f, (k - 0.1f) / 0.4f * 0.5f) : k;
 }
 
+// What intensity does to an effect: the least at 10%, normal at 50%, the most at 100%
+static float strength(float least, float normal, float most) {
+  const float z = fxIntensity();
+  return z < 0.5f ? least + (normal - least) * 2 * z : normal + (most - normal) * (2 * z - 1);
+}
+
 static uint32_t colorMix(uint32_t a, uint32_t b, float k) {
   k = clamp1(k);
   return RGBW32(R(a) + (int)lroundf((R(b) - R(a)) * k), G(a) + (int)lroundf((G(b) - G(a)) * k),

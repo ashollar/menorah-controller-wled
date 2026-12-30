@@ -6,7 +6,7 @@
 
 // 11. A slow, gentle pulse between warm yellow and white. Never goes dark. Fixed colors.
 static void mode_golden(void) {
-  const float t = turn(fxTime()), depth = 0.2f + 0.5f * fxIntensity();
+  const float t = turn(fxTime()), depth = strength(0.1f, 0.45f, 0.9f);
   paint([&](const Pixel& p) {
     const float w = 0.5f - 0.5f * cosf(t - p.q * 1.1f), k = smooth(w);
     return rgb(255, 160 + 75 * k, 20 + 180 * k, 1 - depth * (1 - w));
@@ -18,7 +18,7 @@ static const Rgb NORTH[5] = {{0,190,90}, {0,170,170}, {10,50,190}, {100,10,190},
 // 95. Curtains of green, teal and violet sway across the arms. Fixed colors.
 static void mode_north(void) {
   const double t = fxTime();
-  const float k = 3 + fxIntensity() * 5, slow = frac(t * 0.04), t1 = turn(t * 0.35), t2 = turn(t * 0.5), t3 = turn(t * 0.7);
+  const float k = strength(1.5f, 5.5f, 13), slow = frac(t * 0.04), t1 = turn(t * 0.35), t2 = turn(t * 0.5), t3 = turn(t * 0.7);
   paint([&](const Pixel& p) {
     const float w = p.x * 1.6f + 0.5f * sinf(p.y * 4 - t1) + 0.3f * sinf(p.x * 3 + t2), b = 0.5f + 0.5f * sinf(w * k + t3);
     return dim(around(NORTH, 5, w * 0.22f + slow + p.y * 0.25f), 0.35f + 0.65f * b * sqrtf(b));
@@ -30,7 +30,7 @@ static const Rgb CHARGE[7] = {{10,0,120}, {0,60,255}, {130,0,255}, {255,0,130}, 
 // 21. Pulses race up faster and faster, colors heat from deep blue to white, a held breath, then the flames blast. Fixed colors.
 static void mode_charge(void) {
   const double t = fxTime();
-  const float c = frac(t * 0.08), z = fxIntensity();
+  const float c = frac(t * 0.08), many = strength(1.5f, 3, 6);
   const uint32_t white = RGBW32(255, 255, 255, 0);
   auto overNight = [](uint32_t v) { return RGBW32(R(v), max((int)G(v), 6), max((int)B(v), 48), 0); }; // a midnight blue background
   if (c < 0.76f) {
@@ -38,7 +38,7 @@ static void mode_charge(void) {
     const float shift = 2.5f * k + 13 * k3 * k, flicker = frac(t * 7);
     const int32_t flickerBase = (int32_t)floor(t * 7);
     paint([&](const Pixel& p) {
-      const float tip = (1 - p.u) * armLen[p.arm] / fullHeight, w = frac(p.q * (2 + z * 2) - shift);
+      const float tip = (1 - p.u) * armLen[p.arm] / fullHeight, w = frac(p.q * many - shift);
       const float pulse = smooth((1 - w) * 12) * powf(w, 5 - 3 * k);
       const float body = smooth((level - p.q) * 7) * (0.16f + 0.62f * k * k), v = body + pulse * (0.65f + 0.35f * k) * (0.25f + 0.75f * calm);
       const float crackle = k > 0.55f && noise(p.q * 40, 0, flicker, flickerBase + p.arm * 9) > 0.86f - 0.1f * k ? (k - 0.55f) * 1.4f : 0;
@@ -98,11 +98,12 @@ static void mode_lava(void) {
 }
 static const char _data_LAVA[] PROGMEM = "Lava flow@!,!;;;1;sx=128,ix=128";
 
-// 74. Glowing coals at the base send sparks up through the branches. Fixed colors. Intensity adds sparks.
+// 74. Glowing coals at the base send sparks up through the branches. Fixed colors. Intensity adds sparks and coals.
 static void mode_embers(void) {
   const double t = fxTime();
-  const int n = min(15, (int)ceilf(5 + fxIntensity() * 10));
-  struct { float at, bright; int arm; } spark[15];
+  const int n = (int)(strength(2, 11, 24) + 0.5f);
+  const float height = strength(0.12f, 0.3f, 0.55f), trail = strength(0.03f, 0.06f, 0.16f);
+  struct { float at, bright; int arm; } spark[24];
   for (int i = 0; i < n; i++) {
     const double e = t * (0.16f + 0.1f * hashOf(i + 2)) + hashOf(i);
     spark[i].at = frac(e) * 1.1f;
@@ -112,13 +113,13 @@ static void mode_embers(void) {
   const float glow = frac(t * 1.1), longest = armStart[0] + armLen[0];
   const int32_t glowBase = (int32_t)floor(t * 1.1);
   paint([&](const Pixel& p) {
-    const float coal = smooth((0.3f - p.q) * 5);
+    const float coal = smooth((height - p.q) * 5);
     float h = 0.05f;
     if (coal > 0) h += coal * (0.4f + 0.35f * noise(p.q * 16, 0, glow + p.x, glowBase));
     for (int i = 0; i < n; i++) {
       if (p.arm != spark[i].arm && (p.arm != 4 || p.q >= armStart[spark[i].arm] / longest)) continue;
       const float d = spark[i].at - p.q;
-      if (d > -0.008f && d < 0.06f) h = max(h, (1 - max(0.0f, d) / 0.06f) * spark[i].bright);
+      if (d > -0.008f && d < trail) h = max(h, (1 - max(0.0f, d) / trail) * spark[i].bright);
     }
     return fireColor(h);
   });
@@ -149,14 +150,15 @@ static const char _data_VOLCANO[] PROGMEM = "Volcano@!;;;1;sx=128";
 static const Rgb SEA[6] = {{0,4,40}, {0,30,130}, {0,95,200}, {0,190,210}, {150,240,240}, {255,255,255}};
 static uint32_t seaColor(float k) { return along(SEA, 6, k); } // 0 = deep blue, 1 = white foam
 
-// 58. Bubbles of all sizes float up through blue water. Intensity adds bubbles.
+// 58. Bubbles of all sizes float up through blue water. Intensity makes more and bigger bubbles.
 static void mode_bubbles(void) {
   const double t = fxTime();
-  const int n = min(12, (int)ceilf(5 + fxIntensity() * 7));
-  struct { float x, y, r; } bubble[12];
+  const int n = (int)(strength(2, 9, 18) + 0.5f);
+  const float big = strength(0.7f, 1, 1.4f);
+  struct { float x, y, r; } bubble[18];
   for (int i = 0; i < n; i++) {
     const double e = t * (0.1f + 0.07f * hashOf(i + 8)) + hashOf(i), k = floor(e);
-    bubble[i].r = 0.045f + 0.07f * hashOf(i * 3 + k);
+    bubble[i].r = (0.045f + 0.07f * hashOf(i * 3 + k)) * big;
     bubble[i].x = (hashOf(i * 7 + k * 3) * 2 - 1) * 0.36f + 0.03f * sinf(turn(t * 1.4 + i));
     bubble[i].y = -0.12f + frac(e) * 1.3f;
   }
@@ -173,10 +175,10 @@ static void mode_bubbles(void) {
 }
 static const char _data_BUBBLES[] PROGMEM = "Bubbles@!,!;;;1;sx=128,ix=128";
 
-// 79. A wall of water sweeps across, breaks into foam, then washes back. Intensity makes it taller.
+// 79. A wall of water sweeps across, breaks into foam, then washes back. Intensity makes it taller, wider and foamier.
 static void mode_crash(void) {
   const double t = fxTime();
-  const float c = frac(t * 0.13), z = fxIntensity(), k = (c - 0.45f) / 0.55f;
+  const float c = frac(t * 0.13), tall = strength(0.3f, 0.95f, 1.7f), thin = strength(10, 5, 1.6f), foamy = strength(0.1f, 0.35f, 0.8f), k = (c - 0.45f) / 0.55f;
   const bool coming = c < 0.45f;
   const float front = coming ? -1.4f + 3 * powf(c / 0.45f, 1.5f) : 1.6f - 3 * smooth(k), lean = coming ? 0.5f : -0.3f;
   const Flow water(-t * 3), foam(t * 1.5);
@@ -186,10 +188,10 @@ static void mode_crash(void) {
     const float d = front - p.x - (p.y - 0.6f) * lean;
     if (coming) {
       if (d < 0) return seaColor(0.05f);
-      return seaColor(0.32f + 0.12f * water(p.x * 9, p.y * 14) + 0.75f * expf(-d * 5) * clamp1((0.75f + z * 0.4f - p.y) * 3 + 0.3f));
+      return seaColor(0.32f + 0.12f * water(p.x * 9, p.y * 14) + 0.75f * expf(-d * thin) * clamp1((tall - p.y) * 3 + 0.3f));
     }
     if (d < 0) return seaColor(0.05f + 0.1f * (1 - k) * noise(p.x * 12, 0, p.y * 20 + wet, wetBase));
-    return seaColor(0.3f + 0.35f * (1 - k) * foam(p.x * 11, p.y * 17) + 0.15f * expf(-d * 8));
+    return seaColor(0.3f + foamy * (1 - k) * foam(p.x * 11, p.y * 17) + 0.15f * expf(-d * 8));
   });
 }
 static const char _data_CRASH[] PROGMEM = "Crashing wave@!,!;;;1;sx=128,ix=128";
@@ -211,12 +213,12 @@ static const char _data_FALLS[] PROGMEM = "Waterfall@!,!;;;1;sx=128,ix=128";
 // 81. Jets shoot up the stem and out the arms, then fall back as droplets. Intensity makes longer jets and more drops.
 static void mode_fountain(void) {
   const double t = fxTime();
-  const float z = fxIntensity(), jet = frac(t * 0.55), fall = frac(t * 0.4);
+  const float thin = strength(8, 3.75f, 1.2f), many = strength(1, 2.5f, 5), jet = frac(t * 0.55), fall = frac(t * 0.4);
   float own[9];
   for (int a = 0; a < 9; a++) own[a] = hashOf(a * 7 + 3);
   paint([&](const Pixel& p) {
-    const float w = frac(p.q * 1.6f - jet), up = powf(w, 5 - z * 2.5f) * smooth((1 - w) * 14);
-    const float drop = p.arm == 4 ? 0 : max(0.0f, 1 - frac(p.u * (1.5f + z * 2) + fall + own[p.arm]) * 8);
+    const float w = frac(p.q * 1.6f - jet), up = powf(w, thin) * smooth((1 - w) * 14);
+    const float drop = p.arm == 4 ? 0 : max(0.0f, 1 - frac(p.u * many + fall + own[p.arm]) * 8);
     return seaColor(0.1f + 0.62f * up + 0.4f * drop);
   });
 }
@@ -247,7 +249,7 @@ static const char _data_DROPS[] PROGMEM = "Raindrops@!,!;;;1;sx=128,ix=128";
 // 83. Sunlight shimmers through deep water. Intensity makes wider patches of light.
 static void mode_deep(void) {
   const double t = fxTime();
-  const float k = 7 - fxIntensity() * 4, t1 = turn(t * 0.7), t2 = turn(t * 0.4), t3 = turn(t * 0.55), t4 = turn(t * 0.5);
+  const float k = strength(14, 5, 1.5f), t1 = turn(t * 0.7), t2 = turn(t * 0.4), t3 = turn(t * 0.55), t4 = turn(t * 0.5);
   paint([&](const Pixel& p) {
     const float x = p.x * 4, y = p.y * 9, a = sinf(x + t1 + sinf(y * 0.8f + t2) * 1.4f), b = sinf(y - t3 + sinf(x * 0.9f - t4) * 1.6f);
     return seaColor(0.14f + p.y * 0.24f + powf(max(0.0f, 1 - fabsf(a + b) / 2), k) * 0.5f);
@@ -257,11 +259,11 @@ static const char _data_DEEP[] PROGMEM = "Underwater@!,!;;;1;sx=128,ix=128";
 
 // ---- Sky and nature ----
 
-// 52. The trunk grows, branches bud and blossom, then autumn colors fall away. Fixed colors. Intensity adds blossoms.
+// 52. The trunk grows, branches bud and blossom, then autumn colors fall away. Fixed colors. Intensity adds leaves and blossoms.
 static void mode_tree(void) {
   const double t = fxTime();
-  const float c = frac(t * 0.045), blossoms = 0.3f + fxIntensity() * 0.3f, breeze = turn(t * 2), end = 1 - smooth((c - 0.94f) / 0.06f);
-  const float grown = smooth(c / 0.22f) * 1.05f, leaves = clamp1((c - 0.2f) / 0.18f) * 1.05f, turned = clamp1((c - 0.58f) / 0.16f) * 1.1f, fallen = clamp1((c - 0.76f) / 0.15f) * 1.1f;
+  const float c = frac(t * 0.045), blossoms = strength(0, 0.45f, 1), breeze = turn(t * 2), end = 1 - smooth((c - 0.94f) / 0.06f);
+  const float grown = smooth(c / 0.22f) * 1.05f, leaves = clamp1((c - 0.2f) / 0.18f) * strength(0.35f, 1.05f, 1.05f), turned = clamp1((c - 0.58f) / 0.16f) * 1.1f, fallen = clamp1((c - 0.76f) / 0.15f) * 1.1f;
   const float bloom = smooth((c - 0.36f) / 0.06f) * (1 - smooth((c - 0.5f) / 0.08f));
   const bool falling = c > 0.76f && c < 0.97f;
   constexpr int LEAVES = 26; // they fall straight down through the air, lighting each arm only where they cross it
@@ -299,7 +301,7 @@ static const char _data_TREE[] PROGMEM = "Growing tree@!,!;;;1;sx=128,ix=128";
 // 56. Spiral arms of blue and violet turn around a golden core. Fixed colors. Intensity makes wider arms.
 static void mode_galaxy(void) {
   const double t = fxTime();
-  const float k = 3 - fxIntensity() * 2, spin = turn(t * 0.8);
+  const float k = strength(6, 2, 0.5f), spin = turn(t * 0.8);
   paintEach([&](const Pixel& p, unsigned i) {
     const float x = p.x * WIDE, y = p.y - 0.62f, d = hypotf(x, y), v = powf(0.5f + 0.5f * cosf(2 * atan2f(y, x) - 7 * logf(d + 0.06f) + spin), k);
     uint32_t o = dim(colorMix(RGBW32(190, 60, 255, 0), RGBW32(20, 70, 255, 0), d * 2.4f), 0.08f + v * 0.85f * expf(-d * 0.9f));
@@ -311,11 +313,12 @@ static void mode_galaxy(void) {
 }
 static const char _data_GALAXY[] PROGMEM = "Galaxy@!,!;;;1;sx=128,ix=128";
 
-// 59. Streaks cross the whole menorah at one angle, over a night sky. Fixed colors. Intensity adds meteors.
+// 59. Streaks cross the whole menorah at one angle, over a night sky. Fixed colors. Intensity makes more, wider and longer meteors.
 static void mode_meteors(void) {
   const double t = fxTime();
-  const int n = min(9, (int)ceilf(4 + fxIntensity() * 5));
-  struct { float x, y; } meteor[9];
+  const int n = (int)(strength(1, 7, 14) + 0.5f);
+  const float wide = strength(0.016f, 0.022f, 0.032f), fade = strength(8, 5, 2.5f);
+  struct { float x, y; } meteor[14];
   for (int i = 0; i < n; i++) {
     const double e = t * (0.3f + 0.2f * hashOf(i + 2)) + hashOf(i * 3);
     meteor[i] = {(hashOf(floor(e) * 7 + i * 5) - 0.5f) * 0.95f, 0.75f - frac(e) * 2.1f};
@@ -330,8 +333,8 @@ static void mode_meteors(void) {
       o = colorAdd(o, dim(RGBW32(200, 215, 255, 0), star * star * star * 0.5f));
     }
     for (int m = 0; m < n; m++) {
-      const float d = y - meteor[m].y, w = bell(x - meteor[m].x, 0.022f);
-      if (d > -0.02f && w > 0) o = colorAdd(o, dim(colorMix(white, RGBW32(70, 130, 255, 0), d * 3), w * expf(-max(0.0f, d) * 5)));
+      const float d = y - meteor[m].y, w = bell(x - meteor[m].x, wide);
+      if (d > -0.02f && w > 0) o = colorAdd(o, dim(colorMix(white, RGBW32(70, 130, 255, 0), d * 3), w * expf(-max(0.0f, d) * fade)));
     }
     return o;
   });
@@ -352,7 +355,7 @@ struct Shell {
 static Shell shells[3];                                         // too big for the stack
 constexpr float CLIMB = 1.15f;                                 // seconds
 
-static void launch(Shell& s, int n, float time, int stars) {
+static void launch(Shell& s, int n, float time, int stars, float size) {
   static const Rgb BRIGHT[7] = {{255,20,30}, {30,90,255}, {20,255,70}, {170,40,255}, {255,60,150}, {0,220,255}, {255,130,10}};
   auto pick = [&](float k) { const Rgb& c = BRIGHT[(int)k % 7]; return RGBW32(c.r, c.g, c.b, 0); };
   s.flying = time >= 0 && time <= 5.2f;
@@ -376,7 +379,7 @@ static void launch(Shell& s, int n, float time, int stars) {
       Star& star = s.star[g][j];
       const float r1 = randomAt(n * 90 + g * 9 + j, 3), r2 = randomAt(n * 90 + g * 9 + j, 4);
       const bool core = j < stars * 0.35f;
-      const float reach = (core ? 12 + 14 * r1 : 34 + 34 * r1) * (down ? 0.6f : 1), age = q / ((willow ? 2.3f : 1.35f) + r2 * 1.1f);
+      const float reach = (core ? 12 + 14 * r1 : 34 + 34 * r1) * size * (down ? 0.6f : 1), age = q / ((willow ? 2.3f : 1.35f) + r2 * 1.1f);
       star.at = reach * (1 - x) - drop;
       star.bright = 0;
       if (age > 1 || star.at < -3) continue;
@@ -388,7 +391,7 @@ static void launch(Shell& s, int n, float time, int stars) {
   }
 }
 
-static uint32_t shellAt(const Shell& s, const Pixel& p, float r, float r2, int stars, float z) {
+static uint32_t shellAt(const Shell& s, const Pixel& p, float r, float r2, int stars, float crackle, float pops) {
   if (!s.flying) return BLACK;
   if (!s.burst) { // the shell climbs the stem, with sparks behind it
     if (p.arm != 4) return BLACK;
@@ -412,35 +415,35 @@ static uint32_t shellAt(const Shell& s, const Pixel& p, float r, float r2, int s
     o = colorAdd(o, dim(c, f * star.bright));
   }
   const bool crackles = s.kind == 1 || s.kind == 2;
-  if (D < 56 && r2 < (crackles ? 0.12f + z * 0.4f : z * 0.14f)) { // each LED can pop once
+  if (D < 56 && r2 < (crackles ? crackle : pops)) { // each LED can pop once
     const float w = q - 0.7f - 1.7f * r;
     if (w > 0) o = colorAdd(o, dim(s.kind == 1 ? RGBW32(255, 200, 110, 0) : RGBW32(255, 245, 225, 0), expf(-w * 8) * 0.95f));
   }
   return colorAdd(o, dim(s.flash, expf(-q * 13 - D / 16)));
 }
 
-// 60. Shells climb the stem and burst into the branches: stars that streak, slow, droop and burn out. Intensity adds stars and crackle.
+// 60. Shells climb the stem and burst into the branches: stars that streak, slow, droop and burn out. Intensity makes bigger bursts, with more stars and crackle.
 static void mode_fireworks(void) {
   const double t = fxTime();
-  const float z = fxIntensity();
-  const int stars = 4 + (int)(z * 5 + 0.5f), last = (int)floor(t / 2.9);
-  for (int i = 0; i < 3; i++) { const int n = last - 2 + i; launch(shells[i], n, (float)(t - n * 2.9 - hashOf(n + 5) * 1.1), stars); }
+  const float size = strength(0.5f, 1, 1.4f), crackle = strength(0.03f, 0.32f, 0.6f), pops = strength(0, 0.07f, 0.25f);
+  const int stars = (int)(strength(2, 7, 9) + 0.5f), last = (int)floor(t / 2.9);
+  for (int i = 0; i < 3; i++) { const int n = last - 2 + i; launch(shells[i], n, (float)(t - n * 2.9 - hashOf(n + 5) * 1.1), stars, size); }
   paintEach([&](const Pixel& p, unsigned i) {
     const float r = randomAt(i, 1), r2 = randomAt(i, 2);
     uint32_t o = BLACK;
-    for (const Shell& s : shells) o = colorAdd(o, shellAt(s, p, r, r2, stars, z));
+    for (const Shell& s : shells) o = colorAdd(o, shellAt(s, p, r, r2, stars, crackle, pops));
     return o;
   });
 }
 static const char _data_FIREWORKS[] PROGMEM = "Fireworks@!,!;;;1;sx=128,ix=128";
 
-// 39. A waving flag: stars on blue at the upper left, red and white stripes. Fixed colors. Intensity makes more stars twinkle.
+// 39. A waving flag: stars on blue at the upper left, red and white stripes. Fixed colors. Intensity makes a stronger wave and more twinkling stars.
 static void mode_america(void) {
   const double t = fxTime();
-  const float stars = 0.1f + fxIntensity() * 0.2f, wind = turn(t * 2.4);
+  const float stars = strength(0.04f, 0.2f, 1), depth = strength(0.03f, 0.28f, 0.45f), wind = turn(t * 2.4);
   const uint32_t white = RGBW32(255, 255, 255, 0), red = RGBW32(255, 0, 0, 0), blue = RGBW32(0, 20, 255, 0);
   paintEach([&](const Pixel& p, unsigned i) {
-    const float w = 0.72f + 0.28f * sinf(p.x * 5 - wind + p.y * 2);
+    const float w = 1 - depth + depth * sinf(p.x * 5 - wind + p.y * 2);
     if (p.x < -0.02f && p.y > 0.62f) {
       const float r = randomAt(i, 1), twinkle = randomAt(i, 2) < stars ? max(0.0f, sinf(frac(t * (0.25f + r * 0.3f) + r * 9) * (float)TWO_PI)) : 0;
       return colorMix(dim(blue, w), white, twinkle * twinkle);

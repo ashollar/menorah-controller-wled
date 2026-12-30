@@ -25,4 +25,6 @@ const fadehue=n=>S.pal?.c?even(S.pal.c,n/S.pal.c.length):hsv(n/6),stephue=n=>S.p
 const hue=h=>S.pal?.c?(S.pal.s?even:band)(S.pal.c,h):hsv(h);
 /* things falling straight down through the air, lighting each arm only where they cross it. n pieces, v speed, w sway, r size */
 const falling=(p,t,n,v,w,r,seed)=>{const x=p.x*.39,y=p.y;let o=0;for(let i=0;i<n;i++){const z=hash(i*3+seed),e=t*v*(.6+.8*z)+hash(i*7+seed),k=Math.floor(e),X=(hash(i*11+k*5+seed)-.5)*.84+w*Math.sin(t*(.7+z)+i*2),dx=Math.abs(x-X),R=r*(.6+.8*z);if(dx>R*2.5)continue;const dy=y-(1.08-frac(e)*1.16);if(dy<-R*2.5||dy>R*5)continue;o=Math.max(o,gs(dx,R)*(dy<0?gs(dy,R):gs(dy,R*2))*(.55+.45*z))}return o};
+/* what intensity does to an effect: the least at 10%, normal at 50%, the most at 100% */
+const strength=(s,least,normal,most)=>s.z<.5?least+(normal-least)*2*s.z:normal+(most-normal)*(2*s.z-1);
 const DRAW={};

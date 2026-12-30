@@ -93,7 +93,7 @@ DRAW.rzig=(p,t,s)=>hue(p.u*(.3+s.z)+(p.a%2?1:-1)*t*.15);
 
 
 /* 15 Aurora */
-DRAW.aurora=(p,t,s)=>{const n=.5+.5*Math.sin(p.x*(1.5+s.z*3)+t*.6+Math.sin(p.y*4-t*.3))*Math.cos(p.y*3-t*.4);return mul(stripe((n+t*.03)*S.pal.c.length,1),.4+.6*(.5+.5*Math.sin(p.x*2-t*.5+p.y*5)))};
+DRAW.aurora=(p,t,s)=>{const n=.5+.5*Math.sin(p.x*strength(s,.8,3,8)+t*.6+Math.sin(p.y*4-t*.3))*Math.cos(p.y*3-t*.4);return mul(stripe((n+t*.03)*S.pal.c.length,1),.4+.6*(.5+.5*Math.sin(p.x*2-t*.5+p.y*5)))};
 
 /* 109 Color fade */
 DRAW.rall=(p,t,s)=>fadehue(t/3);
@@ -117,7 +117,7 @@ DRAW.flip=(p,t,s)=>mix(s.A,s.B,edge(XY(p,t*.8)[1],.02));
 DRAW.kaleido=(p,t,s)=>{const[x,y]=XY(p),n=6,a=Math.abs(frac(Math.atan2(y,x)/(2*PI)*n+t*.08)-.5)*2,d=Math.hypot(x,y);return mix(s.B,s.A,cl((Math.sin(d*(16+s.z*18)-t*1.8+a*3)+Math.cos(a*5+t*.7))*1.6+.5))};
 
 /* 132 Glitter */
-DRAW.glitter=(p,t,s)=>{const e=t*(.45+p.r*.6)+p.r2*9,n=Math.floor(e),v=hash(p.i*1.3+n*5.1)<.08+.5*s.z?Math.sin(PI*(e-n))**4:0;return mix(mul(s.A,.6),[255,255,255],v)};
+DRAW.glitter=(p,t,s)=>{const e=t*(.45+p.r*.6)+p.r2*9,n=Math.floor(e),v=hash(p.i*1.3+n*5.1)<strength(s,.04,.33,1)?Math.sin(PI*(e-n))**4:0;return mix(mul(s.A,.6),[255,255,255],v)};
 
 
 /* 77 Fire in your colors */

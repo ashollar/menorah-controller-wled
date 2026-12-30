@@ -64,7 +64,7 @@ static const char _data_BOUNCE[] PROGMEM = "Bouncing lights@!,!;!,!;;1;sx=128,ix
 // 5. One big ball of A bounces across a menorah lit in B.
 static void mode_ball(void) {
   const double t = fxTime();
-  const float bx = 0.34f * (zigzag(t * 0.13) * 2 - 1), by = 0.17f + 0.62f * fabsf(sinf(turn(t * 1.35))), size = 0.1f + fxIntensity() * 0.12f;
+  const float bx = 0.34f * (zigzag(t * 0.13) * 2 - 1), by = 0.17f + 0.62f * fabsf(sinf(turn(t * 1.35))), size = strength(0.06f, 0.16f, 0.34f);
   const uint32_t A = colorA(), B = colorB();
   paint([&](const Pixel& p) { return colorMix(B, A, edge(size - hypotf(p.x * WIDE - bx, p.y - by), 0.02f)); });
 }
@@ -73,7 +73,7 @@ static const char _data_BALL[] PROGMEM = "Bouncing ball@!,!;!,!;;1;sx=128,ix=128
 // 7. A long stick of A hangs from the top and swings across the branches over B. Intensity makes it thicker.
 static void mode_pendulum(void) {
   const double t = fxTime();
-  const float w = 0.024f + fxIntensity() * 0.03f;
+  const float w = strength(0.014f, 0.039f, 0.11f);
   float sn[8], cs[8];
   for (int i = 0; i < 8; i++) { const float a = 0.72f * cosf(turn((t - i * 0.035) * 1.7)); sn[i] = sinf(a); cs[i] = cosf(a); } // the stick and 7 fading copies
   const uint32_t A = colorA(), B = colorB();
@@ -152,12 +152,12 @@ static const char _data_STACK[] PROGMEM = "Falling blocks@!,!;!,!;;1;sx=128,ix=1
 // 47. Big soft blobs of A rise, merge and split in B.
 static void mode_blobs(void) {
   const double t = fxTime();
-  const float z = fxIntensity();
+  const float bigger = strength(0, 0.025f, 0.055f);
   float x[5], y[5], size[5];
   for (int i = 0; i < 5; i++) {
     x[i] = 0.27f * sinf(turn(t * (0.23 + i * 0.05) + i * 2.1));
     y[i] = 0.5f + 0.5f * sinf(turn(t * (0.31 + i * 0.04) + i * 1.7));
-    size[i] = squared(0.07f + 0.05f * hashOf(i + 3) + z * 0.05f);
+    size[i] = squared(0.07f + 0.05f * hashOf(i + 3) + bigger);
   }
   const uint32_t A = colorA(), B = colorB();
   paint([&](const Pixel& p) {
@@ -171,7 +171,7 @@ static const char _data_BLOBS[] PROGMEM = "Lava lamp@!,!;!,!;;1;sx=128,ix=128";
 // 50. Two lights chase each other in a figure eight, over a dim B. Intensity makes them bigger.
 static void mode_orbit(void) {
   const double t = fxTime();
-  const float w = 0.05f + fxIntensity() * 0.05f;
+  const float w = strength(0.035f, 0.075f, 0.16f);
   float x[11], y[11]; // the light and 10 fading copies behind it. The other light is the same, upside down and mirrored
   for (int i = 0; i < 11; i++) { const float q = turn(t * 1.2 - i * 0.085); x[i] = 0.33f * sinf(q); y[i] = 0.26f * sinf(2 * q); }
   const uint32_t A = colorA(), other = colorMix(colorB(), RGBW32(255, 255, 255, 0), 0.5f), back = dim(colorB(), 0.16f);
@@ -191,9 +191,9 @@ static const char _data_ORBIT[] PROGMEM = "Orbiting lights@!,!;!,!;;1;sx=128,ix=
 // 35. Each arm launches its own shooting light in A, over B. Intensity makes longer tails.
 static void mode_comets(void) {
   const double t = fxTime();
-  const float length = 0.2f + fxIntensity() * 0.5f;
+  const float length = strength(0.1f, 0.45f, 1.2f), way = max(1.5f, 1 + length); // far enough for the whole tail to leave the arm
   float head[9];
-  for (int a = 0; a < 9; a++) { const float r = hashOf(a + 3); head[a] = frac(t * (0.35f + r * 0.25f) + r * 5) * 1.5f; }
+  for (int a = 0; a < 9; a++) { const float r = hashOf(a + 3); head[a] = frac(t * (0.35f + r * 0.25f) + r * 5) * way; }
   const uint32_t A = colorA(), B = colorB();
   paint([&](const Pixel& p) {
     const float d = head[p.arm] - p.u;
@@ -205,7 +205,7 @@ static const char _data_COMETS[] PROGMEM = "Comets@!,!;!,!;;1;sx=128,ix=128";
 // 131. Soft spots pop up all over, each in a color of the theme. Intensity adds more.
 static void mode_confetti(void) {
   const double t = fxTime();
-  const float many = 0.25f + 0.7f * fxIntensity();
+  const float many = strength(0.1f, 0.6f, 1);
   const uint32_t back = dim(themeStep(0), 0.07f);
   paint([&](const Pixel& p) {
     const float q = p.u * armLen[p.arm] / 2.2f; // a spot is 2.2 inches
@@ -222,7 +222,7 @@ static const char _data_CONFETTI[] PROGMEM = "Confetti@!,!;!,!;;1;sx=128,ix=128"
 
 // 18. A pulse in A climbs the stem and splits at every branch, over a background of B.
 static void mode_rise(void) {
-  const float pulse = frac(fxTime() * 0.32) * 1.5f, length = 0.04f + fxIntensity() * 0.7f;
+  const float length = strength(0.05f, 0.39f, 1.2f), pulse = frac(fxTime() * 0.32) * max(1.5f, 1 + length);
   const uint32_t A = colorA(), B = colorB();
   paint([&](const Pixel& p) {
     const float d = pulse - p.q;
@@ -305,13 +305,13 @@ static void travelers(bool both, int n, float speed, float tail) {
 
 // 24. A light walks the whole menorah: up the stem, out an arm, back, and on to the next. Intensity adds lights.
 static void mode_travel(void) {
-  travelers(false, 1 + (int)(fxIntensity() * 3.4f + 0.5f), 105, 13);
+  travelers(false, (int)(strength(1, 3, 7) + 0.5f), 105, 13);
 }
 static const char _data_TRAVEL[] PROGMEM = "Traveling light@!,!;!,!;;1;sx=128,ix=128";
 
 // 26. Two lights climb together, one on each side, and meet at the stem every time. Intensity adds pairs.
 static void mode_twins(void) {
-  travelers(true, 1 + (int)(fxIntensity() * 2 + 0.5f), 70, 12);
+  travelers(true, (int)(strength(1, 2, 5) + 0.5f), 70, 12);
 }
 static const char _data_TWINS[] PROGMEM = "Twin travelers@!,!;!,!;;1;sx=128,ix=128";
 
@@ -330,7 +330,7 @@ static const char _data_PAINT[] PROGMEM = "Painter@!;!,!;;1;sx=128";
 
 // 28. Light sweeps across as if the menorah were turning. Intensity makes it wider.
 static void mode_spin(void) {
-  const float a = turn(fxTime() * 1.7) - (float)PI, k = 5 - fxIntensity() * 4;
+  const float a = turn(fxTime() * 1.7) - (float)PI, k = strength(12, 3, 0.6f);
   const uint32_t A = colorA(), B = dim(colorB(), 0.15f);
   paint([&](const Pixel& p) { return colorMix(B, A, powf(max(0.0f, cosf(p.x * 1.7f - a)), k)); });
 }
@@ -340,7 +340,7 @@ static const char _data_SPIN[] PROGMEM = "Dreidel spin@!,!;!,!;;1;sx=128,ix=128"
 static void mode_dreidel(void) {
   const double t = fxTime();
   const float tilt = 0.16f * sinf(turn(t * 1.1)), cs = cosf(tilt), sn = sinf(tilt), dx = 0.05f * sinf(turn(t * 0.6));
-  const float size = 1.05f + fxIntensity() * 0.5f, spin = (float)fmod(t * 1.6, 2);
+  const float size = strength(0.7f, 1.3f, 1.6f), spin = (float)fmod(t * 1.6, 2);
   const uint32_t A = colorA(), B = colorB(), shade = colorMix(BLACK, A, 0.45f);
   paint([&](const Pixel& p) {
     const float a = p.x * WIDE, b = p.y - 0.6f, x = (a * cs + b * sn - dx) / size, y = (b * cs - a * sn) / size;
@@ -354,7 +354,7 @@ static const char _data_DREIDEL[] PROGMEM = "Spinning dreidel@!,!;!,!;;1;sx=128,
 
 // 66. A beam of A swings down from the shamash across every arm. Intensity makes it wider.
 static void mode_lighthouse(void) {
-  const float a = -(float)PI / 2 + sinf(turn(fxTime() * 0.9)) * 1.35f, w = 0.16f + fxIntensity() * 0.35f;
+  const float a = -(float)PI / 2 + sinf(turn(fxTime() * 0.9)) * 1.35f, w = strength(0.1f, 0.335f, 0.9f);
   const uint32_t A = colorA(), B = colorB();
   paint([&](const Pixel& p) { return colorMix(B, A, beam(p, 0, 1, a, w)); });
 }
@@ -363,7 +363,7 @@ static const char _data_LIGHTHOUSE[] PROGMEM = "Shamash lighthouse@!,!;!,!;;1;sx
 // 68. Two beams of A from the ground sway and cross over the menorah, over B. Intensity makes them wider.
 static void mode_search(void) {
   const double t = fxTime();
-  const float w = 0.07f + fxIntensity() * 0.12f, a = 1.05f + 0.42f * sinf(turn(t * 0.8)), b = (float)PI - 1.05f + 0.42f * sinf(turn(t * 0.63 + 1));
+  const float w = strength(0.05f, 0.13f, 0.32f), a = 1.05f + 0.42f * sinf(turn(t * 0.8)), b = (float)PI - 1.05f + 0.42f * sinf(turn(t * 0.63 + 1));
   const uint32_t A = colorA(), B = colorB();
   paint([&](const Pixel& p) { return colorMix(B, A, max(beam(p, -1.3f, -0.1f, a, w), beam(p, 1.3f, -0.1f, b, w))); });
 }
