@@ -1,0 +1,93 @@
+# Builds the menorah firmware on GitHub. It only runs when someone presses the button:
+# Actions > Build menorah firmware > Run workflow. It builds the branch next, unless another one is typed in.
+#   Version empty:  a test build. The file is at the bottom of the run's page for 30 days.
+#   Version 1.0.0:  also makes a release with that number: menorah-update.bin and menorah-update.json.
+name: Build menorah firmware
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version for a release, like 1.0.0. Leave empty for a test build'
+        type: string
+        default: ''
+      branch:
+        description: 'What to build'
+        type: string
+        default: next
+
+permissions:
+  contents: write # for making the release
+
+concurrency: menorah-build
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash # stops at the first thing that fails, also inside a pipe
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch }}
+
+      - name: Check the version number
+        if: inputs.version != ''
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::The version has to look like 1.0.0"; exit 1; }
+          if gh release view "v$VERSION" >/dev/null 2>&1 || git ls-remote --exit-code --tags origin "v$VERSION" >/dev/null; then echo "::error::Version $VERSION already exists. Pick a higher one"; exit 1; fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Test
+        run: |
+          python usermods/menorah/make_page.py check
+          cd nano-flash/menorah-tests
+          for f in t inputs; do g++ -std=gnu++17 -fsanitize=address,undefined -I. $f.cpp -o /tmp/$f 2>/dev/null; (cd /tmp && ./$f | tail -1); done
+          g++ -std=gnu++17 -O1 -I. match.cpp -o /tmp/match 2>/dev/null
+          /tmp/match | node match.js | tee /tmp/match.txt | tail -1
+          grep -q ', 0 not the same' /tmp/match.txt
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            ~/.buildcache
+          key: menorah-${{ hashFiles('platformio.ini', 'platformio_override.ini') }}-${{ github.sha }}
+          restore-keys: menorah-${{ hashFiles('platformio.ini', 'platformio_override.ini') }}-
+
+      - name: Build
+        run: |
+          npm ci
+          pip install -r requirements.txt
+          pio run -e menorah_nano
+
+      - name: Name the files
+        run: |
+          mkdir out
+          cp .pio/build/menorah_nano/firmware.bin out/menorah-update.bin
+          jq -n --arg version "${VERSION:-test}" --arg commit "$(git rev-parse HEAD)" --arg made "$(date -u +%F)" --arg sha256 "$(sha256sum out/menorah-update.bin | cut -d' ' -f1)" --argjson bytes "$(stat -c %s out/menorah-update.bin)" \
+            '{version: $version, file: "menorah-update.bin", board: "Arduino Nano ESP32", bytes: $bytes, sha256: $sha256, made: $made, commit: $commit}' > out/menorah-update.json
+          cat out/menorah-update.json | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: menorah-update-${{ inputs.version || 'test' }}
+          path: out/
+          retention-days: 30
+
+      - name: Make the release
+        if: inputs.version != ''
+        run: gh release create "v$VERSION" out/menorah-update.bin out/menorah-update.json --target "$(git rev-parse HEAD)" --title "Menorah firmware $VERSION" --generate-notes
