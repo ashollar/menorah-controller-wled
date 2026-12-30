@@ -25,7 +25,7 @@ Never edit `homepage.html`, `menorah_page.h` or `effect_starts.h`. They are made
 ## How the firmware works
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph IN[Inputs]
     A[Remote]
     B[Phone page]
