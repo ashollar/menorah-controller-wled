@@ -1,0 +1,14 @@
+<!-- Pop-ups: Count LEDs, line up the lights -->
+<dialog id="nd" aria-labelledby="nt"><div class="dh"><h2 id="nt">Count LEDs</h2><button class="go" id="nx">Done</button></div><div class="cf">
+  <p>Add LEDs until the red one sits on the very last LED of the strip. If the red one disappears, you went past the end, so go back until you see it.</p>
+  <div class="sc ch" id="np" role="group" aria-label="Strip to count"></div>
+  <div class="nn"><button data-n="-1" aria-label="One less">−1</button><label><input id="ni" type="text" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="LEDs lit"><small>LEDs lit</small></label><button data-n="1" aria-label="One more">+1</button></div>
+  <div class="nb"><button data-n="-10">−10</button><button data-n="10">+10</button><button data-n="50">+50</button><button id="na"></button></div>
+  <button class="go" id="ng"></button><p class="soft" id="ne" role="status"></p>
+  <p class="soft" id="nh"></p></div></dialog>
+<dialog id="kd" aria-labelledby="kt"><div class="dh"><h2 id="kt">Line up the lights</h2><button id="kx">Cancel</button><button class="go" id="kg">Save</button></div><div class="cf" id="ks">
+  <p>Watch the line move up and down. It should stay level across the whole menorah. Pick a part that's off, shown in yellow, and move it until it matches.</p>
+  <div class="sc ch" id="kp" role="group" aria-label="Part to adjust"></div>
+  <div class="kr"><span>Move the light</span><button id="kd1" aria-label="Down">↓</button><b id="ko" aria-live="polite"></b><button id="ku1" aria-label="Up">↑</button></div>
+  <div class="kr"><span>Number of LEDs</span><button id="kc0" aria-label="One less">−</button><b id="kn" aria-live="polite"></b><button id="kc1" aria-label="One more">+</button></div><p class="soft" id="kb"></p>
+  <div class="row"><button id="kf">Runs backwards</button><button id="kr0">Reset this part</button><button id="kra">Back to factory setup</button></div></div></dialog>

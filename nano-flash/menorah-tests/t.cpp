@@ -1,4 +1,4 @@
-#include "/home/claude/src/WLED/usermods/menorah/menorah.cpp"
+#include "../../usermods/menorah/menorah.cpp"
 #include <cassert>
 #include <chrono>
 Strip strip;Srv server;Wf WiFi;

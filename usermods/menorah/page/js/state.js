@@ -1,0 +1,17 @@
+/* What is remembered: on this phone in the preview, on the menorah when the page runs there */
+const START=['rise','aup','bumper','bounce','pendulum','ball','count','dreidel','rrays','bonfire','supb','coutb','golden'],MAX=20;
+/* cut effects in a list saved earlier turn into the one that took their place */
+const MOVED={rup:'supb',rainbow:'supb',arrows:'aup',rring:'coutb',spinrays:'rrays',chase:'sup',rbands:'sup',rdown:'sdnb',rside:'srtb',rmid:'soutb',ripple:'soutb',fade:'rall',split:'rarms',blades:'rpin',swirl:'jswirl',twinkle:'glitter',soft:'aurora',plasma:'blobs',ceremony:'count'};
+/* state. In the finished page load() and save() talk to the controller, so every phone and the remote share one list */
+/* REVIEW ONLY, comes out before the real build: effects marked for deletion, kept apart from the settings so a hard reset doesn't lose them */
+/* on the controller DEV becomes the list of effects its firmware has. Here it's 0: a preview with everything */
+const DEV=0;
+const CKEY='bol-cut';let cut=new Set(DEV?FX.filter(f=>!DEV.includes(f.no)).map(f=>f.id):[]);if(!DEV)try{cut=new Set((JSON.parse(localStorage.getItem(CKEY))||[]).filter(i=>by[i]))}catch(e){}
+const begin=()=>{const L=START.filter(i=>!cut.has(i));return L.length?L:[FX.find(f=>!cut.has(f.id)).id]};
+const KEY='bol-home-2',DEF=()=>({on:1,night:5,mode:'sun',delay:0,eco:'off',bri:5,fx:'rise',mine:begin(),own:[],sel:CS[0].id,live:CS[0].c,sm:0,tune:{},ft:10,board:'nano',pins:{},co:0,st:0,lock:0,pair:[]});
+Object.assign(S,DEF());try{let o=JSON.parse(localStorage.getItem(KEY));if(o&&!('live' in o)){o.own=(o.cs||[]).filter(c=>c.id[0]==='u'&&c.c).map(c=>({...c,c:c.c[1]?c.c:[c.c[0],[0,0,0]]}));delete o.cs;delete o.sel;delete o.sh}
+  if(o){Object.assign(S,o);S.mine=[...new Set(S.mine.map(i=>MOVED[i]||i))].filter(i=>by[i]&&!cut.has(i));S.fx=MOVED[S.fx]||S.fx;if(!S.mine.length)S.mine=begin();if(!by[S.fx]||cut.has(S.fx))S.fx=S.mine[0]}}catch(e){}
+if(!S.live){const q=CS.find(c=>c.id==='Full color');S.live=q.c.map(c=>[...c]);S.sm=1;S.sel=q.id} /* saved before Rainbow was a theme like the others */
+useModel();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(demo?{...S,...demo.was}:S))}catch(e){}},tune=id=>S.tune[id]||[128,128];
+let T=0,warm=false,editing=false,undo=null,tt=0;

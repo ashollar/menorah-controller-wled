@@ -1,0 +1,12 @@
+/* The sideways rows and their cards */
+.sh{display:flex;justify-content:space-between;align-items:center;gap:8px}.ar .a{min-width:44px;padding:0}@media(hover:none),(max-width:559px){.ar .a{display:none}}
+/* sideways rows run to the screen edges */
+.sc{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:var(--g);margin-inline:calc(var(--g)*-1);padding:4px var(--g) 12px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.fx{flex:0 0 148px;scroll-snap-align:start;background:var(--mid);border-radius:16px;overflow:hidden;display:grid;grid-template-rows:1fr auto}
+.ton .fx,.ton .sm{background:#13264f}.fx.on{background:var(--ink);color:#03050b}
+.fx .run{background:none!important;border-radius:0;padding:0 0 10px;display:grid;align-content:start;text-align:start;font-weight:650;line-height:1.2}
+.fx canvas{width:100%;height:132px;background:#03050b;margin-bottom:8px;pointer-events:none}.fx .run span{padding:0 10px}.fx .run small{display:block;font-size:13px;font-weight:400;color:var(--soft)}.fx.on small{color:#3c4a6b}
+.fx .ed,.fx .tg{margin:0 8px 8px}.ed{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ed button{padding:0;color:var(--ink)}.ed :last-child{grid-column:1/-1}
+.fx .tg{background:var(--sun);color:#03050b;font-weight:700}.fx .tg[data-in]{background:var(--key);color:var(--ink);font-weight:400}
+.ch{display:flex;gap:8px}.fl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center}.fl>span{font-weight:700}.fl .sc{margin-inline-start:0;padding-inline-start:0;scroll-padding-inline-start:0}.fl button:disabled{opacity:.45}.ch button{flex:none;white-space:nowrap;border-radius:22px}.ton .ch button[aria-pressed=false]{background:#13264f}
+.txt{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px}

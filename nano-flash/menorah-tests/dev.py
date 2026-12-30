@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 P=subprocess.Popen(['/tmp/host/sim'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True);K=threading.Lock();down=False;posts=[];counts=[]
 def do(l):
     with K: P.stdin.write(l+'\n');P.stdin.flush();return P.stdout.readline().strip()
-h=open('/home/claude/src/WLED/usermods/menorah/menorah_page.h').read();page=bytes(map(int,re.search(r'\{(.*)\}',h,re.S)[1].strip().strip(',').split(',')))
+h=open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'../../usermods/menorah/menorah_page.h')).read();page=bytes(map(int,re.search(r'\{(.*)\}',h,re.S)[1].strip().strip(',').split(',')))
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(s,*a):pass
     def out(s,b,t,enc=None):

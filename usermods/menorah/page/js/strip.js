@@ -1,0 +1,3 @@
+/* Advanced: strip type and color order */
+const STRIP=[['WS2812B, 5V','5V only. 12V would burn it.'],['WS2815, 12V','12V, and every LED is controlled by itself.'],['WS2811, 12V','12V. Usually 3 LEDs light as one, so counts are groups of 3.'],['WS2811, old slow kind','Only if the strip stays dark or flickers as WS2811, 12V.'],['SK6812 or WS2814, with white','4 colors in each LED. The separate white stays off for now.']];
+$('co').innerHTML=['GRB','RGB','BRG','RBG','BGR','GBR'].map((n,i)=>`<option value="${i}">${n}</option>`).join('');$('co').value=S.co;$('sk').onchange=()=>{S.st=+$('sk').value;log('change',_`Strip type: ${tr(STRIP[S.st][0])}`);ui()};$('co').onchange=()=>{S.co=+$('co').value;log('change',_`Strip color order: ${$('co').selectedOptions[0].text}`);ui()};

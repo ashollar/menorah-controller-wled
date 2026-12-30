@@ -1,0 +1,8 @@
+/* The menorah on top */
+/* the menorah is pinned: above everything on a phone, beside everything on a wide screen */
+.pin{position:sticky;top:0;z-index:5;background:linear-gradient(#03050b,#0c1f49);box-shadow:0 8px 22px #000b}
+.pin canvas{display:block;width:100%;height:clamp(180px,31svh,360px)}
+.hd{position:absolute;inset:auto 0 0;display:flex;justify-content:space-between;align-items:end;gap:64px;padding:10px 16px;pointer-events:none}.hd>*{max-width:calc(50% - 32px)}.hd>*{pointer-events:auto}.hd b{display:block;font-size:18px;line-height:1.2}.hd span{font-size:14px}.hd h1{font-size:14px;font-weight:600;flex:none}#dst{flex:none}.hd:has(#dst:not([hidden])) h1{display:none}
+@media(min-width:1000px){main{display:grid;grid-template-columns:minmax(0,1fr) 520px}.pin{align-self:start;height:100svh;box-shadow:none}.pin canvas{height:100svh}section{--g:28px}.hd{inset:0 0 auto;align-items:start;padding:24px 28px}.hd b{font-size:28px}}
+#rvb{position:relative;display:grid;grid-template-columns:72px 1fr 72px;gap:8px;padding:2px 16px 12px;max-width:520px;margin:auto}#rd{background:#b3261e;color:#fff;font-weight:700}@media(max-width:999px){.pin:has(#rvb:not([hidden])) .hd{bottom:58px}}@media(min-width:1000px){#rvb{position:absolute;inset:auto 0 24px}}
+html:has(dialog[open]){overflow:hidden}

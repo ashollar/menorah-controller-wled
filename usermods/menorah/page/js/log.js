@@ -1,0 +1,11 @@
+/* Advanced: the log */
+/* the log, newest on top. On the controller, presses on real remotes come from the menorah itself (see heard). at = when it happened */
+const LOG=[];let logK='all',logP=false,logW=null;
+const logUi=()=>{const L=LOG.filter(e=>logK==='all'||e.k===logK);for(const b of $('lf').children)b.setAttribute('aria-pressed',b.dataset.k===logK);$('lp').textContent=logP?tr('Resume'):tr('Pause');press('lp',logP);$('lc').disabled=$('lx').disabled=!LOG.length;
+  $('lg').innerHTML=L.map(e=>`<div><time>${e.t}</time><span class="${e.k}">${esc(e.m)}</span></div>`).join('')||`<p class="soft">${logK==='remote'?tr('No remote presses yet. Press any button on the remote.'):tr('Nothing here yet.')}</p>`};
+const log=(k,m,at=Date.now())=>{if(logP)return;const i=LOG.findIndex(e=>e.at<=at);LOG.splice(i<0?LOG.length:i,0,{at,t:new Date(at).toTimeString().slice(0,8),k,m});if(LOG.length>200)LOG.pop();if(!$('advp').hidden)logUi()};
+/* writes down whatever changed since last time, whoever changed it */
+const watch=()=>{const f=by[S.fx],n={Lights:S.on?tr('on'):tr('off'),Effect:f.name,'Night':S.night,Brightness:S.bri*20+'%',Theme:nameC(),'Color A':hex(S.live[0]),"Color B":hex(S.live[1]),Speed:pct(tune(S.fx)[0]),Intensity:pct(tune(S.fx)[1]),Timer:tr({sun:'at sunset',24:'every 24 hours',off:'by hand'}[S.mode]),Delay:S.delay,'Saving power':tr({off:'off',eco:'eco',dim:'dimmer at night'}[S.eco])},w=logW;logW=n;if(!w)return;
+  for(const k in n)if(n[k]!==w[k]&&n[k]!==''&&!((k==='Speed'||k==='Intensity')&&n.Effect!==w.Effect))log('change',`${tr(k)}: ${w[k]===''?'':w[k]+(lang==='he'?' ← ':' → ')}${n[k]}`)};
+$('lf').onclick=e=>{const k=e.target.dataset.k;if(k){logK=k;logUi();$('lg').scrollTop=0}};$('lp').onclick=()=>{logP=!logP;logUi()};$('lx').onclick=()=>{LOG.length=0;logUi()};
+$('lc').onclick=async()=>{const t=LOG.filter(e=>logK==='all'||e.k===logK).map(e=>`${e.t}  ${e.k.padEnd(7)} ${e.m}`).join('\n');let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch(e){}a.remove()}$('lc').textContent=ok?tr('Copied'):tr("Can't copy here");setTimeout(()=>$('lc').textContent=tr('Copy'),2000)};

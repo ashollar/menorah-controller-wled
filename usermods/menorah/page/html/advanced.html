@@ -1,0 +1,22 @@
+<!-- Advanced: for setup and repairs -->
+<div class="rest" id="advp" hidden><section><div class="wrap">
+  <div class="row" style="flex-wrap:nowrap"><button class="bk" aria-label="Back to Settings">← Back</button><h2 id="ah" tabindex="-1" style="outline:0">Advanced</h2></div>
+  <p class="warn"><span><b>For setup and repairs only.</b> A wrong change here can stop some lights or buttons from working. Hard reset, at the bottom, brings back the factory pins and calibration.</span></p>
+  <div class="card"><h3>Log</h3><p>What the menorah was told to do, newest on top. Use it to check that every button on the remote gets through.</p>
+    <div class="row" id="lf" role="group" aria-label="What the log shows"><button data-k="all">All</button><button data-k="remote">Remote</button><button data-k="change">Changes</button><button data-k="system">System</button></div>
+    <div id="lg" tabindex="0" role="log" aria-label="Log"></div>
+    <div class="row"><button id="lp">Pause</button><button id="lc">Copy</button><button id="lx">Clear</button></div></div>
+  <div class="card"><h3>Calibration tools</h3><p>For setting up a new menorah, or after replacing a strip. Go in this order.</p>
+    <button id="st" class="nav"></button>
+    <button id="cn1" class="nav"><span>2. Count LEDs<small>Light up a strip one LED at a time to find its length</small></span></button>
+    <button id="cal" class="nav"><span>3. Line up the lights<small>Only if effects don't look level across the menorah</small></span></button>
+    <div class="row" style="border-top:1px solid var(--line);padding-top:12px"><b>Strip type</b><select id="sk" class="sel" aria-label="Strip type"></select></div><p class="soft" id="sh1"></p>
+    <div class="row"><b>Strip color order</b><select id="co" class="sel" aria-label="Strip color order"></select></div><p class="soft">If red, green and blue come out wrong in the self-test, try the others until they match.</p></div>
+  <div class="card"><h3>Menorah size</h3><p>Set at the factory. Only change it if this controller was moved to a different menorah.</p><div class="row" id="fts" role="group" aria-label="Menorah size"></div><p class="soft">LEDs in each section, not counting the bulb. A ✓ means it was counted, the rest are estimates.</p><div id="fp"></div></div>
+  <div class="card"><h3>Pinout</h3><p>Which pin on the controller each part is wired to. Pick a pin that's already taken and the two parts swap.</p>
+    <div class="row pre" id="bds" role="group" aria-label="Controller board"></div>
+    <p class="soft" id="pn1" hidden>Only the LED data lines are used so far. The sensor, buttons, button lights and clock chip pins are saved for a later update.</p><div id="pl"></div><p class="soft" id="pf"></p><p id="pm" role="status" hidden></p>
+    <div class="row"><button class="go" id="pg">Save pins</button><button id="pu">Undo changes</button><button id="pd">Factory pins</button></div></div>
+  <div class="card pre"><h3>Update firmware</h3><p>Download the update file from Beams of Light while you have internet. Then join the menorah's Wi-Fi, come back here and choose it. Keep the menorah plugged in until it restarts.</p><p class="soft">Your settings, effects and themes are kept.</p><input type="file" id="uf" accept=".bin" hidden><button id="ub" style="justify-self:start">Choose update file</button><p class="soft" id="um" role="status" hidden></p></div>
+  <div class="card"><h3>Hard reset</h3><p>Erases everything on this menorah and starts it like new. Try this last, if nothing else fixes the problem.</p><p class="soft">Holding the green and blue buttons on the box for 10 seconds does the same thing.</p><button id="hb" style="justify-self:start">Hard reset</button></div>
+  <p class="soft" data-lk>Preview, not connected to a menorah.</p></div></section></div>

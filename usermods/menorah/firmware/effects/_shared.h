@@ -1,0 +1,87 @@
+#pragma once
+// What several effects use: time, intensity, colors, math
+
+static inline float frac(double v) { return (float)(v - floor(v)); }
+static inline float clamp1(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+
+// Seconds of effect time. Speed 20% = a third of normal, 50% = normal, 100% = almost double.
+// Time is added up frame by frame, so changing the speed never makes the light jump.
+// Double, because a float turns choppy after some hours of running.
+static double fxTime() {
+  const uint16_t now = strip.now;
+  if (SEGENV.call == 0) { SEGENV.step = 0; SEGENV.aux0 = now; }
+  const uint16_t passed = now - SEGENV.aux0;
+  SEGENV.aux0 = now;
+  const float k = SEGMENT.speed / 255.0f;
+  const float rate = k < 0.5f ? 0.15f * powf(1 / 0.15f, k / 0.5f) : powf(1.85f, (k - 0.5f) / 0.5f);
+  SEGENV.step += (uint32_t)(passed * rate * 16.0f + 0.5f); // 1/16 ms
+  return SEGENV.step / 16000.0;
+}
+
+// Intensity 20% = the least an effect can do, 100% = the most.
+static float fxIntensity() {
+  const float k = SEGMENT.intensity / 255.0f;
+  return k < 0.5f ? max(0.0f, (k - 0.2f) / 0.3f * 0.5f) : k;
+}
+
+static uint32_t colorMix(uint32_t a, uint32_t b, float k) {
+  k = clamp1(k);
+  return RGBW32(R(a) + (int)lroundf((R(b) - R(a)) * k), G(a) + (int)lroundf((G(b) - G(a)) * k),
+                B(a) + (int)lroundf((B(b) - B(a)) * k), W(a) + (int)lroundf((W(b) - W(a)) * k));
+}
+
+static inline uint32_t rgb(float r, float g, float b, float k = 1) {
+  auto ch = [k](float v) { v = v * k + 0.5f; return (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v); };
+  return RGBW32(ch(r), ch(g), ch(b), 0);
+}
+static uint32_t colorAdd(uint32_t a, uint32_t b) {
+  auto ch = [](int x, int y) { return min(255, x + y); };
+  return RGBW32(ch(R(a), R(b)), ch(G(a), G(b)), ch(B(a), B(b)), ch(W(a), W(b)));
+}
+
+static inline float smooth(float x) { x = clamp1(x); return x * x * (3 - 2 * x); }
+static inline float edge(float d, float w) { return clamp1(d / w + 0.5f); }              // 0 outside, 1 inside, soft over w
+static inline float bell(float d, float w) { d /= w; return d * d > 20 ? 0 : expf(-d * d); }
+static inline float zigzag(double x) { return fabsf(frac(x) * 2 - 1); }
+static inline float turn(double a) { return (float)fmod(a, TWO_PI); }                    // keeps long-running angles small and exact
+static inline float hashOf(int n) { return frac(sin(n * 127.1) * 43758.5453); }          // same fixed "random" numbers as the homepage. Slow: per frame only
+static inline float squared(float v) { return v * v; }
+constexpr float WIDE = 0.39f;                                                            // half width in menorah heights, so circles look round
+
+// Runs an effect's color function for every LED. Bulbs stay black here, the usermod lights them last.
+template <typename F> static void paint(F color) {
+  const unsigned n = SEGLEN;
+  for (unsigned i = 0; i < n; i++) {
+    const Pixel p = pixelAt(i, n);
+    SEGMENT.setPixelColor(i, p.bulb ? BLACK : color(p));
+  }
+}
+
+// The active theme. Its first two colors are WLED's own color 1 and 2 (A and B), so WLED and the remote can change them.
+static uint32_t moreColors[4];      // colors 3-6
+static uint8_t  themeSize = 2;      // 2-6
+static bool     themeSmooth = false; // blend from color to color, or clean bands
+static bool     rainbow = false;    // no A and B: the colors change by themselves
+
+static uint32_t wheel(double at) {
+  const float h = frac(at) * 6;
+  auto part = [h](float n) { return 255 * clamp1(fabsf(fmodf(h + n, 6) - 3) - 1); };
+  return rgb(part(0), part(4), part(2));
+}
+static uint32_t colorA() { return rainbow ? wheel(SEGENV.step / 16000.0 * 0.04) : SEGCOLOR(0); }
+static uint32_t colorB() { return rainbow ? wheel(SEGENV.step / 16000.0 * 0.04 + 0.5) : SEGCOLOR(1); }
+
+// The whole theme as a loop, h = 0-1 once around
+static uint32_t themeColor(float h) {
+  if (rainbow) return wheel(h);
+  h = frac(h) * themeSize;
+  const int i = min((int)h, themeSize - 1), next = (i + 1) % themeSize;
+  auto color = [](int n) { return n < 2 ? (uint32_t)SEGCOLOR(n) : moreColors[n - 2]; };
+  return colorMix(color(i), color(next), themeSmooth ? smooth(h - i) : smooth((h - i - 0.78f) / 0.22f));
+}
+
+// Color number n of the theme, starting over after the last
+static uint32_t themeStep(double n) {
+  const int i = (int)fmod(floor(n), themeSize);
+  return i < 2 ? (uint32_t)SEGCOLOR(i) : moreColors[i - 2];
+}

@@ -1,0 +1,20 @@
+/* Settings, Advanced, the language button and right to left */
+.card{display:grid;gap:12px;border:1px solid var(--line);border-radius:16px;padding:16px;overflow-wrap:anywhere}
+.nav{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:start;padding:12px 16px;border-radius:16px}.nav small{display:block;color:var(--soft);font-weight:400;font-size:15px}.nav::after{content:"";width:9px;height:9px;border:solid;border-width:2.5px 2.5px 0 0;transform:rotate(45deg);flex:none}
+[hidden]{display:none!important}
+#pl{display:grid;gap:8px}#pl h4{margin:10px 0 0;font-size:15px;color:var(--soft)}#pl label{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:12px;align-items:center}.sel{font:inherit;color:var(--ink);background:var(--key);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:6px 10px}#pl select{font:inherit;color:var(--ink);background:var(--key);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:6px 10px;width:100%}#pl .ch select{border-color:var(--sun)}
+#tb{position:absolute;z-index:1;top:10px;inset-inline-end:10px;display:flex;flex-direction:column-reverse;gap:8px;align-items:flex-end}#tb>button{min-width:44px;background:#16284fcc}#lb{padding:0 10px;font-size:15px;font-weight:700}#gear{padding:0;display:grid;place-items:center}
+#lm{position:absolute;top:0;inset-inline-end:calc(100% + 8px);display:grid;gap:4px;padding:6px;background:#0a1836;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 22px #000b}#lm button{min-width:112px;text-align:start}
+@media(min-width:1000px){#tb{top:auto;bottom:24px;inset-inline-end:24px;flex-direction:row}#lm{top:auto;bottom:52px;inset-inline-end:0}}
+/* right to left. The remote stays like the real one, and so do numbers with a sign */
+.rem,.nn,.nb,#wv{direction:ltr}[dir=rtl] .rem small{direction:rtl}#ko,#kn,#wx,#g6{direction:ltr;unicode-bidi:isolate}
+[dir=rtl] :is(.a,#rp,#rn,.ed [data-mv],#cs [data-l]){transform:scaleX(-1)}[dir=rtl] .nav::after{transform:rotate(-135deg)}
+@media(min-width:1000px){[dir=rtl] dialog{inset:var(--ph,0px) auto var(--kb,0px) 0}}
+#lg{height:264px;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace}#lg div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;padding:4px 0;border-bottom:1px solid #16284f}#lg time{color:var(--soft)}#lg .remote{color:var(--sun)}#lg .system{color:#8fc7ff}
+.card .nav{background:var(--key)}.nn{display:grid;grid-template-columns:72px minmax(0,1fr) 72px;gap:10px;align-items:stretch}.nn button{font-size:22px;font-weight:700}.nn label{text-align:center}.nn input{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);text-align:center;font-size:36px;font-weight:800;line-height:1.2;padding:4px;font-variant-numeric:tabular-nums}.nn small{color:var(--soft);font-size:14px}.nb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.7fr);gap:8px}.nb button{padding:8px 4px}
+#fp{display:grid;grid-template-columns:repeat(2,1fr auto);gap:6px 18px;font-variant-numeric:tabular-nums}
+#wd .cf{justify-items:center}#wd .cf>*{max-width:100%}
+#wh{position:relative;width:min(220px,62vw);aspect-ratio:1;border-radius:50%;touch-action:none;cursor:crosshair;background:radial-gradient(closest-side,#fff,#fff0),conic-gradient(from 90deg,red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
+#wh b{position:absolute;width:30px;height:30px;margin:-15px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #000,0 2px 8px #000a;pointer-events:none}
+#wv{appearance:none;-webkit-appearance:none;height:28px;border-radius:14px;border:1px solid var(--line)}#wv::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid #03050b}#wv::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #03050b}
+#dots{display:grid;grid-template-columns:repeat(5,44px);gap:8px 14px;justify-content:center}

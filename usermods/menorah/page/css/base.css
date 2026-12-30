@@ -1,0 +1,13 @@
+/* Colors, text, buttons */
+/* Night palette in both themes. System fonts only: the finished page is served by the menorah itself, with no internet. */
+:root,:root[data-theme]{color-scheme:dark;--bg:#03050b;--mid:#0a1836;--key:#16284f;--line:#2a3f70;--ink:#f5f8ff;--soft:#adbbdb;--sun:#ffd447}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-size:20px;line-height:1.1;font-weight:800}h2{font-size:28px;line-height:1.05;font-weight:800;letter-spacing:-.02em}h3{font-size:17px}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:12px;background:var(--key);padding:8px 14px;cursor:pointer}
+button{touch-action:manipulation}input:disabled{opacity:.3}button:hover{background:#213970}button[aria-pressed=true]{background:var(--ink);color:#03050b}button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.soft{color:var(--soft);font-size:15px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.go{background:var(--sun);color:#03050b;font-weight:700}.go:hover{background:#ffe07a}
+section{--g:16px;padding:28px var(--g)}.wrap{display:grid;gap:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

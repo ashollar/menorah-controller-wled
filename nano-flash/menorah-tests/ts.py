@@ -1,8 +1,10 @@
+import pathlib
+PAGE=(pathlib.Path(__file__).resolve().parents[2]/'usermods/menorah/homepage.html').as_uri()
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     b=p.chromium.launch();errs=[]
     for w,h in[(390,844),(360,640),(1200,850)]:
-        g=b.new_context(viewport={'width':w,'height':h}).new_page();g.on('pageerror',lambda e:errs.append(str(e)));g.goto('file:///home/claude/homepage/index.html');g.wait_for_timeout(500)
+        g=b.new_context(viewport={'width':w,'height':h}).new_page();g.on('pageerror',lambda e:errs.append(str(e)));g.goto(PAGE);g.wait_for_timeout(500)
         q=lambda n:g.screenshot(path=f'/tmp/s_{w}_{n}.png')
         ov=lambda:g.evaluate('document.documentElement.scrollWidth-innerWidth')
         q('home');g.click('#k5');g.click('#k4');g.click('#k1');g.locator('#so').scroll_into_view_if_needed();y=g.evaluate('scrollY');q('nav');g.click('#so');g.wait_for_timeout(300);q('set');o1=ov()
