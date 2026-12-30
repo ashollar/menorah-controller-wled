@@ -7,10 +7,10 @@ const calText=(v,c)=>SEC.map((q,i)=>{const[o=0,d=0,f=0,b=0]=v?.[i]||[];return[i,
 let board='',badL=0,badW=0;const takeSetup=s=>{S.board=board;S.co=s.co;S.st=s.st;S.white=s.wh;S.skip=s.sp;S.limit=s.mx;if(S.ft!==s.ft){S.ft=s.ft;T=0;warm=false}{const L=s.sh.split(',').map(Number);S.shape=L.join()===shapeList(SPEC[S.ft]).join()?null:L}useModel();delete S.cal;delete S.cnt;if(s.cal){S.cal=fresh();S.cnt={};for(const v of s.cal.split(',')){const[i,o,d,f,c,b=0]=v.split(':').map(Number);S.cal[i]=[o,d,f,b];if(c)S.cnt[i]=1}}
   const was=pinWas().join(),now=s.pins.split(',').map(v=>+v<0?null:+v);S.pins={[board]:now};if(now.join()!==was||!pd.length||!met)pinNew();met=true};
 const ask=async(o,to='/menorah')=>{const a=new AbortController(),t=setTimeout(()=>a.abort(),2500);try{const q=await fetch(to,{cache:'no-store',signal:a.signal,...o});if(!q.ok)throw 0;return await q.text()}finally{clearTimeout(t)}};
-const send=async()=>{if(!DEV||!dev||busy)return;const w=want(),d={};for(const k in w)if(w[k]!==dev[k])d[k]=w[k];if('fx'in d){delete d.sx;delete d.ix}if(!Object.keys(d).length)return;
+const send=async()=>{if(!DEV||!dev||busy)return;const w=want(),d={};for(const k in w)if(w[k]!==dev[k])d[k]=w[k];if('fx'in d){delete d.sx;delete d.ix;if(S.tune[S.fx]){d.sx=w.sx;d.ix=w.ix}}if(!Object.keys(d).length)return;
   dev=w;busy=true;try{await ask({method:'POST',body:new URLSearchParams(d)})}catch(e){dev=null}raw='';quiet=performance.now()+250;busy=false;send()};
 const take=s=>{const no=n=>FX.find(f=>f.no===n&&!cut.has(f.id)),f=no(s.fx);if(demo&&!(dev&&Object.keys(s).every(k=>k==='sx'||k==='ix'||s[k]===dev[k])))demo=null;
-  if(f){if(S.fx!==f.id){S.fx=f.id;T=0;warm=false}S.tune[f.id]=[s.sx,s.ix]}S.on=s.on;S.bri=s.bri;S.night=s.night;
+  if(f){if(S.fx!==f.id){S.fx=f.id;T=0;warm=false}S.tune={[f.id]:[s.sx,s.ix]}}S.on=s.on;S.bri=s.bri;S.night=s.night;
   S.live=s.rb?RAINBOW.c.map(c=>[...c]):s.c.split(',').map(h=>un('#'+h));S.sm=s.rb?1:s.sm;const L=s.mine.split(',').map(n=>no(+n)?.id).filter(Boolean);if(L.length)S.mine=L;if(!met)logW=null;takeSetup(s);
   const m=t=>t&&t.c.map(hex).join()===S.live.map(hex).join()&&(t.s||0)===S.sm,A=schemesAll();S.sel=(A.find(t=>t.id===S.sel&&m(t))||A.find(m))?.id||'';
   const P=s.pair?s.pair.split(','):[],was=S.pair,came=wait>0&&P.find(a=>!was.includes(a));S.pair=P;

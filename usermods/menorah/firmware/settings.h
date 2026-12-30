@@ -139,33 +139,6 @@ static String mineText() {
   return text;
 }
 
-// "18:153:128" = effect 18, speed 153, intensity 128. Effects still at 50% are left out
-static String tuneText() {
-  String text;
-  char part[16];
-  for (const Effect& e : EFFECTS) {
-    const uint8_t* t = shared.tune[e.id];
-    if (t[0] == 128 && t[1] == 128) continue;
-    snprintf(part, sizeof(part), "%s%u:%u:%u", text.length() ? "," : "", e.id, t[0], t[1]);
-    text += part;
-  }
-  return text;
-}
-
-static void readTune(const char* text) {
-  memset(shared.tune, 128, sizeof(shared.tune));
-  while (*text) {
-    long v[3];
-    char* end;
-    for (int k = 0; k < 3; k++) {
-      v[k] = strtol(text, &end, 10);
-      if (end == text || v[k] < 0 || v[k] > 255) return;
-      text = *end ? end + 1 : end;
-    }
-    if (v[0] <= MAX_NUMBER && isEffect(v[0])) { shared.tune[v[0]][0] = v[1]; shared.tune[v[0]][1] = v[2]; }
-  }
-}
-
 static void saveSettings(JsonObject& root) {
   if (shared.started) {
     shared.effect = toNumber(strip.getMainSegment().mode);
@@ -179,7 +152,6 @@ static void saveSettings(JsonObject& root) {
   top[F("theme")] = colorText();
   top[F("smooth")] = shared.themeSmooth;
   top[F("mine")] = mineText();
-  top[F("tune")] = tuneText();
   top[F("cal")] = adjustText();
   top[F("paired")] = pairedText();
   top[F("pins")] = pinsText();
@@ -199,7 +171,6 @@ static bool loadSettings(JsonObject& root) { // false = something was missing, s
   if (shared.size < ONE_BRANCH && (!getJsonValue(top[F("shape")], text) || !readShape(text.c_str(), shape))) ok = false;
   useShape(shape);
   if (getJsonValue(top[F("mine")], text)) { const uint8_t n = readMine(text.c_str(), shared.mine); if (n) shared.mineCount = n; } else ok = false;
-  if (getJsonValue(top[F("tune")], text)) readTune(text.c_str()); else ok = false;
   if (getJsonValue(top[F("cal")], text)) readAdjust(text.c_str(), shared.adjust); else ok = false;
   if (getJsonValue(top[F("paired")], text)) setPaired(readPaired(text.c_str())); else ok = false;
   if (!getJsonValue(top[F("pins")], text) || !readPins(text.c_str(), shared.pins)) ok = false; // the ones from before stay, at first the factory pins

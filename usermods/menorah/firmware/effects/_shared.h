@@ -5,12 +5,17 @@ static inline float frac(double v) { return (float)(v - floor(v)); }            
 static inline float frac(float v) { return v - floorf(v); }                                // for LEDs, much faster on the board
 static inline float clamp1(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 
-// How fast an effect runs. The same as js/speed.js: 10% = a tenth of normal, 50% = normal, 100% = 4 times.
-// Effects that flash or flicker stop at 1.85 times.
-static bool flashes(uint8_t number) { return number == 2 || number == 21 || number == 60 || number == 71 || number == 72 || number == 77; }
+// How each effect starts, from effects.json. One that isn't in the list gets the usual numbers
+static const Start& startOf(uint8_t number) {
+  static const Start USUAL = {0, 4, 128, 128};
+  for (const Start& s : STARTS) if (s.id == number) return s;
+  return USUAL;
+}
+
+// How fast an effect runs. The same as js/speed.js: 10% = a tenth of normal, 50% = normal, 100% = its "top", mostly 4 times.
 static float fxRate(uint8_t number, uint8_t speed) {
   const float k = speed / 255.0f;
-  return k < 0.5f ? powf(0.1f, (0.5f - k) / 0.4f) : powf(flashes(number) ? 1.85f : 4.0f, (k - 0.5f) / 0.5f);
+  return k < 0.5f ? powf(0.1f, (0.5f - k) / 0.4f) : powf(startOf(number).top, (k - 0.5f) / 0.5f);
 }
 
 // Seconds of effect time.

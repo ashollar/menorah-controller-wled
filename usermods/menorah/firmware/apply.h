@@ -10,11 +10,13 @@ static void changed() {
   if (!shared.saveAt) shared.saveAt = 1;
 }
 
+// Turns an effect on. It always starts at its own speed and intensity, whatever they were changed to before
 static void show(uint8_t number) {
+  const Start& start = startOf(toNumber(number));
   Segment& seg = strip.getMainSegment();
   seg.setMode(number);
-  seg.speed = shared.tune[number][0];
-  seg.intensity = shared.tune[number][1];
+  seg.speed = start.speed ? start.speed : 128;
+  seg.intensity = start.intensity ? start.intensity : 128;
 }
 
 static void stepEffect(int by) {
@@ -47,8 +49,8 @@ static void stepColor(uint8_t slot) {
 static void stepTune(int which, int by) {
   Segment& seg = strip.getMainSegment();
   const uint8_t number = toNumber(seg.mode);
-  if (number > MAX_NUMBER || (which ? noIntensity(number) : noSpeed(number))) return;
-  uint8_t& v = shared.tune[number][which];
+  if (!(which ? startOf(number).intensity : startOf(number).speed)) return; // it has no such setting
+  uint8_t v = which ? seg.intensity : seg.speed;
   const int step = by < 0 ? max(1, (int)ceilf(v / 25.5f - 0.03f) - 1) : (int)(v / 25.5f + 0.03f) + 1;
   v = ((step > 10 ? (by ? 10 : 1) : step) * 51 + 1) / 2;
   if (which) seg.intensity = v; else seg.speed = v;
@@ -86,7 +88,6 @@ static void resetAll() {
   shared.themeSmooth = false;
   const uint32_t start[2] = {0x0028FF, 0xFFFFFF};
   useColors(start, 2);
-  memset(shared.tune, 128, sizeof(shared.tune));
   startMine();
   setPairing(false);
   setPaired(Paired());
@@ -138,9 +139,8 @@ static void apply(const Change& c) {
   if (c.mineCount) { memcpy(shared.mine, c.mine, sizeof(shared.mine)); shared.mineCount = c.mineCount; }
   if (c.effect >= 0) show(c.effect);
   Segment& seg = strip.getMainSegment();
-  const uint8_t number = min((int)toNumber(seg.mode), (int)MAX_NUMBER);
-  if (c.speed >= 0) seg.speed = shared.tune[number][0] = c.speed;
-  if (c.intensity >= 0) seg.intensity = shared.tune[number][1] = c.intensity;
+  if (c.speed >= 0) seg.speed = c.speed;
+  if (c.intensity >= 0) seg.intensity = c.intensity;
   if (c.hasPaired) setPaired(c.paired);
   if (c.pairing >= 0) setPairing(c.pairing);
   if (c.level >= 0) shared.level = c.level;

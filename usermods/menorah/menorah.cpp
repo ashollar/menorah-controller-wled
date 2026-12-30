@@ -26,6 +26,7 @@
 #include "firmware/shared.h"    // everything the parts share
 #include "firmware/requests.h"  // what the inputs ask for
 #include "firmware/led_map.h"
+#include "firmware/effect_starts.h" // each effect's own speed and intensity
 #include "firmware/effects/_shared.h"
 #include "firmware/effects/patterns.h"    // formulas over the whole menorah, in the theme's colors
 #include "firmware/effects/moving.h"      // things that move, in the theme's colors

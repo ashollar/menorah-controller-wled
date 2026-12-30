@@ -5,7 +5,7 @@ const OWN=[W3,[0,40,255]],RAINBOW=CS.find(c=>c.id==='Full color'),STEADY=['solid
 const pair=(t,id)=>S.sm&&S.live.length>2&&!STEADY.includes(id)?[E.even(S.live,t*.04),E.even(S.live,t*.04+.5)]:S.live;
 const bar=(c,s)=>s?`linear-gradient(${lang==='he'?-90:90}deg,${c.map(css).join()})`:`linear-gradient(${lang==='he'?-90:90}deg,${c.map((v,j)=>`${css(v)} ${j/c.length*100}% ${(j+1)/c.length*100}%`).join()})`;
 /* live colors and schemes. Choosing a color during the demo ends it and stays on that effect */
-const keepFx=()=>{if(demo){demo.was.fx=S.fx;const f=S.fx;demoStop(false);S.fx=f}};
+const keepFx=()=>{if(demo){demo.was.fx=S.fx;const f=S.fx,t=S.tune;demoStop(false);S.fx=f;S.tune=t}};
 const schemesAll=()=>[...S.own,...CS],nameC=()=>schemesAll().find(c=>c.id===S.sel)?.n||tr('Custom colors');
 const useC=o=>{keepFx();S.live=o.c&&o.c.map(c=>[...c]);S.sm=o.s||0;S.sel=o.id;ui()};
 const setC=(i,c)=>{keepFx();const L=(S.live||OWN).map(v=>[...v]);L[i]=c;S.live=L;S.sel=''};

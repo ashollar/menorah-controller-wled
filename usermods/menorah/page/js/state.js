@@ -12,6 +12,8 @@ const KEY='bol-home-2',DEF=()=>({on:1,night:5,mode:'sun',delay:0,eco:'off',bri:5
 Object.assign(S,DEF());try{let o=JSON.parse(localStorage.getItem(KEY));if(o&&!('live' in o)){o.own=(o.cs||[]).filter(c=>c.id[0]==='u'&&c.c).map(c=>({...c,c:c.c[1]?c.c:[c.c[0],[0,0,0]]}));delete o.cs;delete o.sel;delete o.sh}
   if(o){Object.assign(S,o);S.mine=[...new Set(S.mine.map(i=>MOVED[i]||i))].filter(i=>by[i]&&!cut.has(i));S.fx=MOVED[S.fx]||S.fx;if(!S.mine.length)S.mine=begin();if(!by[S.fx]||cut.has(S.fx))S.fx=S.mine[0]}}catch(e){}
 if(!S.live){const q=CS.find(c=>c.id==='Full color');S.live=q.c.map(c=>[...c]);S.sm=1;S.sel=q.id} /* saved before Rainbow was a theme like the others */
+/* speed and intensity as they were changed, only for the effect that is on. Turning on any effect starts it at its own default, "start" in effects.json, in percent */
+S.tune=S.tune?.[S.fx]?{[S.fx]:S.tune[S.fx]}:{};
 useModel();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(demo?{...S,...demo.was}:S))}catch(e){}},tune=id=>S.tune[id]||[128,128];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(demo?{...S,...demo.was}:S))}catch(e){}},tune=id=>S.tune[id]||by[id].start.map(p=>Math.round(p*51/20));
 let T=0,warm=false,editing=false,undo=null,tt=0;

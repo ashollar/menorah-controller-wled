@@ -17,7 +17,6 @@ struct Shared {
   // effects
   uint8_t  mine[MAX_MINE];            // My effects, what S3 and S4 step through
   uint8_t  mineCount = 0;
-  uint8_t  tune[256][2];              // speed and intensity, remembered for each effect
 
   // the menorah and its wiring, set on the Advanced page
   uint8_t  size = 0;                  // 0 = 10 ft, 1 = 6 ft, 2 = one branch on the bench
@@ -43,7 +42,7 @@ struct Shared {
   volatile bool rebuild = false;      // the LED map has to be made again
   uint32_t saveAt = 0;                // 0 = nothing to save
 
-  Shared() { memset(tune, 128, sizeof(tune)); memcpy(pins, FACTORY_PINS, sizeof(pins)); }
+  Shared() { memcpy(pins, FACTORY_PINS, sizeof(pins)); }
 };
 static Shared shared;
 

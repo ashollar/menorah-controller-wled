@@ -65,6 +65,9 @@ with sync_playwright() as p:
     do('POST pair=99AA00');w();n0=st()['night'];do('PRESS 3');w();chk('another remote does nothing',st()['night']==n0 and '99AA00' in T('prl'),T('prl').replace(chr(10),' '))
     g.click('#prb');w(300);g.click('#prx');w(300);do('PRESS 1');w();chk('cancel stops waiting',st()['pair']=='99AA00')
     g.click('#pra');w();do('PRESS 3');w();chk('any remote works again',st()['pair']=='' and st()['night']==(n0+1)%9);g.locator('#setp .bk').click();w(200)
+    # every effect starts at its own speed and intensity, always
+    do('POST fx=127&sx=230&ix=51');w(700);shown=lambda:(g.inner_text('#g7'),g.inner_text('#g1'));chk('changed',shown()==('90%','20%'),shown());do('PRESS 19');w(500);a=(st()['sx'],st()['ix'],shown());do('PRESS 18');w(500);chk('remote: next and back start at the default',a==(128,128,('50%','50%')) and (st()['sx'],st()['ix'],shown())==(128,128,('50%','50%')),a)
+    g.click('#k7');w(400);chk('faster',st()['sx']==153);g.click('#k5');w(500);a=st()['sx'];g.click('#k3');w(500);chk('page: the same',a==128 and st()['sx']==128 and shown()[0]=='50%');g.click('#k7');g.click('#k1');w(500);q=(st()['fx'],st()['sx'],st()['ix']);g.click('#da');w(1500);chk('demo uses the defaults',st()['sx']==128,st()['fx']);g.click('#da');w(700);chk('after the demo it is as it was',q==(st()['fx'],st()['sx'],st()['ix'])==(127,153,153),q)
     # theme, rainbow
     g.locator('#pals [data-use]').nth(6).click();w();print('  theme',st()['c'],st()['sm'],T('pos'))
     g.locator('#pals [data-use]').nth(1).click();w();chk('Rainbow is six blended colors',st()['c']=='ff0000,ffff00,00ff00,00ffff,0000ff,ff00ff' and st()['sm']==1 and 'Rainbow' in T('pos'),T('pos'))

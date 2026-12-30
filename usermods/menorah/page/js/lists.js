@@ -19,7 +19,7 @@ function marks(){
 }
 const reveal=()=>{const c=$('mine').querySelector('.on');if(c)$('mine').scrollTo({left:c.offsetLeft-$('mine').clientWidth/2+c.clientWidth/2,behavior:still?'auto':'smooth'})};
 const change=(m,fn)=>{const was=[...S.mine];fn();ui();if(m)toast(m,()=>{S.mine=was;ui()})},drop=i=>S.mine.length>1?change(_`Removed ${by[i].name}`,()=>S.mine=S.mine.filter(v=>v!==i)):toast(tr('Keep at least one effect in the list'),null);
-const run=i=>{test=null;demoStop();S.fx=i;S.on=1;T=0;warm=false;ui()},step=d=>{if(test)return testAt(test.i+d);if(demo)return demoAt(demo.i+d);const k=S.mine.indexOf(S.fx),n=S.mine.length;run(S.mine[k<0?(d>0?0:n-1):(k+d+n)%n]);reveal()};
+const run=i=>{test=null;demoStop();S.fx=i;S.tune={};S.on=1;T=0;warm=false;ui()},step=d=>{if(test)return testAt(test.i+d);if(demo)return demoAt(demo.i+d);const k=S.mine.indexOf(S.fx),n=S.mine.length;run(S.mine[k<0?(d>0?0:n-1):(k+d+n)%n]);reveal()};
 const mv=(L,v)=>{const[k,d]=v.split(',').map(Number);[L[k],L[k+d]]=[L[k+d],L[k]]};
 const chips=()=>{if(kind==='cut'&&!cut.size)kind='all';const row=(id,L,on,n)=>{const x=$(id).scrollLeft;$(id).innerHTML=L.map(([k,t])=>{const c=n(k);return`<button data-k="${k}" aria-pressed="${k===on}"${c||k===on?'':' disabled'}>${tr(t)} ${c}</button>`}).join('');$(id).scrollLeft=x},cnt=t=>FX.filter(t).length;
 row('gs',[['all','All'],...Object.entries(STYLE),...(cut.size&&!DEV?[['cut','Deleted']]:[])],kind,k=>cnt(f=>inK(f,k)&&inC(f,col)));row('gc',[['all','Any'],...Object.entries(COL)],col,c=>cnt(f=>inK(f,kind)&&inC(f,c)));$('gh').hidden=col==='all';$('gh').textContent=tr(HELP[col])};

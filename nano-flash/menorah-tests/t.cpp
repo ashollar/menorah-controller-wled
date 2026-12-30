@@ -28,7 +28,7 @@ int main(){
  std::string order;int inMine=0;for(uint8_t n:START_MINE)inMine+=isEffect(n);for(int i=0;i<inMine;i++){push(19);order+=std::to_string(s.mode)+" ";}printf("S4 order: %s\n",order.c_str());assert(s.mode==18);push(18);assert(s.mode==11);push(19);
  printf("S5:");for(int i=0;i<9;i++){push(20);assert(s.colors[0]!=s.colors[1]);printf(" %06X",s.colors[0]);}puts("");push(22);assert(s.colors[0]!=s.colors[1]);
  printf("S2:");for(int i=0;i<6;i++){push(17);printf(" %d",s.speed*100/255);}printf("  S1:");for(int i=0;i<6;i++){push(16);printf(" %d",s.intensity*100/255);}printf("  S6:");for(int i=0;i<6;i++){push(21);printf(" %d",s.speed*100/255);}puts("");
- uint8_t sp=s.speed;push(19);assert(s.speed==128);push(18);assert(s.speed==sp);
+ assert(s.speed!=128&&s.intensity!=128);push(19);assert(s.speed==128&&s.intensity==128);push(17);push(18);assert(s.speed==128&&s.intensity==128); // always back to the effect's own start
  push(2);push(19);assert(bri==255);push(22);
  // two remotes at once, interleaved copies
  uint8_t a[13]={0x81,200,0,0,0,0x20,3},b[13]={0x81,77,0,0,0,0x20,3};uint8_t n0=shared.night;for(int i=0;i<5;i++){menorah.onEspNowMessage(MAC1,a,13);menorah.onEspNowMessage(MAC2,b,13);}menorah.loop();assert(shared.night==(n0+2)%9);
@@ -64,10 +64,9 @@ int main(){
  post({{"fx","55"},{"bri","9"},{"night","-1"},{"c","ff"},{"mine",""},{"sx","300"}});std::string g0=get();menorah.loop();assert(get()==g0);
  post({{"c","102030,405060,708090,a0b0c0,d0e0f0,ffffff,111111"},{"sx","200"},{"ix","77"},{"fx","124"}});menorah.loop();assert(shared.themeSize==6&&s.speed==200&&s.intensity==77);puts(get().c_str());
  post({{"sm","1"}});menorah.loop();configNeedsWrite=false;
- {const uint8_t m=s.mode;post({{"fx","111"}});menorah.loop();post({{"sx","26"},{"ix","230"}});menorah.loop();post({{"fx",std::to_string(m)}});menorah.loop();configNeedsWrite=false;}
  // save and restore
  assert(!configNeedsWrite);MS+=6000;menorah.loop();assert(configNeedsWrite);JsonObject r;menorah.addToConfig(r);cfgHas=true;MenorahUsermod two;JsonObject r2;assert(two.readFromConfig(r2));printf("saved: night %u level %u effect %u smooth %u theme %s mine %s\n",CFG["night"],CFG["level"],CFG["effect"],CFG["smooth"],CFGS["theme"].c_str(),CFGS["mine"].c_str());
- std::string b4=get();s.mode=0;shared.themeSize=2;shared.themeSmooth=false;s.colors[0]=s.colors[1]=0;s.speed=s.intensity=128;{shared=Shared();MenorahUsermod boot;assert(boot.readFromConfig(r2));boot.setup();boot.loop();std::string a=get();puts(b4.c_str());puts(a.c_str());assert(shared.themeSize==6&&shared.themeSmooth&&s.colors[0]==0x102030&&s.mode==124&&shared.moreColors[3]==0xffffff&&s.speed==200&&s.intensity==77);const std::string t0=CFGS["tune"];puts(t0.c_str());assert(t0.find("111:26:230")!=std::string::npos&&t0.find("124:200:77")!=std::string::npos);JsonObject r3;boot.addToConfig(r3);assert(CFGS["tune"]==t0);}menorah.setup();
+ std::string b4=get();s.mode=0;shared.themeSize=2;shared.themeSmooth=false;s.colors[0]=s.colors[1]=0;s.speed=s.intensity=128;{shared=Shared();MenorahUsermod boot;assert(boot.readFromConfig(r2));boot.setup();boot.loop();std::string a=get();puts(b4.c_str());puts(a.c_str());assert(shared.themeSize==6&&shared.themeSmooth&&s.colors[0]==0x102030&&s.mode==124&&shared.moreColors[3]==0xffffff&&s.speed==128&&s.intensity==128);}menorah.setup();
  {auto keep=CFGS;CFGS.clear();CFG["effect"]=200;shared=Shared();MenorahUsermod old;assert(!old.readFromConfig(r2));old.setup();old.loop();assert(s.mode==18&&s.colors[0]==0x28FF);CFGS=keep;menorah.setup();}
  // bench: one strip shows the shared.night, then one-branch mode
  s.px.assign(60,0x102030);push(3);menorah.handleOverlayDraw();int w=0;for(int i=0;i<9;i++)w+=s.px[i]==0xFFFFFF;assert(w==shared.night);

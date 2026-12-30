@@ -1,7 +1,7 @@
 """Joins the parts in page/ into one page.
 
   python make_page.py          writes homepage.html, the preview
-  python make_page.py board    also packs it into menorah_page.h, for the board. Run it before every build
+  python make_page.py board    also packs it into menorah_page.h, for the board, and writes effect_starts.h. Run it before every build
   python make_page.py check    writes nothing, only says whether both files are up to date
 """
 import gzip, json, os, re, sys
@@ -34,6 +34,19 @@ def board():
     print(len(ids), 'effects on the board,', len(data), 'bytes')
     return ''.join(out) + '};\n'
 
+def starts():
+    n = lambda e, i, has: (e['start'][i] * 51 + 10) // 20 if e[has] else 0
+    rows = [f"  {{{e['no']}, {float(e['top'])}f, {n(e, 0, 'speed')}, {n(e, 1, 'intensity')}}}, // {e['en']}\n" for e in sorted(effects, key=lambda e: e['no'])]
+    for e in effects:
+        if any(p % 10 or not 10 <= p <= 100 for p in e['start']) or not 1 <= e['top'] <= 10: sys.exit(f"{e['en']}: start has to be 10, 20 ... 100, top 1 to 10")
+    return '''#pragma once
+// Made by make_page.py from page/effects.json. Do not edit.
+// How each effect starts, every time it is turned on: speed and intensity as WLED has them (128 = 50%), 0 = it has no such setting.
+// top = how many times faster than normal it is at 100%
+struct Start { uint8_t id; float top; uint8_t speed, intensity; };
+static const Start STARTS[] = {
+''' + ''.join(rows) + '};\n'
+
 def write(name, text):
     with open(os.path.join(here, name), 'w', encoding='utf-8', newline='\n') as f: f.write(text)
 
@@ -43,7 +56,11 @@ if mode == 'check':
     print('homepage.html is up to date')
     if read('menorah_page.h') != board(): sys.exit('menorah_page.h is out of date. Run make_page.py board')
     print('menorah_page.h is up to date')
+    if read('firmware', 'effect_starts.h') != starts(): sys.exit('effect_starts.h is out of date. Run make_page.py board')
+    print('effect_starts.h is up to date')
 else:
     write('homepage.html', page)
     print(len(effects), 'effects,', len(page.encode()), 'bytes')
-    if mode == 'board': write('menorah_page.h', board())
+    if mode == 'board':
+        write(os.path.join('firmware', 'effect_starts.h'), starts())
+        write('menorah_page.h', board())
