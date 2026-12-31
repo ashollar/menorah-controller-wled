@@ -50,7 +50,7 @@ The firmware is one add-on in parts, in firmware/. How they work together (Aharo
 - saving.h: eco and dimmer at night. clock.h: what time it is, set by the phone each time the page opens.
 - apply.h is the one place that carries requests out and changes what the owner set.
 - The lights read shared.h: effects/ (the same three files as the page: patterns, moving, own_colors, _shared.h has what they all use, effect_table.h is the list), bulbs.h (dimming and the 9 bulbs), tools.h (Count LEDs, self-test, line up).
-- settings.h: saving and loading. lines.h: the data lines in WLED. shape.h, led_map.h: sizes and where every LED is. wiring.h: strip types and factory pins. portal.h: the Wi-Fi pop-up.
+- settings.h: saving and loading. lines.h: the data lines in WLED. shape.h, led_map.h: sizes and where every LED is. wiring.h: strip types and factory pins. home_wifi.h: joining the customer's Wi-Fi. portal.h: the Wi-Fi pop-up.
 - menorah.cpp only starts the parts and gives each its turn.
 Technical numbers are settings, not code. The page part is js/technical.js.
 - The shape (height, width, angle and so on) is saved as "shape". PRESETS in shape.h and SPEC in js/shape.js have the same numbers for 10 ft and 6 ft, and both work out the built-in LED counts from them the same way. match.js checks that they agree, also on a made-up shape.
@@ -80,8 +80,8 @@ Technical numbers are settings, not code. The page part is js/technical.js.
 
 - Over Wi-Fi (air, or UPDATE OVER WIFI.bat by hand): for the prototype, where the board is not at the computer. The menorah has to be on the same Wi-Fi as the laptop, set at 4.3.2.1/settings/wifi until our page can do it. It looks at the address in nano-flash/menorah-address.txt, then wled-d3bd08.local, then 4.3.2.1, and sends the file to WLED's own /update. The log ends with AIR OK, AIR NOT FOUND or AIR FAILED. Written Dec 30, never tried on Windows or on the board.
 
-## On the board now: commit 39e52feb (Dec 30, 6:31 PM)
-Flashed with REMOTE FLASH.bat, "keep", so the settings from before are still on it. esptool checked every part it wrote. Not confirmed yet: that it starts, and everything in the list below. Aharon said to make it main (Dec 30, 6:52 PM), so main has it. The tag flashed-dec-30 is only in the cloud copy: GitHub lets Claude push branches, not tags. Not in it yet: Marbles (137) and Mixing paint (138), they are on next.
+## On the board now: commit fe7ae876 (Dec 30, about 7:40 PM)
+Flashed by cable with REMOTE FLASH.bat, "keep", so the settings from before are still on it. esptool checked every part it wrote. RAM 18.7%, Flash 43.6%. New since the flash of 6:31 PM (39e52feb, that is what main has): Marbles, Mixing paint, blue sky behind Growing tree, and Connect to Wi-Fi in Settings. Not confirmed yet: that it starts, and everything in the list below.
 Before that it was the tag flashed-dec-29, with 18 effects and the old remote layout. Aharon tested that kind of version with a strip: mostly works, some colors off. Color order or strip type is the likely reason, not confirmed.
 
 ## Still open
@@ -92,6 +92,7 @@ Before that it was the tag flashed-dec-29, with 18 effects and the old remote la
 - The brightness slider in WLED's phone app also dims the bulbs. Fix it or leave it?
 - The tag flashed-dec-29: leave it on the laptop only, or clean it up and upload it?
 - Two things are in the code without a yes: the first start opens our homepage and not WLED's welcome screen, and every open page follows the menorah.
+- A hard reset also forgets the customer's Wi-Fi, because it erases everything they set. Fine?
 ### Facts we need
 Aharon's prototype will tell most of these.
 - Real LED counts of every section, both sizes. Now they are estimates from the drawing at 60 LEDs a meter.
@@ -107,10 +108,12 @@ Aharon's prototype will tell most of these.
 - Clock chip, and the warning for its empty battery.
 - Bulb setting: on/off or dimmable.
 - Building an exported setup into the firmware as a preset. Waits for the first real file.
-- Automatic update from GitHub, and joining the customer's Wi-Fi from our page, which it needs. The button is only in the preview.
+- Automatic update from GitHub. The button is only in the preview. Joining the customer's Wi-Fi, which it needs, is written since Dec 30 (home_wifi.h).
 - Effects as files, QR codes, the update page and the homepage on the store.
 ### Written, never tried on a menorah
-- Everything in the firmware on next. It is on the board since Dec 30, 6:31 PM, nothing of it is confirmed yet.
+- Everything in the firmware on next. It is on the board, nothing of it is confirmed yet.
+- Connect to Wi-Fi: does the phone stay on the menorah's own Wi-Fi while it connects (it may drop for a moment), do the reasons (wrong password, not found) come out right, and does the remote still work after it: the menorah's own Wi-Fi moves to the router's channel then.
+- Flashing over Wi-Fi (air).
 - How many pictures a second the board makes. Fireworks first, then Growing tree.
 - More than one data line at a time. 6 of the 10 use the parallel method (LCD).
 - Update through the page, flashing with REMOTE FLASH.bat and erasing (flash), both GitHub bots.

@@ -593,15 +593,25 @@ On the regular Settings page since Dec 30, no longer under Advanced. It shows th
 
 **In the code:** `page/js/update.js` sends the file to WLED's own /update. The version is `MENORAH_VERSION` in `version.h`.
 
+### Connect to Wi-Fi
+
+**Decided** · In firmware · Waits on: Trying it on the board
+
+A card on the Settings page (Aharon, Dec 30). It lists the Wi-Fi networks nearby, asks for the password and says what happened: connected and at which address, wrong password, not found, or out of reach. The menorah's own Wi-Fi always stays on next to it. Forget this Wi-Fi takes it off, and so does a hard reset. Only 2.4 GHz. Company networks that ask for a user name are left out. The menorah doesn't need it for anything except the automatic update and opening the page from the customer's own Wi-Fi.
+
+**Right when:** A phone on the menorah's Wi-Fi connects it in under a minute. A wrong password says so, and the phone stays on the menorah's Wi-Fi. After unplugging it connects again by itself. The remote still works.
+
+**In the code:** `firmware/home_wifi.h` and `page/js/home_wifi.js`. We do the first try ourselves and hand it to WLED only when it worked, because WLED turns the menorah's own Wi-Fi off and on around every try. POST /menorah `wn` and `wp`, GET `wi`, `wn`, `wa`. The list comes from WLED's /json/net. The password goes over the menorah's own Wi-Fi, which is open unless the owner locks it, so somebody nearby with the right tools could read it at that moment. WLED's own Wi-Fi page has the same.
+
 ### Automatic update
 
-**Decided** · In preview, only the button · Waits on: Joining the customer's Wi-Fi
+**Decided** · In preview, only the button · Waits on: Connect to Wi-Fi working on the board
 
 A button on the Settings page that gets the newest release from GitHub and installs it (Aharon, Dec 30). While the menorah has no internet it is gray and says Connect to Wi-Fi to update automatically. The menorah itself has to be on the customer's Wi-Fi: a phone on the menorah's own Wi-Fi usually has no internet. Choosing a file stays as the other way.
 
 **Right when:** A menorah on home Wi-Fi updates with one press and keeps its settings. Without internet the button is gray.
 
-**In the code:** Not written: joining the customer's Wi-Fi from our page, and getting the file. Until then the button is hidden on the board, class `pre`. Releases under 1.0.0 are pre-releases, so releases/latest finds nothing before 1.0.0.
+**In the code:** Not written: getting the file. Until then the button is hidden on the board, class `pre`. Releases under 1.0.0 are pre-releases, so releases/latest finds nothing before 1.0.0.
 
 ### Skip WLED's welcome screen
 

@@ -69,6 +69,7 @@ Paths start in `usermods/menorah`.
 | Sizes and measures | `PRESETS` in `firmware/shape.h` and `SPEC` in `page/js/shape.js`, always both |
 | Factory pins, strip types | `firmware/wiring.h`, and `page/js/pins.js`, `strip.js` |
 | The Wi-Fi pop-up | `firmware/portal.h` |
+| Joining the customer's Wi-Fi | `firmware/home_wifi.h`, `page/js/home_wifi.js` |
 
 The effects are in three files, grouped by how they work:
 
