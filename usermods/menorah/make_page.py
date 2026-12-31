@@ -60,15 +60,22 @@ def license():    # goes on the board too: the licence asks for a copy with ever
 def write(name, text):
     with open(os.path.join(here, name), 'w', encoding='utf-8', newline='\n') as f: f.write(text)
 
+def same(file, text):    # the packed bytes can differ from one computer to the next, so compare what is in them
+    def unpack(t):
+        rest, n = re.subn(r'\{\n([\d,\n]+)\};', '', re.sub(r'_LENGTH = \d+', '', t))
+        return rest, [gzip.decompress(bytes(map(int, re.findall(r'\d+', m)))) for m in re.findall(r'\{\n([\d,\n]+)\};', t)]
+    a, b = unpack(file), unpack(text)
+    return a == b and len(a[1]) == 1
+
 mode = sys.argv[1] if len(sys.argv) > 1 else ''
 if mode == 'check':
     if read('homepage.html') != page: sys.exit('homepage.html is out of date. Run make_page.py')
     print('homepage.html is up to date')
-    if read('menorah_page.h') != board(): sys.exit('menorah_page.h is out of date. Run make_page.py board')
+    if not same(read('menorah_page.h'), board()): sys.exit('menorah_page.h is out of date. Run make_page.py board')
     print('menorah_page.h is up to date')
     if read('firmware', 'effect_starts.h') != starts(): sys.exit('effect_starts.h is out of date. Run make_page.py board')
     print('effect_starts.h is up to date')
-    if read('firmware', 'license_text.h') != license(): sys.exit('license_text.h is out of date. Run make_page.py board')
+    if not same(read('firmware', 'license_text.h'), license()): sys.exit('license_text.h is out of date. Run make_page.py board')
     print('license_text.h is up to date')
 else:
     write('homepage.html', page)
