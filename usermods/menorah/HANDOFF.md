@@ -112,7 +112,7 @@ Aharon's prototype will tell most of these.
 ### Written, never tried on a menorah
 - Everything in the firmware on next. It is on the board, nothing of it is confirmed yet.
 - After Connect to Wi-Fi: does the remote still work, since the menorah's own Wi-Fi moves to the router's channel then, and does it connect again by itself after unplugging?
-- The automatic update button. It is on the board since 0.5.1, the first release after that will show it.
+- The automatic update button. It is on the board since 0.5.1, the first release after that will show it. The notice about it on the homepage comes with 0.5.2, so it shows from the release after that.
 - Flashing over Wi-Fi (air).
 - How many pictures a second the board makes. Fireworks first, then Growing tree.
 - More than one data line at a time. 6 of the 10 use the parallel method (LCD).

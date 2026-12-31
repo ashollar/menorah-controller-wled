@@ -111,6 +111,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
   <div class="hd"><div aria-live="polite"><b id="now"></b><span class="soft" id="pos"></span></div><h1 class="soft">Beams of Light</h1><button id="dst" class="go" aria-label="Stop demo" hidden>Stop</button></div><div id="rvb" role="group" aria-label="Review effects" hidden><button id="rp" aria-label="Previous effect">←</button><button id="rd">Delete</button><button id="rn" aria-label="Next effect">→</button></div></div>
 <!-- Home: remote, colors, themes, effects -->
 <div class="rest" id="home">
+<section id="nu" hidden><div class="wrap"><div class="warn" style="margin:0"><p role="status"><b id="nut"></b> <span>It takes about a minute. The lights go off for a moment, and your settings stay.</span></p><div class="row"><button class="go" id="nuy">Update now</button><button id="nun">Later</button></div></div></div></section>
 <section class="ton"><div class="rem" id="rem" role="group" aria-label="Remote"></div></section>
 <section><div class="wrap">
   <div class="sh"><h2>Active theme</h2><button id="cSw">Swap A and B</button></div><p class="soft" id="cu"></p>
@@ -348,6 +349,10 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Update to version {0}","עדכון לגרסה {0}","更新到版本 {0}"],
 ["You have the newest version","הגרסה שלכם היא החדשה ביותר","已是最新版本"],
 ["Update files on GitHub","קובצי העדכון ב-GitHub","GitHub 上的更新文件"],
+["Version {0} is ready for your menorah.","גרסה {0} מוכנה לחנוכייה שלכם.","烛台的新版本 {0} 已准备好。"],
+["It takes about a minute. The lights go off for a moment, and your settings stay.","זה לוקח בערך דקה. האורות נכבים לרגע, וההגדרות שלכם נשמרות.","大约需要一分钟。灯会短暂熄灭，您的设置会保留。"],
+["Update now","עדכון עכשיו","立即更新"],
+["Later","אחר כך","以后再说"],
 ["No updates yet","עדיין אין עדכונים","暂无更新"],
 ["The menorah is on {0}. To update automatically, put this phone on {1} too and open {2}","החנוכייה מחוברת אל {0}. כדי לעדכן אוטומטית, חברו גם את הטלפון אל {1} ופתחו את {2}","烛台已连接 {0}。要自动更新，请将手机也连接到 {1}，然后打开 {2}"],
 ["Downloading the update.","מוריד את העדכון.","正在下载更新。"],
@@ -1478,7 +1483,7 @@ const take=s=>{const no=n=>FX.find(f=>f.no===n&&!cut.has(f.id)),f=no(s.fx);demo=
 /* the menorah numbers every press it hears, from any remote. Fetch the ones this page hasn't seen, with how long ago each was */
 let seen=0,newest=0;const heard=async()=>{const q=JSON.parse(await ask({},'/log?after='+seen));seen=q.n;for(const[ago,code,from,raw]of q.p){const i=CODE.indexOf(code),k=REM[i],who=' · '+_`remote ${from.toUpperCase()}`;
   log('remote',k?`${tr(k[3]||k[0])}, ${tr(k[1])} · ${_`code ${code}`}${who}`:code<0?`${tr('Unknown message')} · ${raw}${who}`:`${tr('Unknown button')} · ${_`code ${code}`}${who}`,newest=Math.max(newest,Date.now()-ago));if(test&&ago<3000){if(code===18||code===19)testAt(test.i+(code===19?1:-1));else if(code===2){test=null;ui()}}}};
-const poll=async()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]')&&performance.now()>quiet){try{const j=JSON.parse(await ask()),lg=j.lg;delete j.lg;board=j.board;if(j.bad!==badL||j.sw!==sizeSw){badL=j.bad;sizeSw=j.sw;setTimeout(ui)}ver=j.ver;homeTake(j.wi,j.wn,j.wa);for(const k of['wi','wn','wa','ver','board','bad','one','sw'])delete j[k];const t=JSON.stringify(j);miss=0;if(link!==true){link=true;raw='';ask({method:'POST',body:new URLSearchParams({tm:Math.floor(Date.now()/1000)})}).catch(()=>{})} /* the phone sets the menorah's clock */
+const poll=async()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]')&&performance.now()>quiet){try{const j=JSON.parse(await ask()),lg=j.lg;delete j.lg;board=j.board;if(j.bad!==badL||j.sw!==sizeSw){badL=j.bad;sizeSw=j.sw;setTimeout(ui)}ver=j.ver;homeTake(j.wi,j.wn,j.wa);autoSoon();for(const k of['wi','wn','wa','ver','board','bad','one','sw'])delete j[k];const t=JSON.stringify(j);miss=0;if(link!==true){link=true;raw='';ask({method:'POST',body:new URLSearchParams({tm:Math.floor(Date.now()/1000)})}).catch(()=>{})} /* the phone sets the menorah's clock */
   if(!busy&&performance.now()>quiet&&t!==raw){const same=dev&&raw===''&&Object.entries(JSON.parse(t)).every(([k,v])=>dev[k]===v);raw=t;if(!same)take(j)}if(lg!==seen)await heard()}catch(e){if(++miss>2&&link!==false){link=false;dev=null;ui()}}
   for(const e of document.querySelectorAll('[data-lk]'))e.textContent=tr(link?'Connected to the menorah. Changes from the remote show here too.':"Not connected. Join the menorah's Wi-Fi, then come back to this page.")}setTimeout(poll,400)};
 /* on the controller: tell the menorah what to light, and repeat it every 2 seconds. If this page goes away, the menorah stops by itself after 10 */
@@ -1635,13 +1640,20 @@ $('uf').onchange=()=>{const f=$('uf').files[0];$('uf').value='';if(f&&!upping)in
 /* From the internet: this phone or computer gets the file and hands it to the menorah, so it has to be on a Wi-Fi with internet, together with the menorah.
    The build bot puts the newest release here, because GitHub's own release files can't be read by a web page. Menorahs that are sold look at this address: never move it */
 const SOURCE='https://ashollar.github.io/menorah-controller-wled/update/';
-let rel,upLook=false; /* rel: what is there now. null = no internet, {} = nothing there yet */
+let rel,upLook=false,lookAt=0; /* rel: what is there now. null = no internet, {} = nothing there yet */
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]>y[i];return false};
-const autoUi=()=>{if(!DEV)return;const v=rel?.version,test=ver==='test',go=!!v&&(test||newer(v,ver)),far=rel===null&&home.s===2;$('ua').disabled=!go||upping;
+/* the notice on the homepage. Later = not again for a week, on this phone, unless there is an even newer one. Never for our own test builds */
+const WEEK=6048e5,isLater=v=>{try{const[a,t]=(localStorage.getItem('bol-later')||'').split('|');return a===v&&Date.now()-t<WEEK}catch(e){return false}};
+const newsUi=v=>{const on=!!v&&!upping&&!isLater(v);$('nu').hidden=!on;if(on)$('nut').textContent=_`Version ${v} is ready for your menorah.`};
+$('nun').onclick=()=>{try{localStorage.setItem('bol-later',rel.version+'|'+Date.now())}catch(e){}$('nu').hidden=true;$('gear').focus({preventScroll:true})};
+$('nuy').onclick=()=>{open('set');$('ua').onclick();$('um').scrollIntoView({block:'center'})};
+const autoUi=()=>{if(!DEV)return;const v=rel?.version,test=ver==='test',go=!!v&&(test||newer(v,ver)),far=rel===null&&home.s===2;$('ua').disabled=!go||upping;newsUi(go&&!test?v:'');
   $('ua').textContent=upLook&&!rel?tr('Looking for an update'):!rel?tr('Connect to Wi-Fi to update automatically'):go?(test?_`Install version ${v}`:_`Update to version ${v}`):v?tr('You have the newest version'):tr('No updates yet');
   $('uh').hidden=!far;$('uh').textContent=far?_`The menorah is on ${home.n}. To update automatically, put this phone on ${home.n} too and open ${home.a}`:''};
-const autoLook=async()=>{if(!DEV||upLook||upping)return;upLook=true;autoUi();const a=new AbortController(),t=setTimeout(()=>a.abort(),6000);
+const autoLook=async()=>{if(!DEV||upLook||upping)return;upLook=true;lookAt=Date.now();autoUi();const a=new AbortController(),t=setTimeout(()=>a.abort(),6000);
   try{const q=await fetch(SOURCE+'menorah-update.json',{cache:'no-cache',signal:a.signal});if(q.status===404)rel={};else{if(!q.ok)throw 0;const j=await q.json();rel=/^\d+\.\d+\.\d+$/.test(j.version)&&j.bytes>0?j:{}}}catch(e){rel=null}clearTimeout(t);upLook=false;autoUi()};
+/* when the page opens, and every 6 hours if it stays open. From poll() in connection.js */
+const autoSoon=()=>{if(ver&&Date.now()-lookAt>216e5)autoLook()};
 $('ua').onclick=async()=>{if(!DEV||upping||!rel?.version)return;const{version,bytes}=rel;upBusy(true);autoUi();upSay(tr('Downloading the update.'));let b=null;
   const a=new AbortController();let t;const alive=()=>{clearTimeout(t);t=setTimeout(()=>a.abort(),20000)};alive();
   try{const q=await fetch(SOURCE+'menorah-update.bin?v='+version,{signal:a.signal});if(!q.ok)throw 0;const r=q.body.getReader(),L=[];let n=0;for(;;){const{done,value}=await r.read();if(done)break;alive();L.push(value);n+=value.length;$('ug').value=Math.min(1,n/bytes)}if(n===bytes)b=new File(L,'menorah-update.bin')}catch(e){}

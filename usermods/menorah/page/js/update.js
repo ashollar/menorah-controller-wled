@@ -18,13 +18,20 @@ $('uf').onchange=()=>{const f=$('uf').files[0];$('uf').value='';if(f&&!upping)in
 /* From the internet: this phone or computer gets the file and hands it to the menorah, so it has to be on a Wi-Fi with internet, together with the menorah.
    The build bot puts the newest release here, because GitHub's own release files can't be read by a web page. Menorahs that are sold look at this address: never move it */
 const SOURCE='https://ashollar.github.io/menorah-controller-wled/update/';
-let rel,upLook=false; /* rel: what is there now. null = no internet, {} = nothing there yet */
+let rel,upLook=false,lookAt=0; /* rel: what is there now. null = no internet, {} = nothing there yet */
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]>y[i];return false};
-const autoUi=()=>{if(!DEV)return;const v=rel?.version,test=ver==='test',go=!!v&&(test||newer(v,ver)),far=rel===null&&home.s===2;$('ua').disabled=!go||upping;
+/* the notice on the homepage. Later = not again for a week, on this phone, unless there is an even newer one. Never for our own test builds */
+const WEEK=6048e5,isLater=v=>{try{const[a,t]=(localStorage.getItem('bol-later')||'').split('|');return a===v&&Date.now()-t<WEEK}catch(e){return false}};
+const newsUi=v=>{const on=!!v&&!upping&&!isLater(v);$('nu').hidden=!on;if(on)$('nut').textContent=_`Version ${v} is ready for your menorah.`};
+$('nun').onclick=()=>{try{localStorage.setItem('bol-later',rel.version+'|'+Date.now())}catch(e){}$('nu').hidden=true;$('gear').focus({preventScroll:true})};
+$('nuy').onclick=()=>{open('set');$('ua').onclick();$('um').scrollIntoView({block:'center'})};
+const autoUi=()=>{if(!DEV)return;const v=rel?.version,test=ver==='test',go=!!v&&(test||newer(v,ver)),far=rel===null&&home.s===2;$('ua').disabled=!go||upping;newsUi(go&&!test?v:'');
   $('ua').textContent=upLook&&!rel?tr('Looking for an update'):!rel?tr('Connect to Wi-Fi to update automatically'):go?(test?_`Install version ${v}`:_`Update to version ${v}`):v?tr('You have the newest version'):tr('No updates yet');
   $('uh').hidden=!far;$('uh').textContent=far?_`The menorah is on ${home.n}. To update automatically, put this phone on ${home.n} too and open ${home.a}`:''};
-const autoLook=async()=>{if(!DEV||upLook||upping)return;upLook=true;autoUi();const a=new AbortController(),t=setTimeout(()=>a.abort(),6000);
+const autoLook=async()=>{if(!DEV||upLook||upping)return;upLook=true;lookAt=Date.now();autoUi();const a=new AbortController(),t=setTimeout(()=>a.abort(),6000);
   try{const q=await fetch(SOURCE+'menorah-update.json',{cache:'no-cache',signal:a.signal});if(q.status===404)rel={};else{if(!q.ok)throw 0;const j=await q.json();rel=/^\d+\.\d+\.\d+$/.test(j.version)&&j.bytes>0?j:{}}}catch(e){rel=null}clearTimeout(t);upLook=false;autoUi()};
+/* when the page opens, and every 6 hours if it stays open. From poll() in connection.js */
+const autoSoon=()=>{if(ver&&Date.now()-lookAt>216e5)autoLook()};
 $('ua').onclick=async()=>{if(!DEV||upping||!rel?.version)return;const{version,bytes}=rel;upBusy(true);autoUi();upSay(tr('Downloading the update.'));let b=null;
   const a=new AbortController();let t;const alive=()=>{clearTimeout(t);t=setTimeout(()=>a.abort(),20000)};alive();
   try{const q=await fetch(SOURCE+'menorah-update.bin?v='+version,{signal:a.signal});if(!q.ok)throw 0;const r=q.body.getReader(),L=[];let n=0;for(;;){const{done,value}=await r.read();if(done)break;alive();L.push(value);n+=value.length;$('ug').value=Math.min(1,n/bytes)}if(n===bytes)b=new File(L,'menorah-update.bin')}catch(e){}

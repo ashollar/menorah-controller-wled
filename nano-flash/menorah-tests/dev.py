@@ -102,6 +102,15 @@ with sync_playwright() as p:
     openSet();chk('auto: no internet',ua()==('Connect to Wi-Fi to update automatically',False) and not g.is_visible('#uh'),ua());do('POST wn=Shop&wp=Abcd-1234');do('GET');do('GET');w();chk('auto: menorah on Wi-Fi, phone not','put this phone on Shop' in g.inner_text('#uh') and '192.168.1.50' in g.inner_text('#uh'),g.inner_text('#uh'))
     back=lambda:(g.locator('#setp .bk').click(),w(300));back();net['v']='';openSet();chk('auto: no release yet',ua()==('No updates yet',False) and not g.is_visible('#uh'),ua());back();net['v']='0.5.0';openSet();chk('auto: a test build can take it',ua()==('Install version 0.5.0',True),ua())
     n=len(uploads);net['cut']=True;g.click('#ua');w(1500);chk('auto: broken download',"didn't work" in um() and len(uploads)==n and ua()[1],um());net['cut']=False;g.click('#ua');w(1500);chk('auto: installing','starting again' in um() and len(uploads)==n+1 and not ua()[1],um(),ua());w(11500);chk('auto: fresh page after that',g.is_visible('#gear'));do('POST wn=');w()
+    # the notice on the homepage, on a menorah that says it has 0.5.0
+    c3=b.new_context(viewport={'width':390,'height':844});c3.route('https://**/*',web);mine={'v':'0.5.0'}
+    def old(r):
+        if r.request.method!='GET':return r.continue_()
+        q=r.fetch();r.fulfill(response=q,body=q.text().replace('"ver":"test"','"ver":"%s"'%mine['v']))
+    c3.route('**/menorah',old);seen=lambda x:x.is_visible('#nu')
+    net['v']='0.5.0';g3=new(c3);chk('notice: not when it is the same',not seen(g3));g3.close();net['v']=None;g3=new(c3);chk('notice: not without internet',not seen(g3));g3.close();net['v']='0.5.2';chk('notice: not on a test build',not seen(g))
+    g3=new(c3);chk('notice: there',seen(g3) and 'Version 0.5.2' in g3.inner_text('#nut'),g3.inner_text('#nu'));g3.screenshot(path='/tmp/dev_news.png');g3.click('#nun');g3.wait_for_timeout(200);chk('notice: later',not seen(g3));g3.close();g3=new(c3);chk('notice: still later',not seen(g3));g3.close();net['v']='0.5.3';g3=new(c3);chk('notice: an even newer one',seen(g3))
+    n=len(uploads);g3.click('#nuy');g3.wait_for_timeout(1500);chk('notice: update now',len(uploads)==n+1 and g3.is_visible('#um') and 'starting again' in g3.inner_text('#um'),g3.inner_text('#um'));chk('notice: the progress is on the screen',g3.evaluate("document.querySelector('#um').getBoundingClientRect().bottom<innerHeight"));g3.screenshot(path='/tmp/dev_news2.png');mine['v']='0.5.3';g3.wait_for_timeout(11500);chk('notice: gone after that',not seen(g3) and g3.is_visible('#gear'));c3.close();net['v']=None
     g.click('#gear');w(500);do('POST ec=0');w(700);g.go_back();w(400)
     # theme, rainbow
     g.locator('#pals [data-use]').nth(6).click();w();print('  theme',st()['c'],st()['sm'],T('pos'))
