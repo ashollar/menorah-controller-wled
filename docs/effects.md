@@ -38,7 +38,7 @@ The working list is [effects.json](../usermods/menorah/page/effects.json): numbe
 | 59 | Meteor shower | Nature | Smooth | Down | More meteors |  |  |
 | 56 | Galaxy | Nature | Smooth | Turns | Wider arms |  |  |
 | 60 | Fireworks | Nature | Smooth | Up | More stars and crackle |  |  |
-| 52 | Growing tree | Story | Smooth | Up | More blossoms |  |  |
+| 52 | Growing tree | Story | Smooth | Up | More blossoms |  | Sky blue background (Aharon, Dec 30). The grown tree covers every light, so the sky shows while it grows and when it ends |
 | 9 | Solid | Whole menorah | Solid | Still |  | Yes | Color A only |
 | 10 | Breathe | Whole menorah | Smooth | Still |  |  | Color A only. Could set how deep the breath is |
 | 11 | Golden glow | Whole menorah | Smooth | Up | Deeper pulse | Yes |  |

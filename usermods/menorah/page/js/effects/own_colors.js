@@ -89,9 +89,9 @@ DRAW.drops=(p,t,s)=>{let v=0;const n=3+Math.round(s.z*5);for(let i=0;i<n;i++){co
 DRAW.deep=(p,t,s)=>{const X=p.x*4,Y=p.y*9,a=Math.sin(X+t*.7+Math.sin(Y*.8+t*.4)*1.4),b=Math.sin(Y-t*.55+Math.sin(X*.9-t*.5)*1.6),n=(1-Math.abs(a+b)/2)**strength(s,14,5,1.5);return sea(.14+p.y*.24+n*.5)};
 
 /* 52 Growing tree */
-DRAW.tree=(p,t,s)=>{const c=frac(t*.045),bark=[105,42,8];if(p.q>sm(c/.22)*1.05)return[2,3,8];let o=mul(bark,.5+.35*vn(p.q*20,p.x*9));const crown=p.a===4?sm((p.u-.62)*8):sm((p.u-.12)*6),leaf=crown*edge(cl((c-.2)/.18)*strength(s,.35,1.05,1.05)-p.r,.08);
-  if(leaf<=0)return o;const wind=.8+.2*Math.sin(t*2+p.x*4+p.y*6),aut=edge(cl((c-.58)/.16)*1.1-p.r2,.1);let g=mix([10,150,15],[90,200,20],p.r);const bl=p.r2<strength(s,0,.45,1)?sm((c-.36)/.06)*(1-sm((c-.5)/.08)):0;g=mix(g,[255,90,150],bl);g=mix(g,p.r<.5?[255,75,0]:[235,25,5],aut);const gone=edge(cl((c-.76)/.15)*1.1-hash(p.i+55),.08);o=mix(o,mul(g,wind),leaf*(1-gone));
-  if(c>.76&&c<.97)o=add(o,mul([255,80,0],falling(p,t,26,.2,.045,.022,9)));return mul(o,1-sm((c-.94)/.06))};
+DRAW.tree=(p,t,s)=>{const c=frac(t*.045),bark=[105,42,8],sky=[50,140,235],end=sm((c-.94)/.06);if(p.q>sm(c/.22)*1.05)return sky;let o=mul(bark,.5+.35*vn(p.q*20,p.x*9));const crown=p.a===4?sm((p.u-.62)*8):sm((p.u-.12)*6),leaf=crown*edge(cl((c-.2)/.18)*strength(s,.35,1.05,1.05)-p.r,.08);
+  if(leaf<=0)return mix(o,sky,end);const wind=.8+.2*Math.sin(t*2+p.x*4+p.y*6),aut=edge(cl((c-.58)/.16)*1.1-p.r2,.1);let g=mix([10,150,15],[90,200,20],p.r);const bl=p.r2<strength(s,0,.45,1)?sm((c-.36)/.06)*(1-sm((c-.5)/.08)):0;g=mix(g,[255,90,150],bl);g=mix(g,p.r<.5?[255,75,0]:[235,25,5],aut);const gone=edge(cl((c-.76)/.15)*1.1-hash(p.i+55),.08);o=mix(o,mul(g,wind),leaf*(1-gone));
+  if(c>.76&&c<.97)o=add(o,mul([255,80,0],falling(p,t,26,.2,.045,.022,9)));return mix(o,sky,end)};
 
 
 /* 56 Galaxy */
