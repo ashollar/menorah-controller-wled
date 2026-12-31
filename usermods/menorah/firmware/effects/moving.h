@@ -722,3 +722,38 @@ static void mode_paints(void) {
   });
 }
 static const char _data_PAINTS[] PROGMEM = "Mixing paint@!,!;!,!;;1;sx=128,ix=128";
+
+// 140. Ball pit: big balls fly in from every side, across the picture and out again. They fall a little on the way. B is the background, they take the other colors. Intensity makes them bigger.
+static void mode_ballpit(void) {
+  constexpr int MOST = 8;       // in the air at once
+  constexpr float TURN = 3.2f;  // seconds one takes to cross. Then the next one starts
+  const double t = fxTime();
+  const float big = strength(0.07f, 0.135f, 0.22f);
+  const uint32_t B = colorB(), white = RGBW32(255, 255, 255, 0);
+  uint32_t color[6];
+  int colors = 0, n = 0;
+  for (int i = 0; i < shared.themeSize; i++) if (themeStep(i) != B) color[colors++] = themeStep(i);
+  if (!colors) color[colors++] = colorA();
+  struct { float x, y, r; uint32_t color; } ball[MOST];
+  for (int i = 0; i < MOST; i++) {
+    const double e = t / TURN - (i + 0.6 * hashOf(i * 3.3 + 1)) / MOST, k = floor(e), q = i * 7.7 + k * 3.1; // k = how many times this one flew already
+    if (k < 0) continue;
+    const float r = big * (0.8f + 0.4f * hashOf(q)), angle = hashOf(q + 1) * (float)TWO_PI, f = frac(e) * 2 - 1; // f = -1 to 1, in the middle at 0. At both ends it is out of the picture
+    ball[n++] = {(hashOf(q + 2) - 0.5f) * 0.3f + 1.15f * f * cosf(angle), 0.5f + (hashOf(q + 3) - 0.5f) * 0.3f + 1.15f * f * sinf(angle) - 0.12f * f * f, r, color[min(colors - 1, (int)(hashOf(q + 4) * colors))]};
+  }
+  paint([&](const Pixel& p) {
+    uint32_t o = B;
+    for (int i = 0; i < n; i++) {
+      const float x = p.x * WIDE - ball[i].x, y = p.y - ball[i].y, r = ball[i].r;
+      if (fabsf(x) > r * 1.3f || fabsf(y) > r * 1.3f) continue;
+      const float d = hypotf(x, y) / r;
+      if (d > 1.3f) continue;
+      if (d >= 1) o = dim(o, 0.1f + 0.9f * clamp1((d - 1) / 0.3f)); // a dark rim, so that balls in front of each other stay apart
+      const float in = clamp1((1 - d) * r / 0.012f + 0.5f);
+      if (in <= 0) continue;
+      o = colorMix(o, colorMix(dim(ball[i].color, 1 - 0.6f * min(1.0f, squared(d * d))), white, 0.65f * bell(hypotf(x + r * 0.35f, y - r * 0.4f) / r, 0.3f)), in);
+    }
+    return o;
+  });
+}
+static const char _data_BALLPIT[] PROGMEM = "Ball pit@!,!;!,!;;1;sx=128,ix=128";

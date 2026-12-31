@@ -172,3 +172,11 @@ DRAW.paints=(p,t,s)=>{const U=G.H/120,v=11*U,every=strength(s,10,6,3.2),now=t+.3
   const canvas=[190,190,190];if(!o.k)return mul(canvas,1-.55*Math.exp(-o.g*v/(.9*U)));
   /* the front of a strip is a thick drop: dark at the rim, shiny right behind it. Slow lumps in the rest */
   const x=o.f*v/U,lump=.75+.25*vn((h+(p.a===4?0:50*p.a)+now*v)/(5*U),p.a+.5);return mix(canvas,add(mul(o.c,lump*(1-.55*Math.exp(-x/.7))),mul([255,255,255],.45*gs(x-2.4,1.1))),o.k)};
+
+/* 140 Ball pit. Big balls fly in from every side, across the picture and out again. They go past somewhere near the middle, and fall a little on the way. Every spot takes its turn: k = how many times it threw already */
+DRAW.ballpit=(p,t,s)=>{const[x,y]=XY(p,0,.5),big=strength(s,.07,.135,.22),B=rgb(s.B)+'',C=(S.pal?.c||[s.A]).filter(c=>c+''!==B),cols=C.length?C:[s.A];let o=s.B;
+  for(let i=0;i<8;i++){const e=t/3.2-(i+.6*hash(i*3.3+1))/8,k=Math.floor(e),q=i*7.7+k*3.1;if(k<0)continue;
+    const R=big*(.8+.4*hash(q)),a=hash(q+1)*2*PI,f=frac(e)*2-1,X=x-(hash(q+2)-.5)*.3-1.15*f*Math.cos(a),Y=y-(hash(q+3)-.5)*.3-1.15*f*Math.sin(a)+.12*f*f,d=Math.hypot(X,Y)/R;if(d>1.3)continue;
+    if(d>=1)o=mul(o,.1+.9*cl((d-1)/.3)); /* a dark rim, so that balls in front of each other stay apart */
+    o=mix(o,mix(mul(cols[Math.floor(hash(q+4)*cols.length)],1-.6*Math.min(1,d**4)),[255,255,255],.65*gs(Math.hypot(X+R*.35,Y-R*.4)/R,.3)),cl((1-d)*R/.012+.5))}
+  return o};
