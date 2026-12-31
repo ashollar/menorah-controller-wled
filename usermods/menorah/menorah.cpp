@@ -79,7 +79,13 @@ public:
 
   // New firmware comes in. WLED takes the lights apart now to make room, so keep what was on: it is saved from here, not from the lights
   void onUpdateBegin(bool begins) override {
-    if (!begins || !shared.started) return;
+    if (!begins) { // it didn't work out: a wrong file, or the connection broke. WLED does NOT start again then, so go on here, with what was on
+      if (!shared.updating) return;
+      shared.rebuild = true; // WLED threw its segment away
+      shared.updating = false;
+      return;
+    }
+    if (!shared.started) return;
     const Segment& seg = strip.getMainSegment();
     shared.effect = shared.demo ? DEMO : toNumber(seg.mode);
     if (shared.demo) { shared.themeSize = shared.before.size; shared.themeSmooth = shared.before.smooth; memcpy(shared.savedColor, shared.before.color, sizeof(shared.savedColor)); shared.demo = 0; }
@@ -89,7 +95,7 @@ public:
   }
 
   void loop() override {
-    if (shared.updating) return; // it always starts again after this, also when the update failed
+    if (shared.updating) return;
     runHomeWifi();
     callOut();
     showWelcomePage = false; // skip WLED's first-start page

@@ -99,6 +99,10 @@ int main(){
   hold({BOX_BLUE,BOX_GREEN},11);doInitBusses=false;pass(1);assert(shared.night==1&&!shared.lockRemotes&&!shared.lockBox);press(3);hold({BOX_NIGHT},.2);assert(shared.night==3);puts("locks ok");}
  // ---- new firmware: what was on is saved, not the lights that WLED takes apart
  {post({{"fx","60"},{"c","102030,405060,708090"}});menorah.onUpdateBegin(true);strip.s.mode=0;strip.s.colors[0]=strip.s.colors[1]=0;pass(20);menorah.addToConfig(cfg);assert(CFG["effect"]==60&&CFGS["theme"]=="102030,405060,708090");shared.updating=false;shared.started=true;puts("update ok");}
+ // ---- an update that breaks off: WLED doesn't start again, so the menorah has to go on by itself
+ {pass(1);post({{"fx","60"}});pass(1);menorah.onUpdateBegin(true);strip.s.mode=0;strip.s.colors[0]=0;pass(20);assert(strip.s.mode==0);menorah.onUpdateBegin(false);pass(2);assert(shared.started&&!shared.updating&&strip.s.mode==60&&strip.s.colors[0]==0x102030);post({{"fx","18"}});pass(1);assert(strip.s.mode==18);
+  menorah.onUpdateBegin(false);pass(1);assert(strip.s.mode==18); // twice doesn't matter
+  menorah.onUpdateBegin(true);strip.s.mode=0;strip.s.colors[0]=0;post({{"fx","1"}});pass(3);assert(strip.s.mode==0);menorah.onUpdateBegin(false);pass(2);assert(strip.s.mode==1&&strip.s.colors[0]==0x102030);puts("broken update ok");}
  // ---- WLED's phone apps find it
  {assert(std::string(serverDescription)=="Beams of Light Menorah"&&!MDNS.begins);apActive=true;pass(5);assert(MDNS.begins==1&&MDNS.called=="wled-a1b2c3 http wled mac=f412faa1b2c3");
   MDNS.end();lastReconnectAttempt=9;pass(5);assert(MDNS.begins==2);HOMEWIFI=true;pass(5);interfacesInited=true;pass(5);assert(MDNS.begins==2);interfacesInited=HOMEWIFI=false;pass(5);assert(MDNS.begins==3);puts("phone apps ok");}

@@ -1,4 +1,9 @@
 {
+  "next": {
+    "en": ["Fixed: after an update that broke off, the lights stayed on Solid until the menorah was unplugged"],
+    "he": ["תוקן: אחרי עדכון שנקטע, האורות נשארו באפקט אחיד עד שניתקו את החנוכייה מהחשמל"],
+    "zh": ["已修复：更新中断后，灯光一直停在纯色，直到重新插电"]
+  },
   "0.5.2": {
     "en": ["A message on the homepage when a new version is out, with what changed"],
     "he": ["הודעה בדף הבית כשיוצאת גרסה חדשה, עם רשימת השינויים"],
