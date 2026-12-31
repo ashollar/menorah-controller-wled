@@ -95,9 +95,9 @@ struct Budget { // 10 lines, and one more every 5 minutes
 };
 
 // ---- how everything is set, as words. "-" = it changes by itself now
-enum { S_LIGHTS, S_LEVEL, S_NIGHT, S_EFFECT, S_SPEED, S_INTENSITY, S_COLORS, S_BLEND, S_MODE, S_DELAY, S_TIMES, S_SAVING, S_SCHEDULE, S_BATTERY, S_LOCK_REMOTES, S_LOCK_BOX, S_SUN, S_SHUNT, S_TUNES,
+enum { S_LIGHTS, S_LEVEL, S_NIGHT, S_EFFECT, S_SPEED, S_INTENSITY, S_COLORS, S_BLEND, S_MODE, S_DELAY, S_TIMES, S_SAVING, S_SCHEDULE, S_BATTERY, S_LOCK_REMOTES, S_LOCK_BOX, S_SEEN, S_ALARM, S_SUN, S_SHUNT, S_TUNES,
   S_MINE, S_PAIRED, S_SIZE, S_SHAPE, S_CALIBRATION, S_PINS, S_STRIP, S_ORDER, S_WHITE, S_SKIP, S_LIMIT, LOGGED };
-static const char* const SETTING[LOGGED] = {"lights", "brightness", "night", "effect", "speed", "intensity", "colors", "blend", "night moves", "delay", "by date at", "power save", "schedule", "battery", "remotes", "box buttons", "UV level", "meter resistor", "current check",
+static const char* const SETTING[LOGGED] = {"lights", "brightness", "night", "effect", "speed", "intensity", "colors", "blend", "night moves", "delay", "by date at", "power save", "schedule", "battery", "remotes", "box buttons", "errors seen", "vandal alarm", "UV level", "meter resistor", "current check",
   "my effects", "paired remotes", "size", "shape", "calibration", "pins", "strip type", "color order", "white LEDs", "LEDs to skip", "mA a line"};
 static String setTo[LOGGED];    // as the log knows it
 static bool knowsSettings = false;
@@ -135,6 +135,8 @@ static void readSettings(String* s) {
   s[S_BATTERY] = batteryText().c_str();
   s[S_LOCK_REMOTES] = shared.lockRemotes ? "locked" : "open";
   s[S_LOCK_BOX] = shared.lockBox ? "locked" : "open";
+  s[S_SEEN] = seenText().c_str();
+  s[S_ALARM] = shared.alarmOn ? "on" : "off";
   s[S_SUN] = number(shared.sunLevel);
   s[S_SHUNT] = number(shared.shunt);
   s[S_TUNES] = tunesText().c_str();
@@ -180,7 +182,7 @@ static void settlePage() { if (pageAt) logChange("page"); pageAt = pageSince = 0
 static void logStep(int step) { // right after it was carried out. asked = who wanted it
   static const char* const NAMES[] = {"on", "off", "brighter", "dimmer", "next night", "effect back", "next effect", "faster", "slower", "intensity", "color A", "color B",
     "brightness", "night by hand", "night at sunset", "night every 24 hours", "delay", "saving off", "eco", "HARD RESET",
-    "", "measure the current", "restart", "24 hours are over", "sunset", "sunrise", "it was dark already", "time to light", "the date"};
+    "", "measure the current", "restart", "self-check", "cancel the self-check", "use the lengths it found", "use the lengths that match the preset", "24 hours are over", "sunset", "sunrise", "it was dark already", "time to light", "the date"};
   static_assert(sizeof(NAMES) / sizeof(NAMES[0]) == DATE_SAYS + 1, "a step without a name");
   if (step == NEXT_IN_DEMO || step > DATE_SAYS) return;
   char who[16] = "box";
@@ -283,7 +285,7 @@ static String placesText(uint32_t sections, const char* what, const char* how) {
 
 static void logParts() { // what comes and goes by itself
   static const char* const WIFI[] = {"not set", "trying to join", "joined", "lost, trying again", "wrong password", "not found", "could not join"};
-  static const char* const CLOCK[] = {"no clock chip", "E303 clock chip lost its time, is the battery empty?", "clock chip is right"};
+  static const char* const CLOCK[] = {"no clock chip", "E303 clock chip lost its time, is the battery empty?", "clock chip is right", "clock chip runs, but nobody told it the real time yet"};
   static int wifi = HOME_NONE, chip = NO_CHIP;
   static bool uv = false, volts = false, tools = false;
   static uint16_t bad = 0;
@@ -293,7 +295,7 @@ static void logParts() { // what comes and goes by itself
   static bool told = false;
   if (!told) { // once at every start: which of the three chips are there. After this only what changes
     told = true;
-    chip = clockChip; uv = uvFound; volts = meter.at > 0;
+    chip = clockChip; uv = uvLive; volts = meterLive;
     note("chips", "%s, UV sensor %s, power meter %s", chip == NO_CHIP ? "E302 clock NOT FOUND" : CLOCK[chip], uv ? "found" : "NOT FOUND (E304)", volts ? "found" : "NOT FOUND (E301), so missing branches can't be noticed");
   }
   if (wifi != shared.homeWifi && wifiBudget.allows()) {
@@ -302,10 +304,10 @@ static void logParts() { // what comes and goes by itself
     else note("home Wi-Fi", "%s. Last reason %u", WIFI[wifi], (unsigned)whyNot);
   }
   if (chip != clockChip && chipBudget.allows()) note("chips", "%s", CLOCK[chip = clockChip]);
-  if (uv != uvFound && chipBudget.allows()) note("chips", "UV sensor %s", (uv = uvFound) ? "found" : "DOES NOT ANSWER ANYMORE");
-  if (volts != (meter.at > 0) && chipBudget.allows()) note("chips", "power meter %s", (volts = meter.at > 0) ? "found" : "DOES NOT ANSWER ANYMORE");
+  if (uv != uvLive && chipBudget.allows()) note("chips", "UV sensor %s", (uv = uvLive) ? "found" : "DOES NOT ANSWER ANYMORE");
+  if (volts != (meterLive) && chipBudget.allows()) note("chips", "power meter %s", (volts = meterLive) ? "found" : "DOES NOT ANSWER ANYMORE");
   if (bad != shared.badLines && chipBudget.allows()) note("strips", "E305 data lines that could not start: %u (one bit for each section)", bad = shared.badLines);
-  if (tools != toolOn()) note("tools", (tools = toolOn()) ? "counting or lining up: on" : "off");
+  if (tools != toolOn()) note("tools", (tools = toolOn()) ? selfChecking() ? "self-check: on" : "counting or lining up: on" : "off");
   if (error != errorFlag) { error = errorFlag; if (error && chipBudget.allows()) note("WLED", "error %u", error); }
   // the time: when it becomes known, and when the phone moves it
   const uint32_t now = clockNow();
@@ -335,8 +337,8 @@ static void logParts() { // what comes and goes by itself
   }
   static uint16_t flags = 0;
   if (flags != shared.flags) {
-    static const char* const FLAG[] = {"E105 nearly no current", "E104 nearly no voltage", "looks like a battery", "E102 hard short", "E101 WRONG VOLTAGE, the strips get no power", "E301 THE POWER METER DOESN'T ANSWER", "E205 measured, but NO BRANCH TAKES ANY CURRENT: nothing is plugged in, or the meter is wired wrong"};
-    for (int i = 0; i < 7; i++) if ((flags ^ shared.flags) >> i & 1) note("power", "%s%s. %ld mV, %ld mA", FLAG[i], shared.flags >> i & 1 ? "" : ": over", (long)meter.milliVolts, (long)meter.milliAmps);
+    static const char* const FLAG[] = {"E105 nearly no current", "E104 nearly no voltage", "looks like a battery", "E102 hard short", "E101 WRONG VOLTAGE, the strips get no power", "E301 THE POWER METER DOESN'T ANSWER", "E205 measured, but NO BRANCH TAKES ANY CURRENT: nothing is plugged in, or the meter is wired wrong", "E106 THE MOSFET IS STUCK ON, current flows while it is off"};
+    for (int i = 0; i < 8; i++) if ((flags ^ shared.flags) >> i & 1) note("power", "%s%s. %ld mV, %ld mA", FLAG[i], shared.flags >> i & 1 ? "" : ": over", (long)meter.milliVolts, (long)meter.milliAmps);
     flags = shared.flags;
   }
   static uint32_t done = 0;
@@ -350,6 +352,16 @@ static void logParts() { // what comes and goes by itself
     if (currents.missing) note("current", "%s, says the calibration", placesText(currents.missing, "BRANCH", "GONE").c_str());
     if (currents.deadBulbs) note("current", "%s, says the calibration", placesText(currents.deadBulbs, "THE BULB OF BRANCH", "DEAD").c_str());
     note("current", "measured, mA. [section,bulb,red,green,blue,white]: %s", currentsText().c_str());
+  }
+  if (alarmNote) { note("ALARM", "%s. %s", alarmNote, watching.gone ? placesText(watching.gone, "BRANCH", "GONE").c_str() : "All branches are there"); alarmNote = nullptr; }
+  static uint16_t hot = 0;
+  if (shared.hotPlug & ~hot) note("power", "%s", placesText(shared.hotPlug & ~hot, "E207 BRANCH", "PLUGGED IN WHILE THE MENORAH WAS ON").c_str());
+  hot = shared.hotPlug;
+  if (checkNote) { note("check", "%s", checkNote); checkNote = nullptr; }
+  static uint32_t checks = 0;
+  if (checks != checksDone) {
+    checks = checksDone;
+    note("check", "self-check done, %u dead pixels%s. rows [section,LEDs found,the shorter strip ends at,preset,as it was set]: %s", checked.deadCount, checked.deadCount ? " (E206)" : "", checkText().c_str());
   }
   // set by something else than us, like WLED's own page or app
   if (!pageAt && !toolOn() && unsaved.up % 5 == 0 && toldSettings) logChange("other", "", &otherBudget);

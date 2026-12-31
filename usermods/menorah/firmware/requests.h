@@ -12,6 +12,7 @@ enum Step : uint8_t { TURN_ON, TURN_OFF, BRIGHTER, DIMMER, NEXT_NIGHT, EFFECT_BA
   NEXT_IN_DEMO,
   MEASURE, // the calibration of the current, see current_calibration.h
   RESTART, // the way out of a hard short, see overcurrent.h
+  CHECK_ALL, CHECK_STOP, USE_LENGTHS, USE_MATCHING, // the full self-check, see self_check.h. Use the lengths it found: all, or only those that match the preset
   // these happen by themselves, so they are never skipped. STARTS_DARK = it was already dark when the plug went in
   NIGHT_PASSED, SUNSET, SUNRISE, STARTS_DARK, CANDLE_TIME, DATE_SAYS };
 static bool byItself(int step) { return step >= NIGHT_PASSED; }
@@ -45,7 +46,7 @@ struct Paired {
   bool add(const uint8_t* end) { if (count >= MAX_PAIRED || has(end)) return false; memcpy(id[count++], end, 3); return true; }
 };
 
-constexpr int TUNES = 22;             // numbers for the current check on the Advanced page
+constexpr int TUNES = 25;             // numbers for the current check on the Advanced page
 struct Change {
   int8_t   on = -1, level = -1, night = -1, smooth = -1; // -1 = leave it as it is
   int8_t   nightMode = -1, delay = -1, saving = -1, lockRemotes = -1, lockBox = -1;
@@ -75,6 +76,9 @@ struct Change {
   int8_t   pins[PARTS];
   bool     hasTunes = false;
   uint16_t tune[TUNES];               // in the order of settings.h
+  int8_t   alarm = -1;
+  uint8_t  seenCount = 0;             // errors that someone has seen, by code
+  uint16_t seen[MOST_SEEN];
   int8_t   wifi = -1;                 // 1 = join this one, 0 = forget it
   char     wifiName[33] = "", wifiPass[65] = "";
 };
@@ -165,6 +169,9 @@ constexpr int8_t BULB_OF = 16;         // + the section: only its bulb
 static volatile int8_t probeAsked = -1; // the section, or BULB_OF + the section, -1 = none
 static void leaveProbe(int8_t section) { probeAsked = section; }
 static int8_t nextProbe() { const int8_t section = probeAsked; probeAsked = -1; return section; }
+
+// ---- branches that came back while the strips had power, from branch_watch.h. One bit for each section
+static std::atomic<uint16_t> hotPlugged{0};
 
 // ---- the flags in shared.flags, from power_checks.h and overcurrent.h. Only leaves something when it changes
 static uint16_t flagsLeft = 0;

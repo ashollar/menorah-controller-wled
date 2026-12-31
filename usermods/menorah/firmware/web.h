@@ -16,11 +16,15 @@
  *                          measure = 1 runs the calibration of the current, restart = 1 starts the menorah again, the way out of a hard short, tu = its numbers, in the order of settings.h
  *                          Only in GET: cl = the step of it that is lit, pass:section, empty = it doesn't run. an = the anomaly, ak = its kind, fl = the flags, ac = how many there were, see shared.h.
  *                          li and pr = what the lights take and what they should, mA, -1 = not known. cm = counts the calibrations, cv = 1 if the last one still fits, gb = the branches that are gone, bb = the dead bulbs, one bit for each section
+ *                          seen = errors that someone has seen, by code: 203,302. Only in GET: es = what is wrong, see errors.h
+ *                          check = 1 starts the full self-check, 0 cancels it, 2 uses the lengths it found. va = 1 the vandal alarm is on. Only in GET: fc = how far the self-check is in percent, -1 = it doesn't run,
+ *                          fa = 1 it runs by itself, fn = another number for another result, ag = 1 the alarm goes off now
  *                          pairing 1 = add the next remote that presses ON, 0 = stop waiting
  * GET  /updating           how much of an update the menorah has written, 0-100. -1 = none is coming in
  * GET  /log?after=N        remote presses after number N. "lg" in /menorah is the newest number
  * GET  /logbook            the log on the chip, as a text file. See logbook.h
  * GET  /currents           the table of the last calibration, in mA. See currentsText()
+ * GET  /check              the result of the last full self-check. See checkText()
  * POST /tool               Count LEDs and Line up the lights, see above
  * The Advanced page's own settings go through /menorah too: ft 6 or 10, sh = the shape, cal, pins, reset=1,
  * and the strips: st = type, co = color order 0-5, wh = white LEDs 0-2, sp = LEDs to skip, mx = mA for a line
@@ -36,6 +40,7 @@ static void receiveChange(AsyncWebServerRequest* request) {
   if (request->hasArg("tm")) { const int zone = request->hasArg("tz") ? atoi(request->arg("tz").c_str()) : (int)NO_ZONE; if (zone >= -720 && zone <= 840) phoneZone = zone; phoneTime = strtoul(request->arg("tm").c_str(), nullptr, 10); return sendFresh(request, 200, "text/plain", "ok"); } // always sent by itself
   if (request->hasArg("measure")) { leave(MEASURE, BY_PAGE); return sendFresh(request, 200, "text/plain", "ok"); } // always sent by itself too
   if (request->hasArg("restart")) { leave(RESTART, BY_PAGE); return sendFresh(request, 200, "text/plain", "ok"); }
+  if (request->hasArg("check")) { const int v = numberIn(request, "check", 0, 2); if (v >= 0) leave(v == 2 ? USE_LENGTHS : v ? CHECK_ALL : CHECK_STOP, BY_PAGE); return sendFresh(request, 200, "text/plain", "ok"); }
   Change c;
   portENTER_CRITICAL(&requestLock);
   if (changeWaiting) c = change; // the loop hasn't got to the last one yet: add to it
@@ -53,6 +58,7 @@ static void receiveChange(AsyncWebServerRequest* request) {
   if (request->hasArg("bt") && readBattery(request->arg("bt").c_str(), c.battery)) c.hasBattery = true;
   if ((v = numberIn(request, "lr", 0, 1)) >= 0) c.lockRemotes = v;
   if ((v = numberIn(request, "lb", 0, 1)) >= 0) c.lockBox = v;
+  if ((v = numberIn(request, "va", 0, 1)) >= 0) c.alarm = v;
   if ((v = numberIn(request, "sl", 0, 60000)) >= 0) c.sunLevel = v;
   if ((v = numberIn(request, "sr", 1, 1000)) >= 0) c.shunt = v;
   if (request->hasArg("tu") && readTunes(request->arg("tu").c_str(), c.tune)) c.hasTunes = true;
@@ -62,6 +68,14 @@ static void receiveChange(AsyncWebServerRequest* request) {
   if ((v = numberIn(request, "ix", 0, 255)) >= 0) c.intensity = v;
   if (request->hasArg("mine")) { const uint8_t n = readMine(request->arg("mine").c_str(), c.mine); if (n) c.mineCount = n; }
   if (request->hasArg("c")) { const uint8_t n = readColors(request->arg("c").c_str(), c.color); if (n >= 2) c.colorCount = n; }
+  if (request->hasArg("seen")) for (const char* text = request->arg("seen").c_str(); c.seenCount < MOST_SEEN;) {
+    char* end;
+    const long code = strtol(text, &end, 10);
+    if (end == text || code < 100 || code > 999) break;
+    c.seen[c.seenCount++] = code;
+    if (*end != ',') break;
+    text = end + 1;
+  }
   if (request->hasArg("pair")) { c.paired = readPaired(request->arg("pair").c_str()); c.hasPaired = true; }
   if ((v = numberIn(request, "pairing", 0, 1)) >= 0) c.pairing = v;
   if (request->hasArg("wn")) {
@@ -132,6 +146,8 @@ static void sendHomepage(AsyncWebServerRequest* request) {
 
 static void sendCurrents(AsyncWebServerRequest* request) { sendFresh(request, 200, "application/json", currentsText().c_str()); }
 
+static void sendCheck(AsyncWebServerRequest* request) { sendFresh(request, 200, "application/json", checkText().c_str()); }
+
 static void sendState(AsyncWebServerRequest* request) {
   const Segment& seg = strip.getMainSegment();
   char part[260];
@@ -161,7 +177,7 @@ static void sendState(AsyncWebServerRequest* request) {
   snprintf(part, sizeof(part), "\",\"sn\":%d,\"nf\":%d,\"lm\":%d,\"ed\":%d,\"er\":%d,\"eb\":%ld,\"ei\":%ld", (int)sinceNow, untilNightfall(), knowsDate() ? (int)(localMinutes() % 1440) : -1, takes ? (int)takes : -1, drawReady, currentsFit() ? bulbsTake() : -1L, currentsFit() ? lroundf(currents.idle) : -1L);
   text += part;
   int candle = 0;
-  const int32_t next = knowsDate() ? nextLighting(localMinutes(), candle) : 0; // ck = clock chip, 0 none 1 lost its time 2 ok, nw = the time, nx = when it lights the next candle by date, nc = which
+  const int32_t next = knowsDate() ? nextLighting(localMinutes(), candle) : 0; // ck = clock chip, 0 none 1 lost its time 2 ok 3 runs without the real time, nw = the time, nx = when it lights the next candle by date, nc = which
   snprintf(part, sizeof(part), ",\"tl\":\"%s\",\"ck\":%u,\"nw\":%lu,\"nx\":%lu,\"nc\":%d", lightAtText().c_str(), clockChip, (unsigned long)clockNow(), next ? (unsigned long)(next - shared.zone) * 60 : 0UL, candle);
   text += part;
   snprintf(part, sizeof(part), ",\"sl\":%u,\"sr\":%u,\"uv\":%ld,\"lx\":%ld,\"mv\":%ld,\"ma\":%ld,\"mm\":%ld", shared.sunLevel, shared.shunt, (long)uvNow, (long)lightNow, (long)meter.milliVolts, (long)meter.milliAmps, (long)meter.most);
@@ -171,7 +187,10 @@ static void sendState(AsyncWebServerRequest* request) {
   snprintf(part, sizeof(part), ",\"an\":%d,\"ak\":%u,\"ac\":%lu,\"li\":%ld,\"pr\":%ld,\"cm\":%lu,\"cv\":%d,\"gb\":%u,\"bb\":%u,\"fl\":%u,\"cl\":\"", shared.anomaly, shared.anomalyKind, (unsigned long)shared.anomalyCount, fresh ? lroundf(lastReading.live) : -1L, fresh ? lroundf(lastReading.predicted) : -1L, (unsigned long)currentsMade, currentsFit(), watching.gone | watching.leaks, watching.deadBulbs, shared.flags);
   text += part;
   if (calibrating()) { snprintf(part, sizeof(part), "%u:%u", now.pass, now.section); text += part; }
-  text += "\",\"tu\":\"";
+  text += "\",\"es\":\"";
+  text += errorsText();
+  snprintf(part, sizeof(part), "\",\"va\":%d,\"ag\":%d,\"fc\":%d,\"fa\":%d,\"fn\":%lu,\"tu\":\"", shared.alarmOn, shared.alarm.on, selfCheckPercent(), self.on && self.byItself, checked.magic == CHECK_MAGIC ? (unsigned long)checked.check : 0UL);
+  text += part;
   text += tunesText();
   text += "\"";
   text += homeWifiText();

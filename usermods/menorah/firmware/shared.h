@@ -39,8 +39,9 @@ enum HomeWifi : uint8_t { HOME_NONE, HOME_JOINING, HOME_ON, HOME_AWAY, HOME_WRON
 // What is wrong with the current
 enum AnomalyKind : uint8_t { ALL_NORMAL, BRANCH_GONE, BRANCH_DAMAGED, BULB_DEAD, OVERCURRENT, SOMETHING_OFF };
 // More about it, one bit each. NO_ = nearly zero while the lights are on. LIKELY_BATTERY is no problem, only a hint
-enum PowerFlag : uint16_t { NO_CURRENT = 1, NO_VOLTAGE = 2, LIKELY_BATTERY = 4, HARD_SHORT = 8, WRONG_VOLTAGE = 16, NO_ANSWER = 32,
-  NOBODY_THERE = 64 }; // the last calibration: no branch took any current
+enum PowerFlag : uint16_t { NO_CURRENT = 1, NO_VOLTAGE = 2, LIKELY_BATTERY = 4, HARD_SHORT = 8, WRONG_VOLTAGE = 16, // 32 was used until 0.5.1
+  NOBODY_THERE = 64,  // the last calibration: no branch took any current
+  STUCK_ON = 128 };   // current flows although the MOSFET is off
 
 struct Until { // on for some time, then off by itself
   uint32_t end = 0;
@@ -50,6 +51,10 @@ struct Until { // on for some time, then off by itself
 };
 
 constexpr uint32_t START_A = 0xFFB400, START_B = 0x8C00FF; // the first two colors of a new menorah: yellow on purple. On purpose no country's or party's colors
+
+// An error that someone has seen on the page, see errors.h. at = when it was last there, ms
+struct Seen { uint16_t code = 0, detail = 0; uint32_t at = 0; };
+constexpr int MOST_SEEN = 12;
 
 struct Look { // an effect, how it was set, and its theme
   uint8_t  effect = 18, speed = 128, intensity = 128;
@@ -121,11 +126,25 @@ struct Shared {
   AnomalyKind anomalyKind = ALL_NORMAL; // what is wrong with it
   uint32_t anomalyCount = 0;
   uint16_t flags = 0;                 // PowerFlag
-  bool severe() const { return anomalyKind == OVERCURRENT || anomalyKind == BRANCH_DAMAGED || flags & (HARD_SHORT | WRONG_VOLTAGE); } // the box shows it, buttons.h
+
+  // what is wrong, see errors.h
+  bool     boxFlashes = false;        // bad enough that the box shows it, buttons.h. Set by errors.h
+  Seen     seen[MOST_SEEN];           // the errors that someone pressed "Got it" for
+  uint8_t  seenCount = 0;
+  uint16_t hotPlug = 0;               // branches that were plugged in while the menorah was on, one bit for each section. Until someone has seen it
+  bool     clockWasSet = false;       // the clock chip was set once, see clock.h. Before that, not knowing the time doesn't mean that its battery is empty
 
   // overcurrent.h: the hardware cut the strips' power, or it is just back. Nothing may judge the current or the voltage then
   bool     powerCut = false;          // the strips' power is held off, and the data too
   bool     powerSettles = false;      // from the trip until it is sure that all is well again
+
+  // the full self-check, self_check.h
+  char     checkedVersion[24] = "";   // the last firmware version that did it by itself
+  uint8_t  checkTries = 0;            // how often this version started it and didn't finish
+
+  // the vandal alarm, alarm.h
+  bool     alarmOn = false;           // the owner wants it
+  Until    alarm;                     // it goes off now
 
   volatile HomeWifi homeWifi = HOME_NONE; // home_wifi.h keeps it. The name and password are WLED's own settings
 

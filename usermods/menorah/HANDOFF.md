@@ -69,6 +69,7 @@ Technical numbers are settings, not code. The page part is js/technical.js.
 - t.cpp: the firmware by itself. g++ -std=gnu++17 -fsanitize=address,undefined -I. t.cpp -o /tmp/t && /tmp/t
 - inputs.cpp: timer, clock, sensor, power saving and box buttons, with made-up time, pins and chips. Built like t.cpp.
 - power_order.py: the order of MOSFET and data, with WLED's own code.
+- check.cpp: a MOSFET that is stuck on, the meter coming and going, a branch plugged in while on, the alarm and the full self-check, on the made-up menorah of current.cpp. Built the same way, some seconds. The numbers: 6 ft, white LEDs, seed.
 - current.cpp: a made-up menorah with a power meter: calibration, every fault, shorts, the checks before the power goes on, the average of every effect. g++ -std=gnu++17 -O1 -I. current.cpp -o /tmp/current && /tmp/current 0 0 7. The numbers: 6 ft, white LEDs, seed. 1 to 3 minutes. Take a few seeds. A wrong branch can come up about once in 700 times, a wrong damaged one about once in 140.
 - sim.cpp + dev.py: the real page against the firmware. g++ -std=gnu++17 -O1 -I. sim.cpp -o /tmp/host/sim, then python dev.py. Run it alone, it depends on timing.
 - match.cpp + match.js: every firmware effect against the page's own drawing code, LED by LED. g++ -std=gnu++17 -O1 -I. match.cpp -o /tmp/match && /tmp/match | node match.js. It gives the page's code the board's random numbers, so random effects match too.
@@ -100,27 +101,20 @@ Before that it was the tag flashed-dec-29, with 18 effects and the old remote la
 ## Still open
 ### Next (Dec 31)
 The Advanced page gets a menu that opens smaller pages, and more options (Aharon asked for it). He has the proposed list and hasn't answered yet: don't start before he does. Two steps suggested: the menu with today's settings first, then the new options page by page.
-### Asked for by Aharon, Dec 31, nothing of it written yet
-1. **Error levels.** Every error has a level: severe, minor or app-only. Defined in one place in the firmware, and /status sends the current level. The app uses that level instead of working it out in current.js (`severe` there, and `Shared::severe()`, go away).
-   - Severe: the box flashes until it is resolved. Short, overcurrent, damaged branch, wrong voltage, MOSFET stuck on (a new flag), power meter not answering.
-   - Minor: the box flashes for 3 minutes after each power-on, until it is resolved or acknowledged in the app. Dead pixel or color, dead bulb, empty clock battery (it becomes one of these), UV sensor fault, clock chip missing.
-   - App-only: branch removed, clock not set, likely battery.
-2. **Full self-check**, started from Settings. Every pixel one at a time in each color, about 70 ms of averaging per step. Reports dead pixels or colors, and the strip lengths it found (counted from after the bulb, stem parts and top separately) against the preset and the DIP switch. Shows progress, with a cancel button. "Use these lengths" updates the saved strip lengths to the measured ones.
-3. **It also runs by itself on the first boot of each new firmware version**, with no interaction: no progress screen, no cancel, no buttons. The only notice is the warning on the update screen beforehand. Lengths that match the preset within tolerance: the saved lengths become the measured ones. Otherwise the saved ones stay and the result goes in the log, so the app can show it later. Interrupted: nothing is updated, and it runs again on the next boot.
-4. **Dead pixels or colors** found by either self-check are a minor error, with a pop-up that lists them by branch and position.
-5. **Vandal alarm.** When a branch is confirmed removed while lit, the remaining branches flash red and blue with white floodlight snaps. It stops after 2 minutes or when the branch is back. On or off in Settings, off by default. A "Take down" mode disarms it. Every alarm goes in the log.
-6. **Support file.** One button downloads a single JSON file with the log, setup, calibration and status.
+### Error levels, self-check, alarm, Troubleshooting page, support file (Dec 31): written, only tried on the made-up menorah
+See features.md. To try on a real one: the full self-check first, whether one LED can be told from the noise of the meter. pixelTime and deadBelow are in Tune.
 
-Noticed while writing this down, to settle with Aharon before or while building:
-- There is no /status yet. The app polls GET /menorah, the level can go in there, or /status is new.
-- "Power meter not answering" is severe: a board that never had one would flash forever. Suggested: only when there was one before. The same question for a missing clock chip or UV sensor, which the app can already mark as "This menorah doesn't have them".
-- The clock chip only says that it lost the time. A new one that was never set looks the same as an empty battery. Suggested: "not set" until it was set once.
-- Time of the full self-check: about 720 pixels on the 10 ft x 3 colors x 70 ms = 2.5 minutes, longer with a white LED, and more with settling time. That long the menorah is nearly dark after every update.
+Settled with Aharon, Dec 31:
+- The level is in GET /menorah (es). Done, see errors.h.
+- Some minutes (2.5 was the first guess, it is 4 to 10) for the self-check on the 10 ft is ok, also at the first start after an update.
+- The end of a strip: it goes on until a few pixels in a row don't light. No limit from the preset.
+- The strips of a branch show the same from one data line, and one can be longer than the other. That is not a dead pixel.
+- A length matches the preset within 10%.
+- A pixel is dead under 70% of its neighbours' current, a Tune to be set on a real strip. Aharon said 40% before the double strips came up: one dead of two is still 50%.
+- No power meter: skip both checks, and say so. Interrupted: again on the next start, at most 2 times.
+- The alarm: black and yellow stripes that trade places every second. Only for a branch that is gone, not a damaged one. No "Take down" mode: it stops by itself.
+- The support file has no Wi-Fi names or passwords in it.
 - One pixel in one color is only a few mA, one step of the meter is 1.25 mA with a 2 milliohm resistor. Try early on a real strip whether that can be told from the noise.
-- Without a power meter there is nothing to measure: skip both self-checks, and say so.
-- "Run it again on the next boot" can go around forever on a weak battery (measure, voltage drop, restart). The calibration at the start skips itself after a crash or a voltage drop for that reason, see startedBadly().
-- What tolerance counts as a match?
-- The alarm has to keep the rule in the readme: nothing flashes more than 3 times a second, for people who can't take flashing. Red and blue together can look like police lights, check whether that is a problem in public.
 
 ### Aharon decides
 - Program names in the color themes (Chabad, CTeen, CKids, Friendship Circle, CYP / YJP, Campus). Aharon will come back to it, maybe generic names like Kids instead of CKids. They are public now.

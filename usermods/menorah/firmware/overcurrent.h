@@ -33,7 +33,7 @@ static void armMeter() { // tells the chip its limit, and again when that change
   static uint8_t found = 0;
   static int16_t armed = 0;
   static uint32_t checkedAt = 0;
-  if (!meter.at) return;
+  if (!meterLive) return;
   if (millis() - checkedAt < 1000) return;
   checkedAt = millis();
   const MeterTotal all = meterTotal();
@@ -83,7 +83,7 @@ static bool tooMuch() { // at the start already, see power_checks.h. Too little 
 static void goTo(TripState state) { trip.state = state; trip.at = millis(); }
 
 static void runOvercurrent() {
-  if (!meter.at && trip.state == POWER_OK) return;
+  if (!meterLive && trip.state == POWER_OK) return;
   armMeter();
   const uint32_t t = millis() - trip.at;
   if (trip.ignoreUntil && (int32_t)(millis() - trip.ignoreUntil) >= 0) trip.ignoreUntil = 0;

@@ -4,10 +4,11 @@ function setup(){
   pairUi();lockUi();verUi();homeUi();chipUi();
   const m=S.mode,d=S.delay;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
   const by=m==='off'||m==='date';dateUi();$('dl').hidden=by;$('dl').style.display=by?'none':'';$('dm').disabled=!d;$('dp').disabled=d>7;$('dv').textContent=m==='sun'?d===1?tr('1 sunset'):_`${d} sunsets`:d===1?tr('1 hour'):_`${d} hours`;
-  $('dt').textContent=m==='date'?tr('Knows by itself which night of Chanukah it is, and lights it at the time you set. The lights go on too, if they were off. After the eighth night everything stays on for a month.'):m==='off'?tr('The night changes only when someone presses the moon button.'):m==='sun'?(d>1?_`Skips the next ${d} sunsets, then adds a night at each one. Good for setting up early.`:d?tr('Skips the next sunset, then adds a night at each one. Good for setting up early.'):tr('Adds a night at every sunset.')):d?_`Waits ${24+d} hours the first time, then 24 hours each time.`:tr('Adds a night every 24 hours, counting from when you turn this on.');
+  const noSun=!!DEV&&!!link&&sense.uv<0;document.querySelector('[data-m="sun"]').disabled=noSun&&m!=='sun';
+  $('dt').textContent=m==='sun'&&noSun?tr('This menorah has no UV sensor, so nothing happens at sunset. Pick another way.'):m==='date'?tr('Knows by itself which night of Chanukah it is, and lights it at the time you set. The lights go on too, if they were off. After the eighth night everything stays on for a month.'):m==='off'?tr('The night changes only when someone presses the moon button.'):m==='sun'?(d>1?_`Skips the next ${d} sunsets, then adds a night at each one. Good for setting up early.`:d?tr('Skips the next sunset, then adds a night at each one. Good for setting up early.'):tr('Adds a night at every sunset.')):d?_`Waits ${24+d} hours the first time, then 24 hours each time.`:tr('Adds a night every 24 hours, counting from when you turn this on.');
   powUi();
 }
-/* by date. Only when the menorah has a clock chip, because without one it forgets the date when the plug comes out. clk = the chip: 0 none, 1 lost its time, 2 ok. now, next = seconds since 1970, candle = the one it lights next */
+/* by date. Only when the menorah has a clock chip, because without one it forgets the date when the plug comes out. clk = the chip: 0 none, 1 lost its time, 2 ok, 3 runs, but without the real time yet. now, next = seconds since 1970, candle = the one it lights next */
 let clk={chip:0,now:0,next:0,candle:0};
 const when=(t,o)=>new Date(t*1000).toLocaleString(lang==='he'?'he-IL':lang==='zh'?'zh-CN':'en-US',o);
 const dateUi=()=>{const on=S.mode==='date';$('bd').hidden=DEV&&!clk.chip&&!on;$('dd').hidden=!on;if(!on)return;

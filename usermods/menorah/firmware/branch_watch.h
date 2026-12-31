@@ -30,6 +30,7 @@ struct BranchWatch {
   uint16_t damaged = 0;                   // which of those have tripped their own fuse
   uint16_t leaks = 0;                     // one that takes too much, and doesn't follow its picture
   uint16_t deadBulbs = 0;
+  uint16_t taken = 0;                     // of the ones that are gone: came off while it was lit, not by a short. For the alarm
   bool strange = false;                   // something is off that no test explained
   int8_t said = 0;                        // the last anomaly it left, and its kind
   AnomalyKind saidKind = ALL_NORMAL;
@@ -181,12 +182,13 @@ static void useAnswer(int how, const CurrentReading& r) {
     return;
   }
   if (check) {
-    if (how == 0) { w.gone &= ~(1 << k); w.damaged &= ~(1 << k); w.strange = w.wide = w.lookedWide = false; w.lookedAt = 0; sayIt(); }
+    if (how == 0) { w.gone &= ~(1 << k); w.damaged &= ~(1 << k); w.taken &= ~(1 << k); hotPlugged |= 1 << k; w.strange = w.wide = w.lookedWide = false; w.lookedAt = 0; sayIt(); }
     return endTests(r.at);
   }
   if (how == 1) {
     w.gone |= 1 << k;
     if (trip.freshUntil) w.damaged |= 1 << k; // right after an overcurrent: its own fuse went
+    else w.taken |= 1 << k;
     w.strange = w.wide = w.lookedWide = false;
     w.lookedAt = 0;
     sayIt();

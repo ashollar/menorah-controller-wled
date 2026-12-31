@@ -10,7 +10,7 @@
  * While counting or lining up, the section's line is made longer than its set length, so a longer strip works too. That is never saved.
  */
 constexpr uint32_t TOOL_TIMEOUT = 10000;
-enum ToolKind : uint8_t { NO_TOOL, COUNT, LINE_UP };
+enum ToolKind : uint8_t { NO_TOOL, COUNT, LINE_UP, SELF_CHECK }; // the last one is not from here, see self_check.h
 struct Tool { uint8_t kind = NO_TOOL; int8_t section = 0; uint16_t n = 0; uint32_t at = 0; };
 static Tool toolAsked;                  // set by the request, carried out by the loop
 static Adjust triedAsked[SECTIONS];     // for LINE_UP
@@ -30,21 +30,25 @@ static void turnLights(bool on) { if (on != (bri > 0)) toggleOnOff(); }
 
 // Starts the data lines again with one of them long enough to count on. -1 = all as they are set.
 // This goes around WLED's settings on purpose, so nothing of it is saved.
-static void stretch(int line) {
-  if (line == countLine) return;
+static int      longerBy = 0;           // by so many LEDs
+static void stretch(int line, int more = COUNT_MAX + 1) {
+  if (line == countLine && (line < 0 || more == longerBy)) return;
   countLine = line;
+  longerBy = more;
   busConfigs = lines;
   unsigned moved = 0;
   for (int i = 0; i < (int)busConfigs.size(); i++) {
     busConfigs[i].start += moved;
     if (i != line) continue;
-    const unsigned room = busConfigs[i].count + COUNT_MAX + 1;
+    const unsigned room = busConfigs[i].count + more;
     moved = room - busConfigs[i].count;
     busConfigs[i].count = room;
   }
   strip.finalizeInit();
   BusManager::setBrightness(scaledBri(bri));
 }
+
+static unsigned busLength(int line) { return lines[line].count + (line == countLine ? longerBy : 0); }
 
 static void startTool() {
   lines.clear();
@@ -82,6 +86,7 @@ static void endTool() {
 }
 
 static void runTool() {
+  if (tool.kind == SELF_CHECK) return;
   Tool t;
   Adjust now[SECTIONS];
   bool fresh = false;

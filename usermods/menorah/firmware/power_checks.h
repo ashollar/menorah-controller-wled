@@ -3,10 +3,11 @@
 
 /*
  * Every time the lights go on, also at the start:
- * 1. The two wires: does the power meter answer? If it was there before and doesn't now, the wires are started over once, and NO_ANSWER is set until it is back. The lights go on anyway:
+ * 1. The two wires: does the power meter answer? If it was there before and doesn't now, the wires are started over once. The app says that it is missing (E301) as long as meterLive is false. The lights go on anyway:
  *    a broken sensor must not leave a menorah dark.
  * 2. MOSFET still off: the voltage has to be between voltLeast and voltMost, or the strips get no power until it is (WRONG_VOLTAGE). Below NEARLY_NONE it isn't believed: the chip runs, so there is
  *    power, and only the wire to the meter is missing (NO_VOLTAGE). Current is looked at too: with the MOSFET off nobody should take more than the box.
+ *    More than stuckMost over that, for 0.6 seconds, counted from half a second after it went off, and it is stuck on (STUCK_ON). The strips can't be turned off then. The same is looked at as long as the lights are off.
  * 3. MOSFET on, still dark: after inrushWait ms the capacitors are full. More than inrushMost over the idle current now is a short, even if it is too little for the alert. overcurrent.h takes over.
  * While they run: nearly no current for a second (NO_CURRENT: everything unplugged, or the MOSFET doesn't let anything through), nearly no voltage, and whether this looks like a battery.
  * A battery: at the start the voltage isn't the one of a 12 V supply, and later it goes down, slowly and only down. Counted without what the wires lose. It is only a hint for the page.
@@ -16,6 +17,7 @@ static Tune inrushMost = {100, 20000, 2500};   // mA over idle
 static Tune voltLeast = {0, 12000, 9000};      // mV
 static Tune voltMost = {12000, 30000, 15500};  // mV
 static Tune batteryDrop = {20, 2000, 80};      // mV
+static Tune stuckMost = {50, 5000, 200};       // mA over what the box takes
 constexpr float NEARLY_NONE = 2000;            // mV
 constexpr uint32_t PART_OF_DROP = 600000;      // ms: averages of 10 minutes
 static bool tooMuchAtStart = false;            // for overcurrent.h
@@ -28,16 +30,13 @@ static bool mayTurnOn() {
   TurnOn& c = turnOn;
   const uint32_t now = millis();
   if (!c.on) { c = TurnOn(); c.on = true; c.at = now; c.from = meterTotal(); }
-  if (!meter.at) {
-    const bool hadOne = currents.magic == CURRENTS_MAGIC;
-    if (hadOne && !c.asked) { c.asked = now; lookAgain = true; return false; } // the loop looks for them right after this
-    leaveFlag(NO_ANSWER, hadOne);
+  if (!meterLive) {
+    if (currents.magic == CURRENTS_MAGIC && !c.asked) { c.asked = now; lookAgain = true; return false; } // there was one: the loop looks for them right after this
     c.on = false;
     return true;
   }
-  leaveFlag(NO_ANSWER, false);
   const MeterTotal to = meterTotal();
-  if (to.n - c.from.n < 3) { if (now - c.at < 300) return false; leaveFlag(NO_ANSWER, true); c.on = false; return true; } // it says nothing new
+  if (to.n - c.from.n < 3) { if (now - c.at < 300) return false; c.on = false; return true; } // it says nothing new
   c.volts = milliVoltsBetween(c.from, to);
   c.mA = milliAmpsBetween(c.from, to);
   c.from = to;
@@ -46,6 +45,7 @@ static bool mayTurnOn() {
   leaveFlag(NO_VOLTAGE, none);
   leaveFlag(WRONG_VOLTAGE, wrong);
   if (wrong) return false; // and look again
+  if (!none && powerPin >= 0 && c.mA > boxTakes + stuckMost && now - powerSince < 1500) return false; // watchStuck() needs a moment to be sure
   c.on = false;
   c.measured = !none && powerPin >= 0;
   c.from = meterTotal();
@@ -54,7 +54,7 @@ static bool mayTurnOn() {
 
 static bool roseWell() {
   TurnOn& c = turnOn;
-  if (!meter.at || powerPin < 0) return true;
+  if (!meterLive || powerPin < 0) return true;
   static MeterTotal before;
   static uint32_t since = 0;
   if (since != powerSince) { since = powerSince; before = meterTotal(); return false; } // only what comes in from now on, without the rush itself
@@ -64,6 +64,22 @@ static bool roseWell() {
   if (mA <= (currentsFit() ? idleNow() : boxTakes + 1000.0f) + inrushMost) return true;
   tooMuchAtStart = true;
   return false;
+}
+
+static void watchStuck() { // from the loop, while the MOSFET is off
+  static MeterTotal from;
+  static uint32_t since = 0;
+  static bool off = false;
+  static uint8_t times = 0; // 0.2 seconds each, three in a row
+  if (powerPin < 0 || !meterLive) { off = false; leaveFlag(STUCK_ON, false); return; }
+  if (powerState != STRIPS_OFF && powerState != STRIPS_CHECK) { off = false; return; } // while it is on nobody can tell, so what was known stays
+  if (!off) { off = true; since = millis(); times = 0; }
+  const MeterTotal now = meterTotal();
+  if (millis() - since < 500) { from = now; return; }
+  if (now.n - from.n < 20) return;
+  times = milliAmpsBetween(from, now) > boxTakes + stuckMost ? min(times + 1, 3) : 0;
+  if (!times || times == 3) leaveFlag(STUCK_ON, times);
+  from = now;
 }
 
 struct BatteryWatch {
@@ -91,10 +107,11 @@ static void lookForBattery(float volts, float mA) {
 }
 
 static void watchPower() { // from the loop, while they are on
+  if (!meterLive || offMode) leaveFlag(WRONG_VOLTAGE, false); // nobody measures it, or nobody wants to turn anything on
   static MeterTotal before;
   static uint32_t at = 0;
   static uint8_t noVolts = 0;
-  if (!meter.at || !stripsOn() || shared.powerSettles) { before = meterTotal(); at = millis(); noVolts = 0; return; }
+  if (!meterLive || !stripsOn() || shared.powerSettles) { before = meterTotal(); at = millis(); noVolts = 0; return; }
   if (millis() - at < 500) return;
   at = millis();
   const MeterTotal now = meterTotal();

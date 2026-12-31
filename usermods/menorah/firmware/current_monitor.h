@@ -47,7 +47,7 @@ static float takesNow(int k, float* bulbAlone = nullptr) {
   if (bulbAlone) *bulbAlone = itsBulb * dimmed;
   return mA * dimmed;
 }
-static bool canPredict() { return meter.at && stripsOn() && !shared.powerSettles && !shared.oneStrip && !shared.rebuild && currentsFit(); }
+static bool canPredict() { return meterLive && stripsOn() && !shared.powerSettles && !shared.oneStrip && !shared.rebuild && currentsFit(); }
 
 static float probeChange = 0; // branch_probe.h changed this frame by so many mA
 
@@ -60,7 +60,7 @@ static void predict(Predicted& p) {
 
 static void leaveAlert() { // from the loop, while the power is cut or just back: no pictures go out then. Asking the chip for its flag would clear it, so this is what overcurrent.h knows
   static uint32_t at = 0;
-  if (!meter.at || !(shared.powerCut || shared.powerSettles) || millis() - at < 100) return;
+  if (!meterLive || !(shared.powerCut || shared.powerSettles) || millis() - at < 100) return;
   CurrentReading r;
   r.at = at = millis();
   r.live = meter.milliAmps;
