@@ -204,6 +204,18 @@ static void loadCurrents() {
 
 static int ledsOf(int section) { const int line = lineFor(section); return line < 0 ? 0 : countOf(shared.model, line, shared.adjust); }
 
+// What the strips and the box take when all is dark, without the branches that are gone. idlePerLed = one dark LED
+static float idlePerLed() {
+  float leds = 0;
+  for (int k = 0; k < SECTIONS; k++) leds += ledsOf(k);
+  return leds ? max(0.0f, currents.idle - boxTakes) / leds : 0;
+}
+static float idleNow() {
+  float mA = currents.idle;
+  for (int k = 0; k < SECTIONS; k++) if (shared.branches.gone >> k & 1) mA -= idlePerLed() * ledsOf(k);
+  return mA;
+}
+
 static bool findMissing(CurrentTable& t) { // false = none of them took anything, so it's the meter
   auto takes = [](const CurrentTable& t, int k) { const float* c = t.branch[k]; return c[0] + c[1] + c[2] + c[3]; };
   const bool same = currents.magic == CURRENTS_MAGIC && currents.layout == t.layout; // the table from before is of the same menorah
@@ -276,6 +288,7 @@ static void runCalibration() {
   Calibration& c = calibration;
   if (!c.on) return;
   if (toolOn()) { c.offAfter = false; endCalibration(); return; }
+  if (shared.flags & HARD_SHORT) return endCalibration(); // the power doesn't come back
   const uint32_t now = millis();
   if (shared.powerCut || shared.powerSettles || !stripsOn()) { c.ready = false; c.since = now; return; } // see overcurrent.h
   if (!c.ready) {

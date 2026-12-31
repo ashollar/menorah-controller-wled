@@ -37,7 +37,7 @@ constexpr int ERROR_KINDS = sizeof(ERRORS) / sizeof(ERRORS[0]);
 constexpr uint32_t MINOR_FLASHES = 180000, SEEN_KEEPS = 180000; // ms
 
 static int32_t detailOf(uint16_t code) { // -1 = that is all right
-  const BranchWatch& w = watching;
+  const Branches& w = shared.branches;
   auto flag = [](uint16_t f) { return shared.flags & f ? 0 : -1; };
   auto bits = [](uint32_t b) { return b ? (int32_t)b : -1; };
   switch (code) {

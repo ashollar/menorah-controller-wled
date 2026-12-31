@@ -11,7 +11,7 @@
  * 4. It doesn't: the lights go on. A branch that is gone in the first seconds after that has a tripped fuse of its own: damaged, not removed. branch_watch.h finds that one.
  * More than it should right after the MOSFET goes on (power_checks.h) counts as a trip too.
  * From the trip until the end of step 3 nobody judges the current or the voltage (shared.powerSettles).
- * A calibration that was running starts over after it, or ends when it is a hard short.
+ * It tells nobody: branch_watch.h sees powerSettles and says that something is wrong, and current_calibration.h starts over after it, or ends when it is a hard short.
  * NOT TRIED with real hardware. The chip compares its average of 4 readings, so it takes 9 to 18 ms to trip.
  */
 static Tune tripAt = {1000, 40000, 16000};   // mA
@@ -23,11 +23,9 @@ enum TripState : uint8_t { POWER_OK, TRIPPED, RETRIED, SHORTED };
 struct Trip {
   TripState state = POWER_OK;
   uint32_t at = 0;            // since when it is in this state
-  uint32_t freshUntil = 0;    // 0 = no trip lately
   uint32_t ignoreUntil = 0;   // the current was gone, but it wasn't the alert
 };
 static Trip trip;
-static void sayIt();   // in branch_watch.h: one voice for everything that is wrong
 
 static void armMeter() { // tells the chip its limit, and again when that changes
   static uint8_t found = 0;
@@ -74,8 +72,7 @@ static bool tripped() { // cuts the power, then asks the chip. Not an alert: giv
 }
 
 static bool tooMuch() { // at the start already, see power_checks.h. Too little for the alert, so it is cut here
-  if (!tooMuchAtStart) return false;
-  tooMuchAtStart = false;
+  if (!nextTooMuch()) return false;
   cutPower();
   return true;
 }
@@ -87,7 +84,6 @@ static void runOvercurrent() {
   armMeter();
   const uint32_t t = millis() - trip.at;
   if (trip.ignoreUntil && (int32_t)(millis() - trip.ignoreUntil) >= 0) trip.ignoreUntil = 0;
-  if (trip.freshUntil && (int32_t)(millis() - trip.freshUntil) >= 0) trip.freshUntil = 0;
   switch (trip.state) {
     case POWER_OK: {
       const int gone = currentIsGone();
@@ -98,7 +94,6 @@ static void runOvercurrent() {
       }
       shared.powerSettles = true;
       goTo(TRIPPED);
-      sayIt();
       return;
     }
     case TRIPPED:
@@ -107,12 +102,11 @@ static void runOvercurrent() {
       goTo(RETRIED);
       return;
     case RETRIED:
-      if (tooMuch() || (!trip.ignoreUntil && currentIsGone() == 1 && tripped())) { goTo(SHORTED); leaveFlag(HARD_SHORT, true); if (calibrating()) endCalibration(); sayIt(); return; }
+      if (tooMuch() || (!trip.ignoreUntil && currentIsGone() == 1 && tripped())) { goTo(SHORTED); leaveFlag(HARD_SHORT, true); return; }
       if (t < (uint32_t)tripLooks) return;
       shared.powerSettles = false;
-      trip.freshUntil = max(1UL, (unsigned long)millis() + FRESH_BREAK);
+      shared.freshTrip.start(FRESH_BREAK);
       goTo(POWER_OK);
-      sayIt();
       return;
     case SHORTED: return;
   }

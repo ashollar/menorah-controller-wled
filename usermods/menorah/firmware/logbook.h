@@ -327,11 +327,11 @@ static void logParts() { // what comes and goes by itself
   if (anomalies != shared.anomalyCount && currentBudget.allows()) {
     anomalies = shared.anomalyCount;
     String what = shared.anomalyKind == OVERCURRENT && shared.flags & HARD_SHORT ? "E102 HARD SHORT, the strips stay without power" : shared.anomalyKind == OVERCURRENT ? "E103 OVERCURRENT, the hardware cut the strips' power" : "";
-    if (!what.length() && watching.leaks) what = placesText(watching.leaks, "E201 BRANCH", "DAMAGED, it takes too much");
-    else if (!what.length() && watching.damaged) what = placesText(watching.damaged, "E201 BRANCH", "DAMAGED, a short");
-    else if (!what.length() && watching.gone) what = placesText(watching.gone, "E202 BRANCH", "GONE");
+    if (!what.length() && shared.branches.leaks) what = placesText(shared.branches.leaks, "E201 BRANCH", "DAMAGED, it takes too much");
+    else if (!what.length() && shared.branches.damaged) what = placesText(shared.branches.damaged, "E201 BRANCH", "DAMAGED, a short");
+    else if (!what.length() && shared.branches.gone) what = placesText(shared.branches.gone, "E202 BRANCH", "GONE");
     else if (!what.length() && shared.anomalyKind == SOMETHING_OFF) what = "E204 SOMETHING IS OFF, but no branch is gone";
-    else if (!what.length() && watching.deadBulbs) what = placesText(watching.deadBulbs, "E203 THE BULB OF BRANCH", "DEAD");
+    else if (!what.length() && shared.branches.deadBulbs) what = placesText(shared.branches.deadBulbs, "E203 THE BULB OF BRANCH", "DEAD");
     else if (!what.length()) what = "normal again";
     note("current", "%s. It takes %ld mA, it should be %ld", what.c_str(), lroundf(lastReading.live), lroundf(lastReading.predicted));
   }
@@ -353,7 +353,7 @@ static void logParts() { // what comes and goes by itself
     if (currents.deadBulbs) note("current", "%s, says the calibration", placesText(currents.deadBulbs, "THE BULB OF BRANCH", "DEAD").c_str());
     note("current", "measured, mA. [section,bulb,red,green,blue,white]: %s", currentsText().c_str());
   }
-  if (alarmNote) { note("ALARM", "%s. %s", alarmNote, watching.gone ? placesText(watching.gone, "BRANCH", "GONE").c_str() : "All branches are there"); alarmNote = nullptr; }
+  if (alarmNote) { note("ALARM", "%s. %s", alarmNote, shared.branches.gone ? placesText(shared.branches.gone, "BRANCH", "GONE").c_str() : "All branches are there"); alarmNote = nullptr; }
   static uint16_t hot = 0;
   if (shared.hotPlug & ~hot) note("power", "%s", placesText(shared.hotPlug & ~hot, "E207 BRANCH", "PLUGGED IN WHILE THE MENORAH WAS ON").c_str());
   hot = shared.hotPlug;

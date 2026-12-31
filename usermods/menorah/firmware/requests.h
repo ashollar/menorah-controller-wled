@@ -235,9 +235,21 @@ constexpr int8_t BULB_OF = 16;         // + the section: only its bulb
 static volatile int8_t probeAsked = -1; // the section, or BULB_OF + the section, -1 = none
 static void leaveProbe(int8_t section) { probeAsked = section; }
 static int8_t nextProbe() { const int8_t section = probeAsked; probeAsked = -1; return section; }
+static float probeChange = 0;           // and by how many mA that changed the frame that goes out now, for current_monitor.h
+static void leaveProbeChange(float mA) { probeChange = mA; }
 
 // ---- branches that came back while the strips had power, from branch_watch.h. One bit for each section
 static std::atomic<uint16_t> hotPlugged{0};
+
+// ---- a chip that was there doesn't answer, from power_checks.h: chips.h starts the wires over and looks for all of them
+static std::atomic<bool> lookAgain{false};
+static void leaveLookAgain() { lookAgain = true; }
+static bool nextLookAgain() { return lookAgain.exchange(false); }
+
+// ---- the strips take too much right after the MOSFET went on, from power_checks.h. Too little for the alert of the meter, so overcurrent.h cuts it
+static std::atomic<bool> tooMuchLeft{false};
+static void leaveTooMuch() { tooMuchLeft = true; }
+static bool nextTooMuch() { return tooMuchLeft.exchange(false); }
 
 // ---- the flags in shared.flags, from power_checks.h and overcurrent.h. Only leaves something when it changes
 static uint16_t flagsLeft = 0;

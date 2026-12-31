@@ -8,7 +8,6 @@
  */
 constexpr uint32_t LOOK_AGAIN = 60000; // ms. For a chip that stopped answering
 static bool chipsOpen = false;
-static volatile bool lookAgain = false; // power_checks.h: a chip that was there doesn't answer. Start the wires over and look for all of them
 static bool findClock(), findUv(), findMeter();
 
 // Does it work right now? One for each, and only the module that owns it sets it. Everything that needs the meter, the time or the light asks this and nothing else, and does without when it is false.
@@ -46,8 +45,7 @@ static void findChips() {
   static int8_t sda = -1, scl = -1; // ours now
   static int8_t triedSda = -1, triedScl = -1;
   const int8_t a = shared.pins[PIN_CLOCK], b = shared.pins[PIN_CLOCK + 1];
-  if (a == triedSda && b == triedScl && !lookAgain) return;
-  lookAgain = false;
+  if (!nextLookAgain() && a == triedSda && b == triedScl) return;
   triedSda = a; triedScl = b;
 #ifdef ESP_PLATFORM
   if (!chipMutex) chipMutex = xSemaphoreCreateRecursiveMutex();

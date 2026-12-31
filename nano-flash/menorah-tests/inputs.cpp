@@ -122,8 +122,8 @@ int main(){
   clockChip=CHIP_LOST_TIME;start();assert(flashes(0)&&flashes(1)&&has("303.2.0.0"));MS=181000;assert(lamp(0,1)==SOLID&&lamp(1,1)==OFF&&has("303.2.0.0"));
   clockChip=CHIP_NO_DATE;start();assert(!flashes(1)&&!has("303.")); // it runs, only the real time isn't known
   // someone has seen it: quiet, on every phone, also after a power loss. Another one is new again
-  clockChip=CHIP_OK;start();watching.deadBulbs=16;assert(flashes(1)&&has("203.2.0.16"));post({{"seen","203,101,x"}});pass(1,100);assert(!flashes(1)&&has("203.2.1.16")&&shared.seenCount==1);menorah.addToConfig(cfg);assert(CFGS["seen"]=="203.16");shared.seenCount=0;assert(flashes(1));readSeen(CFGS["seen"].c_str());start();assert(!flashes(1));
-  watching.deadBulbs=17;assert(flashes(1)&&has("203.2.0.17"));watching.deadBulbs=16;pass(100);assert(has("203.2.1.16"));watching.deadBulbs=0;pass(100);assert(shared.seenCount==1);pass(100);assert(!shared.seenCount); // over for 3 minutes: forgotten
+  clockChip=CHIP_OK;start();shared.branches.deadBulbs=16;assert(flashes(1)&&has("203.2.0.16"));post({{"seen","203,101,x"}});pass(1,100);assert(!flashes(1)&&has("203.2.1.16")&&shared.seenCount==1);menorah.addToConfig(cfg);assert(CFGS["seen"]=="203.16");shared.seenCount=0;assert(flashes(1));readSeen(CFGS["seen"].c_str());start();assert(!flashes(1));
+  shared.branches.deadBulbs=17;assert(flashes(1)&&has("203.2.0.17"));shared.branches.deadBulbs=16;pass(100);assert(has("203.2.1.16"));shared.branches.deadBulbs=0;pass(100);assert(shared.seenCount==1);pass(100);assert(!shared.seenCount); // over for 3 minutes: forgotten
   // a severe one can't be put away, and it doesn't stop after 3 minutes
   shared.flags=WRONG_VOLTAGE;pass(1);post({{"seen","101"}});pass(1000);assert(!shared.seenCount&&flashes(1)&&has("101.3.0.0"));shared.flags=0;pass(1);assert(!flashes(1));
   readSeen("999.1,203.70000,302.0");assert(!shared.seenCount||shared.seen[0].code!=999);shared.seenCount=0;Wire=wires;meter.at=0;meterLive=false;chipAt=at;chipsOpen=open;clockChip=NO_CHIP;puts("error levels ok");}
@@ -193,7 +193,7 @@ int main(){
   Wire=Chip();shared.pins[PIN_CLOCK]=-1;findChips();shared.pins[PIN_CLOCK]=11;shared.pins[PIN_CLOCK+1]=12;findChips();assert(clockChip==NO_CHIP&&get().find("\"ck\":0")!=std::string::npos&&!PINUSED[11]); // none connected: the pins are free again
   auto replug=[&]{shared.pins[PIN_CLOCK]=-1;findChips();shared.pins[PIN_CLOCK]=11;clockTime=0;findChips();};
   const uint32_t T=dayOf(2027,12,31)*86400UL+23*3600+59*60+50;
-  {Wire.at=0x68;Wire.reg[15]=0x80;setClock(T);assert(clockLive);findChips();lookAgain=true;findChips();assert(clockChip!=NO_CHIP&&clockLive);Wire.at=0;pass(200);assert(clockChip==NO_CHIP&&clockLive&&clockNow()>T);Wire.at=0x68;pass(70);assert(clockChip!=NO_CHIP&&clockLive&&clockNow()>T);} // its wires fell off and are back
+  {Wire.at=0x68;Wire.reg[15]=0x80;setClock(T);assert(clockLive);findChips();leaveLookAgain();findChips();assert(clockChip!=NO_CHIP&&clockLive);Wire.at=0;pass(200);assert(clockChip==NO_CHIP&&clockLive&&clockNow()>T);Wire.at=0x68;pass(70);assert(clockChip!=NO_CHIP&&clockLive&&clockNow()>T);} // its wires fell off and are back
   for(int a:{0x68,0x51}){Wire=Chip();Wire.at=a;Wire.reg[a==0x68?15:2]=0x80;const auto empty=[&]{Wire.reg[a==0x68?15:2]|=0x80;};
    // the first start ever: it gets a made-up date. Lost after that: the battery. A new battery: fine at the next start, without a phone
    shared.clockWasSet=false;replug();assert(clockChip==CHIP_NO_DATE&&!clockNow()&&shared.clockWasSet&&Wire.reg[a==0x68?6:8]==1);replug();assert(clockChip==CHIP_NO_DATE&&!clockNow());empty();replug();assert(clockChip==CHIP_LOST_TIME&&!clockNow());replug();assert(clockChip==CHIP_NO_DATE);empty();replug();assert(clockChip==CHIP_LOST_TIME&&!clockNow()&&PINUSED[11]&&PINUSED[12]);

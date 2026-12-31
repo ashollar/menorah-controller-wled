@@ -4,7 +4,7 @@
 import re, subprocess, os, tempfile
 W = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../wled00/')
 f = re.search(r'void handleOnOff\(bool forceOff\)\n\{.*?\n\}\n', open(W + 'button.cpp').read(), re.S)[0]
-hold = re.search(r'enum PowerState.*?(?=static void usePowerSwitch)', open(W + '../usermods/menorah/firmware/power_switch.h').read(), re.S)[0]
+hold = re.search(r'static int8_t powerPin.*?(?=static void usePowerSwitch)', open(W + '../usermods/menorah/firmware/power_switch.h').read(), re.S)[0]
 rule = re.search(r'if \((!offMode \|\| .*?)\)\n\s*strip\.service\(\);', open(W + 'wled.cpp').read())[1]
 wait = re.search(r'#define RELAY_DELAY (\d+)', open(W + 'const.h').read())[1]
 src = r'''
@@ -16,7 +16,10 @@ src = r'''
 #define RELAY_DELAY %s
 #define LOW 0
 #define HIGH 1
-static struct { bool powerCut = false; } shared;
+enum PowerState : uint8_t { STRIPS_OFF, STRIPS_CHECK, STRIPS_RISE, STRIPS_ON };
+static struct { bool powerCut = false; PowerState strips = STRIPS_OFF; uint32_t stripsSince = 0; } shared;
+static bool stripsOn() { return shared.strips == STRIPS_ON; }
+static bool mayTurnOn(), roseWell();
 static int inrushWait = 60;
 static unsigned long looked = 0; static bool good = true;
 static bool TM1814 = false; // a strip that wants data all the time

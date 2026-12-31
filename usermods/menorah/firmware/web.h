@@ -178,7 +178,7 @@ static void sendState(AsyncWebServerRequest* request) {
   text += part;
   const CalStep now = calibrating() && calibration.ready ? calibration.steps[calibration.step] : CalStep{PASS_IDLE, 0};
   const bool fresh = lastReading.at && millis() - lastReading.at < 2000;
-  snprintf(part, sizeof(part), ",\"an\":%d,\"ak\":%u,\"ac\":%lu,\"li\":%ld,\"pr\":%ld,\"cm\":%lu,\"cv\":%d,\"gb\":%u,\"bb\":%u,\"fl\":%u,\"cl\":\"", shared.anomaly, shared.anomalyKind, (unsigned long)shared.anomalyCount, fresh ? lroundf(lastReading.live) : -1L, fresh ? lroundf(lastReading.predicted) : -1L, (unsigned long)currentsMade, currentsFit(), watching.gone | watching.leaks, watching.deadBulbs, shared.flags);
+  snprintf(part, sizeof(part), ",\"an\":%d,\"ak\":%u,\"ac\":%lu,\"li\":%ld,\"pr\":%ld,\"cm\":%lu,\"cv\":%d,\"gb\":%u,\"bb\":%u,\"fl\":%u,\"cl\":\"", shared.anomaly, shared.anomalyKind, (unsigned long)shared.anomalyCount, fresh ? lroundf(lastReading.live) : -1L, fresh ? lroundf(lastReading.predicted) : -1L, (unsigned long)currentsMade, currentsFit(), shared.branches.gone | shared.branches.leaks, shared.branches.deadBulbs, shared.flags);
   text += part;
   if (calibrating()) { snprintf(part, sizeof(part), "%u:%u", now.pass, now.section); text += part; }
   text += "\",\"es\":\"";

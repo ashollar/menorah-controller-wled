@@ -34,7 +34,6 @@
 #include "firmware/chips.h"     // the two wires that the clock, UV sensor and power meter share
 #include "firmware/clock.h"
 #include "firmware/power_meter.h"
-#include "firmware/power_switch.h" // the MOSFET
 #include "firmware/chanukah.h"  // made from docs/chanukah-dates.csv by make_page.py
 #include "firmware/calendar.h"  // input: by date
 #include "firmware/timer.h"     // input: every 24 hours
@@ -58,6 +57,7 @@
 #include "firmware/tools.h"
 #include "firmware/current_calibration.h" // what every bulb and branch takes, measured at the start
 #include "firmware/power_checks.h"        // input: is the power all right
+#include "firmware/power_switch.h"        // the MOSFET
 #include "firmware/current_monitor.h"     // input: the current, every frame
 #include "firmware/branch_probe.h"        // tests one branch
 #include "firmware/effect_draw.h"         // what the effect that is on takes, on average

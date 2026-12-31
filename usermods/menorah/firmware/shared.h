@@ -43,6 +43,18 @@ enum PowerFlag : uint16_t { NO_CURRENT = 1, NO_VOLTAGE = 2, LIKELY_BATTERY = 4, 
   NOBODY_THERE = 64,  // the last calibration: no branch took any current
   STUCK_ON = 128 };   // current flows although the MOSFET is off
 
+enum PowerState : uint8_t { STRIPS_OFF, STRIPS_CHECK, STRIPS_RISE, STRIPS_ON }; // the strips' power, see power_switch.h
+
+// What branch_watch.h found out about the branches. One bit for each section
+struct Branches {
+  uint16_t gone = 0;
+  uint16_t damaged = 0;               // which of those have tripped their own fuse
+  uint16_t leaks = 0;                 // one that takes too much, and doesn't follow its picture
+  uint16_t deadBulbs = 0;
+  uint16_t taken = 0;                 // of the ones that are gone: came off while it was lit, not by a short. For the alarm
+  bool     strange = false;           // something is off that no test explained
+};
+
 struct Until { // on for some time, then off by itself
   uint32_t end = 0;
   bool on = false;
@@ -126,6 +138,7 @@ struct Shared {
   AnomalyKind anomalyKind = ALL_NORMAL; // what is wrong with it
   uint32_t anomalyCount = 0;
   uint16_t flags = 0;                 // PowerFlag
+  Branches branches;
 
   // what is wrong, see errors.h
   bool     boxFlashes = false;        // bad enough that the box shows it, buttons.h. Set by errors.h
@@ -135,9 +148,15 @@ struct Shared {
   Until    hotFlash;                  // the box shows it for a while
   bool     clockWasSet = false;       // the clock chip was set once, see clock.h. Before that, not knowing the time doesn't mean that its battery is empty
 
+  // power_switch.h: the strips' power and data
+  bool     powerSwitch = false;       // there is a MOSFET. Without one the strips always have power
+  PowerState strips = STRIPS_OFF;
+  uint32_t stripsSince = 0;           // ms. When that began
+
   // overcurrent.h: the hardware cut the strips' power, or it is just back. Nothing may judge the current or the voltage then
   bool     powerCut = false;          // the strips' power is held off, and the data too
-  bool     powerSettles = false;      // from the trip until it is sure that all is well again
+  bool     powerSettles = false;      // from the trip until it is sure that all is well again. After a hard short that is never
+  Until    freshTrip;                 // it is just over. A branch that is gone now has tripped its own fuse
 
   // the full self-check, self_check.h
   char     checkedVersion[24] = "";   // the last firmware version that did it by itself
@@ -161,5 +180,7 @@ struct Shared {
   Shared() { memcpy(pins, FACTORY_PINS, sizeof(pins)); }
 };
 static Shared shared;
+
+static bool stripsOn() { return shared.strips == STRIPS_ON; } // they have power, and the data runs
 
 static void useShape(const Shape& shape) { shared.shape = shape; shared.model = modelOf(shape); }

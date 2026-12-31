@@ -20,8 +20,6 @@ static Tune batteryDrop = {20, 2000, 80};      // mV
 static Tune stuckMost = {50, 5000, 200};       // mA over what the box takes
 constexpr float NEARLY_NONE = 2000;            // mV
 constexpr uint32_t PART_OF_DROP = 600000;      // ms: averages of 10 minutes
-static bool tooMuchAtStart = false;            // for overcurrent.h
-static float idleNow();                        // in branch_watch.h: what the strips and the box take when all is dark, without the branches that are gone
 
 struct TurnOn { MeterTotal from; uint32_t at = 0, asked = 0; float volts = 0, mA = 0; bool on = false, measured = false; }; // volts, mA = with the MOSFET still off
 static TurnOn turnOn;
@@ -31,7 +29,7 @@ static bool mayTurnOn() {
   const uint32_t now = millis();
   if (!c.on) { c = TurnOn(); c.on = true; c.at = now; c.from = meterTotal(); }
   if (!meterLive) {
-    if (currents.magic == CURRENTS_MAGIC && !c.asked) { c.asked = now; lookAgain = true; return false; } // there was one: the loop looks for them right after this
+    if (currents.magic == CURRENTS_MAGIC && !c.asked) { c.asked = now; leaveLookAgain(); return false; } // there was one: the loop looks for them right after this
     c.on = false;
     return true;
   }
@@ -45,24 +43,24 @@ static bool mayTurnOn() {
   leaveFlag(NO_VOLTAGE, none);
   leaveFlag(WRONG_VOLTAGE, wrong);
   if (wrong) return false; // and look again
-  if (!none && powerPin >= 0 && c.mA > boxTakes + stuckMost && now - powerSince < 1500) return false; // watchStuck() needs a moment to be sure
+  if (!none && shared.powerSwitch && c.mA > boxTakes + stuckMost && now - shared.stripsSince < 1500) return false; // watchStuck() needs a moment to be sure
   c.on = false;
-  c.measured = !none && powerPin >= 0;
+  c.measured = !none && shared.powerSwitch;
   c.from = meterTotal();
   return true;
 }
 
 static bool roseWell() {
   TurnOn& c = turnOn;
-  if (!meterLive || powerPin < 0) return true;
+  if (!meterLive || !shared.powerSwitch) return true;
   static MeterTotal before;
   static uint32_t since = 0;
-  if (since != powerSince) { since = powerSince; before = meterTotal(); return false; } // only what comes in from now on, without the rush itself
+  if (since != shared.stripsSince) { since = shared.stripsSince; before = meterTotal(); return false; } // only what comes in from now on, without the rush itself
   const MeterTotal now = meterTotal();
-  if (now.n - before.n < 2) return millis() - powerSince > 500; // no news: go on
+  if (now.n - before.n < 2) return millis() - shared.stripsSince > 500; // no news: go on
   const float mA = milliAmpsBetween(before, now);
   if (mA <= (currentsFit() ? idleNow() : boxTakes + 1000.0f) + inrushMost) return true;
-  tooMuchAtStart = true;
+  leaveTooMuch();
   return false;
 }
 
@@ -71,8 +69,8 @@ static void watchStuck() { // from the loop, while the MOSFET is off
   static uint32_t since = 0;
   static bool off = false;
   static uint8_t times = 0; // 0.2 seconds each, three in a row
-  if (powerPin < 0 || !meterLive) { off = false; leaveFlag(STUCK_ON, false); return; }
-  if (powerState != STRIPS_OFF && powerState != STRIPS_CHECK) { off = false; return; } // while it is on nobody can tell, so what was known stays
+  if (!shared.powerSwitch || !meterLive) { off = false; leaveFlag(STUCK_ON, false); return; }
+  if (shared.strips != STRIPS_OFF && shared.strips != STRIPS_CHECK) { off = false; return; } // while it is on nobody can tell, so what was known stays
   if (!off) { off = true; since = millis(); times = 0; }
   const MeterTotal now = meterTotal();
   if (millis() - since < 500) { from = now; return; }
