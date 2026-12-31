@@ -155,6 +155,7 @@ static void resetAll() {
   startMine();
   setPairing(false);
   setPaired(Paired());
+  leaveHomeWifi();
   show(18);
   useSize(shared.size);
   const bool noSwitch = shared.pins[PIN_SIZE_SWITCH] < 0;
@@ -245,6 +246,8 @@ static void apply(const Change& c) {
   if (c.lockRemotes >= 0) shared.lockRemotes = c.lockRemotes;
   if (c.lockBox >= 0) shared.lockBox = c.lockBox;
   if (c.sunLevel >= 0) shared.sunLevel = c.sunLevel;
+  if (c.wifi > 0) joinHomeWifi(c.wifiName, c.wifiPass);
+  else if (!c.wifi) leaveHomeWifi();
   if (c.on >= 0) { if (toolOn()) wasOff = !c.on; else turnLights(c.on > 0); } // while counting: for afterwards
   changed();
 }

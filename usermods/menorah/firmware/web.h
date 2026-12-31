@@ -9,6 +9,7 @@
  *                          lr = 1 locks the remotes, lb = 1 locks the buttons on the box,
  *                          tm = the time on the phone, seconds since 1970. sl = the sensor's threshold in mV, 0 = no sensor (not on the page yet)
  *                          dm = 1 starts the demo, 0 stops it. In GET it is which effect of the round is on, 0 = no demo. fx is always the effect that shows
+ *                          wn = join this Wi-Fi, wp = its password. wn empty = forget it. In GET: see home_wifi.h, the password never comes back
  *                          pairing 1 = add the next remote that presses ON, 0 = stop waiting
  * GET  /log?after=N        remote presses after number N. "lg" in /menorah is the newest number
  * POST /tool               self-test, Count LEDs and Line up the lights, see above
@@ -47,6 +48,14 @@ static void receiveChange(AsyncWebServerRequest* request) {
   if (request->hasArg("c")) { const uint8_t n = readColors(request->arg("c").c_str(), c.color); if (n >= 2) c.colorCount = n; }
   if (request->hasArg("pair")) { c.paired = readPaired(request->arg("pair").c_str()); c.hasPaired = true; }
   if ((v = numberIn(request, "pairing", 0, 1)) >= 0) c.pairing = v;
+  if (request->hasArg("wn")) {
+    const String& name = request->arg("wn");
+    const String& pass = request->arg("wp");
+    if (name.length() > 32 || pass.length() > 64 || (pass.length() && pass.length() < 8)) return sendFresh(request, 400, "text/plain", "Wi-Fi name or password");
+    c.wifi = name.length() > 0;
+    strlcpy(c.wifiName, name.c_str(), sizeof(c.wifiName));
+    strlcpy(c.wifiPass, pass.c_str(), sizeof(c.wifiPass));
+  }
   if (request->hasArg("reset")) { c = Change(); c.reset = true; } // whatever was sent before it doesn't matter anymore
   if ((v = numberIn(request, "ft", 6, 10)) >= 0) c.size = v == 6;
   if ((v = numberIn(request, "co", 0, 5)) >= 0) c.order = v;
@@ -116,7 +125,9 @@ static void sendState(AsyncWebServerRequest* request) {
   text += pairedText();
   text += "\",\"pins\":\"";
   text += pinsText();
-  snprintf(part, sizeof(part), "\",\"ft\":%d,\"co\":%u,\"st\":%d,\"wh\":%u,\"sp\":%u,\"mx\":%u,\"board\":\"%s\",\"bad\":%u,\"one\":%d,\"sw\":%d,\"ver\":\"%s\"}", shared.size == 1 ? 6 : 10, shared.order, shared.stripType, shared.white, shared.skip, shared.limit, BOARD, shared.badLines, shared.oneStrip, shared.sizeSwitch, MENORAH_VERSION);
+  snprintf(part, sizeof(part), "\",\"ft\":%d,\"co\":%u,\"st\":%d,\"wh\":%u,\"sp\":%u,\"mx\":%u,\"board\":\"%s\",\"bad\":%u,\"one\":%d,\"sw\":%d,\"ver\":\"%s\"", shared.size == 1 ? 6 : 10, shared.order, shared.stripType, shared.white, shared.skip, shared.limit, BOARD, shared.badLines, shared.oneStrip, shared.sizeSwitch, MENORAH_VERSION);
   text += part;
+  text += homeWifiText();
+  text += "}";
   sendFresh(request, 200, "application/json", text.c_str());
 }

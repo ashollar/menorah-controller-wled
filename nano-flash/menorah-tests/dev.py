@@ -1,6 +1,6 @@
 import subprocess,threading,json,re,time,http.server,urllib.parse
 from playwright.sync_api import sync_playwright
-P=subprocess.Popen(['/tmp/host/sim'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True);K=threading.Lock();down=False;posts=[];times=[];counts=[];uploads=[]
+P=subprocess.Popen(['/tmp/host/sim'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True);K=threading.Lock();down=False;posts=[];times=[];counts=[];uploads=[];scans=[]
 def do(l):
     with K: P.stdin.write(l+'\n');P.stdin.flush();return P.stdout.readline().strip()
 h=open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'../../usermods/menorah/menorah_page.h')).read();page=bytes(map(int,re.search(r'\{(.*)\}',h,re.S)[1].strip().strip(',').split(',')))
@@ -14,6 +14,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if down:s.connection.close();return
         
         if s.path=='/':s.out(page,'text/html','gzip')
+        elif s.path=='/json/net':scans.append(1);s.out(json.dumps({'networks':[] if len(scans)<3 else [{'ssid':'Shop','rssi':-60,'enc':3},{'ssid':'Shop','rssi':-80,'enc':3},{'ssid':'<b>Free','rssi':-85,'enc':0},{'ssid':'Company','rssi':-40,'enc':5},{'ssid':'Menorah-aabbcc','rssi':-30,'enc':0}]}).encode(),'application/json')
         elif s.path.startswith('/log?after='):s.out(do('LOG '+s.path[11:]).encode(),'application/json')
         else:s.out(do('GET').encode(),'application/json')
     def do_POST(s):
@@ -77,6 +78,12 @@ with sync_playwright() as p:
     # locks
     n=st()['night'];g.click('#lkr');w(600);do('PRESS 3');w(300);chk('remotes locked',st()['lr']==1 and st()['night']==n and on('#lkr') and 'Locked' in g.inner_text('#lkrt'));g.click('#lkr');w(600);do('PRESS 3');w(600);chk('and unlocked',st()['lr']==0 and st()['night']==(n+1)%9)
     g.click('#lkb');w(600);chk('box locked',st()['lb']==1);g.screenshot(path='/tmp/set2.png',full_page=True);do('POST lb=0');w(900);chk('unlocked elsewhere',not on('#lkb'))
+    # the customer's Wi-Fi
+    ht=lambda:g.inner_text('#hwt');chk('wifi: not connected','works fine without' in ht() and not g.is_visible('#hwf') and not g.is_visible('#hwd'),ht());g.click('#hws');w(3500);L=[x.replace(chr(10),' ') for x in g.locator('#hwl button').all_inner_texts()];chk('wifi: list',L==['Shop','<b>Free Weak signal · No password'],L)
+    g.screenshot(path='/tmp/dev_wifi1.png',full_page=True);g.locator('#hwl button').first.click();g.click('#hwf .go');chk('wifi: empty password','8 characters' in g.inner_text('#hwe'));g.fill('#hwi','wrong1234');g.screenshot(path='/tmp/dev_wifi2.png',full_page=True);g.click('#hwf .go');w(300);chk('wifi: trying','Connecting to Shop' in ht(),ht())
+    for _ in range(130):do('GET')
+    w(600);chk('wifi: wrong password',"didn't work" in ht() and g.is_visible('#hws'),ht());g.click('#hws');w(1500);g.locator('#hwl button').first.click();g.fill('#hwi','Abcd-1234');posts.clear();g.click('#hwf .go');w(1500);chk('wifi: connected','192.168.1.50' in ht() and g.is_visible('#hwd') and not g.is_visible('#hws'),ht(),posts);g.screenshot(path='/tmp/dev_wifi3.png',full_page=True)
+    g.click('#hwd');w(1000);chk('wifi: forgotten','works fine without' in ht() and st()['wi']==0,ht())
     # update
     open('/tmp/bad.txt','w').write('x');open('/tmp/other.bin','wb').write(b'\xe9OTHER'+b'0'*400000);open('/tmp/small.bin','wb').write(b'\xe9');open('/tmp/good.bin','wb').write(b'\xe9'+b'0'*400000)
     um=lambda:g.inner_text('#um');chk('installed version',g.inner_text('#uv')=='Installed: a test version.',g.inner_text('#uv'))
