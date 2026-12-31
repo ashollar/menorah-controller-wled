@@ -92,7 +92,6 @@ Before that it was the tag flashed-dec-29, with 18 effects and the old remote la
 - The brightness slider in WLED's phone app also dims the bulbs. Fix it or leave it?
 - The tag flashed-dec-29: leave it on the laptop only, or clean it up and upload it?
 - Two things are in the code without a yes: the first start opens our homepage and not WLED's welcome screen, and every open page follows the menorah.
-- A hard reset also forgets the customer's Wi-Fi, because it erases everything they set. Fine?
 ### Facts we need
 Aharon's prototype will tell most of these.
 - Real LED counts of every section, both sizes. Now they are estimates from the drawing at 60 LEDs a meter.

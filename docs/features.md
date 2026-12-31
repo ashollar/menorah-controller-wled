@@ -597,7 +597,7 @@ On the regular Settings page since Dec 30, no longer under Advanced. It shows th
 
 **Decided** · In firmware · Waits on: Trying it on the board
 
-A card on the Settings page (Aharon, Dec 30). It lists the Wi-Fi networks nearby, asks for the password and says what happened: connected and at which address, wrong password, not found, or out of reach. The menorah's own Wi-Fi always stays on next to it. Forget this Wi-Fi takes it off, and so does a hard reset. Only 2.4 GHz. Company networks that ask for a user name are left out. The menorah doesn't need it for anything except the automatic update and opening the page from the customer's own Wi-Fi.
+A card on the Settings page (Aharon, Dec 30). It lists the Wi-Fi networks nearby, asks for the password and says what happened: connected and at which address, wrong password, not found, or out of reach. The menorah's own Wi-Fi always stays on next to it. Forget this Wi-Fi takes it off, and so does a hard reset (Aharon said yes, Dec 30). Only 2.4 GHz. Company networks that ask for a user name are left out. The menorah doesn't need it for anything except the automatic update and opening the page from the customer's own Wi-Fi.
 
 **Right when:** A phone on the menorah's Wi-Fi connects it in under a minute. A wrong password says so, and the phone stays on the menorah's Wi-Fi. After unplugging it connects again by itself. The remote still works.
 
@@ -625,7 +625,7 @@ The first start opens our homepage. WLED's own page is only at 4.3.2.1/?wled, fo
 
 **Decided** · In firmware · Waits on: Next flash
 
-On the Advanced page, with a second screen to confirm. Same as holding green and blue on the box. Erases everything the customer set: themes, My effects, night, timer, power saving, colors, paired remotes, Wi-Fi password, calibration and pin changes. Goes back to the factory setup. The menorah size and firmware version stay the same.
+On the Advanced page, with a second screen to confirm. Same as holding green and blue on the box. Erases everything the customer set: themes, My effects, night, timer, power saving, colors, paired remotes, Wi-Fi password, the Wi-Fi it was connected to, calibration and pin changes. Goes back to the factory setup. The menorah size and firmware version stay the same.
 
 **Right when:** Unit starts like new, still lines up, and a phone and remote still connect.
 

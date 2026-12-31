@@ -208,7 +208,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
   <label for="pwi">New password, at least 8 characters</label><input class="txt" id="pwi" type="text" maxlength="63" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><p id="pwe" role="status"></p>
   <p><b>Write it down.</b> If you lose it, the only way back in is a hard reset: hold the green and blue buttons on the box together for 10 seconds. That also erases all your settings.</p>
   <p class="soft">After you save, every phone has to join the menorah's Wi-Fi again with the new password. The QR code on the box won't join by itself anymore, so pick the menorah in your phone's Wi-Fi list. The remote keeps working.</p></div></form></dialog>
-<dialog id="hd" aria-labelledby="ht"><div class="dh"><h2 id="ht">Hard reset?</h2><button id="hx">Cancel</button></div><div class="cf"><p><b>This can't be undone.</b> It erases:</p><ul style="margin:0;padding-inline-start:22px;display:grid;gap:6px"><li>your color themes and My effects list</li><li id="hl">tonight's number, timer, delay and power saving</li><li id="hw">speed, intensity, colors, brightness, paired remotes and the Wi-Fi password</li><li>calibration and pinout, back to the factory setup</li></ul><p class="soft">The menorah size and firmware version stay the same, and every remote still works. Set tonight's number again afterwards.</p><button class="go" id="hg">Erase everything</button></div></dialog>
+<dialog id="hd" aria-labelledby="ht"><div class="dh"><h2 id="ht">Hard reset?</h2><button id="hx">Cancel</button></div><div class="cf"><p><b>This can't be undone.</b> It erases:</p><ul style="margin:0;padding-inline-start:22px;display:grid;gap:6px"><li>your color themes and My effects list</li><li id="hl">tonight's number, timer, delay and power saving</li><li id="hw">speed, intensity, colors, brightness, paired remotes and the Wi-Fi password</li><li>the Wi-Fi you connected it to</li><li>calibration and pinout, back to the factory setup</li></ul><p class="soft">The menorah size and firmware version stay the same, and every remote still works. Set tonight's number again afterwards.</p><button class="go" id="hg">Erase everything</button></div></dialog>
 <div id="toast" role="status" hidden><span id="tm"></span><button id="un">Undo</button></div>
 
 <script>
@@ -412,6 +412,7 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["It erases:","זה מוחק:","将清除："],
 ["your color themes and My effects list","את ערכות הצבעים שלך ואת רשימת האפקטים שלי","您的配色和“我的效果”列表"],
 ["tonight's number, timer, delay and power saving","את מספר הלילה, הטיימר, ההשהיה והחיסכון בחשמל","今晚的夜数、定时、延迟和省电设置"],
+["the Wi-Fi you connected it to","רשת ה-Wi-Fi שחיברתם אותה אליה","您为它连接的 Wi-Fi"],
 ["speed, intensity, colors, brightness, paired remotes and the Wi-Fi password","מהירות, עוצמה, צבעים, בהירות, שלטים מצומדים וסיסמת ה-Wi-Fi","速度、强度、颜色、亮度、已配对的遥控器和 Wi-Fi 密码"],
 ["calibration and pinout, back to the factory setup","כיול וחיבורי פינים, בחזרה להגדרות היצרן","校准和引脚分配，恢复为出厂设置"],
 ["The menorah size and firmware version stay the same, and every remote still works. Set tonight's number again afterwards.","גודל החנוכייה וגרסת הקושחה לא משתנים, וכל שלט ממשיך לעבוד. אחר כך הגדירו שוב את מספר הלילה.","烛台尺寸和固件版本不变，所有遥控器仍可使用。之后请重新设置今晚的夜数。"],
