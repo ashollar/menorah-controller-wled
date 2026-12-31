@@ -10,7 +10,10 @@ constexpr uint16_t LIGHT_AT[3] = {17 * 60 + 30, 16 * 60, 18 * 60 + 15}; // to st
 enum Saving : uint8_t { NO_SAVING, ECO }; // ECO = power save is on, whatever its schedule is
 
 // Power save: what the lights do in one part of the day. at = when it begins, minutes after midnight, only for the clock times
-struct SaveRow { bool on = true; uint8_t level = 5; bool bulbs = true; uint16_t at = 0; };
+struct SaveRow {
+  bool on; uint8_t level; bool bulbs; uint16_t at;
+  SaveRow(bool on = true, uint8_t level = 5, bool bulbs = true, uint16_t at = 0) : on(on), level(level), bulbs(bulbs), at(at) {} // the chip's compiler is an older one, it needs this
+};
 enum DayPart : uint8_t { ROW_DAY, ROW_NIGHT, ROW_LATE, DAY_PARTS };
 constexpr uint8_t MOST_TIMES = 6;
 struct Schedule {

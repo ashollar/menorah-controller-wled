@@ -71,6 +71,7 @@ Technical numbers are settings, not code. The page part is js/technical.js.
 - sim.cpp + dev.py: the real page against the firmware. g++ -std=gnu++17 -O1 -I. sim.cpp -o /tmp/host/sim, then python dev.py. Run it alone, it depends on timing.
 - match.cpp + match.js: every firmware effect against the page's own drawing code, LED by LED. g++ -std=gnu++17 -O1 -I. match.cpp -o /tmp/match && /tmp/match | node match.js. It gives the page's code the board's random numbers, so random effects match too.
 - ts.py: the preview. compare.py old.html new.html: proves two versions of the page look and act the same, for when code is only moved.
+- The board's compiler is C++11. Before a build also check: menorah.cpp with g++ -std=gnu++11 -fsyntax-only, the tests alone use 17 and let too much through.
 - wled.h is a stand-in for WLED, so passing here doesn't prove that it builds for the board. Another name for something can already be taken by Arduino: wled.h knows some of those names, the rest only shows in the real build.
 
 ## Hardware
