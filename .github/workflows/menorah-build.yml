@@ -95,6 +95,8 @@ jobs:
           jq -r --arg version "${VERSION:-test}" '.news[$version].en // [] | map("- " + .) | join("\n")' out/menorah-update.json > whats-new.txt
           grep -q . whats-new.txt || echo "::warning::whats_new.json says nothing about this version, so the message on the homepage has no list of changes"
           cp LICENSE NOTICE.md out/
+          gzip -c .pio/build/menorah_nano/firmware.elf > out/firmware.elf.gz # turns the numbers of a crash in the menorah's log into lines of code, see HANDOFF.md
+          grep -aqF 'came from' .pio/build/menorah_nano/firmware.bin || echo "::warning::This build can't tell in its log where a crash was"
           cat out/menorah-update.json | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
@@ -107,7 +109,7 @@ jobs:
         if: inputs.version != ''
         run: |
           if [ "$CUSTOMERS" = yes ]; then kind=--latest; else kind=--prerelease; fi
-          gh release create "v$VERSION" out/menorah-update.bin out/menorah-update.json out/LICENSE out/NOTICE.md --target "$(git rev-parse HEAD)" --title "Menorah firmware $VERSION" --notes "$(cat whats-new.txt)
+          gh release create "v$VERSION" out/menorah-update.bin out/menorah-update.json out/firmware.elf.gz out/LICENSE out/NOTICE.md --target "$(git rev-parse HEAD)" --title "Menorah firmware $VERSION" --notes "$(cat whats-new.txt)
 
           To install: download menorah-update.bin, join the menorah's Wi-Fi, open Settings and choose it under Update firmware. Built from $(git rev-parse --short HEAD). Based on WLED, open source under the EUPL 1.2, see NOTICE.md." $kind
           gh workflow run menorah-page.yml --ref next # every menorah on Wi-Fi offers it a few minutes later

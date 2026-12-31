@@ -20,6 +20,7 @@
 #include "menorah_page.h" // the homepage, made from page/ by make_page.py
 #include <algorithm>
 #include <atomic>
+#include <memory>
 #include <vector>
 
 // The order matters: each part uses the ones above it
@@ -55,6 +56,7 @@
 #include "firmware/lines.h"
 #include "firmware/tools.h"
 #include "firmware/settings.h"
+#include "firmware/logbook.h"   // the log on the chip
 #include "firmware/web.h"       // input: the page
 #include "firmware/apply.h"     // carries out what the inputs ask for
 
@@ -63,6 +65,7 @@ public:
   void setup() override {
     if (!shared.mineCount) startMine();
     findChips();
+    startLog(); // after the chips: the clock is one of them
     shared.timerSince = millis();
     buildMap(strip.getLengthTotal());
     shared.rebuild = false;
@@ -75,6 +78,7 @@ public:
     setupPortal();                   // runs before WLED adds its own pages, so ours answer first
     server.on("/remote", HTTP_GET, sendRemotePage);
     server.on("/log", HTTP_GET, sendLog);
+    server.on("/logbook", HTTP_GET, sendLogbook);
     server.on("/tool", HTTP_POST, receiveTool);
     server.on("/menorah", HTTP_GET, sendState);
     server.on("/updating", HTTP_GET, sendUpdating);
@@ -104,6 +108,7 @@ public:
   }
 
   void loop() override {
+    runLog();
     if (shared.updating) return;
     usePowerSwitch();
     holdData();
@@ -135,10 +140,10 @@ public:
     runMeter();
     if (!toolOn()) runSaving();
     if (!toolOn()) runDemo();
-    for (int step; (step = nextStep()) >= 0;) if (!toolOn() || byItself(step)) carryOut(step); // while counting, presses only show in the log
+    for (int step; (step = nextStep()) >= 0;) if (!toolOn() || byItself(step)) { settlePage(); carryOut(step); logStep(step); } // while counting, presses only show in the log
     Change c;
-    if (nextChange(c)) apply(c);
-    if (newlyPaired()) changed();
+    if (nextChange(c)) { apply(c); logRequest(c); }
+    if (newlyPaired()) { changed(); logChange("remote", "paired"); }
     runSizeSwitch();
     runButtons(); // after the requests: when pins change, the buttons let go of theirs before the data lines start again
     if (shared.saveAt && !toolOn() && (int32_t)(millis() - shared.saveAt) >= 0) { shared.saveAt = 0; configNeedsWrite = true; }

@@ -11,7 +11,7 @@ These files are the only copy since Dec 30. The old sheets in Claude are not kep
 
 Ideas that aren't decided don't go in here, because this repo is public. They are in the tab "Ideas" of Aharon's private sheet: https://claude.ai/artifact/XmixZUe6B1m5N5p4BSgTqD
 
-The homepage online: https://ashollar.github.io/menorah-controller-wled/ once Pages is on. Until then the preview in Claude: https://claude.ai/artifact/C64BpJJBHrL1ffzNMG7iKt. The same code is on Aharon's laptop in Downloads/WLED.
+The homepage online: https://ashollar.github.io/menorah-controller-wled/ The old preview in Claude is no longer used. The same code is on Aharon's laptop in Downloads/WLED.
 
 ## How we work
 - Color menorah only, 10 ft and 6 ft. Short, plain answers. Say what was and wasn't tested.
@@ -58,6 +58,7 @@ Technical numbers are settings, not code. The page part is js/technical.js.
 - Strip type, color order, white, skipped LEDs and power limit live in WLED's own LED settings. lines.h writes them there and reads them back.
 - A counted section keeps its number of LEDs when the shape changes.
 - Not a setting yet, because nothing uses it: bulb type (dimmable or not).
+- The log on the chip (logbook.h, Dec 31): 4.3.2.1/logbook, or the button Download the log in Settings. It only watches: the shared values, and what the loop just carried out. leave() takes who asked for it, only for this log. Something new that can happen all day needs a Budget there. A crash is one line with numbers. To turn them into lines of code: firmware.elf.gz of the same version (next to every release since 0.5.5, or in the test build's files), unzip it, then xtensa-esp32s3-elf-addr2line -pfiaC -e firmware.elf and the numbers. That tool is in .platformio/packages on a computer that built once.
 - Two wires for three chips (chips.h): DS3231, LTR390, INA226. Each chip has its own file and is found by its address. A new chip: one file with a find function, and a call in findChips().
 - power_switch.h: the MOSFET is WLED's relay with our pin. holdData() stops the data before it.
 
@@ -116,6 +117,7 @@ Aharon's prototype will tell most of these.
 - Building an exported setup into the firmware as a preset. Waits for the first real file.
 - Effects as files, QR codes, the update page and the homepage on the store.
 ### Written, never tried on a menorah
+- The log on the chip: that it survives a power loss, and what it says after a real crash.
 - Everything in the firmware on next. It is on the board, nothing of it is confirmed yet.
 - After Connect to Wi-Fi: does the remote still work, since the menorah's own Wi-Fi moves to the router's channel then, and does it connect again by itself after unplugging?
 - The automatic update button. It is on the board since 0.5.1, the first release after that will show it. The notice about it on the homepage comes with 0.5.2, so it shows from the release after that.

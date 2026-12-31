@@ -1,0 +1,364 @@
+#pragma once
+// The log: what happened to this menorah, for when something is wrong. Kept in files on the chip, so it is still there after a power loss, an update and a hard reset.
+
+/*
+ * http://4.3.2.1/logbook    the whole log as one text file, the oldest first. The button for it is under the log on the Advanced page.
+ * It writes down: every start and why (also a crash, with where in the code), who changed what (remote, page, box, timer, sensor), presses that did nothing and why,
+ * the customer's Wi-Fi, updates, chips that come and go, and once an hour how it is doing.
+ * Never in it: Wi-Fi names and passwords.
+ *
+ * Space: two files of at most 64 KB. When the first is full it becomes the old one, and the old one goes. The Nano has 9.8 MB for files, the regular ESP32 1 MB.
+ * Every line first goes to a piece of memory that survives a crash or a restart, and to the file within 10 seconds. So pulling the plug loses 10 seconds at most, and a crash nothing.
+ * Anything that could repeat all day has a Budget, so it can't push the rest out.
+ * This part only looks: at the shared values, and at what the loop just carried out. Everything here runs in the loop, only sendLogbook is on another task.
+ */
+#if defined(CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH) && defined(CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF)
+#include "esp_core_dump.h"
+#define KNOWS_CRASHES
+#endif
+
+static const char LOG_NOW[] = "/menorah-log.txt", LOG_OLD[] = "/menorah-log-old.txt";
+constexpr size_t LOG_FILE = 64 * 1024;
+constexpr uint32_t LOG_MAGIC = 0x4D4C4F47, SAVE_LOG_AFTER = 10000; // ms
+
+struct Unsaved { // not in the file yet
+  uint32_t magic, up, check; // up = seconds since this start. check: after a power loss there is nonsense in here
+  uint32_t used;
+  char text[2000];
+};
+RTC_NOINIT_ATTR static Unsaved unsaved;
+static portMUX_TYPE logLock = portMUX_INITIALIZER_UNLOCKED;
+static uint32_t unsavedSince = 0;
+
+static uint32_t checkOf(const Unsaved& u) {
+  uint32_t sum = u.used * 31 + LOG_MAGIC;
+  for (uint32_t i = 0; i < u.used; i++) sum = sum * 33 + (uint8_t)u.text[i];
+  return sum;
+}
+
+static bool saveLog() {
+  if (!unsaved.used) return true;
+  File file = WLED_FS.open(LOG_NOW, "a");
+  if (!file) return false;
+  const bool ok = file.write((const uint8_t*)unsaved.text, unsaved.used) == unsaved.used;
+  const size_t size = file.size();
+  file.close();
+  if (!ok) return false;
+  portENTER_CRITICAL(&logLock);
+  unsaved.used = 0;
+  unsaved.check = checkOf(unsaved);
+  portEXIT_CRITICAL(&logLock);
+  if (size >= LOG_FILE) { WLED_FS.remove(LOG_OLD); WLED_FS.rename(LOG_NOW, LOG_OLD); } // if someone is just reading it, the next time
+  return true;
+}
+
+// "2026-12-31 18:05:09", or "+    1:02:33" since the start as long as nobody told it the time
+static int logTime(char* to, size_t room) {
+  const uint32_t now = clockNow(), up = unsaved.up;
+  if (!now) return snprintf(to, room, "+%7lu:%02lu:%02lu      ", (unsigned long)(up / 3600), (unsigned long)(up / 60 % 60), (unsigned long)(up % 60));
+  const int64_t local = (int64_t)now + (shared.zone != NO_ZONE ? shared.zone * 60 : 0);
+  int y, m, d;
+  dateOf(local / 86400, y, m, d);
+  const int s = local % 86400;
+  return snprintf(to, room, "%04d-%02d-%02d %02d:%02d:%02d ", y, m, d, s / 3600, s / 60 % 60, s % 60);
+}
+
+static void note(const char* who, const char* format, ...) {
+  static char line[1100];
+  size_t n = logTime(line, sizeof(line));
+  n += snprintf(line + n, sizeof(line) - n, "%-13s ", who);
+  va_list values;
+  va_start(values, format);
+  n += vsnprintf(line + n, sizeof(line) - n, format, values);
+  va_end(values);
+  n = min(n, sizeof(line) - 2);
+  line[n++] = '\n';
+  if (unsaved.used + n > sizeof(unsaved.text) && !saveLog()) { // no room and no file: the oldest goes
+    portENTER_CRITICAL(&logLock);
+    unsaved.used = 0;
+    portEXIT_CRITICAL(&logLock);
+  }
+  portENTER_CRITICAL(&logLock);
+  memcpy(unsaved.text + unsaved.used, line, n);
+  unsaved.used += n;
+  unsaved.check = checkOf(unsaved);
+  portEXIT_CRITICAL(&logLock);
+  if (!unsavedSince) unsavedSince = max(1UL, (unsigned long)millis());
+}
+
+struct Budget { // 10 lines, and one more every 5 minutes
+  uint32_t at = 0;
+  uint16_t left = 10, skipped = 0;
+  bool allows() {
+    for (; left < 10 && millis() - at >= 300000; at += 300000) left++;
+    if (left == 10) at = millis();
+    if (!left) { skipped++; return false; }
+    left--;
+    if (skipped) { note("log", "%u more like the next one were left out", skipped); skipped = 0; }
+    return true;
+  }
+};
+
+// ---- how everything is set, as words. "-" = it changes by itself now
+enum { S_LIGHTS, S_LEVEL, S_NIGHT, S_EFFECT, S_SPEED, S_INTENSITY, S_COLORS, S_BLEND, S_MODE, S_DELAY, S_TIMES, S_SAVING, S_LOCK_REMOTES, S_LOCK_BOX, S_SUN, S_SHUNT,
+  S_MINE, S_PAIRED, S_SIZE, S_SHAPE, S_CALIBRATION, S_PINS, S_STRIP, S_ORDER, S_WHITE, S_SKIP, S_LIMIT, LOGGED };
+static const char* const SETTING[LOGGED] = {"lights", "brightness", "night", "effect", "speed", "intensity", "colors", "blend", "night moves", "delay", "by date at", "saving power", "remotes", "box buttons", "UV level", "meter resistor",
+  "my effects", "paired remotes", "size", "shape", "calibration", "pins", "strip type", "color order", "white LEDs", "LEDs to skip", "mA a line"};
+static String setTo[LOGGED];    // as the log knows it
+static bool knowsSettings = false;
+
+static String effectText(uint8_t number) {
+  char text[48] = "?";
+  if (number == DEMO) strcpy(text, "DEMO");
+  else if (number == FAVORITES) strcpy(text, "FAVORITES");
+  else for (const Effect& e : EFFECTS) if (e.id == number) snprintf(text, sizeof(text), "%.*s", (int)min(strcspn(e.data, "@"), (size_t)40), e.data);
+  char all[56];
+  snprintf(all, sizeof(all), "%s (%u)", text, number);
+  return all;
+}
+
+static void readSettings(String* s) {
+  static const char* const MODES[] = {"by hand", "at sunset", "every 24 hours", "by date"};
+  static const char* const SAVINGS[] = {"off", "eco", "dimmer at night"};
+  static const char* const SIZES[] = {"10 ft", "6 ft", "one branch"};
+  const Segment& seg = strip.getMainSegment();
+  const bool plays = shared.demo, own = plays && !shared.favorites;
+  auto number = [](long v, const char* unit = "") { char text[24]; snprintf(text, sizeof(text), "%ld%s", v, unit); return String(text); };
+  s[S_LIGHTS] = (toolOn() ? !wasOff : bri > 0) ? "on" : "off";
+  s[S_LEVEL] = number(shared.level * 20, "%");
+  s[S_NIGHT] = number(shared.night);
+  s[S_EFFECT] = effectText(nowOn());
+  s[S_SPEED] = plays ? String("-") : number((seg.speed * 100 + 127) / 255, "%");
+  s[S_INTENSITY] = plays ? String("-") : number((seg.intensity * 100 + 127) / 255, "%");
+  s[S_COLORS] = own ? String("-") : String(colorText().c_str());
+  s[S_BLEND] = own ? "-" : shared.themeSmooth ? "yes" : "no";
+  s[S_MODE] = MODES[shared.nightMode & 3];
+  s[S_DELAY] = number(shared.delay);
+  s[S_TIMES] = lightAtText().c_str();
+  s[S_SAVING] = SAVINGS[min((int)shared.saving, 2)];
+  s[S_LOCK_REMOTES] = shared.lockRemotes ? "locked" : "open";
+  s[S_LOCK_BOX] = shared.lockBox ? "locked" : "open";
+  s[S_SUN] = number(shared.sunLevel);
+  s[S_SHUNT] = number(shared.shunt);
+  s[S_MINE] = mineText().c_str();
+  s[S_PAIRED] = pairedText().c_str();
+  s[S_SIZE] = SIZES[min((int)shared.size, 2)];
+  s[S_SHAPE] = shapeText().c_str();
+  s[S_CALIBRATION] = adjustText().c_str();
+  s[S_PINS] = pinsText().c_str();
+  s[S_STRIP] = number(shared.stripType);
+  s[S_ORDER] = number(shared.order);
+  s[S_WHITE] = number(shared.white);
+  s[S_SKIP] = number(shared.skip);
+  s[S_LIMIT] = number(shared.limit);
+}
+
+// Writes down what is different now. what = what was asked for, it is written even if that changed nothing. Without it only a real change is
+static void logChange(const char* who, const char* what = "", Budget* budget = nullptr) {
+  static String now[LOGGED];
+  if (!shared.started) return;
+  readSettings(now);
+  String text = what;
+  if (knowsSettings) for (int i = 0; i < LOGGED; i++) {
+    if (now[i] == setTo[i] || now[i] == "-" || setTo[i] == "-") continue;
+    if (text.length()) text += text == what ? ": " : ", ";
+    text += SETTING[i];
+    text += " ";
+    text += setTo[i].length() ? setTo[i] : String("none");
+    text += " > ";
+    text += now[i].length() ? now[i] : String("none");
+  }
+  if (text.length() && budget && !budget->allows()) return; // the change stays, for the next line
+  for (int i = 0; i < LOGGED; i++) setTo[i] = now[i];
+  knowsSettings = true;
+  if (text.length()) note(who, "%s", text.c_str());
+}
+
+// ---- the page sends a lot while a finger slides. That becomes one line, once it is quiet for a moment
+static uint32_t pageAt = 0, pageSince = 0; // 0 = nothing to write
+static void pageChanged() { pageAt = max(1UL, (unsigned long)millis()); if (!pageSince) pageSince = pageAt; }
+static void settlePage() { if (pageAt) logChange("page"); pageAt = pageSince = 0; }
+
+static void logStep(int step) { // right after it was carried out. asked = who wanted it
+  static const char* const NAMES[] = {"on", "off", "brighter", "dimmer", "next night", "effect back", "next effect", "faster", "slower", "intensity", "color A", "color B",
+    "brightness", "night by hand", "night at sunset", "night every 24 hours", "delay", "saving off", "eco", "dimmer at night", "HARD RESET",
+    "", "24 hours are over", "sunset", "sunrise", "it was dark already", "time to light", "the date"};
+  if (step == NEXT_IN_DEMO || step > DATE_SAYS) return;
+  char who[16] = "box";
+  if (asked.who == BY_REMOTE) snprintf(who, sizeof(who), "remote %02x%02x%02x", asked.id[0], asked.id[1], asked.id[2]);
+  else if (asked.who == BY_ITSELF) strcpy(who, step == NIGHT_PASSED ? "timer" : step == CANDLE_TIME || step == DATE_SAYS ? "date" : step == TURN_ON || step == TURN_OFF ? "eco" : "sensor");
+  logChange(who, NAMES[step]);
+}
+
+static void logRequest(const Change& c) { // what the page sent, or the size switch
+  if (c.bySwitch) logChange("size switch", "read");
+  else if (c.reset) logChange("page", "HARD RESET");
+  else pageChanged();
+}
+
+// Presses that did nothing
+static void logIgnored() {
+  static uint32_t heard = 0;
+  static Budget budget;
+  portENTER_CRITICAL(&pressLock);
+  const uint32_t n = pressCount;
+  portEXIT_CRITICAL(&pressLock);
+  if (heard > n || n - heard > KEEP) heard = n > KEEP ? n - KEEP : 0;
+  while (heard < n) {
+    portENTER_CRITICAL(&pressLock);
+    const Press p = presses[heard++ % KEEP];
+    const bool stranger = paired.count && !paired.has(p.from + 3);
+    portEXIT_CRITICAL(&pressLock);
+    const char* why = !p.known ? "a message that isn't from a remote we know" : stranger ? "not paired" : shared.lockRemotes ? "remotes are locked" : stepOf(p.code) < 0 ? "a button we don't know" : toolOn() ? "a tool is on" : nullptr;
+    if (!why || !budget.allows()) continue;
+    char who[16];
+    snprintf(who, sizeof(who), "remote %02x%02x%02x", p.from[3], p.from[4], p.from[5]);
+    note(who, "ignored, %s. Button %s, code %u, %u bytes", why, p.known ? buttonName(p.code) : "?", p.code, p.len);
+  }
+}
+
+// ---- starting
+static bool crashed(esp_reset_reason_t why) { return why == ESP_RST_PANIC || why == ESP_RST_INT_WDT || why == ESP_RST_TASK_WDT || why == ESP_RST_WDT; }
+static const char* whyStarted(esp_reset_reason_t why) {
+  if (why == ESP_RST_BROWNOUT || errorFlag == ERR_SYS_BROWNOUT) return "THE VOLTAGE DROPPED TOO LOW"; // WLED finds some that the first one misses
+  if (why == ESP_RST_PANIC) return "CRASH";
+  if (crashed(why)) return "CRASH, it hung";
+  if (why == ESP_RST_SW) return "restarted itself, after an update or a setting";
+  if (why == ESP_RST_POWERON) return "plugged in, or the reset button";
+  return "other reason";
+}
+
+static void logCrash() { // where in the code it was. firmware.elf of the same version, next to every release, turns the numbers into lines of code: see HANDOFF.md
+#ifdef KNOWS_CRASHES
+  esp_core_dump_summary_t* s = (esp_core_dump_summary_t*)malloc(sizeof(esp_core_dump_summary_t));
+  if (!s) return;
+  if (esp_core_dump_get_summary(s) == ESP_OK) {
+    String text;
+    char part[12];
+    for (uint32_t i = 0; i < min((uint32_t)s->exc_bt_info.depth, (uint32_t)16); i++) { snprintf(part, sizeof(part), " %08lx", (unsigned long)s->exc_bt_info.bt[i]); text += part; }
+    note("CRASH", "task %.16s, at %08lx, came from%s", s->exc_task, (unsigned long)s->exc_pc, text.c_str());
+    esp_core_dump_image_erase(); // so it is not told again after the next one
+  }
+  free(s);
+#endif
+}
+
+static bool toldSettings = false;
+static void startLog() {
+  const esp_reset_reason_t why = esp_reset_reason();
+  const bool kept = unsaved.magic == LOG_MAGIC && unsaved.used <= sizeof(unsaved.text) && unsaved.check == checkOf(unsaved);
+  const uint32_t ran = kept ? unsaved.up : 0;
+  if (!kept) { unsaved.used = 0; unsaved.magic = LOG_MAGIC; }
+  unsaved.up = 0;
+  unsaved.check = checkOf(unsaved);
+  knowsSettings = toldSettings = false;
+  char before[40] = "";
+  if (kept) snprintf(before, sizeof(before), " It ran %lu:%02lu:%02lu before.", (unsigned long)(ran / 3600), (unsigned long)(ran / 60 % 60), (unsigned long)(ran % 60));
+  note("==== START", "%s (%d).%s Firmware %s, board %s %s", whyStarted(why), (int)why, before, MENORAH_VERSION, BOARD, escapedMac.c_str() + 6);
+  if (crashed(why)) logCrash();
+}
+
+// ---- once a second
+static int32_t leastVolts = -1, mostVolts = -1; // mV, since the last line about how it is doing
+
+static void logHealth() {
+  char power[80] = "", wifi[40] = "", sun[40] = "";
+  if (meter.milliVolts >= 0) snprintf(power, sizeof(power), ". Power %ld mV (%ld to %ld), %ld mA, most %ld", (long)meter.milliVolts, (long)leastVolts, (long)mostVolts, (long)meter.milliAmps, (long)meter.most);
+  if (shared.homeWifi == HOME_ON) snprintf(wifi, sizeof(wifi), ". Home Wi-Fi %d dBm", (int)WiFi.RSSI());
+  if (uvNow >= 0) snprintf(sun, sizeof(sun), ". UV %ld, %ld lux", (long)uvNow, (long)lightNow);
+  note("health", "runs %lu h. Memory free %lu, least %lu, biggest piece %lu. Chip %d C. %u pictures a second. Phones on its Wi-Fi: %d%s%s%s", (unsigned long)(unsaved.up / 3600),
+       (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getMinFreeHeap(), (unsigned long)ESP.getMaxAllocHeap(), (int)temperatureRead(), (unsigned)strip.getFps(), (int)WiFi.softAPgetStationNum(), wifi, power, sun);
+  leastVolts = mostVolts = meter.milliVolts;
+}
+
+static void logSettings() { // everything, so that the log can be understood by itself
+  settlePage();
+  logChange("other");
+  String text;
+  for (int i = 0; i < LOGGED; i++) { if (i) text += ", "; text += SETTING[i]; text += " "; text += setTo[i].length() ? setTo[i] : String("none"); }
+  note("settings", "%s", text.c_str());
+}
+
+static void logParts() { // what comes and goes by itself
+  static const char* const WIFI[] = {"not set", "trying to join", "joined", "lost, trying again", "wrong password", "not found", "could not join"};
+  static const char* const CLOCK[] = {"no clock chip", "clock chip lost its time, is the battery empty?", "clock chip is right"};
+  static int wifi = HOME_NONE, chip = NO_CHIP;
+  static bool uv = false, volts = false, tools = false;
+  static uint16_t bad = 0;
+  static uint8_t error = 0;
+  static uint32_t time = 0, timeAt = 0;
+  static Budget wifiBudget, chipBudget, otherBudget;
+  if (wifi != shared.homeWifi && wifiBudget.allows()) {
+    wifi = shared.homeWifi;
+    if (wifi == HOME_ON) note("home Wi-Fi", "joined, %d dBm", (int)WiFi.RSSI());
+    else note("home Wi-Fi", "%s. Last reason %u", WIFI[wifi], (unsigned)whyNot);
+  }
+  if (chip != clockChip && chipBudget.allows()) note("chips", "%s", CLOCK[chip = clockChip]);
+  if (uv != uvFound && chipBudget.allows()) note("chips", "UV sensor %s", (uv = uvFound) ? "found" : "DOES NOT ANSWER ANYMORE");
+  if (volts != (meter.at > 0) && chipBudget.allows()) note("chips", "power meter %s", (volts = meter.at > 0) ? "found" : "DOES NOT ANSWER ANYMORE");
+  if (bad != shared.badLines && chipBudget.allows()) note("strips", "data lines that could not start: %u (one bit for each section)", bad = shared.badLines);
+  if (tools != toolOn()) note("tools", (tools = toolOn()) ? "self-test, counting or lining up: on" : "off");
+  if (error != errorFlag) { error = errorFlag; if (error && chipBudget.allows()) note("WLED", "error %u", error); }
+  // the time: when it becomes known, and when the phone moves it
+  const uint32_t now = clockNow();
+  const int64_t off = (int64_t)now - time - (int32_t)(unsaved.up - timeAt);
+  if (now && (!time || unsaved.up < timeAt)) note("clock", "knows the time now, %lu seconds after the start", (unsigned long)unsaved.up);
+  else if (now && (off > 60 || off < -60)) note("clock", "was set, %ld seconds difference", (long)off);
+  time = now;
+  timeAt = unsaved.up;
+  if (meter.milliVolts >= 0) {
+    leastVolts = leastVolts < 0 ? meter.milliVolts : min(leastVolts, meter.milliVolts);
+    mostVolts = max(mostVolts, meter.milliVolts);
+  }
+  // set by something else than us, like WLED's own page or app
+  if (!pageAt && !toolOn() && unsaved.up % 5 == 0 && toldSettings) logChange("other", "", &otherBudget);
+}
+
+static void runLog() {
+  static uint32_t at = 0, healthAt = 0;
+  static bool updating = false;
+  if (updating != shared.updating) {
+    updating = shared.updating;
+    note("update", updating ? "new firmware is coming in" : "BROKE OFF, goes on with the old firmware");
+    saveLog();
+    unsavedSince = 0;
+  }
+  if (updating) return;
+  if (pageAt && (millis() - pageAt >= 1500 || millis() - pageSince >= 15000)) settlePage();
+  logIgnored();
+  if (unsavedSince && millis() - unsavedSince >= SAVE_LOG_AFTER) unsavedSince = saveLog() ? 0 : millis();
+  const uint32_t seconds = (millis() - at) / 1000;
+  if (!seconds || !shared.started) return;
+  if (at) unsaved.up += seconds;
+  at += seconds * 1000;
+  logParts();
+  if (!toldSettings && unsaved.up >= 5) { toldSettings = true; logSettings(); healthAt = 0; }
+  if (unsaved.up >= healthAt + (healthAt ? 3600 : 60)) { healthAt = unsaved.up; logHealth(); }
+}
+
+// ---- the whole log as one file, piece by piece, so it needs almost no memory
+static void sendLogbook(AsyncWebServerRequest* request) {
+  struct Sending { File file[2]; size_t left[2] = {0, 0}; std::vector<uint8_t> rest; size_t sent = 0; };
+  auto s = std::make_shared<Sending>();
+  s->rest.resize(sizeof(unsaved.text));
+  portENTER_CRITICAL(&logLock);
+  const size_t rest = min((size_t)unsaved.used, sizeof(unsaved.text));
+  memcpy(s->rest.data(), unsaved.text, rest);
+  portEXIT_CRITICAL(&logLock);
+  s->rest.resize(rest);
+  const char* const names[2] = {LOG_OLD, LOG_NOW};
+  for (int i = 0; i < 2; i++) if (WLED_FS.exists(names[i]) && (s->file[i] = WLED_FS.open(names[i], "r"))) s->left[i] = s->file[i].size(); // as it is now, more may come
+  AsyncWebServerResponse* r = request->beginChunkedResponse("text/plain; charset=utf-8", [s](uint8_t* to, size_t room, size_t) -> size_t {
+    for (int i = 0; i < 2; i++) if (s->left[i]) {
+      const size_t n = s->file[i].read(to, min(room, s->left[i]));
+      s->left[i] = n ? s->left[i] - n : 0;
+      if (n) return n;
+    }
+    const size_t n = min(room, s->rest.size() - s->sent);
+    memcpy(to, s->rest.data() + s->sent, n);
+    s->sent += n;
+    return n; // 0 = that was all
+  });
+  r->addHeader("Cache-Control", "no-store");
+  request->send(r);
+}

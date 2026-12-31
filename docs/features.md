@@ -537,6 +537,16 @@ On the Advanced page. Lists remote presses with button name, code and which remo
 
 **Right when:** Every button on the real remote shows up in the log, once per press.
 
+### Log on the chip
+
+**Decided** · Written, not on the board yet
+
+Asked for Dec 31, for troubleshooting. The menorah writes down what happens to it, in a file on its own chip: every start and why (plugged in, restarted itself, crash and where, voltage too low), who changed what and from what to what (which remote, page, box, timer, sensor, date), presses that did nothing and why, Wi-Fi, updates, chips that come and go, and once an hour how it is doing (memory, chip temperature, speed, volts and amps, UV). It stays through a power loss, an update and a hard reset, and the hard reset itself is in it. Only a flash by cable that erases everything takes it away. At most 128 KB of the 9.8 MB for files, then the oldest half goes. No Wi-Fi names or passwords. The button Download the log is in Settings, where a customer finds it without the code, and under the log on the Advanced page. Also at 4.3.2.1/logbook. The times are winter time.
+
+**In the code:** `firmware/logbook.h` and the end of `page/js/log.js`.
+
+**Right when:** After a week of use someone can read in it what went wrong and when.
+
 ### Count LEDs
 
 **Decided** · In firmware · Waits on: Strips

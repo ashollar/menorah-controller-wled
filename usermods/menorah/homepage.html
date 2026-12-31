@@ -157,6 +157,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
     <p id="hwe" role="alert"></p><button id="hws" style="justify-self:start"></button><button id="hwd" style="justify-self:start">Forget this Wi-Fi</button><p class="soft">Only 2.4 GHz Wi-Fi works. The menorah's own Wi-Fi always stays on too.</p></div>
   <div class="card"><h3>Update firmware</h3><p id="uv"></p><button id="ua" class="go" disabled>Connect to Wi-Fi to update automatically</button><p class="soft" id="uh" hidden></p><p>Or by hand: download the update file from Beams of Light while you have internet. Then join the menorah's Wi-Fi, come back here and choose it. Keep the menorah plugged in until it restarts.</p><p class="soft">Your settings, effects and themes are kept.</p><input type="file" id="uf" accept=".bin" hidden><div class="row"><a class="ln" href="https://github.com/ashollar/menorah-controller-wled/releases" target="_blank" rel="noopener">Update files on GitHub</a><button id="ub">Choose update file</button></div></div>
   <p class="soft" id="later" hidden>Locking this app with a password comes in a later update.</p>
+  <div class="card"><h3>Something wrong?</h3><p>The menorah keeps a log of what happened to it, also through a power loss and a hard reset. Download it and send it to Beams of Light.</p><p class="soft">It has no Wi-Fi names or passwords in it.</p><button data-book style="justify-self:start">Download the log</button></div>
   <div class="card" id="ab"><h3>About the software</h3><p class="soft">Made by Beams of Light from WLED 16.1.0, by Christian Schwinne and the WLED contributors, and changed since December 2026. It is open source, under the license EUPL 1.2, and comes with no warranty of its own.</p><p class="soft">Source code: github.com/ashollar/menorah-controller-wled</p><a id="lic" href="https://github.com/ashollar/menorah-controller-wled/blob/main/LICENSE" target="_blank" rel="noopener">Read the license</a></div>
   <button id="ao" class="nav"><span>Advanced<small id="as">Log, calibration, size, pins and reset</small></span></button>
   <p class="soft" data-lk>Preview, not connected to a menorah.</p></div></section></div>
@@ -170,7 +171,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
   <div class="card"><h3 tabindex="-1" style="outline:0">Log</h3><p>What the menorah was told to do, newest on top. Use it to check that every button on the remote gets through.</p>
     <div class="row" id="lf" role="group" aria-label="What the log shows"><button data-k="all">All</button><button data-k="remote">Remote</button><button data-k="change">Changes</button><button data-k="system">System</button></div>
     <div id="lg" tabindex="0" role="log" aria-label="Log"></div>
-    <div class="row"><button id="lp">Pause</button><button id="lc">Copy</button><button id="lx">Clear</button></div></div>
+    <div class="row"><button id="lp">Pause</button><button id="lc">Copy</button><button id="lx">Clear</button><button data-book>Download the log</button></div><p class="soft">This list is only since this page was opened. The download is the menorah's own log, which goes back much further.</p></div>
   <div class="card"><h3>Calibration tools</h3><p>For setting up a new menorah, or after replacing a strip. Go in this order.</p>
     <button id="st" class="nav"></button>
     <button id="cn1" class="nav"><span>2. Count LEDs<small>Light up a strip one LED at a time to find its length</small></span></button>
@@ -291,6 +292,13 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Lock app","נעילת האפליקציה","锁定应用"],
 ["Remove password","הסרת הסיסמה","取消密码"],
 ["Locked out? Hold the green and blue buttons on the box together for 10 seconds, until all the lights flash. This is a hard reset: it removes the password, and also erases all your settings.","ננעלת בחוץ? לחצו יחד על הכפתור הירוק והכחול שעל הקופסה במשך 10 שניות, עד שכל האורות מהבהבים. זהו איפוס מלא: הוא מסיר את הסיסמה וגם מוחק את כל ההגדרות שלך.","无法连接？同时按住控制盒上的绿色和蓝色按钮 10 秒，直到所有灯闪烁。这是恢复出厂设置：会取消密码，也会清除您的所有设置。"],
+["Something wrong?","משהו לא תקין?","出问题了？"],
+["The menorah keeps a log of what happened to it, also through a power loss and a hard reset. Download it and send it to Beams of Light.","החנוכייה שומרת יומן של מה שקרה לה, גם אחרי הפסקת חשמל ואיפוס מלא. הורידו אותו ושלחו ל-Beams of Light.","烛台会记录发生过的事情，断电和硬重置后也会保留。请下载日志并发送给 Beams of Light。"],
+["It has no Wi-Fi names or passwords in it.","אין בו שמות או סיסמאות של Wi-Fi.","其中不包含 Wi-Fi 名称或密码。"],
+["Download the log","הורדת היומן","下载日志"],
+["Log downloaded","היומן הורד","日志已下载"],
+["The log didn't come through. Try again.","היומן לא הגיע. נסו שוב.","日志未能下载，请重试。"],
+["This list is only since this page was opened. The download is the menorah's own log, which goes back much further.","הרשימה הזו היא רק מאז שהדף נפתח. ההורדה היא היומן של החנוכייה עצמה, שמגיע הרבה יותר אחורה.","此列表仅从打开本页面开始。下载的是烛台自己的日志，时间更久远。"],
 ["About the software","על התוכנה","关于软件"],
 ["Made by Beams of Light from WLED 16.1.0, by Christian Schwinne and the WLED contributors, and changed since December 2026. It is open source, under the license EUPL 1.2, and comes with no warranty of its own.","נוצר על ידי Beams of Light על בסיס WLED 16.1.0, מאת Christian Schwinne ותורמי WLED, ושונה מאז דצמבר 2026. קוד פתוח, ברישיון EUPL 1.2, ללא אחריות משלו.","由 Beams of Light 基于 WLED 16.1.0（作者 Christian Schwinne 及 WLED 贡献者）制作，自 2026 年 12 月起修改。开源，采用 EUPL 1.2 许可证，软件本身不提供保证。"],
 ["Source code: github.com/ashollar/menorah-controller-wled","קוד המקור: github.com/ashollar/menorah-controller-wled","源代码：github.com/ashollar/menorah-controller-wled"],
@@ -1150,6 +1158,14 @@ DRAW.paints=(p,t,s)=>{const U=G.H/120,v=11*U,every=strength(s,10,6,3.2),now=t+.3
   const canvas=[190,190,190];if(!o.k)return mul(canvas,1-.55*Math.exp(-o.g*v/(.9*U)));
   /* the front of a strip is a thick drop: dark at the rim, shiny right behind it. Slow lumps in the rest */
   const x=o.f*v/U,lump=.75+.25*vn((h+(p.a===4?0:50*p.a)+now*v)/(5*U),p.a+.5);return mix(canvas,add(mul(o.c,lump*(1-.55*Math.exp(-x/.7))),mul([255,255,255],.45*gs(x-2.4,1.1))),o.k)};
+
+/* 140 Ball pit. Big balls fly in from every side, across the picture and out again. They go past somewhere near the middle, and fall a little on the way. Every spot takes its turn: k = how many times it threw already */
+DRAW.ballpit=(p,t,s)=>{const[x,y]=XY(p,0,.5),big=strength(s,.07,.135,.22),B=rgb(s.B)+'',C=(S.pal?.c||[s.A]).filter(c=>c+''!==B),cols=C.length?C:[s.A];let o=s.B;
+  for(let i=0;i<8;i++){const e=t/3.2-(i+.6*hash(i*3.3+1))/8,k=Math.floor(e),q=i*7.7+k*3.1;if(k<0)continue;
+    const R=big*(.8+.4*hash(q)),a=hash(q+1)*2*PI,f=frac(e)*2-1,X=x-(hash(q+2)-.5)*.3-1.15*f*Math.cos(a),Y=y-(hash(q+3)-.5)*.3-1.15*f*Math.sin(a)+.12*f*f,d=Math.hypot(X,Y)/R;if(d>1.3)continue;
+    if(d>=1)o=mul(o,.1+.9*cl((d-1)/.3)); /* a dark rim, so that balls in front of each other stay apart */
+    o=mix(o,mix(mul(cols[Math.floor(hash(q+4)*cols.length)],1-.6*Math.min(1,d**4)),[255,255,255],.65*gs(Math.hypot(X+R*.35,Y-R*.4)/R,.3)),cl((1-d)*R/.012+.5))}
+  return o};
 /* Effects with colors of their own: the theme does not change them. Fire, water, sky and more */
 const CHG=[[10,0,120],[0,60,255],[130,0,255],[255,0,130],[255,90,0],[255,190,30],[255,245,215]];
 const chg=k=>{k=cl(k)*6;const i=Math.min(5,Math.floor(k));return mix(CHG[i],CHG[i+1],k-i)};
@@ -1257,15 +1273,6 @@ DRAW.fireworks=(p,t,s)=>{let o=[0,0,0];const k=Math.floor(t/2.9);for(let n=k-2;n
 
 /* 39 God Bless America */
 DRAW.america=(p,t,s)=>{const k=strength(s,.03,.28,.45),w=1-k+k*Math.sin(p.x*5-t*2.4+p.y*2);if(p.x<-.02&&p.y>.62){const tw=p.r2<strength(s,.04,.2,1)?Math.max(0,Math.sin(frac(t*(.25+p.r*.3)+p.r*9)*PI*2))**2:0;return mix(mul([0,20,255],w),[255,255,255],tw)}return Math.floor((p.y+.012*Math.sin(p.x*5-t*2.4))*13)%2?mul([255,255,255],w):mul([255,0,0],w)};
-
-/* 140 Ball pit. Big balls shoot up from the foot, each its own way, and fall back down across the branches. Every spot takes its turn: k = how many times it threw already */
-const PIT=[[255,20,20],[20,70,255],[255,190,0],[0,200,40],[255,80,0],[150,30,255],[255,40,130],[0,190,220]],PITN=8;
-DRAW.ballpit=(p,t,s)=>{const[x,y]=XY(p,0,0),big=strength(s,.07,.135,.22),C=3.8;let o=[0,0,0];
-  for(let i=0;i<PITN;i++){const e=t/C-(i+.6*hash(i*3.3+1))/PITN,k=Math.floor(e),q=i*7.7+k*3.1,R=big*(.8+.4*hash(q)),peak=.6+.5*hash(q+1),v=Math.sqrt(2*(peak+R)),c=frac(e)*C;if(k<0||c>2*v)continue; /* gravity is 1 menorah height per second, every second. It starts and ends just below the foot */
-    const X=x-(hash(q+2)*2-1)*.72*c/(2*v),Y=y-(v*c-c*c/2-R),d=Math.hypot(X,Y)/R;if(d>1.3)continue;
-    if(d>=1)o=mul(o,.1+.9*cl((d-1)/.3)); /* a dark rim, so that balls in front of each other stay apart */
-    o=mix(o,mix(mul(PIT[((i*3+k*5)%8+8)%8],1-.6*Math.min(1,d**4)),[255,255,255],.65*gs(Math.hypot(X+R*.35,Y-R*.4)/R,.3)),cl((1-d)*R/.012+.5))}
-  return o};
 /* The 9 bulbs. On or off only, never dimmed by effects */
 /* bulbs are on/off only, and simply show tonight's number. Only Count the nights may touch them. P: seconds of the first run, f: when each bulb comes on during it. Never past tonight's number, and once lit they stay lit while the arms keep looping */
 const nn=()=>S.night||8;
@@ -1318,7 +1325,7 @@ const LIST=[{"no":18,"id":"rise","en":"Rise to the flames","he":"עולה אל �
 {"no":7,"id":"pendulum","en":"Swinging pendulum","he":"מטוטלת","zh":"摆锤","about":"A long stick of A hangs from the top, lies on the stem when it is straight down, and swings across the branches over B. Intensity makes it thicker.","style":"playful","color":"two","speed":true,"intensity":true,"start":[50,50],"top":4,"demo":"fun","picture":14},
 {"no":8,"id":"stack","en":"Falling blocks","he":"קוביות נופלות","zh":"下落方块","about":"Blocks drop down the stem and stack up over a background of color B. When the stack reaches a branch, blocks fall from both tips too, until it is full. Intensity makes smaller blocks.","style":"playful","color":"full","speed":true,"intensity":true,"start":[50,50],"top":4,"demo":"fun","picture":11.5},
 {"no":135,"id":"worm","en":"Caterpillar","he":"זחל","zh":"毛毛虫","about":"A caterpillar in the colors of the theme crawls around on light green, eats apples and gets longer. At a tip it comes out on the other side. Intensity makes it grow faster.","style":"playful","color":"full","speed":true,"intensity":true,"start":[50,50],"top":4,"demo":"fun","picture":21},
-{"no":140,"id":"ballpit","en":"Ball pit","he":"בריכת כדורים","zh":"海洋球","about":"Big colorful balls shoot up from the foot, each its own way, and fly across the branches. Intensity makes them bigger.","style":"playful","color":"fixed","speed":true,"intensity":true,"start":[50,50],"top":4,"demo":"fun","picture":6},
+{"no":140,"id":"ballpit","en":"Ball pit","he":"בריכת כדורים","zh":"海洋球","about":"Big balls fly in from every side and cross the branches. B is the background, every ball takes one of the other colors. Intensity makes them bigger.","style":"playful","color":"full","speed":true,"intensity":true,"start":[50,50],"top":4,"demo":"fun","picture":6},
 {"no":137,"id":"marbles","en":"Marbles","he":"גולות","zh":"弹珠","about":"One marble at a time rolls down from a flame and swings back and forth between two branches until it drops into the stem. When the pile reaches the first branch, a gate opens and they pour out. B is the background, every marble takes one of the other colors. Intensity makes the marbles bigger.","style":"playful","color":"full","speed":true,"intensity":true,"start":[50,50],"top":4,"demo":"fun","picture":14},
 {"no":138,"id":"paints","en":"Mixing paint","he":"צבעים מתערבבים","zh":"混合颜料","about":"Strips of thick paint run down over white, each with its own length and color. Where two meet they mix, like real paint, and the mix runs on down the stem and mixes again. Intensity brings more strips.","style":"playful","color":"full","speed":true,"intensity":true,"start":[50,50],"top":4,"demo":"themed","picture":16},
 {"no":35,"id":"comets","en":"Comets","he":"כוכבי שביט","zh":"彗星","about":"Each arm launches its own shooting light","style":"playful","color":"two","speed":true,"intensity":true,"start":[50,50],"top":4,"demo":"fun","picture":3.05},
@@ -1403,7 +1410,7 @@ let T=0,warm=false,editing=false,undo=null,tt=0;
 /* The active theme: picking one, changing its colors, and what the two-color effects get */
 const cols=()=>S.live;
 /* A and B for the two-color effects. On a blended theme with more than two colors they slowly move through it together, half a theme apart. Otherwise they are its first two colors. STEADY effects never move them */
-const RAINBOW=CS.find(c=>c.id==='Full color'),STEADY=['solid','stack','glitter','marbles'];
+const RAINBOW=CS.find(c=>c.id==='Full color'),STEADY=['solid','stack','glitter','marbles','ballpit'];
 const pair=(t,id)=>S.sm&&S.live.length>2&&!STEADY.includes(id)?[E.even(S.live,t*.04),E.even(S.live,t*.04+.5)]:S.live;
 const bar=(c,s)=>s?`linear-gradient(${lang==='he'?-90:90}deg,${c.map(css).join()})`:`linear-gradient(${lang==='he'?-90:90}deg,${c.map((v,j)=>`${css(v)} ${j/c.length*100}% ${(j+1)/c.length*100}%`).join()})`;
 /* live colors and schemes. Choosing a color during the demo ends it and stays on that effect. Favorites goes on, in the new colors */
@@ -1636,6 +1643,10 @@ const watch=()=>{const f=by[S.fx],n={Lights:S.on?tr('on'):tr('off'),Effect:f.nam
   for(const k in n)if(n[k]!==w[k]&&n[k]!==''&&!((k==='Speed'||k==='Intensity')&&n.Effect!==w.Effect))log('change',`${tr(k)}: ${w[k]===''?'':w[k]+(lang==='he'?' ← ':' → ')}${n[k]}`)};
 $('lf').onclick=e=>{const k=e.target.dataset.k;if(k){logK=k;logUi();$('lg').scrollTop=0}};$('lp').onclick=()=>{logP=!logP;logUi()};$('lx').onclick=()=>{LOG.length=0;logUi()};
 $('lc').onclick=async()=>{const t=LOG.filter(e=>logK==='all'||e.k===logK).map(e=>`${e.t}  ${e.k.padEnd(7)} ${e.m}`).join('\n');let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch(e){}a.remove()}$('lc').textContent=ok?tr('Copied'):tr("Can't copy here");setTimeout(()=>$('lc').textContent=tr('Copy'),2000)};
+/* the log that the menorah keeps on its chip, see firmware/logbook.h. The same as 4.3.2.1/logbook */
+for(const b of document.querySelectorAll('[data-book]'))b.onclick=async()=>{if(!DEV)return toast(tr('Preview only: the file downloads from the menorah itself'),null);b.disabled=true;
+  try{const c=new AbortController(),w=setTimeout(()=>c.abort(),30000),q=await fetch('/logbook',{cache:'no-store',signal:c.signal});if(!q.ok)throw 0;const t=await q.blob();clearTimeout(w);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download=`menorah-log-${new Date().toLocaleDateString('en-CA')}.txt`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast(tr('Log downloaded'),null)}
+  catch(e){toast(tr("The log didn't come through. Try again."),null)}b.disabled=false};
 /* Advanced: strip type and color order */
 const STRIP=[['WS2812B, 5V','5V only. 12V would burn it.'],['WS2815, 12V','12V, and every LED is controlled by itself.'],['WS2811, 12V','12V. Usually 3 LEDs light as one, so counts are groups of 3.'],['WS2811, old slow kind','Only if the strip stays dark or flickers as WS2811, 12V.'],['SK6812 or WS2814, with white','4 colors in each LED. What the white does is under Technical settings.'],['TM1814, with white','12V, 4 colors in each LED.'],['WS2805, with two whites','5 colors in each LED: red, green, blue, warm and cool white.'],['UCS8903','16 bits for each color, so it dims more smoothly.'],['UCS8904, with white','16 bits for each color, 4 colors in each LED.'],['GS8608','Needs the signal all the time, also when it is dark.']];
 $('co').innerHTML=['GRB','RGB','BRG','RBG','BGR','GBR'].map((n,i)=>`<option value="${i}">${n}</option>`).join('');$('co').value=S.co;$('sk').onchange=()=>{S.st=+$('sk').value;log('change',_`Strip type: ${tr(STRIP[S.st][0])}`);ui()};$('co').onchange=()=>{S.co=+$('co').value;log('change',_`Strip color order: ${$('co').selectedOptions[0].text}`);ui()};

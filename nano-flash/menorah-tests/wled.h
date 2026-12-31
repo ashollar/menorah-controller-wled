@@ -46,7 +46,7 @@ struct Seg{std::vector<uint32_t>px;uint8_t speed=128,intensity=128,palette=0,mod
 typedef Seg Segment;
 static const char WLEDS_RESERVED[]="RSVD";
 #define strncmp_P strncmp
-struct Strip{bool quiet=false;void suspend(){quiet=true;}void resume(){quiet=false;}bool needsUpdate(){return false;}int getBrightness();Seg s;unsigned long now=0;std::map<int,void(*)()>fx;const char*names[223]={"Solid",WLEDS_RESERVED};const char**getModeDataSrc(){return names;}uint8_t getModeCount(){return 223;}uint8_t addEffect(uint8_t i,void(*f)(),const char*n){if(names[i]!=WLEDS_RESERVED)return 255;names[i]=n;fx[i]=f;return i;}unsigned getLengthTotal(){return s.px.size();}void setPixelColor(unsigned i,uint32_t c){s.px[i]=c;}uint32_t getPixelColorNoMap(unsigned i){return s.px[i];}Seg&getMainSegment(){return s;}void finalizeInit();};
+struct Strip{int getFps(){return 42;}bool quiet=false;void suspend(){quiet=true;}void resume(){quiet=false;}bool needsUpdate(){return false;}int getBrightness();Seg s;unsigned long now=0;std::map<int,void(*)()>fx;const char*names[223]={"Solid",WLEDS_RESERVED};const char**getModeDataSrc(){return names;}uint8_t getModeCount(){return 223;}uint8_t addEffect(uint8_t i,void(*f)(),const char*n){if(names[i]!=WLEDS_RESERVED)return 255;names[i]=n;fx[i]=f;return i;}unsigned getLengthTotal(){return s.px.size();}void setPixelColor(unsigned i,uint32_t c){s.px[i]=c;}uint32_t getPixelColorNoMap(unsigned i){return s.px[i];}Seg&getMainSegment(){return s;}void finalizeInit();};
 extern Strip strip;
 #define OUTPUT_MAX_PINS 5
 struct BusConfig{uint8_t type;uint8_t pins[5];uint16_t start,count;uint8_t colorOrder;bool rev;uint8_t skip,aw;uint16_t freq;uint8_t ma;uint16_t maMax;uint8_t drv;std::string text;BusConfig(uint8_t t,uint8_t*p,uint16_t st,uint16_t n,uint8_t o=0,bool r=false,uint8_t sk=0,uint8_t a=0,uint16_t f=0,uint8_t m=55,uint16_t mm=850,uint8_t d=0,std::string x=""):type(t),start(st),count(n),colorOrder(o),rev(r),skip(sk),aw(a),freq(f),ma(m),maMax(mm),drv(d),text(x){memcpy(pins,p,5);}};
@@ -98,7 +98,7 @@ static void toggleOnOff(){if(bri==0)bri=briLast;else{briLast=bri;bri=0;}}static 
 struct AsyncWebServerResponse{int code;std::string type,body;std::map<std::string,std::string>h;void addHeader(const char*a,const char*b){h[a]=b;}};
 struct IP{uint8_t b[4];uint8_t operator[](int i){return b[i];}};
 struct Client{IP ip;IP remoteIP(){return ip;}};
-struct AsyncWebServerRequest{Client c;AsyncWebServerResponse r;std::map<std::string,std::string>a;Client*client(){return&c;}bool hasArg(const char*n){return a.count(n);}bool hasParam(const char*n){return a.count(n);}const std::string&arg(const char*n){return a[n];}AsyncWebServerResponse*beginResponse(int k,const char*t="",const char*b=""){r={k,t,b,{}};return&r;}AsyncWebServerResponse*beginResponse_P(int k,const char*t,const uint8_t*b,size_t n){r={k,t,std::string((const char*)b,n),{}};return&r;}void send(AsyncWebServerResponse*){}};
+struct AsyncWebServerRequest{Client c;AsyncWebServerResponse r;std::map<std::string,std::string>a;Client*client(){return&c;}bool hasArg(const char*n){return a.count(n);}bool hasParam(const char*n){return a.count(n);}const std::string&arg(const char*n){return a[n];}AsyncWebServerResponse*beginResponse(int k,const char*t="",const char*b=""){r={k,t,b,{}};return&r;}AsyncWebServerResponse*beginChunkedResponse(const char*t,std::function<size_t(uint8_t*,size_t,size_t)>f){r={200,t,"",{}};uint8_t b[700];while(size_t n=f(b,sizeof b,r.body.size()))r.body.append((char*)b,n);return&r;}AsyncWebServerResponse*beginResponse_P(int k,const char*t,const uint8_t*b,size_t n){r={k,t,std::string((const char*)b,n),{}};return&r;}void send(AsyncWebServerResponse*){}};
 struct Hd{std::function<bool(AsyncWebServerRequest*)>f;void setFilter(std::function<bool(AsyncWebServerRequest*)>g){f=g;}};
 struct Srv{std::map<std::string,std::function<void(AsyncWebServerRequest*)>>m;std::map<std::string,Hd>hd;Hd&on(const char*p,int k,std::function<void(AsyncWebServerRequest*)>f){std::string q=(k==HTTP_POST?"POST ":"")+std::string(p);m[q]=f;return hd[q];}};extern Srv server;
 // home Wi-Fi: AIR is what is around, name -> password. DEAD = the router gives no address
@@ -106,7 +106,7 @@ struct Srv{std::map<std::string,std::function<void(AsyncWebServerRequest*)>>m;st
 #define WIFI_SCAN_RUNNING -1
 enum{WIFI_REASON_ASSOC_LEAVE=8,WIFI_REASON_MIC_FAILURE=14,WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT=15,WIFI_REASON_NO_AP_FOUND=201,WIFI_REASON_AUTH_FAIL=202,WIFI_REASON_HANDSHAKE_TIMEOUT=204};
 static std::map<std::string,std::string>AIR;static bool DEAD=false,noWifiSleep=true;
-struct Wf{std::function<void(WiFiEvent_t,WiFiEventInfo_t)>f;std::map<int,std::function<void(WiFiEvent_t,WiFiEventInfo_t)>>fs;int scan=-2,begins=0;std::string on;void onEvent(std::function<void(WiFiEvent_t,WiFiEventInfo_t)>g,int e){fs[e]=g;if(e==17)f=g;}int scanComplete(){return scan;}void setSleep(bool){}
+struct Wf{int RSSI(){return -61;}int softAPgetStationNum(){return 1;}std::function<void(WiFiEvent_t,WiFiEventInfo_t)>f;std::map<int,std::function<void(WiFiEvent_t,WiFiEventInfo_t)>>fs;int scan=-2,begins=0;std::string on;void onEvent(std::function<void(WiFiEvent_t,WiFiEventInfo_t)>g,int e){fs[e]=g;if(e==17)f=g;}int scanComplete(){return scan;}void setSleep(bool){}
  void off(int why){on="";WiFiEventInfo_t i{};i.wifi_sta_disconnected.reason=why;if(fs.count(5))fs[5](5,i);}void disconnect(){off(WIFI_REASON_ASSOC_LEAVE);}
  void begin(const char*n,const char*p){begins++;if(!AIR.count(n))off(WIFI_REASON_NO_AP_FOUND);else if(AIR[n]!=p)off(WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT);else if(!DEAD)on=n;}};extern Wf WiFi;
 struct WiFiConfig{char clientSSID[33],clientPass[65];WiFiConfig(const char*n="",const char*p=""){snprintf(clientSSID,33,"%s",n);snprintf(clientPass,65,"%s",p);}};static std::vector<WiFiConfig>multiWiFi(1);static int8_t selectedWiFi=0;
@@ -127,3 +127,15 @@ static struct Chip{uint8_t at=0,reg[20]={0},ptr=0,r53[32]={0},p53=0,p40=0;bool u
 static char serverDescription[33]="WLED",cmDNS[33]="wled-a1b2c3";static bool apActive=false,interfacesInited=false,HOMEWIFI=false;static unsigned long lastReconnectAttempt=0;
 struct Mdns{int begins=0;std::string called;void end(){called="";}bool begin(const char*n){begins++;called=n;return true;}void addService(const char*a,const char*,int){called+=std::string(" ")+a;}void addServiceTxt(const char*,const char*,const char*k,const char*v){called+=std::string(" ")+k+"="+v;}};static Mdns MDNS;
 static char apSSID[33]="Menorah";static std::string escapedMac="f412faa1b2c3";
+
+// the files on the chip, and why it started. FSFULL = nothing can be written
+#include <cstdarg>
+#include <memory>
+#define RTC_NOINIT_ATTR
+static std::map<std::string,std::string>FILES;static bool FSFULL=false;static int fileWrites=0;
+struct File{std::string n;size_t at=0;bool ok=false;operator bool()const{return ok;}size_t size(){return FILES[n].size();}void close(){ok=false;}size_t write(const uint8_t*b,size_t k){if(FSFULL)return 0;fileWrites++;FILES[n].append((const char*)b,k);return k;}size_t read(uint8_t*b,size_t k){k=std::min(k,FILES[n].size()-at);memcpy(b,FILES[n].data()+at,k);at+=k;return k;}};
+static struct{File open(const char*n,const char*m){File f;f.n=n;f.ok=*m=='a'||FILES.count(n);if(*m=='a'&&!FSFULL)FILES[n];return f;}bool exists(const char*n){return FILES.count(n);}bool remove(const char*n){return FILES.erase(n);}bool rename(const char*a,const char*b){FILES[b]=FILES[a];FILES.erase(a);return true;}}WLED_FS;
+enum esp_reset_reason_t{ESP_RST_UNKNOWN,ESP_RST_POWERON,ESP_RST_EXT,ESP_RST_SW,ESP_RST_PANIC,ESP_RST_INT_WDT,ESP_RST_TASK_WDT,ESP_RST_WDT,ESP_RST_DEEPSLEEP,ESP_RST_BROWNOUT};static esp_reset_reason_t RESET=ESP_RST_POWERON;inline esp_reset_reason_t esp_reset_reason(){return RESET;}
+static byte errorFlag=0;
+#define ERR_SYS_BROWNOUT 91
+static struct{uint32_t getFreeHeap(){return 150000;}uint32_t getMinFreeHeap(){return 120000;}uint32_t getMaxAllocHeap(){return 90000;}}ESP;inline float temperatureRead(){return 45;}

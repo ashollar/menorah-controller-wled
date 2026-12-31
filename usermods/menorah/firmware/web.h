@@ -14,6 +14,7 @@
  *                          pairing 1 = add the next remote that presses ON, 0 = stop waiting
  * GET  /updating           how much of an update the menorah has written, 0-100. -1 = none is coming in
  * GET  /log?after=N        remote presses after number N. "lg" in /menorah is the newest number
+ * GET  /logbook            the log on the chip, as a text file. See logbook.h
  * POST /tool               self-test, Count LEDs and Line up the lights, see above
  * The Advanced page's own settings go through /menorah too: ft 6 or 10, sh = the shape, cal, pins, reset=1,
  * and the strips: st = type, co = color order 0-5, wh = white LEDs 0-2, sp = LEDs to skip, mx = mA for a line

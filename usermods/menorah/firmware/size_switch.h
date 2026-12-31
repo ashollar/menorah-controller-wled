@@ -18,6 +18,7 @@ static void runSizeSwitch() {
   if (size == shared.size) return;
   portENTER_CRITICAL(&requestLock);
   change.size = size;
+  change.bySwitch = true;
   changeWaiting = true;
   portEXIT_CRITICAL(&requestLock);
 }

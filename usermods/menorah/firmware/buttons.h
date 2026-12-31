@@ -27,17 +27,17 @@ static BoxButton button[BOX_BUTTONS];
 static void shortPress(int which) {
   if (shared.lockBox) return;
   switch (which) {
-    case BOX_BLUE:       leave(shared.nightMode != BY_HAND ? NIGHT_BY_HAND : NIGHT_AT_SUNSET); break;
-    case BOX_GREEN:      leave(shared.askDelay.running() ? NEXT_DELAY : shared.saving != NO_SAVING ? SAVING_OFF : SAVING_ECO); break;
-    case BOX_BRIGHTNESS: leave(DIMMER_ROUND); break;
-    case BOX_NIGHT:      leave(NEXT_NIGHT); break;
+    case BOX_BLUE:       leave(shared.nightMode != BY_HAND ? NIGHT_BY_HAND : NIGHT_AT_SUNSET, BY_BOX); break;
+    case BOX_GREEN:      leave(shared.askDelay.running() ? NEXT_DELAY : shared.saving != NO_SAVING ? SAVING_OFF : SAVING_ECO, BY_BOX); break;
+    case BOX_BRIGHTNESS: leave(DIMMER_ROUND, BY_BOX); break;
+    case BOX_NIGHT:      leave(NEXT_NIGHT, BY_BOX); break;
   }
 }
 
 static void longPress(int which) {
   if (shared.lockBox) return;
-  if (which == BOX_BLUE) leave(NIGHT_EVERY_24H);
-  if (which == BOX_GREEN) leave(SAVING_DIMMER);
+  if (which == BOX_BLUE) leave(NIGHT_EVERY_24H, BY_BOX);
+  if (which == BOX_GREEN) leave(SAVING_DIMMER, BY_BOX);
 }
 
 // Pins can change on the Advanced page. A pin that WLED still uses for something else is tried again later
@@ -77,7 +77,7 @@ static void runReset() {
   if (!a.down || !b.down) { both = false; return; }
   if (!both) { both = true; done = false; since = millis(); }
   a.used = b.used = true;
-  if (!done && millis() - since >= HOLD_RESET) { done = true; leave(HARD_RESET); }
+  if (!done && millis() - since >= HOLD_RESET) { done = true; leave(HARD_RESET, BY_BOX); }
 }
 
 static void runButtonLights() {

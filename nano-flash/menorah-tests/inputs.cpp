@@ -163,4 +163,38 @@ int main(){
   post({{"dl","3"}});assert(!shared.delay);pass(9);menorah.addToConfig(cfg);powerLoss(0);assert(shared.nightMode==BY_DATE&&shared.night==3&&shared.zone==-300&&shared.lightAt[2]==1095);turnLights(false);phone(at(2027,12,30,12,0));assert(shared.night==6&&!bri); // catches up, and that alone doesn't turn the lights on
   phone(at(2028,1,3,12,0));assert(shared.night==8);phone(at(2028,3,3,12,0));assert(shared.night==0);{int n=5;assert(!nextLighting(dayOf(2125,12,30)*1440,n)&&!n);}phone(at(2099,12,20,12,0));
   post({{"md","0"}});pass(1);shared.night=4;phone(at(2027,12,24,20,0));assert(shared.night==4);puts("by date ok");}
+ // ---- the log on the chip
+ {auto book=[]{AsyncWebServerRequest r;server.m.at("/logbook")(&r);assert(r.r.h["Cache-Control"]=="no-store");return r.r.body;};
+  auto has=[&](const char*t){const bool y=book().find(t)!=std::string::npos;if(!y)fprintf(stderr,"not in the log: %s\n%s\n",t,book().c_str());return y;};
+  auto count=[&](const char*t){int n=0;const std::string b=book();for(size_t i=0;(i=b.find(t,i))!=std::string::npos;i++)n++;return n;};
+  auto restart=[&](esp_reset_reason_t why){RESET=why;powerLoss(0);}; // the RTC memory stays
+  auto wipe=[]{FILES.clear();unsaved.used=0;unsaved.check=checkOf(unsaved);unsavedSince=0;};
+  assert(FILES[LOG_NOW].size()<=LOG_FILE+2000&&FILES[LOG_OLD].size()<=LOG_FILE+2000);assert(FILES.size()==2);printf("all tests above: %zu + %zu bytes of log, written %d times\n",FILES[LOG_OLD].size(),FILES[LOG_NOW].size(),fileWrites);
+  // plugged in without the time, then a phone comes
+  wipe();unsaved.magic=0;restart(ESP_RST_POWERON);assert(has("==== START    plugged in, or the reset button (1). Firmware test, board nano a1b2c3")&&has("+      0:00:00")&&!count("before."));pass(70);assert(has("settings      lights ")&&has("effect ")&&has("health        runs 0 h. Memory free 150000"));
+  AsyncWebServerRequest q;q.a={{"tm","1829682000"},{"tz","-300"}};server.m.at("POST /menorah")(&q);pass(3);assert(has("clock         knows the time now, 7"));assert(has("2027-12-24 16:00:0"));
+  // who did what
+  shared.night=2;shared.level=5;pass(10);uint8_t from[6]={1,2,3,0xAB,0xCD,0xEF};uint8_t n=1;auto press=[&](int code){uint8_t m[13]={0x81,n++,77,0,0,0x20,(uint8_t)code,1,90,1,2,3,4};menorah.onEspNowMessage(from,m,13);pass(1);};
+  press(B_MOON);assert(has("remote abcdef next night: night 2 > 3\n"));press(B_UP);assert(has("remote abcdef brighter\n"));
+  leave(DIMMER_ROUND,BY_BOX);pass(1);assert(has("box           brightness: brightness 100% > 80%\n"));
+  for(int v:{0,1,2,3})post({{"bri",std::to_string(v)}});post({{"fx","140"}});pass(3);assert(has("page          brightness 80% > 60%, effect ")&&has(" > Ball pit (140)"));assert(count("page   ")==1);
+  post({{"lr","1"}});pass(3);press(B_MOON);assert(shared.night==3&&has("remote abcdef ignored, remotes are locked. Button Moon, code 3, 13 bytes"));post({{"lr","0"}});pass(3);
+  for(int i=0;i<100;i++)press(77);assert(count("a button we don't know")<13);pass(700);press(77);assert(has("more like the next one were left out")); // a flood doesn't push out the rest
+  strip.getMainSegment().speed=12;pass(12);assert(has("other         speed "));
+  post({{"dm","1"}});pass(300);assert(has(" > DEMO (136)"));const int lines=count("\n");pass(3000);assert(count("\n")<=lines+2);post({{"dm","0"}});pass(3); // the demo is one line, not one for each effect
+  // Wi-Fi: never the name or the password
+  AIR={{"SecretShop","Secret-1234"}};post({{"wn","SecretShop"},{"wp","Wrong-1234"}});pass(30);assert(has("home Wi-Fi    wrong password"));post({{"wn","SecretShop"},{"wp","Secret-1234"}});pass(30);assert(has("home Wi-Fi    joined, -61 dBm"));assert(!count("Secret")&&!count("Wrong-"));
+  // a hard reset keeps it, and is in it
+  pass(20);const std::string before=book();post({{"reset","1"}});pass(20);assert(book().substr(0,before.size())==before&&has("page          HARD RESET: "));
+  // a crash loses nothing, also what was not in the file yet
+  press(B_MOON);assert(unsaved.used);const std::string kept=book();MS+=0;restart(ESP_RST_PANIC);assert(book().substr(0,kept.size())==kept&&has("==== START    CRASH (4). It ran 1:"));
+  restart(ESP_RST_BROWNOUT);assert(has("THE VOLTAGE DROPPED TOO LOW (9)"));
+  unsaved.text[0]^=1;unsaved.used=9;restart(ESP_RST_POWERON);assert(unsaved.used<300); // nonsense in the memory
+  // an update that breaks off
+  pass(6);menorah.onUpdateBegin(true);menorah.loop();assert(!unsaved.used&&has("update        new firmware is coming in"));menorah.onUpdateBegin(false);pass(2);assert(has("update        BROKE OFF"));
+  // the chip is full: goes on, and never writes past its memory
+  FSFULL=true;for(int i=0;i<200;i++){leave(NEXT_NIGHT,BY_BOX);pass(1);}assert(unsaved.used<=sizeof(unsaved.text));FSFULL=false;pass(30);assert(!unsaved.used);
+  // two files, never more, and the end is always there
+  for(int i=0;i<4000;i++){leave(NEXT_NIGHT,BY_BOX);pass(1);}assert(FILES.size()==2&&FILES[LOG_NOW].size()<LOG_FILE+2000&&FILES[LOG_OLD].size()<LOG_FILE+2000&&book().size()>LOG_FILE);assert(book().size()==FILES[LOG_OLD].size()+FILES[LOG_NOW].size()+unsaved.used);
+  if(getenv("SHOW"))puts(before.c_str());puts("the log ok");}
  puts("INPUTS ALL OK");}

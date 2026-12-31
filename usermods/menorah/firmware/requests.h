@@ -15,19 +15,22 @@ enum Step : uint8_t { TURN_ON, TURN_OFF, BRIGHTER, DIMMER, NEXT_NIGHT, EFFECT_BA
 static bool byItself(int step) { return step >= NIGHT_PASSED; }
 
 static portMUX_TYPE requestLock = portMUX_INITIALIZER_UNLOCKED;
-static uint8_t steps[8];           // the loop has not carried these out yet
+enum Who : uint8_t { BY_ITSELF, BY_REMOTE, BY_BOX }; // only for the log
+struct Asked { uint8_t step; Who who; uint8_t id[3]; }; // id = the end of the remote's address
+static Asked steps[8];             // the loop has not carried these out yet
+static Asked asked;                // the one it carries out now
 static uint8_t stepsIn = 0, stepsOut = 0;
 
-static void leave(Step step) {
+static void leave(Step step, Who who = BY_ITSELF, const uint8_t* id = nullptr) {
   portENTER_CRITICAL(&requestLock);
-  if ((uint8_t)(stepsIn - stepsOut) < 8) steps[stepsIn++ & 7] = step;
+  if ((uint8_t)(stepsIn - stepsOut) < 8) steps[stepsIn++ & 7] = {step, who, {id ? id[0] : (uint8_t)0, id ? id[1] : (uint8_t)0, id ? id[2] : (uint8_t)0}};
   portEXIT_CRITICAL(&requestLock);
 }
 
 static int nextStep() { // -1 = none
   int step = -1;
   portENTER_CRITICAL(&requestLock);
-  if (stepsIn != stepsOut) step = steps[stepsOut++ & 7];
+  if (stepsIn != stepsOut) { asked = steps[stepsOut++ & 7]; step = asked.step; }
   portEXIT_CRITICAL(&requestLock);
   return step;
 }
@@ -56,6 +59,7 @@ struct Change {
   int8_t   pairing = -1;
   bool     hasPaired = false;
   Paired   paired;
+  bool     bySwitch = false;          // the size comes from the switch in the box
   int8_t   size = -1, order = -1, strip = -1, white = -1, skip = -1;
   int32_t  limit = -1;
   bool     hasShape = false;

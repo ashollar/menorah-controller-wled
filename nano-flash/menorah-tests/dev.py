@@ -16,6 +16,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if s.path=='/':s.out(page,'text/html','gzip')
         elif s.path=='/updating':s.out(json.dumps({'p':wrote[0]}).encode(),'application/json')
         elif s.path=='/json/net':scans.append(1);s.out(json.dumps({'networks':[] if len(scans)<3 else [{'ssid':'Shop','rssi':-60,'enc':3},{'ssid':'Shop','rssi':-80,'enc':3},{'ssid':'<b>Free','rssi':-85,'enc':0},{'ssid':'Company','rssi':-40,'enc':5},{'ssid':'Menorah-aabbcc','rssi':-30,'enc':0}]}).encode(),'application/json')
+        elif s.path=='/logbook':s.out(do('BOOK').replace('\t','\n').encode(),'text/plain')
         elif s.path.startswith('/log?after='):s.out(do('LOG '+s.path[11:]).encode(),'application/json')
         else:s.out(do('GET').encode(),'application/json')
     def do_POST(s):
@@ -208,6 +209,8 @@ with sync_playwright() as p:
     # color order, pins, size, reset
     g.select_option('#co','1');w(900);chk('color order on every line',all(x.endswith(':1') for x in do('LINES 0').split()))
     g.select_option('#sk','1');w(900);chk('strip type',st()['st']==1 and g.inner_text('#sh1').startswith('12V'),g.inner_text('#sh1'))
+    with g.expect_download() as d:g.click('#advp [data-book]')
+    d.value.save_as('/tmp/log.txt');q=open('/tmp/log.txt').read();chk('the log downloads',d.value.suggested_filename.startswith('menorah-log-20') and '==== START' in q and '\n' in q and 'page          ' in q and 'Abcd-1234' not in q and 'Shop' not in q,q[-600:]);w(300);g.locator('#advp .card').nth(1).screenshot(path='/tmp/logcard.png')
     with g.expect_download() as d:g.click('#ex')
     d.value.save_as('/tmp/setup.json');q=json.load(open('/tmp/setup.json'));a=st();print(d.value.suggested_filename,q);chk('setup file is what the menorah has',all(str(q['settings'][k])==str(a[k]) for k in q['settings']) and len(q['settings'])==9 and len(q['leds'])>8,[(k,q['settings'][k],a[k]) for k in q['settings']])
     g.select_option('[data-p="0"]','6');g.click('#pg');w(900);L9=do('LINES 0').split();chk('two pins swapped',L9[0].startswith('6:') and L9[1].startswith('5:') and st()['pins'].startswith('6,5,7'),L9);g.screenshot(path='/tmp/dev_pins.png',full_page=True)
