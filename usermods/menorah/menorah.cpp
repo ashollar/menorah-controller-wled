@@ -3,7 +3,7 @@
  * Copyright (c) 2026 Beams of Light Menorah. Licensed under the EUPL v. 1.2 or later. Based on WLED 16.1.0, see NOTICE.md at the top of the repo.
  *
  * This file only starts the parts and gives each its turn. The parts are in firmware/, one file each:
- *   inputs (remote.h, web.h, buttons.h, size_switch.h, timer.h, calendar.h, sensor.h) leave requests (requests.h), apply.h carries them out and changes the shared values (shared.h),
+ *   inputs (remote.h, web.h, buttons.h, size_switch.h, timer.h, calendar.h, sensor.h, current_monitor.h, branch_watch.h) leave requests (requests.h), apply.h carries them out and changes the shared values (shared.h),
  *   and the lights (effects/, bulbs.h, tools.h) read those. Parts don't call each other to ask for something.
  * A new input is one new file, its #include, and a line in setup() or loop().
  * The homepage is in page/. WLED itself is not changed.
@@ -30,6 +30,7 @@
 #include "firmware/wiring.h"
 #include "firmware/shared.h"    // everything the parts share
 #include "firmware/requests.h"  // what the inputs ask for
+#include "firmware/tunables.h"
 #include "firmware/chips.h"     // the two wires that the clock, UV sensor and power meter share
 #include "firmware/clock.h"
 #include "firmware/power_meter.h"
@@ -55,6 +56,9 @@
 #include "firmware/size_switch.h" // input: 10 ft or 6 ft
 #include "firmware/lines.h"
 #include "firmware/tools.h"
+#include "firmware/current_calibration.h" // what every bulb and branch takes, measured at the start
+#include "firmware/current_monitor.h"     // input: the current, every frame
+#include "firmware/branch_watch.h"        // decides whether a branch is gone
 #include "firmware/settings.h"
 #include "firmware/crash.h"     // where a crash was
 #include "firmware/logbook.h"   // the log on the chip
@@ -80,6 +84,7 @@ public:
     server.on("/remote", HTTP_GET, sendRemotePage);
     server.on("/log", HTTP_GET, sendLog);
     server.on("/logbook", HTTP_GET, sendLogbook);
+    server.on("/currents", HTTP_GET, sendCurrents);
     server.on("/tool", HTTP_POST, receiveTool);
     server.on("/menorah", HTTP_GET, sendState);
     server.on("/updating", HTTP_GET, sendUpdating);
@@ -133,15 +138,19 @@ public:
     }
     if (!toolOn()) { shared.oneStrip = shared.size == ONE_BRANCH || bench(); shared.bulbFirst = shared.size == ONE_BRANCH; checkLines(); }
     if (!shared.rebuild) runTool(); // not on an old map
+    runCalibration();
     findChips();
     runClock();
     runTimer();
     runCalendar();
     runSensor();
     runMeter();
+    runBranchWatch();
+    int8_t anomaly;
+    if (nextAnomaly(anomaly)) applyAnomaly(anomaly);
     if (!toolOn()) runSaving();
     if (!toolOn()) runDemo();
-    for (int step; (step = nextStep()) >= 0;) if (!toolOn() || byItself(step)) { settlePage(); carryOut(step); logStep(step); } // while counting, presses only show in the log
+    for (int step; (step = nextStep()) >= 0;) if (!toolOn() || byItself(step) || step == MEASURE) { settlePage(); carryOut(step); logStep(step); } // while counting, presses only show in the log
     Change c;
     if (nextChange(c)) { apply(c); logRequest(c); }
     if (newlyPaired()) { changed(); logChange("remote", "paired"); }
@@ -152,7 +161,11 @@ public:
 
   bool onEspNowMessage(uint8_t* sender, uint8_t* payload, uint8_t len) override { return remoteMessage(sender, payload, len); }
 
-  void handleOverlayDraw() override { if (toolOn()) drawTool(); else drawBulbs(); }
+  void handleOverlayDraw() override {
+    if (toolOn()) drawTool();
+    else if (calibrating()) drawCalibration();
+    else { drawBulbs(); monitorFrame(); }
+  }
 
   void addToConfig(JsonObject& root) override { saveSettings(root); }
   bool readFromConfig(JsonObject& root) override {

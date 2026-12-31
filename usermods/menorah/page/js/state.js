@@ -8,7 +8,9 @@ const MOVED={rup:'supb',rainbow:'supb',arrows:'aup',rring:'coutb',spinrays:'rray
 const DEV=0;
 const CKEY='bol-cut';let cut=new Set(DEV?FX.filter(f=>!DEV.includes(f.no)).map(f=>f.id):[]);if(!DEV)try{cut=new Set((JSON.parse(localStorage.getItem(CKEY))||[]).filter(i=>by[i]))}catch(e){}
 const begin=()=>{const L=START.filter(i=>!cut.has(i));return L.length?L:[FX.find(f=>!cut.has(f.id)).id]};
-const KEY='bol-home-2',DEF=()=>({on:1,night:5,mode:'sun',delay:0,light:[1050,960,1095],sun:0,shunt:20,eco:'off',bri:5,fx:'rise',mine:begin(),own:[],sel:TWO.id,live:TWO_START,two:TWO_START,twoV:1,sm:0,tune:{},ft:10,board:'nano',pins:{},co:0,st:0,shape:null,white:0,skip:0,limit:5000,lock:0,lockR:0,lockB:0,pair:[]});
+/* the numbers of the current check as on a new menorah, see js/current.js */
+const TUNES0='1,100,40,500,10,15,60,3,25,600,3000,30,100';
+const KEY='bol-home-2',DEF=()=>({on:1,night:5,mode:'sun',delay:0,light:[1050,960,1095],sun:0,shunt:20,tunes:TUNES0,eco:'off',bri:5,fx:'rise',mine:begin(),own:[],sel:TWO.id,live:TWO_START,two:TWO_START,twoV:1,sm:0,tune:{},ft:10,board:'nano',pins:{},co:0,st:0,shape:null,white:0,skip:0,limit:5000,lock:0,lockR:0,lockB:0,pair:[]});
 Object.assign(S,DEF());try{let o=JSON.parse(localStorage.getItem(KEY));if(o&&!o.twoV){const L=[o.two,o.live].map(c=>c&&c.map(hex).join());if(!o.two||L[0]==='#0028ff,#ffffff')o.two=TWO_START;if(L[1]==='#0028ff,#ffffff'){o.live=TWO_START;o.sel=TWO.id}o.twoV=1} /* blue and white was the start before */if(o&&!('live' in o)){o.own=(o.cs||[]).filter(c=>c.id[0]==='u'&&c.c).map(c=>({...c,c:c.c[1]?c.c:[c.c[0],[0,0,0]]}));delete o.cs;delete o.sel;delete o.sh}
   if(o){Object.assign(S,o);if(S.eco==='dim')S.eco='off'; /* dimmer at night is gone */S.mine=[...new Set(S.mine.map(i=>MOVED[i]||i))].filter(i=>by[i]&&!cut.has(i));S.fx=MOVED[S.fx]||S.fx;if(!S.mine.length)S.mine=begin();if(!by[S.fx]||cut.has(S.fx))S.fx=S.mine[0]}}catch(e){}
 if(!S.live){const q=CS.find(c=>c.id==='Full color');S.live=q.c.map(c=>[...c]);S.sm=1;S.sel=q.id} /* saved before Rainbow was a theme like the others */

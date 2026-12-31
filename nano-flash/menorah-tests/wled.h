@@ -46,12 +46,18 @@ struct Seg{std::vector<uint32_t>px;uint8_t speed=128,intensity=128,palette=0,mod
 typedef Seg Segment;
 static const char WLEDS_RESERVED[]="RSVD";
 #define strncmp_P strncmp
-struct Strip{int getFps(){return 42;}bool quiet=false;void suspend(){quiet=true;}void resume(){quiet=false;}bool needsUpdate(){return false;}int getBrightness();Seg s;unsigned long now=0;std::map<int,void(*)()>fx;const char*names[223]={"Solid",WLEDS_RESERVED};const char**getModeDataSrc(){return names;}uint8_t getModeCount(){return 223;}uint8_t addEffect(uint8_t i,void(*f)(),const char*n){if(names[i]!=WLEDS_RESERVED)return 255;names[i]=n;fx[i]=f;return i;}unsigned getLengthTotal(){return s.px.size();}void setPixelColor(unsigned i,uint32_t c){s.px[i]=c;}uint32_t getPixelColorNoMap(unsigned i){return s.px[i];}Seg&getMainSegment(){return s;}void finalizeInit();};
+struct Strip{int triggers=0;void trigger(){triggers++;}int getFps(){return 42;}bool quiet=false;void suspend(){quiet=true;}void resume(){quiet=false;}bool needsUpdate(){return false;}int getBrightness();Seg s;unsigned long now=0;std::map<int,void(*)()>fx;const char*names[223]={"Solid",WLEDS_RESERVED};const char**getModeDataSrc(){return names;}uint8_t getModeCount(){return 223;}uint8_t addEffect(uint8_t i,void(*f)(),const char*n){if(names[i]!=WLEDS_RESERVED)return 255;names[i]=n;fx[i]=f;return i;}unsigned getLengthTotal(){return s.px.size();}void setPixelColor(unsigned i,uint32_t c){s.px[i]=c;}uint32_t getPixelColorNoMap(unsigned i){return s.px[i];}Seg&getMainSegment(){return s;}void finalizeInit();};
 extern Strip strip;
 #define OUTPUT_MAX_PINS 5
 struct BusConfig{uint8_t type;uint8_t pins[5];uint16_t start,count;uint8_t colorOrder;bool rev;uint8_t skip,aw;uint16_t freq;uint8_t ma;uint16_t maMax;uint8_t drv;std::string text;BusConfig(uint8_t t,uint8_t*p,uint16_t st,uint16_t n,uint8_t o=0,bool r=false,uint8_t sk=0,uint8_t a=0,uint16_t f=0,uint8_t m=55,uint16_t mm=850,uint8_t d=0,std::string x=""):type(t),start(st),count(n),colorOrder(o),rev(r),skip(sk),aw(a),freq(f),ma(m),maMax(mm),drv(d),text(x){memcpy(pins,p,5);}};
-struct Bus{BusConfig c;uint8_t getType()const{return c.type&0x7F;}bool isOffRefreshRequired()const{return c.type>>7;}size_t getPins(uint8_t*p)const{p[0]=c.pins[0];return 1;}uint16_t getStart()const{return c.start;}uint16_t getLength()const{return c.count;}uint8_t getColorOrder()const{return c.colorOrder;}bool isReversed()const{return c.rev;}uint8_t skippedLeds()const{return c.skip;}uint8_t getAutoWhiteMode()const{return c.aw;}uint16_t getFrequency()const{return c.freq;}uint8_t getLEDCurrent()const{return c.ma;}uint16_t getMaxCurrent()const{return c.maMax;}uint8_t getDriverType()const{return c.drv;}std::string getCustomText()const{return c.text;}bool isOk()const{return c.pins[0]!=20;}void setColorOrder(uint8_t o){c.colorOrder=o;}};
+struct Bus{BusConfig c;uint8_t getType()const{return c.type&0x7F;}bool isOffRefreshRequired()const{return c.type>>7;}size_t getPins(uint8_t*p)const{p[0]=c.pins[0];return 1;}uint16_t getStart()const{return c.start;}uint16_t getLength()const{return c.count;}uint8_t getColorOrder()const{return c.colorOrder;}bool isReversed()const{return c.rev;}uint8_t skippedLeds()const{return c.skip;}uint8_t getAutoWhiteMode()const{return c.aw;}uint16_t getFrequency()const{return c.freq;}uint8_t getLEDCurrent()const{return c.ma;}uint16_t getMaxCurrent()const{return c.maMax;}uint8_t getDriverType()const{return c.drv;}std::string getCustomText()const{return c.text;}static bool hasWhite(uint8_t t){return t==30||t==31||t==32||t==29;}bool isOk()const{return c.pins[0]!=20;}void setColorOrder(uint8_t o){c.colorOrder=o;}};
 #define WLED_MAX_RMT_CHANNELS 4
+#define RGBW_MODE_MANUAL_ONLY 0
+#define RGBW_MODE_AUTO_BRIGHTER 1
+#define RGBW_MODE_AUTO_ACCURATE 2
+#define RGBW_MODE_DUAL 3
+#define RGBW_MODE_MAX 4
+#include <cstddef>
 #define TYPE_WS2812_RGB 22
 #define TYPE_WS2811_400KHZ 24
 #define TYPE_SK6812_RGBW 30
@@ -86,7 +92,7 @@ typedef int WiFiEvent_t;typedef std::string String;typedef int portMUX_TYPE;
 #define portENTER_CRITICAL(x) (void)(x)
 #define portEXIT_CRITICAL(x) (void)(x)
 struct WiFiEventInfo_t{struct{struct{uint32_t addr;}ip;}wifi_ap_staipassigned;struct{uint8_t reason;}wifi_sta_disconnected;};
-static bool showWelcomePage=true,enableESPNow=false,stateChanged=false,configNeedsWrite=false,gammaCorrectCol=true;static float gammaCorrectVal=2.2;static int apBehavior=0;static uint8_t bri=128,briLast=128;inline int Strip::getBrightness(){return bri;}static uint32_t MS=1000;static uint32_t millis(){return MS;}
+static bool showWelcomePage=true,enableESPNow=false,stateChanged=false,configNeedsWrite=false,gammaCorrectCol=true;static float gammaCorrectVal=2.2;static int apBehavior=0;static uint8_t bri=128,briLast=128;inline int Strip::getBrightness(){return bri;}inline uint8_t gamma8(uint8_t v){return (uint8_t)(powf(v/255.f,gammaCorrectVal)*255+.5f);}static uint32_t MS=1000;static uint32_t millis(){return MS;}
 // pins: what a test puts on them, and what the firmware did with them
 static int PINLOW[49]={0},PINMV[49]={0},PINOUT[49]={0};
 static void delay(int){}static void digitalWrite(int p,int v){PINOUT[p]=v;}static int digitalRead(int p){return PINLOW[p]?LOW:HIGH;}static void analogWrite(int p,int v){PINOUT[p]=v;}static void pinMode(int,int){}
@@ -134,7 +140,7 @@ static char apSSID[33]="Menorah";static std::string escapedMac="f412faa1b2c3";
 #define RTC_NOINIT_ATTR
 static std::map<std::string,std::string>FILES;static bool FSFULL=false;static int fileWrites=0;
 struct File{std::string n;size_t at=0;bool ok=false;operator bool()const{return ok;}size_t size(){return FILES[n].size();}void close(){ok=false;}size_t write(const uint8_t*b,size_t k){if(FSFULL)return 0;fileWrites++;FILES[n].append((const char*)b,k);return k;}size_t read(uint8_t*b,size_t k){k=std::min(k,FILES[n].size()-at);memcpy(b,FILES[n].data()+at,k);at+=k;return k;}};
-static struct{File open(const char*n,const char*m){File f;f.n=n;f.ok=*m=='a'||FILES.count(n);if(*m=='a'&&!FSFULL)FILES[n];return f;}bool exists(const char*n){return FILES.count(n);}bool remove(const char*n){return FILES.erase(n);}bool rename(const char*a,const char*b){FILES[b]=FILES[a];FILES.erase(a);return true;}}WLED_FS;
+static struct{File open(const char*n,const char*m){File f;f.n=n;f.ok=*m!='r'||FILES.count(n);if(*m=='a'&&!FSFULL)FILES[n];if(*m=='w'&&!FSFULL)FILES[n]="";return f;}bool exists(const char*n){return FILES.count(n);}bool remove(const char*n){return FILES.erase(n);}bool rename(const char*a,const char*b){FILES[b]=FILES[a];FILES.erase(a);return true;}}WLED_FS;
 enum esp_reset_reason_t{ESP_RST_UNKNOWN,ESP_RST_POWERON,ESP_RST_EXT,ESP_RST_SW,ESP_RST_PANIC,ESP_RST_INT_WDT,ESP_RST_TASK_WDT,ESP_RST_WDT,ESP_RST_DEEPSLEEP,ESP_RST_BROWNOUT};static esp_reset_reason_t RESET=ESP_RST_POWERON;inline esp_reset_reason_t esp_reset_reason(){return RESET;}
 static byte errorFlag=0;
 #define ERR_SYS_BROWNOUT 91

@@ -110,6 +110,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
 #hwf,#hwl{display:grid;gap:10px}#hwi{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:6px 12px}
 .ln{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
 #ua{justify-self:start}#ua:disabled{opacity:1;background:#2b3448;color:#b4bccd;font-weight:400}
+#cu2 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}#cu2 th,#cu2 td{padding:5px 4px;text-align:end;border-bottom:1px solid var(--line)}#cu2 th:first-child{text-align:start}#cu3{display:grid;gap:12px;margin:12px 0}details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:650}
 </style>
 </head>
 <body>
@@ -180,12 +181,14 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
   <div class="card"><h3>Menorah size</h3><p>Set at the factory. Only change it if this controller was moved to a different menorah.</p><div class="row" id="fts" role="group" aria-label="Menorah size"></div><p class="soft" id="fsw" hidden>The size switch in the box decides this when the menorah starts: open is 10 ft, closed is 6 ft. To pick the size here instead, set the Size switch pin below to Not used.</p><p class="soft">LEDs in each section, not counting the bulb. A ✓ means it was counted, the rest are estimates.</p><div id="fp"></div></div>
   <div class="card"><h3>Strips</h3><p>These two change the lights right away.</p>
     <div class="row"><b>Strip type</b><select id="sk" class="sel" aria-label="Strip type"></select></div><p class="soft" id="sh1"></p>
-    <div class="row"><b>Strip color order</b><select id="co" class="sel" aria-label="Strip color order"></select></div><p class="soft">If red, green and blue come out wrong in the self-test, try the others until they match.</p></div>
+    <div class="row"><b>Strip color order</b><select id="co" class="sel" aria-label="Strip color order"></select></div><p class="soft">Press 1. Measure the current: the branches go red, then green, then blue. If the colors come in another order, try the others until they match.</p></div>
   <div class="card"><h3>Technical settings</h3><p>The measures and limits everything else is worked out from. The size button fills them in. Sections you counted keep their number of LEDs.</p><div id="tl"></div><p id="te" role="status" hidden></p>
     <div class="row"><button class="go" id="tg">Save</button><button id="tu">Undo changes</button><button id="tp">Back to preset</button></div></div>
   <div class="card"><h3>Sensors</h3><p>Three small chips share two wires. They are looked for when the menorah starts, so unplug it before you connect one.</p><div id="nl2"></div>
     <label class="cq"><span>Night starts below this UV, 0 = off</span><input id="nv" type="text" inputmode="numeric" autocomplete="off"></label><div class="row"><button id="nw">Use the UV of right now</button></div><p class="soft" id="nst" role="status"></p>
     <label class="cq"><span>Resistor on the power meter, milliohms. R002 = 2</span><input id="nr" type="text" inputmode="decimal" autocomplete="off"></label></div>
+  <div class="card"><h3>Current check</h3><p>The menorah compares the current it takes with what the picture it shows should take. That is how it notices a branch that came off. It only tells, it never changes the lights.</p><p id="cu1" class="soft" role="status"></p><div id="cu2" hidden></div>
+    <details><summary>Numbers it works with</summary><p class="soft">Guesses, until they are tried on a real menorah.</p><div id="cu3"></div><button id="cu4">Factory numbers</button></details></div>
   <div class="card"><h3>Pinout</h3><p>Which pin on the controller each part is wired to. Pick a pin that's already taken and the two parts swap.</p>
     <div class="row pre" id="bds" role="group" aria-label="Controller board"></div>
     <p class="soft" id="pn1">The clock chip, the UV sensor and the power meter share the same two pins.</p><div id="pl"></div><p class="soft" id="pf"></p><p id="pm" role="status" hidden></p>
@@ -313,6 +316,43 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["A test build. Nobody tried it yet, and things in it can be broken.","גרסת ניסיון. אף אחד עוד לא בדק אותה, וייתכן שדברים בה לא עובדים.","测试版本。尚无人试用，可能存在问题。"],
 ["This old version may not find updates by itself. To come back you need an update file.","ייתכן שהגרסה הישנה הזו לא תמצא עדכונים בעצמה. כדי לחזור צריך קובץ עדכון.","此旧版本可能无法自动查找更新。要恢复需要更新文件。"],
 ["Older than what is on the menorah now. Newer effects and settings are gone in it.","ישנה יותר ממה שיש עכשיו בחנוכייה. אפקטים והגדרות חדשים יותר לא קיימים בה.","比烛台当前版本旧。较新的效果和设置在其中不可用。"],
+["Measuring the current","מודד את הזרם","正在测量电流"],
+["1. Measure the current","1. מדידת הזרם","1. 测量电流"],
+["Lights every bulb and branch by itself, right to left, and measures what each one takes. Takes 5 seconds.","מדליק כל נורה וכל קנה בנפרד, מימין לשמאל, ומודד כמה זרם כל אחד צורך. לוקח 5 שניות.","从右到左逐个点亮每个灯泡和灯臂，并测量各自的电流。约需 5 秒。"],
+["Measured","נמדד","测量完成"],
+["All dark, for the idle current","הכול כבוי, למדידת זרם המנוחה","全部熄灭，测量待机电流"],
+["Bulb of {0}","הנורה של {0}","{0}的灯泡"],
+["{0} in {1}","{0} ב{1}","{0}：{1}"],
+["Press 1. Measure the current: the branches go red, then green, then blue. If the colors come in another order, try the others until they match.","לחצו על 1. מדידת הזרם: הקנים נדלקים באדום, אחר כך בירוק ואז בכחול. אם הצבעים מגיעים בסדר אחר, נסו את האפשרויות האחרות עד שיתאימו.","按“1. 测量电流”：灯臂依次变红、变绿、变蓝。如果颜色顺序不同，请换其他选项，直到正确为止。"],
+["Current check","בדיקת הזרם","电流检查"],
+["The menorah compares the current it takes with what the picture it shows should take. That is how it notices a branch that came off. It only tells, it never changes the lights.","החנוכייה משווה את הזרם שהיא צורכת לזרם שהתמונה המוצגת אמורה לצרוך. כך היא מבחינה בקנה שהתנתק. היא רק מודיעה ואף פעם לא משנה את האורות.","烛台会把实际电流与当前画面应有的电流进行比较，从而发现脱落的灯臂。它只做提示，不会改变灯光。"],
+["Numbers it works with","המספרים שלפיהם היא עובדת","使用的参数"],
+["Guesses, until they are tried on a real menorah.","ניחושים, עד שינוסו על חנוכייה אמיתית.","在真实烛台上试用之前，这些只是估计值。"],
+["Factory numbers","מספרי היצרן","出厂参数"],
+["Factory numbers are back","מספרי היצרן הוחזרו","已恢复出厂参数"],
+["No power meter found, so nothing is measured. The button still lights everything one by one.","לא נמצא מד חשמל, ולכן שום דבר לא נמדד. הכפתור עדיין מדליק הכול אחד אחד.","未找到功率计，因此不进行测量。按钮仍会逐个点亮所有部分。"],
+["There is no measurement that fits this menorah yet. Press 1. Measure the current, above.","עדיין אין מדידה שמתאימה לחנוכייה הזו. לחצו למעלה על 1. מדידת הזרם.","还没有适合此烛台的测量结果。请按上方的“1. 测量电流”。"],
+["Branch {0} from the right is gone: {1}.","קנה {0} מימין חסר: {1}.","从右数第 {0} 个灯臂已脱落：{1}。"],
+["the shamash","השמש","主烛"],
+["Something is off, but it is not one missing branch.","משהו לא תקין, אבל זה לא קנה אחד חסר.","有异常，但不是单个灯臂脱落。"],
+["Normal.","תקין.","正常。"],
+["The menorah takes {0} A and should take {1} A.","החנוכייה צורכת {0} אמפר, ואמורה לצרוך {1} אמפר.","烛台当前电流 {0} A，应为 {1} A。"],
+["Bulb","נורה","灯泡"],
+["All dark it takes {0} mA. The rest comes on top of that.","כשהכול כבוי היא צורכת {0} mA. השאר מתווסף לזה.","全部熄灭时电流为 {0} mA，其余为额外电流。"],
+["Use a whole number from {0} to {1}","יש להזין מספר שלם מ-{0} עד {1}","请输入 {0} 到 {1} 之间的整数"],
+["Measure at every start, 1 = yes, 0 = no","מדידה בכל הפעלה, 1 = כן, 0 = לא","每次启动时测量，1 = 是，0 = 否"],
+["Time for each step, ms","זמן לכל שלב, ms","每一步的时间，毫秒"],
+["Of that, time to settle, ms","מתוכו, זמן התייצבות, ms","其中稳定时间，毫秒"],
+["Time for all dark, ms","זמן לכיבוי מלא, ms","全部熄灭的时间，毫秒"],
+["Read the power meter every, ms","קריאת מד החשמל כל, ms","读取功率计的间隔，毫秒"],
+["How late the power meter is, ms","האיחור של מד החשמל, ms","功率计的延迟，毫秒"],
+["A smaller difference is normal, mA","הבדל קטן מזה תקין, mA","小于此差值视为正常，mA"],
+["Or this much of the total, %","או חלק זה מהסך הכול, %","或占总电流的比例，%"],
+["Two branches differ at least, mA","הבדל מינימלי בין שני קנים, mA","两个灯臂之间的最小差值，mA"],
+["It has to last, ms","צריך להימשך, ms","需持续的时间，毫秒"],
+["Look for the branch at most, ms","חיפוש הקנה לכל היותר, ms","查找灯臂的最长时间，毫秒"],
+["A branch takes at least, mA","קנה צורך לפחות, mA","灯臂的最小电流，mA"],
+["Idle current of the box itself, mA","זרם המנוחה של הקופסה עצמה, mA","控制盒自身的待机电流，mA"],
 ["About the software","על התוכנה","关于软件"],
 ["Made by Beams of Light from WLED 16.1.0, by Christian Schwinne and the WLED contributors, and changed since December 2026. It is open source, under the license EUPL 1.2, and comes with no warranty of its own.","נוצר על ידי Beams of Light על בסיס WLED 16.1.0, מאת Christian Schwinne ותורמי WLED, ושונה מאז דצמבר 2026. קוד פתוח, ברישיון EUPL 1.2, ללא אחריות משלו.","由 Beams of Light 基于 WLED 16.1.0（作者 Christian Schwinne 及 WLED 贡献者）制作，自 2026 年 12 月起修改。开源，采用 EUPL 1.2 许可证，软件本身不提供保证。"],
 ["Source code: github.com/ashollar/menorah-controller-wled","קוד המקור: github.com/ashollar/menorah-controller-wled","源代码：github.com/ashollar/menorah-controller-wled"],
@@ -363,7 +403,6 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Only if effects don't look level across the menorah","רק אם האפקטים לא נראים ישרים לרוחב החנוכייה","仅当效果在烛台上看起来不水平时使用"],
 ["Strip type","סוג הפס","灯带类型"],
 ["Strip color order","סדר הצבעים בפס","灯带颜色顺序"],
-["If red, green and blue come out wrong in the self-test, try the others until they match.","אם אדום, ירוק וכחול יוצאים לא נכון בבדיקה העצמית, נסו את האפשרויות האחרות עד שיתאימו.","如果自检时红、绿、蓝显示不对，请换其他选项，直到正确为止。"],
 ["Menorah size","גודל החנוכייה","烛台尺寸"],
 ["Set at the factory. Only change it if this controller was moved to a different menorah.","נקבע במפעל. יש לשנות רק אם הבקר הועבר לחנוכייה אחרת.","出厂时已设定。只有把控制器换到另一座烛台时才需要更改。"],
 ["LEDs in each section, not counting the bulb. A ✓ means it was counted, the rest are estimates.","מספר הלדים בכל חלק, בלי הנורה. ✓ פירושו שנספר, השאר הערכה.","每一段的 LED 数量，不含灯泡。✓ 表示已数过，其余为估计值。"],
@@ -522,8 +561,6 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Built in for the {0}: {1}.","ערך מובנה ל-{0}: {1}.","{0} 的内置值：{1}。"],
 ["Save {0} for {1}","שמירת {0} עבור {1}","将 {0} 保存到{1}"],
 ["night {0}","לילה {0}","第 {0} 夜"],
-["Bulb {0} of 9, {1}","נורה {0} מתוך 9, {1}","灯泡 {0}/9，{1}"],
-["Branch {0} of 9, {1}, {2}","קנה {0} מתוך 9, {1}, {2}","灯臂 {0}/9，{1}，{2}"],
 ["{0} has no intensity setting","ל{0} אין הגדרת עוצמה","{0}没有强度设置"],
 ["{0} has no speed setting","ל{0} אין הגדרת מהירות","{0}没有速度设置"],
 ["{0}, {1}. Now {2}","{0}, {1}. עכשיו {2}","{0}，{1}。现在：{2}"],
@@ -568,10 +605,6 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Skips the next sunset, then adds a night at each one. Good for setting up early.","מדלג על השקיעה הבאה, ואז מוסיף לילה בכל שקיעה. מתאים להתקנה מוקדמת.","跳过下一次日落，之后每次日落增加一夜。适合提前布置。"],
 ["Adds a night at every sunset.","מוסיף לילה בכל שקיעה.","每次日落增加一夜。"],
 ["Adds a night every 24 hours, counting from when you turn this on.","מוסיף לילה כל 24 שעות, מרגע ההפעלה.","从开启时起，每 24 小时增加一夜。"],
-["Self-test","בדיקה עצמית","自检"],
-["Stop self-test","עצירת הבדיקה העצמית","停止自检"],
-["1. Self-test","1. בדיקה עצמית","1. 自检"],
-["Lights every bulb and branch by itself, to check the wiring","מדליק כל נורה וכל קנה בנפרד, לבדיקת החיווט","逐个点亮每个灯泡和灯臂，检查接线"],
 ["Connecting…","מתחבר…","正在连接…"],
 ["Watch the line","עקבו אחרי הקו","请看这条线"],
 ["Fixed colors","צבעים קבועים","固定颜色"],
@@ -596,10 +629,6 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Nothing here yet.","אין כאן כלום עדיין.","暂无内容。"],
 ["on","דולק","开"],
 ["off","כבוי","关"],
-["shamash","שמש","主烛"],
-["Self-test finished","הבדיקה העצמית הסתיימה","自检完成"],
-["Self-test stopped","הבדיקה העצמית נעצרה","自检已停止"],
-["Self-test started","הבדיקה העצמית התחילה","自检已开始"],
 ["on-screen remote","השלט במסך","屏幕遥控器"],
 ["Nothing deleted yet.","עדיין לא נמחק דבר.","尚未删除任何效果。"],
 ["List copied. Paste it in the chat","הרשימה הועתקה. הדביקו אותה בצ'אט","列表已复制，请粘贴到聊天中"],
@@ -1409,7 +1438,9 @@ const MOVED={rup:'supb',rainbow:'supb',arrows:'aup',rring:'coutb',spinrays:'rray
 const DEV=0;
 const CKEY='bol-cut';let cut=new Set(DEV?FX.filter(f=>!DEV.includes(f.no)).map(f=>f.id):[]);if(!DEV)try{cut=new Set((JSON.parse(localStorage.getItem(CKEY))||[]).filter(i=>by[i]))}catch(e){}
 const begin=()=>{const L=START.filter(i=>!cut.has(i));return L.length?L:[FX.find(f=>!cut.has(f.id)).id]};
-const KEY='bol-home-2',DEF=()=>({on:1,night:5,mode:'sun',delay:0,light:[1050,960,1095],sun:0,shunt:20,eco:'off',bri:5,fx:'rise',mine:begin(),own:[],sel:TWO.id,live:TWO_START,two:TWO_START,twoV:1,sm:0,tune:{},ft:10,board:'nano',pins:{},co:0,st:0,shape:null,white:0,skip:0,limit:5000,lock:0,lockR:0,lockB:0,pair:[]});
+/* the numbers of the current check as on a new menorah, see js/current.js */
+const TUNES0='1,100,40,500,10,15,60,3,25,600,3000,30,100';
+const KEY='bol-home-2',DEF=()=>({on:1,night:5,mode:'sun',delay:0,light:[1050,960,1095],sun:0,shunt:20,tunes:TUNES0,eco:'off',bri:5,fx:'rise',mine:begin(),own:[],sel:TWO.id,live:TWO_START,two:TWO_START,twoV:1,sm:0,tune:{},ft:10,board:'nano',pins:{},co:0,st:0,shape:null,white:0,skip:0,limit:5000,lock:0,lockR:0,lockB:0,pair:[]});
 Object.assign(S,DEF());try{let o=JSON.parse(localStorage.getItem(KEY));if(o&&!o.twoV){const L=[o.two,o.live].map(c=>c&&c.map(hex).join());if(!o.two||L[0]==='#0028ff,#ffffff')o.two=TWO_START;if(L[1]==='#0028ff,#ffffff'){o.live=TWO_START;o.sel=TWO.id}o.twoV=1} /* blue and white was the start before */if(o&&!('live' in o)){o.own=(o.cs||[]).filter(c=>c.id[0]==='u'&&c.c).map(c=>({...c,c:c.c[1]?c.c:[c.c[0],[0,0,0]]}));delete o.cs;delete o.sel;delete o.sh}
   if(o){Object.assign(S,o);if(S.eco==='dim')S.eco='off'; /* dimmer at night is gone */S.mine=[...new Set(S.mine.map(i=>MOVED[i]||i))].filter(i=>by[i]&&!cut.has(i));S.fx=MOVED[S.fx]||S.fx;if(!S.mine.length)S.mine=begin();if(!by[S.fx]||cut.has(S.fx))S.fx=S.mine[0]}}catch(e){}
 if(!S.live){const q=CS.find(c=>c.id==='Full color');S.live=q.c.map(c=>[...c]);S.sm=1;S.sel=q.id} /* saved before Rainbow was a theme like the others */
@@ -1457,16 +1488,16 @@ const size=()=>{D=Math.min(devicePixelRatio||1,2);W=cv.clientWidth||1;HH=cv.clie
 /* keep pop-ups clear of the on-screen keyboard */
 const vv=window.visualViewport;vv?.addEventListener('resize',()=>document.documentElement.style.setProperty('--kb',Math.max(0,innerHeight-vv.height)+'px'));
 function draw(){
-  const top=innerWidth<1000?14:90,in1=H/120,sc=Math.min((HH-top-10)/125,W*.94/Math.max(100,2*ARMS[8].x1/in1+8))/in1,X=v=>W/2+v*sc,Y=v=>HH-14-v*sc,f=by[S.fx],s=env(S.fx),b=S.on?S.bri/5:0,q=test&&STEPS[test.i];
+  const top=innerWidth<1000?14:90,in1=H/120,sc=Math.min((HH-top-10)/125,W*.94/Math.max(100,2*ARMS[8].x1/in1+8))/in1,X=v=>W/2+v*sc,Y=v=>HH-14-v*sc,f=by[S.fx],s=env(S.fx),b=S.on?S.bri/5:0,q=test;
   x.setTransform(D,0,0,D,0,0);x.clearRect(0,0,W,HH);l.globalCompositeOperation='source-over';l.fillStyle='#000';l.fillRect(0,0,lo.width,lo.height);l.globalCompositeOperation='lighter';
   x.fillStyle='#fff';for(let i=0;i<50;i++){x.globalAlpha=.15+.5*hash(i+5);x.fillRect(hash(i)*W,hash(i+300)*HH*.7,1.3,1.3)}x.globalAlpha=1;
   const seg=(c,x0,y0,x1,y1,w,k)=>{c.strokeStyle=k;c.lineWidth=w;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke()};
   seg(x,X(-18*in1),Y(0),X(0),Y(5),3*sc*in1,'#5b6880');seg(x,X(18*in1),Y(0),X(0),Y(5),3*sc*in1,'#5b6880');
   for(const r of ARMS)seg(x,X(0),Y(r.y0),X(r.x1),Y(r.y1),Math.max(2.5,2.6*sc*in1),'#334059');
-  for(const p of LED){const r=ARMS[p.a],c=cal?calC(p):cnt?cntC(p):q?q.l===p.a?q.c:[0,0,0]:mul(f.f(p,T,s),b),m=Math.max(...c);if(m<4)continue;const dx=r.x1/r.len,dy=(r.y1-r.y0)/r.len,k=css(mix(c,[m,m,m],.2)),x0=r.x1*p.u0,x1=r.x1*p.u1,y0=r.y0+(r.y1-r.y0)*p.u0,y1=r.y0+(r.y1-r.y0)*p.u1;
+  for(const p of LED){const r=ARMS[p.a],c=cal?calC(p):cnt?cntC(p):q?q.p>1&&q.s===p.sec?PASS[q.p][1]:[0,0,0]:mul(f.f(p,T,s),b),m=Math.max(...c);if(m<4)continue;const dx=r.x1/r.len,dy=(r.y1-r.y0)/r.len,k=css(mix(c,[m,m,m],.2)),x0=r.x1*p.u0,x1=r.x1*p.u1,y0=r.y0+(r.y1-r.y0)*p.u0,y1=r.y0+(r.y1-r.y0)*p.u1;
     for(const o of[-.75*in1,.75*in1])seg(x,X(x0-dy*o),Y(y0+dx*o),X(x1-dy*o),Y(y1+dx*o),Math.max(1,.8*sc*in1),k);
     seg(l,X(x0)/8,Y(y0)/8,X(x1)/8,Y(y1)/8,Math.max(.6,2.4*sc*in1/8),css(c))}
-  for(const r of ARMS){if(!SEC[r.a===4&&E.G.top?9:r.a].bulb)continue;const on=cal||cnt?false:q?q.b===r.a:S.on&&E.bulb(S.fx,r.a,T,warm),h=8.5*sc*in1,a=X(r.x1),c=Y(r.y1+in1);
+  for(const r of ARMS){if(!SEC[r.a===4&&E.G.top?9:r.a].bulb)continue;const on=cal||cnt?false:q?q.p===1&&q.s===(r.a===4&&E.G.top?9:r.a):S.on&&E.bulb(S.fx,r.a,T,warm),h=8.5*sc*in1,a=X(r.x1),c=Y(r.y1+in1);
     const fl=(g,a,c,h)=>{g.beginPath();g.moveTo(a,c-h);g.bezierCurveTo(a+h*.5,c-h*.45,a+h*.3,c,a,c);g.bezierCurveTo(a-h*.3,c,a-h*.5,c-h*.45,a,c-h);g.fill()};
     x.fillStyle=on?'#ffc53a':'#56607a';fl(x,a,c,h);if(on){x.fillStyle='#fff3c4';fl(x,a,c-h*.05,h*.55);l.fillStyle='#d07818';fl(l,a/8,c/8,h/8*1.3)}}
   x.globalCompositeOperation='lighter';x.imageSmoothingQuality='high';x.globalAlpha=.8;x.drawImage(lo,0,0,lo.width*8,lo.height*8);x.globalAlpha=1;x.globalCompositeOperation='source-over';
@@ -1497,7 +1528,7 @@ function marks(){
 }
 const reveal=()=>{const r=$('all'),c=r.querySelector('.on');if(c)r.scrollTo({left:c.offsetLeft-r.clientWidth/2+c.clientWidth/2,behavior:still?'auto':'smooth'})};
 const change=(m,fn)=>{const was=[...S.mine];fn();ui();if(m)toast(m,()=>{S.mine=was;ui()})},drop=i=>S.mine.length>1?change(_`Removed ${by[i].name} from My effects`,()=>S.mine=S.mine.filter(v=>v!==i)):toast(tr('Keep at least one effect in the list'),null);
-const run=i=>{test=null;if(SHOW[i])return demoStart(i==='favs');demoStop('colors');S.fx=i;S.tune={};S.on=1;T=0;warm=false;ui()},step=d=>{if(test)return testAt(test.i+d);const k=S.mine.indexOf(demo&&!(demo.fav&&!S.mine.includes('favs'))?demo.fav?'favs':'demo':S.fx),n=S.mine.length;run(S.mine[k<0?(d>0?0:n-1):(k+d+n)%n]);reveal()};
+const run=i=>{test=null;if(SHOW[i])return demoStart(i==='favs');demoStop('colors');S.fx=i;S.tune={};S.on=1;T=0;warm=false;ui()},step=d=>{const k=S.mine.indexOf(demo&&!(demo.fav&&!S.mine.includes('favs'))?demo.fav?'favs':'demo':S.fx),n=S.mine.length;run(S.mine[k<0?(d>0?0:n-1):(k+d+n)%n]);reveal()};
 const mv=(L,v)=>{const[k,d]=v.split(',').map(Number);[L[k],L[k+d]]=[L[k+d],L[k]]};
 /* the two menus. Choices with nothing in them can't be picked. Only written again when something changed, so a menu that is open stays open */
 const chips=()=>{if(kind==='cut'&&!cut.size)kind='all';const menu=(id,L,on,has)=>{const h=L.map(([k,t])=>`<option value="${k}"${has(k)||k===on?'':' disabled'}>${tr(t)}</option>`).join('');if($(id).dataset.h!==h){$(id).innerHTML=h;$(id).dataset.h=h}$(id).value=on},is=(k,c)=>k==='mine'?S.mine.some(i=>c==='all'||by[i].color===c):FX.some(f=>inK(f,k)&&inC(f,c));
@@ -1576,7 +1607,7 @@ $('prl').onclick=e=>{const a=e.target.dataset.un;if(a)pairSet(S.pair.filter(v=>v
 const LOST="Lost the menorah. Check that you're on its Wi-Fi";let link=null,dev=null,raw='',busy=false,quiet=0,miss=0,met=false;
 /* the menorah's numbers for when the night moves on, and for saving power */
 const MODES=['off','sun','24','date'],SAVES=['off','eco'];
-const want=()=>{const[sx,ix]=tune(S.fx),d=dev||{};return{on:S.on?1:0,bri:S.bri,night:S.night,fx:by[S.fx].no,sx,ix,sm:S.sm?1:0,dm:demo?dev?.dm||1:0,df:demo?.fav?1:0,md:MODES.indexOf(S.mode),dl:S.delay,tl:S.light.join(),sl:S.sun,sr:S.shunt,ec:SAVES.indexOf(S.eco),lr:S.lockR?1:0,lb:S.lockB?1:0,c:S.live.map(c=>hex(c).slice(1)).join(),mine:S.mine.map(i=>by[i].no).join(),ft:S.ft,cal:calText(S.cal,S.cnt),pins:pinWas().map(v=>v??-1).join(),co:S.co,st:S.st,sh:shapeNow().join(),wh:S.white,sp:S.skip,mx:S.limit,pair:S.pair.join()}};
+const want=()=>{const[sx,ix]=tune(S.fx),d=dev||{};return{on:S.on?1:0,bri:S.bri,night:S.night,fx:by[S.fx].no,sx,ix,sm:S.sm?1:0,dm:demo?dev?.dm||1:0,df:demo?.fav?1:0,md:MODES.indexOf(S.mode),dl:S.delay,tl:S.light.join(),sl:S.sun,sr:S.shunt,tu:S.tunes,ec:SAVES.indexOf(S.eco),lr:S.lockR?1:0,lb:S.lockB?1:0,c:S.live.map(c=>hex(c).slice(1)).join(),mine:S.mine.map(i=>by[i].no).join(),ft:S.ft,cal:calText(S.cal,S.cnt),pins:pinWas().map(v=>v??-1).join(),co:S.co,st:S.st,sh:shapeNow().join(),wh:S.white,sp:S.skip,mx:S.limit,pair:S.pair.join()}};
 /* calibration as text, only sections with something set: section:shift:LEDs more or fewer:flipped:counted, and :1 for the other bulb */
 const calText=(v,c)=>SEC.map((q,i)=>{const[o=0,d=0,f=0,b=0]=v?.[i]||[];return[i,+o,+d,+f,c?.[i]?1:0,...(b?[1]:[])]}).filter(a=>a.slice(1).some(Boolean)).map(a=>a.join(':')).join();
 let board='',badL=0,badW=0,sizeSw=0;const takeSetup=s=>{S.board=board;S.co=s.co;S.st=s.st;S.white=s.wh;S.skip=s.sp;S.limit=s.mx;if(S.ft!==s.ft){S.ft=s.ft;T=0;warm=false}{const L=s.sh.split(',').map(Number);S.shape=L.join()===shapeList(SPEC[S.ft]).join()?null:L}useModel();delete S.cal;delete S.cnt;if(s.cal){S.cal=fresh();S.cnt={};for(const v of s.cal.split(',')){const[i,o,d,f,c,b=0]=v.split(':').map(Number);S.cal[i]=[o,d,f,b];if(c)S.cnt[i]=1}}
@@ -1585,29 +1616,29 @@ const ask=async(o,to='/menorah')=>{const a=new AbortController(),t=setTimeout(()
 const send=async()=>{if(!DEV||!dev||busy)return;const w=want(),d={};for(const k in w)if(w[k]!==dev[k])d[k]=w[k];if('dm'in d)d.df=w.df;else delete d.df;if('fx'in d){delete d.sx;delete d.ix;if(S.tune[S.fx]){d.sx=w.sx;d.ix=w.ix}}if(!Object.keys(d).length)return;
   dev=w;busy=true;try{await ask({method:'POST',body:new URLSearchParams(d)})}catch(e){dev=null}raw='';quiet=performance.now()+250;busy=false;send()};
 const take=s=>{const no=n=>FX.find(f=>f.no===n&&!cut.has(f.id)),f=no(s.fx);demo=s.dm?{i:s.dm-1,list:FX.filter(f=>!cut.has(f.id)),fav:!!s.df}:null;
-  if(f){if(S.fx!==f.id){S.fx=f.id;T=0;warm=false}S.tune={[f.id]:[s.sx,s.ix]}}S.on=s.on;S.bri=s.bri;S.night=s.night;S.mode=MODES[s.md];S.delay=s.dl;S.light=s.tl.split(',').map(Number);S.sun=s.sl;S.shunt=s.sr;S.eco=SAVES[s.ec];S.lockR=s.lr;S.lockB=s.lb;
+  if(f){if(S.fx!==f.id){S.fx=f.id;T=0;warm=false}S.tune={[f.id]:[s.sx,s.ix]}}S.on=s.on;S.bri=s.bri;S.night=s.night;S.mode=MODES[s.md];S.delay=s.dl;S.light=s.tl.split(',').map(Number);S.sun=s.sl;S.shunt=s.sr;S.tunes=s.tu;S.eco=SAVES[s.ec];S.lockR=s.lr;S.lockB=s.lb;
   S.live=s.c.split(',').map(h=>un('#'+h));S.sm=s.sm;const L=s.mine.split(',').map(n=>+n===136?'demo':+n===139?'favs':no(+n)?.id).filter(Boolean);if(L.length)S.mine=L;if(demo?.fav){demo.list=favs();demo.i=Math.max(0,demo.list.indexOf(S.fx))}if(!met)logW=null;takeSetup(s);
   const m=t=>t&&t.c.map(hex).join()===S.live.map(hex).join()&&(t.s||0)===S.sm,A=schemesAll();S.sel=(A.find(t=>t.id===S.sel&&m(t))||A.find(m))?.id||'';if(!S.sel&&(!demo||demo.fav)){byHand();S.sm=s.sm}
   const P=s.pair?s.pair.split(','):[],was=S.pair,came=wait>0&&P.find(a=>!was.includes(a));S.pair=P;
   dev=s;dev=want();if(came)pairSet(P,_`Paired with remote ${came}`,was);else ui()};
 /* the menorah numbers every press it hears, from any remote. Fetch the ones this page hasn't seen, with how long ago each was */
 let seen=0,newest=0;const heard=async()=>{const q=JSON.parse(await ask({},'/log?after='+seen));seen=q.n;for(const[ago,code,from,raw]of q.p){const i=CODE.indexOf(code),k=REM[i],who=' · '+_`remote ${from.toUpperCase()}`;
-  log('remote',k?`${tr(k[3]||k[0])}, ${tr(k[1])} · ${_`code ${code}`}${who}`:code<0?`${tr('Unknown message')} · ${raw}${who}`:`${tr('Unknown button')} · ${_`code ${code}`}${who}`,newest=Math.max(newest,Date.now()-ago));if(test&&ago<3000){if(code===18||code===19)testAt(test.i+(code===19?1:-1));else if(code===2){test=null;ui()}}}};
-const poll=async()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]')&&performance.now()>quiet){try{const j=JSON.parse(await ask()),lg=j.lg;delete j.lg;board=j.board;if(j.bad!==badL||j.sw!==sizeSw){badL=j.bad;sizeSw=j.sw;setTimeout(ui)}ver=j.ver;homeTake(j.wi,j.wn,j.wa);dateTake(j.ck,j.nw,j.nx,j.nc);chipTake({uv:j.uv,lx:j.lx,mv:j.mv,ma:j.ma,mm:j.mm});autoSoon();for(const k of['uv','lx','mv','ma','mm','wi','wn','wa','ck','nw','nx','nc','ver','board','bad','one','sw'])delete j[k];const t=JSON.stringify(j);miss=0;if(link!==true){link=true;raw='';ask({method:'POST',body:new URLSearchParams({tm:Math.floor(Date.now()/1000),tz:-new Date(new Date().getFullYear(),11,15).getTimezoneOffset()})}).catch(()=>{})} /* the phone sets the menorah's clock */
+  log('remote',k?`${tr(k[3]||k[0])}, ${tr(k[1])} · ${_`code ${code}`}${who}`:code<0?`${tr('Unknown message')} · ${raw}${who}`:`${tr('Unknown button')} · ${_`code ${code}`}${who}`,newest=Math.max(newest,Date.now()-ago));}};
+const poll=async()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]')&&performance.now()>quiet){try{const j=JSON.parse(await ask()),lg=j.lg;delete j.lg;board=j.board;if(j.bad!==badL||j.sw!==sizeSw){badL=j.bad;sizeSw=j.sw;setTimeout(ui)}ver=j.ver;homeTake(j.wi,j.wn,j.wa);dateTake(j.ck,j.nw,j.nx,j.nc);chipTake({uv:j.uv,lx:j.lx,mv:j.mv,ma:j.ma,mm:j.mm});curTake({an:j.an,ac:j.ac,li:j.li,pr:j.pr,cm:j.cm,cv:j.cv},j.cl);autoSoon();for(const k of['uv','lx','mv','ma','mm','an','ac','li','pr','cm','cv','cl','wi','wn','wa','ck','nw','nx','nc','ver','board','bad','one','sw'])delete j[k];const t=JSON.stringify(j);miss=0;if(link!==true){link=true;raw='';ask({method:'POST',body:new URLSearchParams({tm:Math.floor(Date.now()/1000),tz:-new Date(new Date().getFullYear(),11,15).getTimezoneOffset()})}).catch(()=>{})} /* the phone sets the menorah's clock */
   if(!busy&&performance.now()>quiet&&t!==raw){const same=dev&&raw===''&&Object.entries(JSON.parse(t)).every(([k,v])=>dev[k]===v);raw=t;if(!same)take(j)}if(lg!==seen)await heard()}catch(e){if(++miss>2&&link!==false){link=false;dev=null;ui()}}
   for(const e of document.querySelectorAll('[data-lk]'))e.textContent=tr(link?'Connected to the menorah. Changes from the remote show here too.':"Not connected. Join the menorah's Wi-Fi, then come back to this page.")}setTimeout(poll,400)};
 /* on the controller: tell the menorah what to light, and repeat it every 2 seconds. If this page goes away, the menorah stops by itself after 10 */
 let one=null,lost=false,told='',telling=false;
-const push=async(again)=>{if(!DEV||telling)return;const w=cnt?`s=${cnt.s}&n=${cnt.n}`:cal?`s=${cal.s}&v=${calText(cal.v,0)}`:test?`t=${test.i}`:'';if(w===told&&!again)return;telling=true;const had=!!one;let ok=true;try{const q=JSON.parse(await ask({method:'POST',body:new URLSearchParams(w)},'/tool'));one=q.one?q:null}catch(e){ok=false}telling=false;told=ok?w:null;const was=lost;lost=!ok;if(cnt&&(was!==lost||had!==!!one||again))cntUi();else if(was!==lost)ui();else if(ok)push()};
-if(DEV)setInterval(()=>{if(cnt||cal||test||told!=='')push(true)},2000);
+const push=async(again)=>{if(!DEV||telling)return;const w=cnt?`s=${cnt.s}&n=${cnt.n}`:cal?`s=${cal.s}&v=${calText(cal.v,0)}`:'';if(w===told&&!again)return;telling=true;const had=!!one;let ok=true;try{const q=JSON.parse(await ask({method:'POST',body:new URLSearchParams(w)},'/tool'));one=q.one?q:null}catch(e){ok=false}telling=false;told=ok?w:null;const was=lost;lost=!ok;if(cnt&&(was!==lost||had!==!!one||again))cntUi();else if(was!==lost)ui();else if(ok)push()};
+if(DEV)setInterval(()=>{if(cnt||cal||told!=='')push(true)},2000);
 /* ui() brings the whole page up to date after any change */
 function ui(){
   if(badL!==badW){badW=badL;pinSay('')}
   const k=S.mine.indexOf(S.fx),t=tune(S.fx);press('k0',S.on);press('k2',!S.on);
-  $('now').textContent=cal?tr('Line up the lights'):cnt?tr('Count LEDs'):test?tr('Self-test'):by[S.fx].name;$('st').innerHTML=test?`<span>${tr('Stop self-test')}<small>${STEPS[test.i].n}</small></span>`:`<span>${tr('1. Self-test')}<small>${tr('Lights every bulb and branch by itself, to check the wiring')}</small></span>`;press('st',test);$('dst').hidden=!demo&&!test;$('dst').setAttribute('aria-label',test?tr('Stop self-test'):demo?.fav?tr('Stop favorites'):tr('Stop demo'));
-  $('pos').textContent=DEV&&!link?(link===null?tr('Connecting…'):tr(LOST)):DEV&&lost&&(cal||test)?tr(LOST):cal?tr('Watch the line'):cnt?_`${SEC[cnt.s].n}, ${cnt.n} lit`:test?STEPS[test.i].n:note||(demo&&S.on?(demo.fav?_`Favorites ${demo.i+1} of ${demo.list.length}`:_`Demo ${demo.i+1} of ${demo.list.length}`)+' · ':'')+(S.on?(by[S.fx].color==='fixed'?tr('Fixed colors'):nameC()):tr('Lights are off'));
+  $('now').textContent=cal?tr('Line up the lights'):cnt?tr('Count LEDs'):test?tr('Measuring the current'):by[S.fx].name;$('st').innerHTML=test?`<span>${tr('Measuring the current')}<small>${calName(test)}</small></span>`:`<span>${tr('1. Measure the current')}<small>${tr('Lights every bulb and branch by itself, right to left, and measures what each one takes. Takes 5 seconds.')}</small></span>`;$('st').disabled=!!test;$('dst').hidden=!demo;$('dst').setAttribute('aria-label',demo?.fav?tr('Stop favorites'):tr('Stop demo'));
+  $('pos').textContent=DEV&&!link?(link===null?tr('Connecting…'):tr(LOST)):DEV&&lost&&cal?tr(LOST):cal?tr('Watch the line'):cnt?_`${SEC[cnt.s].n}, ${cnt.n} lit`:test?calName(test):note||(demo&&S.on?(demo.fav?_`Favorites ${demo.i+1} of ${demo.list.length}`:_`Demo ${demo.i+1} of ${demo.list.length}`)+' · ':'')+(S.on?(by[S.fx].color==='fixed'?tr('Fixed colors'):nameC()):tr('Lights are off'));
   badges();
-  setup();techUi();
+  setup();techUi();curUi();
   $('mh').textContent=_`${S.mine.length} of ${MAX}. S3 and S4 on the remote step through these in order.`;$('edit').textContent=editing?tr('Done'):tr('Edit list');press('edit',editing);$('reset').hidden=!editing;$('ml').hidden=kind!=='mine'||rev;$('edit').hidden=col!=='all';
   const g=S.mine+'|'+editing;if(g!==sig){sig=g;chips();if(kind==='mine')rowAll(true)}marks();rvUi();schemes();watch();$('wt').textContent=S.lock?tr('A password is set.'):tr('No password. Anyone nearby can join and change the lights.');$('wo').textContent=S.lock?tr('Change password'):tr('Set a password');$('wr').hidden=!S.lock;for(const b of $('fts').children){b.setAttribute('aria-pressed',b.dataset.ft==S.ft);b.disabled=!!sizeSw&&b.dataset.ft!=S.ft}$('fsw').hidden=!sizeSw;$('fp').innerHTML=secs().map(i=>`<span>${SEC[i].n}</span><b>${lenOf(i)}${S.cnt?.[i]?' ✓':''}</b>`).join('');
   const l=JSON.stringify([S.live,S.night,S.ft,S.shape]);if(l!==look){if(look){minis($('all'))}look=l}save();$('co').value=S.co;$('sk').value=S.st;$('sh1').textContent=tr(STRIP[S.st]?.[1]||'Set on the technical page.');push();
@@ -1638,12 +1669,29 @@ $('ni').oninput=e=>{cntStop();const v=e.target.value.replace(/\D/g,'');e.target.
 $('ng').onclick=async()=>{cntStop();cntUi();const{s,n}=cnt,v=(S.cal||fresh()).map(v=>[...v]),c={...S.cnt,[s]:1};v[s][1]=n-SEC[s].L.length;
   if(DEV){$('ng').disabled=true;try{await ask({method:'POST',body:new URLSearchParams({cal:calText(v,c)})})}catch(e){if(cnt){cntUi();$('ne').textContent=tr("Not saved. Check that you're on the menorah's Wi-Fi, then try again.")}return}if(dev)dev.cal=calText(v,c)}
   S.cal=v;S.cnt=c;save();if(!cnt)return ui();log('system',_`Counted ${SEC[s].n}: ${n} LEDs`);const next=secs().find(i=>!S.cnt[i]);if(next==null)cntUi();else cntGo(next);$('ne').textContent=_`Saved: ${SEC[s].n} has ${n} LEDs.`+' '+(next==null?tr('That was the last one.'):_`Next: ${SEC[next].n}.`);const b=$('np').querySelector('[aria-pressed=true]');$('np').scrollLeft=b.offsetLeft-$('np').clientWidth/2+b.clientWidth/2};
-/* Advanced: self-test */
-/* self-test: every bulb by itself, then every branch by itself in red, green, blue and white. Left to right, seen from the front, always at full brightness. Settings are not touched */
-const WHO=a=>a===4?tr('shamash'):_`night ${ORDER.indexOf(a)+1}`,RGBW=[['red',[255,0,0]],['green',[0,255,0]],['blue',[0,0,255]],['white',W3]];
-const STEPS=[...ARMS.map(r=>({b:r.a,s:1.2,get n(){return _`Bulb ${r.a+1} of 9, ${WHO(r.a)}`}})),...ARMS.flatMap(r=>RGBW.map(([n,c])=>({l:r.a,c,s:.7,get n(){return _`Branch ${r.a+1} of 9, ${WHO(r.a)}, ${tr(n)}`}})))];
-const testAt=i=>{if(i>=STEPS.length){test=null;note=tr('Self-test finished');clearTimeout(nt);nt=setTimeout(()=>{note='';ui()},4000)}else test={i:Math.max(0,i),t:0};ui()},testToggle=()=>{log('system',test?tr('Self-test stopped'):tr('Self-test started'));if(test){test=null;return ui()}demoStop();testAt(0)};
-$('dst').onclick=()=>{test=null;demoStop();ui()};$('st').onclick=testToggle;
+/* Advanced: the current. Measures what every bulb and branch takes, one by one, and shows whether the menorah takes what it should */
+/* the same order as firmware/current_calibration.h: right to left, the shamash in the middle. p = pass: 0 all dark, 1 bulbs, 2-5 red, green, blue and the white LED. s = section.
+   The menorah runs it by itself and says which step is lit (cl), the page only shows it. The preview plays it here. test = the step that is lit, null = it doesn't run */
+const R2L=[8,7,6,5,9,4,3,2,1,0],PASS=[null,null,['red',[255,0,0]],['green',[0,255,0]],['blue',[0,0,255]],['white',W3]];
+const calSteps=()=>{const L=R2L.filter(i=>SEC[i].L.length);return[{p:0,s:0},...L.filter(i=>SEC[i].bulb).map(s=>({p:1,s})),...[2,3,4,...([4,5,6,8].includes(S.st)?[5]:[])].flatMap(p=>L.map(s=>({p,s})))]};
+const calName=t=>!t.p?tr('All dark, for the idle current'):t.p===1?_`Bulb of ${t.s===4||t.s===9?tr('the shamash'):SEC[t.s].n}`:_`${SEC[t.s].n} in ${tr(PASS[t.p][0])}`;
+const calPlay=i=>{const L=calSteps();if(i>=L.length){test=null;note=tr('Measured');clearTimeout(nt);nt=setTimeout(()=>{note='';ui()},4000)}else test={...L[i],i,t:0};ui()};
+$('st').onclick=async()=>{if(test)return;log('system',tr('Measuring the current'));if(!DEV){demoStop();return calPlay(0)}try{await ask({method:'POST',body:new URLSearchParams({measure:1})})}catch(e){toast(tr(LOST),null)}};
+$('dst').onclick=()=>{demoStop();ui()};
+/* the numbers, in the order of TUNE in firmware/settings.h, with the same limits: name, least, most, factory */
+const TUNE=[['Measure at every start, 1 = yes, 0 = no',0,1,1],['Time for each step, ms',50,2000,100],['Of that, time to settle, ms',10,1000,40],['Time for all dark, ms',100,5000,500],['Read the power meter every, ms',5,200,10],['How late the power meter is, ms',0,60,15],
+['A smaller difference is normal, mA',10,5000,60],['Or this much of the total, %',0,50,3],['Two branches differ at least, mA',5,5000,25],['It has to last, ms',50,10000,600],['Look for the branch at most, ms',200,60000,3000],['A branch takes at least, mA',1,1000,30],['Idle current of the box itself, mA',0,2000,100]];
+/* cur = from poll() in connection.js. an = the anomaly: 0 normal, 1-9 that branch is gone, from the right, 5 = shamash, -1 something is off. li, pr = what it takes and what it should, mA, -1 = not known. cm = counts the measurements, cv = 1: the last one fits this menorah */
+let cur={an:0,ac:0,li:-1,pr:-1,cm:0,cv:0},table=null,tableOf='';
+const amps=v=>num1(v/1000,2),place=n=>n===5?tr('the shamash'):_`night ${n<5?n:n-1}`;
+const curUi=()=>{const c=cur,bad=c.an!==0;$('cu1').className=bad?'warn':'soft';$('cu1').textContent=!DEV?tr('Only on the menorah itself'):sense.mv<0?tr('No power meter found, so nothing is measured. The button still lights everything one by one.'):!c.cv?tr('There is no measurement that fits this menorah yet. Press 1. Measure the current, above.'):
+    (c.an>0?_`Branch ${c.an} from the right is gone: ${place(c.an)}.`:bad?tr('Something is off, but it is not one missing branch.'):tr('Normal.'))+(c.li<0?'':' '+_`The menorah takes ${amps(c.li)} A and should take ${amps(c.pr)} A.`);
+  const T=c.cv&&table?.ok?table:null;$('cu2').hidden=!T;if(T)$('cu2').innerHTML=`<table><tr><th>mA</th>${['Bulb','Red','Green','Blue',...(T.white?['White']:[])].map(n=>`<th>${tr(n)}</th>`).join('')}</tr>${T.rows.map(r=>`<tr><th>${SEC[r[0]]?.n||r[0]}</th>${r.slice(1,T.white?6:5).map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</table><p class="soft">${_`All dark it takes ${T.idle} mA. The rest comes on top of that.`}</p>`;
+  const v=S.tunes.split(',');for(const e of document.querySelectorAll('[data-tu]'))if(e!==document.activeElement)e.value=v[e.dataset.tu];$('cu4').disabled=S.tunes===TUNES0};
+const tuneRows=()=>{$('cu3').innerHTML=TUNE.map((t,i)=>`<label class="cq"><span>${tr(t[0])}</span><input data-tu="${i}" type="text" inputmode="numeric" autocomplete="off"></label>`).join('')};
+$('cu3').onchange=e=>{const i=+e.target.dataset.tu,[,a,b]=TUNE[i],t=e.target.value.trim(),v=+t;e.target.blur();if(t===''||!(v>=a&&v<=b&&v%1===0))toast(_`Use a whole number from ${a} to ${b}`,null);else{const L=S.tunes.split(',');L[i]=v;S.tunes=L.join()}ui()};
+$('cu4').onclick=()=>{const was=S.tunes;S.tunes=TUNES0;ui();toast(tr('Factory numbers are back'),()=>{S.tunes=was;ui()})};
+const curTake=(c,cl)=>{const[p,s]=cl?cl.split(':').map(Number):[],was=test?test.p+':'+test.s:'';test=cl?{p,s}:null;const k=c.cm+':'+c.cv,moved=JSON.stringify(c)!==JSON.stringify(cur);cur=c;if(k!==tableOf&&c.cv){tableOf=k;ask({},'/currents').then(t=>{table=JSON.parse(t);curUi()}).catch(()=>{tableOf=''})}if(was!==cl)setTimeout(ui);else if(moved)curUi()};
 /* Advanced: the log */
 /* the log, newest on top. On the controller, presses on real remotes come from the menorah itself (see heard). at = when it happened */
 const LOG=[];let logK='all',logP=false,logW=null;
@@ -1736,7 +1784,7 @@ const chipUi=()=>{const c=sense,no=DEV?tr('Not found'):tr('Only on the menorah i
     row('UV sensor',c.uv<0?no:_`UV ${num1(c.uv,0)}, light ${num1(c.lx,0)} lux`,c.uv>=0)+
     row('Power meter',c.mv<0?no:_`${num1(c.mv/1000)} V, ${num1(c.ma/1000,2)} A, ${num1(c.mv*c.ma/1e6,0)} W. Most so far: ${num1(c.mm/1000,2)} A`,c.mv>=0);
   for(const[id,v]of[['nv',S.sun],['nr',S.shunt/10]])if($(id)!==document.activeElement)$(id).value=v;$('nw').disabled=c.uv<1;$('nst').textContent=S.sun?(c.uv<0?'':c.uv<S.sun?tr('Now it counts as night.'):tr('Now it counts as day.')):tr("Not set yet, so At sunset and saving power don't do anything.")};
-const chipTake=c=>{const s=JSON.stringify(c);if(s!==JSON.stringify(sense)){sense=c;chipUi()}};
+const chipTake=c=>{const s=JSON.stringify(c);if(s!==JSON.stringify(sense)){sense=c;chipUi();curUi()}};
 /* what a field may hold. Wrong = the old number comes back */
 const chipSet=(id,k,max,by)=>$(id).onchange=()=>{const v=Math.round(+String($(id).value).replace(',','.')*by);if($(id).value.trim()!==''&&v>=(k==='sun'?0:1)&&v<=max)S[k]=v;else toast(tr('That number is not possible here'),null);$(id).blur();ui()};
 chipSet('nv','sun',60000,1);chipSet('nr','shunt',1000,10);
@@ -1895,14 +1943,14 @@ const speak=l=>{lang=l;const h=document.documentElement;h.lang=l==='zh'?'zh-Hans
   $('rem').innerHTML=[0,3,6,9].map(i=>`<div class="keys">${REM.slice(i,i+3).map(([a,b,,n],j)=>`<button id="k${i+j}"${n?` aria-label="${tr(n)}, ${tr(b)}"`:''}><b>${tr(a)}</b><small>${tr(b)}${BADGE[i+j]?`<em id="g${i+j}" aria-hidden="true"></em>`:''}</small></button>`).join('')}</div>`).join('');
   $('dots').innerHTML=ONE.map(([n,c],i)=>`<button class="dot" data-c="${i}" style="--c:${css(c)}" aria-label="${tr(n)}" title="${tr(n)}"></button>`).join('');
   $('bds').innerHTML=Object.entries(BOARDS).map(([k,b])=>`<button data-b="${k}">${tr(b.n)}</button>`).join('');$('fts').innerHTML=Object.entries(MODELS).map(([k,m])=>`<button data-ft="${k}">${m.n}</button>`).join('');$('sk').innerHTML=STRIP.map((q,i)=>`<option value="${i}">${tr(q[0])}</option>`).join('');
-  devText();note='';sig=csig='';logW=null;chips();pinUi();logUi();ui();rowAll();for(const i of['all','pals'])$(i).scrollLeft=0;size()};
+  devText();note='';sig=csig='';logW=null;chips();pinUi();tuneRows();logUi();ui();rowAll();for(const i of['all','pals'])$(i).scrollLeft=0;size()};
 const langMenu=on=>{$('lm').hidden=!on;$('lb').setAttribute('aria-expanded',on)};
 $('lb').onclick=()=>{const on=$('lm').hidden;langMenu(on);if(on)$('lm').querySelector('[aria-pressed=true]').focus()};
 $('lm').onclick=e=>{const l=e.target.dataset.l;if(!l)return;try{localStorage.setItem(LKEY,l)}catch(e){}speak(l);langMenu(false);$('lb').focus()};
 addEventListener('pointerdown',e=>{if(!e.target.closest('#lb,#lm'))langMenu(false)});addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('lm').hidden){langMenu(false);$('lb').focus()}});
 /* Starts everything. Keep it last */
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;let last=0;if(still)T=2.4;
-const frame=n=>{const dt=Math.min(.05,(n-last)/1000||0);last=n;if(!still)T+=dt*rate(tune(S.fx)[0],S.fx);else T=2.4;if(test){test.t+=dt;if(test.t>=STEPS[test.i].s)testAt(test.i+1)}else if(demo&&S.on&&!DEV){demo.t+=dt*rate(tune(S.fx)[0],S.fx);demo.r+=dt;if(demo.t>=E.round(S.fx)){demo.t=0;if(!demo.fav||demo.r>=29.5)demoAt(demo.i+1)}}draw();requestAnimationFrame(frame)};
+const frame=n=>{const dt=Math.min(.05,(n-last)/1000||0);last=n;if(!still)T+=dt*rate(tune(S.fx)[0],S.fx);else T=2.4;if(test&&!DEV){test.t+=dt;if(test.t>=(test.p?.1:.5))calPlay(test.i+1)}else if(demo&&S.on&&!DEV){demo.t+=dt*rate(tune(S.fx)[0],S.fx);demo.r+=dt;if(demo.t>=E.round(S.fx)){demo.t=0;if(!demo.fav||demo.r>=29.5)demoAt(demo.i+1)}}draw();requestAnimationFrame(frame)};
 const devText=()=>{if(DEV){$('hl').textContent=tr("tonight's number, speed, intensity, colors and brightness")}};
 if(DEV){for(const e of document.querySelectorAll('.pre'))e.hidden=true;$('rv').hidden=true;$('later').hidden=false;$('hw').hidden=$('prt').hidden=true;poll()}
 if(DEV)$('lic').href='/license';

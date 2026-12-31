@@ -1,17 +1,36 @@
 #pragma once
-// The power meter: volts and amps of whatever runs through its board. Only shows them, on the Advanced page. Nothing acts on them yet.
+// The power meter: volts and amps of whatever runs through its board. It only measures. current_calibration.h and current_monitor.h use what it says.
 
 /*
  * INA226. It measures the tiny voltage over a resistor on its board, so it has to know that resistor: shared.shunt, in tenths of a milliohm.
  * On the 20 A board it should say R002 = 2 milliohm = 20. NOT TRIED with a real one yet.
+ * It is read by a small task of its own, on the other core, every readEvery ms. So neither the lights nor the loop ever wait for it.
+ * The chip averages 4 readings of 1.1 ms by itself, and measures the volts in between: a new number every 9 ms.
+ * Nobody waits for a reading. Whoever wants the current over some time takes meterTotal() before and after, and milliAmpsBetween() says the average.
  */
 constexpr uint8_t MOST_FAILS = 5;
 constexpr uint32_t LOOK_AGAIN = 60000; // ms. For a chip that stopped answering
+static Tune readEvery = {5, 200, 10}; // ms
 struct PowerMeter {
-  uint8_t at = 0;                      // its address, 0 = none
-  int32_t milliVolts = -1, milliAmps = 0, most = 0; // most = since it was plugged in
+  volatile uint8_t at = 0;                      // its address, 0 = none
+  volatile int32_t milliVolts = -1, milliAmps = 0, most = 0; // for people: the average of the last second, and the most since it was plugged in
 };
 static PowerMeter meter;
+
+struct MeterTotal { int64_t sum = 0; uint32_t n = 0; }; // all readings so far, in the chip's own steps
+static MeterTotal meterAll;                      // only inside meterLock
+static portMUX_TYPE meterLock = portMUX_INITIALIZER_UNLOCKED;
+
+static MeterTotal meterTotal() {
+  portENTER_CRITICAL(&meterLock);
+  const MeterTotal t = meterAll;
+  portEXIT_CRITICAL(&meterLock);
+  return t;
+}
+static float milliAmpsBetween(const MeterTotal& a, const MeterTotal& b) { // -1 = there was no reading in between
+  if (a.n == b.n) return -1;
+  return fabsf((float)((double)(b.sum - a.sum) / (uint32_t)(b.n - a.n))) * 25 / max(1, (int)shared.shunt); // steps of 2.5 uV. No minus: the wires may go in either way around
+}
 
 static bool meterGet(uint8_t reg, uint16_t& value) { // big end first
   uint8_t b[2];
@@ -21,6 +40,7 @@ static bool meterGet(uint8_t reg, uint16_t& value) { // big end first
 }
 
 static bool findMeter() {
+  const ChipTurn turn;
   meter.at = 0;
   meter.milliVolts = -1;
   if (!chipsOpen) return false;
@@ -28,7 +48,7 @@ static bool findMeter() {
     uint16_t maker;
     meter.at = address;
     if (chipSend(address, nullptr, 0) && meterGet(0xFE, maker) && maker == 0x5449) { // "TI"
-      const uint8_t setup[] = {0, 0x47, 0x27}; // average of 64 readings, about 7 a second, all the time
+      const uint8_t setup[] = {0, 0x43, 0x27}; // the average of 4, 1.1 ms each, current and volts, all the time
       if (chipSend(address, setup, 3)) return true;
     }
   }
@@ -36,16 +56,50 @@ static bool findMeter() {
   return false;
 }
 
-static void runMeter() {
-  static uint32_t readAt = 0;
+static void readMeter() { // once. Returns how it went only through "meter"
+  static uint32_t lookedAt = 0, secondAt = 0;
   static uint8_t fails = 0;
-  if (!chipsOpen || millis() - readAt < (meter.at ? 1000 : LOOK_AGAIN)) return;
-  readAt = millis();
-  if (!meter.at) { fails = 0; findMeter(); return; }
-  uint16_t shunt, volts;
-  if (!meterGet(1, shunt) || !meterGet(2, volts)) { if (++fails >= MOST_FAILS) { meter.at = 0; meter.milliVolts = -1; } return; }
+  static MeterTotal before;
+  if (!chipsOpen) return;
+  if (!meter.at) { if (millis() - lookedAt >= LOOK_AGAIN) { lookedAt = millis(); fails = 0; findMeter(); } return; }
+  uint16_t shunt = 0, volts = 0;
+  bool ok = meterGet(1, shunt);
+  const bool second = millis() - secondAt >= 1000 || meter.milliVolts < 0;
+  if (ok && second) ok = meterGet(2, volts);
+  if (!ok) { if (++fails >= MOST_FAILS) { fails = 0; lookedAt = millis(); meter.at = 0; meter.milliVolts = -1; } return; }
   fails = 0;
-  meter.milliVolts = volts * 5 / 4;                                     // steps of 1.25 mV
-  meter.milliAmps = abs((int16_t)shunt) * 25 / max(1, (int)shared.shunt); // steps of 2.5 uV. No minus: the wires may go in either way around
-  meter.most = max(meter.most, meter.milliAmps);
+  portENTER_CRITICAL(&meterLock);
+  meterAll.sum += (int16_t)shunt;
+  meterAll.n++;
+  const MeterTotal now = meterAll;
+  portEXIT_CRITICAL(&meterLock);
+  meter.most = max((int32_t)meter.most, (int32_t)(abs((int16_t)shunt) * 25 / max(1, (int)shared.shunt)));
+  if (!second) return;
+  secondAt = millis();
+  meter.milliVolts = volts * 5 / 4; // steps of 1.25 mV
+  const float average = milliAmpsBetween(before, now);
+  if (average >= 0) meter.milliAmps = (int32_t)average;
+  before = now;
 }
+
+#ifdef ESP_PLATFORM
+static void meterTask(void*) {
+  TickType_t last = xTaskGetTickCount();
+  for (;;) {
+    if (!shared.updating) readMeter();
+    if (meter.at) vTaskDelayUntil(&last, max((TickType_t)1, (TickType_t)pdMS_TO_TICKS((int)readEvery)));
+    else { vTaskDelay(pdMS_TO_TICKS(500)); last = xTaskGetTickCount(); }
+  }
+}
+static void runMeter() { // from the loop: starts the task, once there are chips
+  static bool runs = false;
+  if (!runs && chipsOpen) runs = xTaskCreatePinnedToCore(meterTask, "meter", 3072, nullptr, 2, nullptr, 0) == pdPASS;
+}
+#else // the tests have no tasks
+static void runMeter() {
+  static uint32_t at = 0;
+  if (millis() - at < (uint32_t)(int)readEvery) return;
+  at = millis();
+  readMeter();
+}
+#endif

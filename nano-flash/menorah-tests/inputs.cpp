@@ -39,7 +39,7 @@ int main(){
  post({{"ec","0"}});light(20,8*60);assert(bri==255);post({{"ec","1"}});light(20,60);assert(bri==255);light(800,30);
  post({{"ec","0"}});post({{"ec","2"}});assert(!shared.saving);puts("eco ok"); // 2 was dimmer at night
  // ---- while a tool is on, nothing gets lost
- {post({{"md","2"},{"ec","0"}});shared.night=3;pass(23.99*HOUR,60000);AsyncWebServerRequest q;for(int i=0;i<100;i++){q.a={{"t","0"}};server.m.at("POST /tool")(&q);pass(1);}assert(toolOn()&&shared.night==4);pass(12);assert(!toolOn()&&shared.night==4);}
+ {post({{"md","2"},{"ec","0"}});shared.night=3;pass(23.99*HOUR,60000);AsyncWebServerRequest q;for(int i=0;i<100;i++){q.a={{"s","0"},{"n","1"}};server.m.at("POST /tool")(&q);pass(1);}assert(toolOn()&&shared.night==4);pass(12);assert(!toolOn()&&shared.night==4);}
  post({{"md","2"},{"dl","5"},{"ec","1"}});powerLoss(0);assert(shared.nightMode==EVERY_24H&&shared.delay==5&&shared.saving==ECO&&shared.sunLevel==100);
  // ---- demo
  {post({{"md","0"},{"ec","0"},{"night","5"},{"fx","35"},{"c","112233,445566,778899"},{"sm","1"},{"on","1"}});pass(1);bri=255;Segment&seg=strip.s;const auto theme=[&]{return colorText();};
@@ -131,7 +131,7 @@ int main(){
   for(auto&b:std::vector<std::pair<std::string,std::string>>{{"Shop","short"},{std::string(33,'x'),"12345678"},{"Shop",std::string(65,'x')}}){AsyncWebServerRequest r;r.a["wn"]=b.first;r.a["wp"]=b.second;server.m.at("POST /menorah")(&r);assert(r.r.code==400);}pass(2);assert(shared.homeWifi==HOME_ON);
   post({{"reset","1"}});doInitBusses=false;pass(2);assert(shared.homeWifi==HOME_NONE&&saved()=="/");puts("home Wi-Fi ok");}
  // ---- UV sensor and power meter
- {const uint8_t was=shared.night;Wire=Chip();Wire.uvOn=Wire.meterOn=true;Wire.at=0x68;shared.pins[PIN_CLOCK]=-1;findChips();assert(!PINUSED[11]&&uvNow==-1);shared.pins[PIN_CLOCK]=11;findChips();assert(uvFound&&meter.at==0x40&&chipAt==0x68&&Wire.setup==0x4727);
+ {const uint8_t was=shared.night;Wire=Chip();Wire.uvOn=Wire.meterOn=true;Wire.at=0x68;shared.pins[PIN_CLOCK]=-1;findChips();assert(!PINUSED[11]&&uvNow==-1);shared.pins[PIN_CLOCK]=11;findChips();assert(uvFound&&meter.at==0x40&&chipAt==0x68&&Wire.setup==0x4327);
   auto has=[&](const char*t){return get().find(t)!=std::string::npos;};assert(has("\"uv\":-1")&&has("\"mv\":-1"));post({{"sl","0"}});Wire.uv=700123;Wire.light=1500;Wire.volts=9600;Wire.shunt=2720;pass(5);assert(uvNow==700123&&lightNow==300&&has("\"uv\":700123,\"lx\":300,\"mv\":12000,\"ma\":3400,\"mm\":3400"));
   Wire.shunt=-1600&0xFFFF;pass(3);assert(meter.milliAmps==2000&&meter.most==3400);post({{"sr","50"}});pass(3);assert(meter.milliAmps==800);post({{"sr","0"}});assert(shared.shunt==50);menorah.addToConfig(cfg);powerLoss(0);assert(shared.shunt==50);post({{"sr","20"}});
   Wire.meterOn=false;Wire.uvOn=false;pass(20);assert(!uvFound&&!meter.at&&has("\"uv\":-1,\"lx\":-1,\"mv\":-1")&&clockChip);Wire.meterOn=Wire.uvOn=true;pass(70);assert(uvFound&&meter.at&&uvNow==700123); // the plug fell out and is back

@@ -67,6 +67,8 @@ jobs:
           python usermods/menorah/make_page.py check
           cd nano-flash/menorah-tests
           for f in t inputs; do g++ -std=gnu++17 -fsanitize=address,undefined -I. $f.cpp -o /tmp/$f 2>/dev/null; (cd /tmp && ./$f | tail -1); done
+          g++ -std=gnu++17 -O1 -I. current.cpp -o /tmp/current 2>/dev/null
+          for kind in '0 0' '1 0' '0 1'; do /tmp/current $kind | tail -2; done
           g++ -std=gnu++17 -O1 -I. match.cpp -o /tmp/match 2>/dev/null
           /tmp/match | node match.js | tee /tmp/match.txt | tail -1
           grep -q ', 0 not the same' /tmp/match.txt

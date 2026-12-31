@@ -22,7 +22,7 @@ function marks(){
 }
 const reveal=()=>{const r=$('all'),c=r.querySelector('.on');if(c)r.scrollTo({left:c.offsetLeft-r.clientWidth/2+c.clientWidth/2,behavior:still?'auto':'smooth'})};
 const change=(m,fn)=>{const was=[...S.mine];fn();ui();if(m)toast(m,()=>{S.mine=was;ui()})},drop=i=>S.mine.length>1?change(_`Removed ${by[i].name} from My effects`,()=>S.mine=S.mine.filter(v=>v!==i)):toast(tr('Keep at least one effect in the list'),null);
-const run=i=>{test=null;if(SHOW[i])return demoStart(i==='favs');demoStop('colors');S.fx=i;S.tune={};S.on=1;T=0;warm=false;ui()},step=d=>{if(test)return testAt(test.i+d);const k=S.mine.indexOf(demo&&!(demo.fav&&!S.mine.includes('favs'))?demo.fav?'favs':'demo':S.fx),n=S.mine.length;run(S.mine[k<0?(d>0?0:n-1):(k+d+n)%n]);reveal()};
+const run=i=>{test=null;if(SHOW[i])return demoStart(i==='favs');demoStop('colors');S.fx=i;S.tune={};S.on=1;T=0;warm=false;ui()},step=d=>{const k=S.mine.indexOf(demo&&!(demo.fav&&!S.mine.includes('favs'))?demo.fav?'favs':'demo':S.fx),n=S.mine.length;run(S.mine[k<0?(d>0?0:n-1):(k+d+n)%n]);reveal()};
 const mv=(L,v)=>{const[k,d]=v.split(',').map(Number);[L[k],L[k+d]]=[L[k+d],L[k]]};
 /* the two menus. Choices with nothing in them can't be picked. Only written again when something changed, so a menu that is open stays open */
 const chips=()=>{if(kind==='cut'&&!cut.size)kind='all';const menu=(id,L,on,has)=>{const h=L.map(([k,t])=>`<option value="${k}"${has(k)||k===on?'':' disabled'}>${tr(t)}</option>`).join('');if($(id).dataset.h!==h){$(id).innerHTML=h;$(id).dataset.h=h}$(id).value=on},is=(k,c)=>k==='mine'?S.mine.some(i=>c==='all'||by[i].color===c):FX.some(f=>inK(f,k)&&inC(f,c));

@@ -81,6 +81,10 @@ struct Shared {
   volatile bool lockRemotes = false;  // remotes only show in the log
   bool     lockBox = false;           // the buttons on the box do nothing, except the hard reset
 
+  // the current, from branch_watch.h. To react once to each event: remember anomalyCount, and look when it is another number
+  int8_t   anomaly = 0;               // 0 = normal, 1-9 = that branch is gone, from right to left, the shamash is 5. -1 = something is off
+  uint32_t anomalyCount = 0;
+
   volatile HomeWifi homeWifi = HOME_NONE; // home_wifi.h keeps it. The name and password are WLED's own settings
 
   // starting up and saving

@@ -168,6 +168,7 @@ static void resetAll() {
   shared.delay = 0;
   memcpy(shared.lightAt, LIGHT_AT, sizeof(shared.lightAt));
   shared.saving = NO_SAVING;
+  useTunes(nullptr);
   shared.lockRemotes = shared.lockBox = false;
   startMine();
   setPairing(false);
@@ -178,15 +179,21 @@ static void resetAll() {
   const bool noSwitch = shared.pins[PIN_SIZE_SWITCH] < 0;
   memcpy(shared.pins, FACTORY_PINS, sizeof(shared.pins));
   if (noSwitch) shared.pins[PIN_SIZE_SWITCH] = -1; // or an unconnected switch would change the size
-  turnLights(true);
+  wantLights(true);
+}
+
+// Something is different about the current, or normal again. Not saved, a start begins with 0
+static void applyAnomaly(int8_t anomaly) {
+  shared.anomaly = anomaly;
+  shared.anomalyCount++;
 }
 
 static void apply(const Change& c);
 
 static void carryOut(int step) {
   switch (step) {
-    case TURN_ON:     turnLights(true); break;
-    case TURN_OFF:    turnLights(false); break;
+    case TURN_ON:     wantLights(true); break;
+    case TURN_OFF:    wantLights(false); break;
     case BRIGHTER:    if (shared.level < 5) shared.level++; break;
     case DIMMER:      if (shared.level > 0) shared.level--; break;
     case NEXT_NIGHT:  shared.night = (shared.night + 1) % 9; shared.showNight.start(2000); break;
@@ -205,6 +212,7 @@ static void carryOut(int step) {
     case SAVING_OFF:      shared.saving = NO_SAVING; break;
     case SAVING_ECO:      shared.saving = ECO; break;
     case HARD_RESET: { Change c; c.reset = true; apply(c); shared.flash.start(5000); return; } // the same as on the Advanced page
+    case MEASURE:         startCalibration(); return;
     case NEXT_IN_DEMO: if (shared.demo) { if (!shared.favorites) playNext(); else if (!playFavorite()) endDemo(true, true); lightsChanged(); } return; // not saved: that would wear out the memory chip
     case NIGHT_PASSED: // the timer. The delay was only for the first time
       if (shared.nightMode != EVERY_24H) return;
@@ -221,7 +229,7 @@ static void carryOut(int step) {
     case DATE_SAYS:
       if (shared.nightMode != BY_DATE || !knowsDate()) return;
       shared.night = nightByDate(localMinutes());
-      if (step == CANDLE_TIME) { if (toolOn()) wasOff = false; else turnLights(true); }
+      if (step == CANDLE_TIME) wantLights(true);
       break;
     case STARTS_DARK: shared.dark = true; return;
     case SUNRISE:     shared.dark = false; return;
@@ -232,7 +240,7 @@ static void carryOut(int step) {
 
 static void apply(const Change& c) {
   const bool setup = c.reset || c.size >= 0 || c.hasShape || c.strip >= 0 || c.white >= 0 || c.skip >= 0 || c.limit >= 0 || c.hasAdjust || c.hasPins;
-  if (setup) endTool(); // it starts again by itself, on the new lines
+  if (setup) { endTool(); restartCalibration(); } // a tool starts again by itself, on the new lines
   if (c.reset) resetAll();
   if (c.size >= 0 && c.size != shared.size) useSize(c.size);
   if (c.hasShape && shared.size < ONE_BRANCH) changeShape(c.shape);
@@ -270,8 +278,9 @@ static void apply(const Change& c) {
   if (c.lockBox >= 0) shared.lockBox = c.lockBox;
   if (c.sunLevel >= 0) shared.sunLevel = c.sunLevel;
   if (c.shunt > 0) shared.shunt = c.shunt;
+  if (c.hasTunes) useTunes(c.tune);
   if (c.wifi > 0) joinHomeWifi(c.wifiName, c.wifiPass);
   else if (!c.wifi) leaveHomeWifi();
-  if (c.on >= 0) { if (toolOn()) wasOff = !c.on; else turnLights(c.on > 0); } // while counting: for afterwards
+  if (c.on >= 0) wantLights(c.on > 0);
   changed();
 }

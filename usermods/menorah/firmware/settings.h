@@ -159,6 +159,29 @@ static bool readLightAt(const char* text, uint16_t* to) {
   return true;
 }
 
+// The numbers of the current check, as "1,100,40,...". The page has the same order, see js/current.js. New ones only at the end
+static Tune* const TUNE[] = {&measureAtStart, &stepTime, &settleTime, &idleTime, &readEvery, &meterLag, &watchLeast, &watchPercent, &watchClear, &watchSteady, &watchUnsure, &watchThere, &watchOwn};
+static_assert(sizeof(TUNE) / sizeof(TUNE[0]) == TUNES, "TUNES in requests.h");
+static String tunesText() {
+  String text;
+  char part[8];
+  for (const Tune* t : TUNE) { snprintf(part, sizeof(part), "%s%u", text.length() ? "," : "", t->value); text += part; }
+  return text;
+}
+static bool readTunes(const char* text, uint16_t* to) { // all of them and all possible, or nothing
+  uint16_t v[TUNES];
+  for (int i = 0; i < TUNES; i++) {
+    char* end;
+    const long n = strtol(text, &end, 10);
+    if (end == text || !TUNE[i]->allows(n) || *end != (i < TUNES - 1 ? ',' : 0)) return false;
+    v[i] = n;
+    text = end + 1;
+  }
+  memcpy(to, v, sizeof(v));
+  return true;
+}
+static void useTunes(const uint16_t* v) { for (int i = 0; i < TUNES; i++) TUNE[i]->value = v ? v[i] : TUNE[i]->start; } // nullptr = as on a new menorah
+
 static void saveSettings(JsonObject& root) {
   if (shared.started) {
     shared.effect = nowOn();
@@ -178,6 +201,7 @@ static void saveSettings(JsonObject& root) {
   top[F("saving")] = shared.saving;
   top[F("sunLevel")] = shared.sunLevel;
   top[F("shunt")] = shared.shunt;
+  top[F("current")] = tunesText();
   top[F("lockRemotes")] = (bool)shared.lockRemotes;
   top[F("lockBox")] = shared.lockBox;
   top[F("theme")] = colorText(true);
@@ -221,6 +245,8 @@ static bool loadSettings(JsonObject& root) { // false = something was missing, s
   useShape(shape);
   if (getJsonValue(top[F("mine")], text)) { const uint8_t n = readMine(text.c_str(), shared.mine); if (n) shared.mineCount = n; } else ok = false;
   if (getJsonValue(top[F("cal")], text)) readAdjust(text.c_str(), shared.adjust); else ok = false;
+  uint16_t tunes[TUNES];
+  if (getJsonValue(top[F("current")], text) && readTunes(text.c_str(), tunes)) useTunes(tunes); else ok = false;
   if (getJsonValue(top[F("paired")], text)) setPaired(readPaired(text.c_str())); else ok = false;
   if (!getJsonValue(top[F("pins")], text) || !readPins(text.c_str(), shared.pins)) ok = false; // the ones from before stay, at first the factory pins
   uint32_t color[6];

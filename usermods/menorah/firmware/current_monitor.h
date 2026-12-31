@@ -1,0 +1,85 @@
+#pragma once
+// Input: the current. For every frame it works out what the lights should take, reads what they do take, and leaves both as a request. It decides nothing, branch_watch.h does.
+
+/*
+ * Should: the pixels just before they go out, times the table of current_calibration.h. The same corrections as WLED: for the eye, for the white LED, and its power limiter.
+ * Does: the average of all readings since the frame before, power_meter.h. The meter runs by itself, so nothing here waits for it.
+ * The meter is late: the data takes 5 ms to get to the LEDs, then it averages over 9 ms, and it is read every 10. So what came in since the frame before belongs to the one
+ * that was lit then, and partly to the one before that. meterLag = how late, in ms. The prediction is the mix of those one or two frames.
+ * Nothing is left while there is no table, no meter, or the lights are off.
+ */
+static Tune meterLag = {0, 60, 15}; // ms
+
+struct Predicted { float part[SECTIONS], total; uint32_t at; }; // mA: what each section takes on top of idle. at = when the frame went out
+static Predicted framesBack[4];
+static uint32_t framesSeen = 0;     // in a row
+static CurrentReading lastReading;  // for the page
+
+static void predict(Predicted& p) {
+  const bool white = hasWhite();
+  const float bright = strip.getBrightness() / 255.0f;
+  uint8_t ch[COLORS];
+  channelsOf(RGBW32(255, 255, 255, 0), white, ch);
+  const float bulbFull = ch[0] + ch[1] + ch[2] + ch[3];
+  p.at = millis();
+  p.total = 0;
+  for (int k = 0; k < SECTIONS; k++) {
+    p.part[k] = 0;
+    const int line = lineFor(k);
+    if (line < 0) continue;
+    const unsigned leds = countOf(shared.model, line, shared.adjust);
+    unsigned i = lineFirst[line];
+    uint32_t sum[COLORS] = {0}, highest = 0, bulb = 0;
+    if (bulbOf(shared.model, line, shared.adjust)) {
+      channelsOf(strip.getPixelColorNoMap(i++), white, ch);
+      bulb = ch[0] + ch[1] + ch[2] + ch[3];
+      highest = max(ch[0], max(ch[1], ch[2]));
+    }
+    for (const unsigned end = i + leds; i < end; i++) {
+      const uint32_t c = strip.getPixelColorNoMap(i);
+      if (!c) continue;
+      channelsOf(c, white, ch);
+      for (int q = 0; q < COLORS; q++) sum[q] += ch[q];
+      highest += max(ch[0], max(ch[1], ch[2]));
+    }
+    float mA = bulb / bulbFull * currents.bulb[k];
+    for (int q = 0; q < COLORS; q++) mA += sum[q] / (255.0f * leds) * currents.branch[k][q];
+    p.part[k] = mA * bright * limiterOf(busOf(line), bulb + sum[0] + sum[1] + sum[2] + sum[3], highest, white);
+    p.total += p.part[k];
+  }
+}
+
+static void monitorFrame() { // right before the frame goes out
+  static MeterTotal before;
+  static float live = 0;
+  if (!meter.at || shared.oneStrip || shared.rebuild || !currentsFit()) { framesSeen = 0; return; }
+  if (framesSeen && millis() - framesBack[(framesSeen - 1) & 3].at > 200) framesSeen = 0; // there was a pause: the lights were off, or the calibration ran
+  predict(framesBack[framesSeen & 3]);
+  const MeterTotal now = meterTotal();
+  if (!framesSeen) before = now;
+  const float mA = milliAmpsBetween(before, now);
+  if (mA >= 0) { live = mA; before = now; }
+  if (++framesSeen <= 4) return; // the first ones after a pause
+  // the readings are from the time between the last two frames, but meterLag earlier. Every frame counts for as long as it was lit in that time
+  CurrentReading r;
+  const Predicted* f[4]; // the newest first
+  for (int i = 0; i < 4; i++) f[i] = &framesBack[(framesSeen - 1 - i) & 3];
+  const int32_t length = f[0]->at - f[1]->at;
+  float share[4] = {0}, all = 0;
+  for (int i = 1; i < 4; i++) { // in ms before the newest frame: this one was lit from "from" to "to", the readings are from meterLag + length to meterLag
+    const int32_t from = f[0]->at - f[i]->at, to = f[0]->at - f[i - 1]->at;
+    all += share[i] = max((int32_t)0, min(from, (int32_t)meterLag + length) - max(to, (int32_t)meterLag));
+  }
+  if (all <= 0) { share[1] = all = 1; }
+  r.swing = max(f[1]->total, max(f[2]->total, f[3]->total)) - min(f[1]->total, min(f[2]->total, f[3]->total));
+  r.predicted = currents.idle;
+  for (int k = 0; k < SECTIONS; k++) {
+    for (int i = 1; i < 4; i++) r.part[k] += f[i]->part[k] * share[i] / all;
+    r.predicted += r.part[k];
+  }
+  r.frame = framesSeen;
+  r.at = millis();
+  r.live = live;
+  lastReading = r;
+  leaveReading(r);
+}

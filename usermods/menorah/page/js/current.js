@@ -1,0 +1,23 @@
+/* Advanced: the current. Measures what every bulb and branch takes, one by one, and shows whether the menorah takes what it should */
+/* the same order as firmware/current_calibration.h: right to left, the shamash in the middle. p = pass: 0 all dark, 1 bulbs, 2-5 red, green, blue and the white LED. s = section.
+   The menorah runs it by itself and says which step is lit (cl), the page only shows it. The preview plays it here. test = the step that is lit, null = it doesn't run */
+const R2L=[8,7,6,5,9,4,3,2,1,0],PASS=[null,null,['red',[255,0,0]],['green',[0,255,0]],['blue',[0,0,255]],['white',W3]];
+const calSteps=()=>{const L=R2L.filter(i=>SEC[i].L.length);return[{p:0,s:0},...L.filter(i=>SEC[i].bulb).map(s=>({p:1,s})),...[2,3,4,...([4,5,6,8].includes(S.st)?[5]:[])].flatMap(p=>L.map(s=>({p,s})))]};
+const calName=t=>!t.p?tr('All dark, for the idle current'):t.p===1?_`Bulb of ${t.s===4||t.s===9?tr('the shamash'):SEC[t.s].n}`:_`${SEC[t.s].n} in ${tr(PASS[t.p][0])}`;
+const calPlay=i=>{const L=calSteps();if(i>=L.length){test=null;note=tr('Measured');clearTimeout(nt);nt=setTimeout(()=>{note='';ui()},4000)}else test={...L[i],i,t:0};ui()};
+$('st').onclick=async()=>{if(test)return;log('system',tr('Measuring the current'));if(!DEV){demoStop();return calPlay(0)}try{await ask({method:'POST',body:new URLSearchParams({measure:1})})}catch(e){toast(tr(LOST),null)}};
+$('dst').onclick=()=>{demoStop();ui()};
+/* the numbers, in the order of TUNE in firmware/settings.h, with the same limits: name, least, most, factory */
+const TUNE=[['Measure at every start, 1 = yes, 0 = no',0,1,1],['Time for each step, ms',50,2000,100],['Of that, time to settle, ms',10,1000,40],['Time for all dark, ms',100,5000,500],['Read the power meter every, ms',5,200,10],['How late the power meter is, ms',0,60,15],
+['A smaller difference is normal, mA',10,5000,60],['Or this much of the total, %',0,50,3],['Two branches differ at least, mA',5,5000,25],['It has to last, ms',50,10000,600],['Look for the branch at most, ms',200,60000,3000],['A branch takes at least, mA',1,1000,30],['Idle current of the box itself, mA',0,2000,100]];
+/* cur = from poll() in connection.js. an = the anomaly: 0 normal, 1-9 that branch is gone, from the right, 5 = shamash, -1 something is off. li, pr = what it takes and what it should, mA, -1 = not known. cm = counts the measurements, cv = 1: the last one fits this menorah */
+let cur={an:0,ac:0,li:-1,pr:-1,cm:0,cv:0},table=null,tableOf='';
+const amps=v=>num1(v/1000,2),place=n=>n===5?tr('the shamash'):_`night ${n<5?n:n-1}`;
+const curUi=()=>{const c=cur,bad=c.an!==0;$('cu1').className=bad?'warn':'soft';$('cu1').textContent=!DEV?tr('Only on the menorah itself'):sense.mv<0?tr('No power meter found, so nothing is measured. The button still lights everything one by one.'):!c.cv?tr('There is no measurement that fits this menorah yet. Press 1. Measure the current, above.'):
+    (c.an>0?_`Branch ${c.an} from the right is gone: ${place(c.an)}.`:bad?tr('Something is off, but it is not one missing branch.'):tr('Normal.'))+(c.li<0?'':' '+_`The menorah takes ${amps(c.li)} A and should take ${amps(c.pr)} A.`);
+  const T=c.cv&&table?.ok?table:null;$('cu2').hidden=!T;if(T)$('cu2').innerHTML=`<table><tr><th>mA</th>${['Bulb','Red','Green','Blue',...(T.white?['White']:[])].map(n=>`<th>${tr(n)}</th>`).join('')}</tr>${T.rows.map(r=>`<tr><th>${SEC[r[0]]?.n||r[0]}</th>${r.slice(1,T.white?6:5).map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</table><p class="soft">${_`All dark it takes ${T.idle} mA. The rest comes on top of that.`}</p>`;
+  const v=S.tunes.split(',');for(const e of document.querySelectorAll('[data-tu]'))if(e!==document.activeElement)e.value=v[e.dataset.tu];$('cu4').disabled=S.tunes===TUNES0};
+const tuneRows=()=>{$('cu3').innerHTML=TUNE.map((t,i)=>`<label class="cq"><span>${tr(t[0])}</span><input data-tu="${i}" type="text" inputmode="numeric" autocomplete="off"></label>`).join('')};
+$('cu3').onchange=e=>{const i=+e.target.dataset.tu,[,a,b]=TUNE[i],t=e.target.value.trim(),v=+t;e.target.blur();if(t===''||!(v>=a&&v<=b&&v%1===0))toast(_`Use a whole number from ${a} to ${b}`,null);else{const L=S.tunes.split(',');L[i]=v;S.tunes=L.join()}ui()};
+$('cu4').onclick=()=>{const was=S.tunes;S.tunes=TUNES0;ui();toast(tr('Factory numbers are back'),()=>{S.tunes=was;ui()})};
+const curTake=(c,cl)=>{const[p,s]=cl?cl.split(':').map(Number):[],was=test?test.p+':'+test.s:'';test=cl?{p,s}:null;const k=c.cm+':'+c.cv,moved=JSON.stringify(c)!==JSON.stringify(cur);cur=c;if(k!==tableOf&&c.cv){tableOf=k;ask({},'/currents').then(t=>{table=JSON.parse(t);curUi()}).catch(()=>{tableOf=''})}if(was!==cl)setTimeout(ui);else if(moved)curUi()};

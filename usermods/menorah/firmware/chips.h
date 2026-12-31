@@ -9,13 +9,26 @@
 static bool chipsOpen = false;
 static bool findClock(), findUv(), findMeter();
 
+// The power meter is read by a task of its own, so only one at a time may use the wires. Nobody holds them for longer than one question, about half a millisecond
+#ifdef ESP_PLATFORM
+static SemaphoreHandle_t chipMutex = nullptr; // findChips() makes it, before there is that task
+struct ChipTurn {
+  ChipTurn() { if (chipMutex) xSemaphoreTakeRecursive(chipMutex, portMAX_DELAY); }
+  ~ChipTurn() { if (chipMutex) xSemaphoreGiveRecursive(chipMutex); }
+};
+#else
+struct ChipTurn { ChipTurn() {} };
+#endif
+
 static bool chipSend(uint8_t address, const uint8_t* bytes, int n) {
+  const ChipTurn turn;
   Wire.beginTransmission(address);
   for (int i = 0; i < n; i++) Wire.write(bytes[i]);
   return Wire.endTransmission() == 0;
 }
 static bool chipSet(uint8_t address, uint8_t reg, uint8_t value) { const uint8_t both[] = {reg, value}; return chipSend(address, both, 2); }
 static bool chipGet(uint8_t address, uint8_t reg, uint8_t* to, int n) {
+  const ChipTurn turn;
   if (!chipSend(address, &reg, 1) || Wire.requestFrom((int)address, n) != n) return false;
   for (int i = 0; i < n; i++) to[i] = Wire.read();
   return true;
@@ -27,6 +40,10 @@ static void findChips() {
   const int8_t a = shared.pins[PIN_CLOCK], b = shared.pins[PIN_CLOCK + 1];
   if (a == triedSda && b == triedScl) return;
   triedSda = a; triedScl = b;
+#ifdef ESP_PLATFORM
+  if (!chipMutex) chipMutex = xSemaphoreCreateRecursiveMutex();
+#endif
+  const ChipTurn turn;
   auto letGo = [&]() {
     if (sda < 0) return;
     Wire.end();

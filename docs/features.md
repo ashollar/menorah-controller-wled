@@ -469,13 +469,29 @@ Changes from the remote or another phone show on every open page within about ha
 
 **Right when:** Press a remote button with 2 phones open: both update within half a second.
 
-### Self-test
+### Measure the current
 
-**Decided** · In firmware · Waits on: Next flash, 9 branches
+**Decided** · Written, not on the board yet · Waits on: Power meter, 9 branches
 
-On the Advanced page, first of the calibration tools. Lights each bulb alone, then each branch alone in red, green, blue and white, left to right. The page names what should be lit. S3 and S4 step back and forward. The 4 strips in a branch light together, since they share one data line.
+Asked for Dec 31, in place of the self-test. First of the calibration tools on the Advanced page, and at every start by itself if there is a power meter. All dark for half a second, then each bulb alone, then each branch alone in red, green and blue, and white if the strip has a white LED. From right to left, the shamash in its place in the middle, about 0.1 seconds each, 4.5 seconds together on the 10 ft. Then the lights go on as they were set. The 10 ft top and stem are two steps, because the top can be gone without the stem. The table (idle, every bulb, every branch in every color) is saved on the chip and shows on the Advanced page. Without a power meter the start skips it, and the button only lights everything.
 
-**Right when:** Unplug one bulb and one strip: a new person spots both. Settings are the same afterwards.
+**In the code:** `firmware/current_calibration.h`, `page/js/current.js`.
+
+**Right when:** The table hardly changes from one start to the next. Unplug a bulb and a strip: a new person spots both.
+
+### Current check
+
+**Decided** · Written, not on the board yet · Waits on: Power meter, 9 branches
+
+Asked for Dec 31. For every frame the menorah works out what the picture should take, from its pixels and the table, and compares it with what it takes. The meter runs on its own, no frame waits for it. The part that measures decides nothing. Another part decides: 0 = normal, 1 to 9 = that branch is gone, from right to left, the shamash is 5, -1 = something is off but it isn't one branch. It leaves that as a request only when it changes, so a message in the app can come once for each time. Now it only shows on the Advanced page and in the log.
+
+How it knows which branch: exactly the part of that branch is missing, frame after frame. Two branches of the same length that show the same can't be told apart by the total, so on a picture that is the same on both sides it says -1 until the picture differs. A branch that was missing at the start already is found too, because it takes nothing in the table.
+
+Tried on a made-up menorah with uneven strips, noise and a late meter (`nano-flash/menorah-tests/current.cpp`): no false alarm with any effect, and never the wrong branch in 648 tries. With one effect standing it found the branch in 6 of 10 within 12 seconds, and said -1 for nearly all others. With an effect that changes every 5 seconds it found all of them, mostly within 12 seconds. A real menorah will be worse, so all thresholds can be changed on the Advanced page.
+
+**In the code:** `firmware/current_monitor.h` measures, `firmware/branch_watch.h` decides, `firmware/power_meter.h` reads the chip.
+
+**Right when:** Take off each branch once while the demo runs: it names the right one. A whole evening without a false alarm.
 
 ### Line up the lights (calibration)
 
@@ -489,7 +505,7 @@ On the Advanced page. For each of the 10 sections (9 on the 6 ft): move the ligh
 
 **Decided** · In firmware · Waits on: Next flash
 
-A page of its own, opened from the bottom of Settings, with a warning on top. Only for factory settings and technical things, decided Dec 30. Holds the log, calibration tools (self-test, count LEDs, line up the lights), menorah size, strips, technical settings, pinout, export setup and hard reset. The menorah stays in view. The phone's back button works.
+A page of its own, opened from the bottom of Settings, with a warning on top. Only for factory settings and technical things, decided Dec 30. Holds the log, calibration tools (measure the current, count LEDs, line up the lights), the current check, menorah size, strips, technical settings, pinout, export setup and hard reset. The menorah stays in view. The phone's back button works.
 
 **Right when:** Opens and goes back to the same spot on iPhone and Android.
 

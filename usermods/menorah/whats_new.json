@@ -1,8 +1,8 @@
 {
   "next": {
-    "en": ["New effect: Ball pit", "The menorah keeps a log on its chip, to find out what went wrong. Download it from Settings", "In Advanced: install any version, also test builds", "Favorites: plays all your starred effects, one after another", "For the new box: UV sensor, power meter and clock chip, and the strips lose power when the lights are off"],
-    "he": ["אפקט חדש: בריכת כדורים", "החנוכייה שומרת יומן בשבב שלה, כדי לגלות מה השתבש. אפשר להוריד אותו מההגדרות", "במתקדם: התקנת כל גרסה, גם גרסאות ניסיון", "מועדפים: מציג את כל האפקטים שסימנתם בכוכב, בזה אחר זה", "לתיבה החדשה: חיישן UV, מד חשמל ושבב שעון, והפסים מנותקים מהחשמל כשהאורות כבויים"],
-    "zh": ["新效果：海洋球", "烛台在芯片上保存日志，便于查找问题。可在设置中下载", "高级页面：可安装任意版本，包括测试版本", "收藏：逐个播放您加星的所有效果", "新控制盒：紫外线传感器、功率计和时钟芯片，关灯时灯带断电"]
+    "en": ["New effect: Ball pit", "Measures every bulb and branch at the start, and notices when a branch comes off (needs the power meter)", "The menorah keeps a log on its chip, to find out what went wrong. Download it from Settings", "In Advanced: install any version, also test builds", "Favorites: plays all your starred effects, one after another", "For the new box: UV sensor, power meter and clock chip, and the strips lose power when the lights are off"],
+    "he": ["אפקט חדש: בריכת כדורים", "מודד כל נורה וקנה בהפעלה, ומבחין כשקנה מתנתק (דורש מד חשמל)", "החנוכייה שומרת יומן בשבב שלה, כדי לגלות מה השתבש. אפשר להוריד אותו מההגדרות", "במתקדם: התקנת כל גרסה, גם גרסאות ניסיון", "מועדפים: מציג את כל האפקטים שסימנתם בכוכב, בזה אחר זה", "לתיבה החדשה: חיישן UV, מד חשמל ושבב שעון, והפסים מנותקים מהחשמל כשהאורות כבויים"],
+    "zh": ["新效果：海洋球", "启动时测量每个灯泡和灯臂，并能发现脱落的灯臂（需要功率计）", "烛台在芯片上保存日志，便于查找问题。可在设置中下载", "高级页面：可安装任意版本，包括测试版本", "收藏：逐个播放您加星的所有效果", "新控制盒：紫外线传感器、功率计和时钟芯片，关灯时灯带断电"]
   },
   "0.5.4": {
     "en": ["The message about a new version shows up sooner"],

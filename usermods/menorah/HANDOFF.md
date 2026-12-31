@@ -50,7 +50,7 @@ The firmware is one add-on in parts, in firmware/. How they work together (Aharo
 - Nobody tells the button lights or the bulbs to change. buttons.h and bulbs.h read shared.h every time and show what it says. Something that shows for a moment, like the delay number on the bulbs, is an Until in shared.h that ends by itself. An empty clock battery goes before the normal button light.
 - saving.h: eco. clock.h: what time it is, set by the phone each time the page opens.
 - apply.h is the one place that carries requests out and changes what the owner set.
-- The lights read shared.h: effects/ (the same three files as the page: patterns, moving, own_colors, _shared.h has what they all use, effect_table.h is the list), bulbs.h (dimming and the 9 bulbs), tools.h (Count LEDs, self-test, line up).
+- The lights read shared.h: effects/ (the same three files as the page: patterns, moving, own_colors, _shared.h has what they all use, effect_table.h is the list), bulbs.h (dimming and the 9 bulbs), tools.h (Count LEDs, line up).
 - settings.h: saving and loading. lines.h: the data lines in WLED. shape.h, led_map.h: sizes and where every LED is. wiring.h: strip types and factory pins. home_wifi.h: joining the customer's Wi-Fi. portal.h: the Wi-Fi pop-up.
 - menorah.cpp only starts the parts and gives each its turn.
 Technical numbers are settings, not code. The page part is js/technical.js.
@@ -58,6 +58,7 @@ Technical numbers are settings, not code. The page part is js/technical.js.
 - Strip type, color order, white, skipped LEDs and power limit live in WLED's own LED settings. lines.h writes them there and reads them back.
 - A counted section keeps its number of LEDs when the shape changes.
 - Not a setting yet, because nothing uses it: bulb type (dimmable or not).
+- The current (Dec 31), four files in a row: power_meter.h reads the chip in a task of its own (the only one we have, so chips.h has a lock for the two wires), current_calibration.h makes the table, current_monitor.h leaves live and predicted current with every frame (leaveReading, only the newest is kept), branch_watch.h decides and leaves the anomaly (leaveAnomaly) when it changes. apply.h puts it in shared.anomaly and counts it in shared.anomalyCount: a new part that wants to react, remembers the count. The numbers on the Advanced page are Tunes (tunables.h), each next to the code that uses it, the list and its order are TUNE in settings.h and in js/current.js. New ones only at the end. current.cpp in the tests is a made-up menorah to try thresholds on: numbers after it are size, white LEDs, seed, rounds.
 - The log on the chip (logbook.h, Dec 31): 4.3.2.1/logbook, or the button Download the log in Settings. It only watches: the shared values, and what the loop just carried out. leave() takes who asked for it, only for this log. Something new that can happen all day needs a Budget there. A crash is one line with numbers. To turn them into lines of code: firmware.elf.gz of the same version (next to every release since 0.5.5, or in the test build's files), unzip it, then xtensa-esp32s3-elf-addr2line -pfiaC -e firmware.elf and the numbers. That tool is in .platformio/packages on a computer that built once.
 - Two wires for three chips (chips.h): DS3231, LTR390, INA226. Each chip has its own file and is found by its address. A new chip: one file with a find function, and a call in findChips().
 - power_switch.h: the MOSFET is WLED's relay with our pin. holdData() stops the data before it.
@@ -117,6 +118,7 @@ Aharon's prototype will tell most of these.
 - Building an exported setup into the firmware as a preset. Waits for the first real file.
 - Effects as files, QR codes, the update page and the homepage on the store.
 ### Written, never tried on a menorah
+- The current check: the calibration at the start, whether prediction and meter agree, and every threshold in branch_watch.h. First thing to look at with a real meter: the two numbers on the Advanced page (takes and should take) during a few effects. If they are always apart by the same part, WLED's power limit or the resistor is wrong. If only in quick effects, change "How late the power meter is".
 - Any version on the Advanced page: every run of the build bot on next without a version number replaces the release "beta" and calls itself beta- and the commit. The homepage bot puts it and the 25 newest releases in update/all/, the list is update/all.json. The menorahs look there: don't move it.
 - The log on the chip: that it survives a power loss, and what it says after a real crash.
 - Everything in the firmware on next. It is on the board, nothing of it is confirmed yet.

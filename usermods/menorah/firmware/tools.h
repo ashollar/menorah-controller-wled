@@ -1,18 +1,16 @@
 #pragma once
-// Count LEDs, self-test and line up the lights: what the page asked for, and lighting it
+// Count LEDs and line up the lights: what the page asked for, and lighting it
 
 /*
  * The tools on the Advanced page light the real strips, whatever the lights were doing. Settings are not touched.
  * POST /tool  s=8&n=20    Count LEDs: the first 20 of section 8
- *             t=12        Self-test, step 12. 0-8 = one bulb, then 4 steps for each arm: red, green, blue, white
  *             s=8&v=...   Line up the lights: a level line on the whole menorah, section 8 in yellow. v = the settings being tried, see readAdjust
  *             nothing     stop
  * The page repeats this every 2 seconds. If it goes quiet, the menorah goes back to normal by itself.
  * While counting or lining up, the section's line is made longer than its set length, so a longer strip works too. That is never saved.
  */
 constexpr uint32_t TOOL_TIMEOUT = 10000;
-constexpr int TEST_STEPS = 9 + 9 * 4;
-enum ToolKind : uint8_t { NO_TOOL, COUNT, TEST, LINE_UP };
+enum ToolKind : uint8_t { NO_TOOL, COUNT, LINE_UP };
 struct Tool { uint8_t kind = NO_TOOL; int8_t section = 0; uint16_t n = 0; uint32_t at = 0; };
 static Tool toolAsked;                  // set by the request, carried out by the loop
 static Adjust triedAsked[SECTIONS];     // for LINE_UP
@@ -97,7 +95,7 @@ static void runTool() {
   if (!t.kind) endTool();
   else {
     if (!toolOn()) startTool();
-    if (t.kind == TEST) stretch(-1); else aim(t.section);
+    aim(t.section);
     tool = t;
   }
   stateChanged = true;
@@ -116,16 +114,6 @@ static void drawTool() {
     for (unsigned i = 0; i < n; i++) {
       const unsigned k = i < countFrom ? 0 : i - countFrom + 1;
       strip.setPixelColor(i, k == 0 || k > tool.n ? BLACK : k == tool.n ? RGBW32(255, 0, 0, 0) : k % 10 ? RGBW32(110, 110, 110, 0) : RGBW32(0, 60, 255, 0));
-    }
-    return;
-  }
-  if (tool.kind == TEST) { // one bulb, or one arm in one color. A test strip on the bench stands in for every arm
-    const uint32_t color[4] = {RGBW32(255, 0, 0, 0), RGBW32(0, 255, 0, 0), RGBW32(0, 0, 255, 0), white};
-    const bool bulbs = tool.n < 9;
-    const int arm = bulbs ? tool.n : (tool.n - 9) / 4;
-    for (unsigned i = 0; i < n; i++) {
-      const bool bulb = shared.oneStrip ? shared.bulbFirst && i == 0 : pixels[i].bulb, mine = shared.oneStrip || pixels[i].arm == arm;
-      strip.setPixelColor(i, !mine || bulb != bulbs ? BLACK : bulbs ? white : color[(tool.n - 9) % 4]);
     }
     return;
   }

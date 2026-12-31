@@ -11,11 +11,15 @@
  *                          Only in GET: uv and lx = UV and lux, -1 = no sensor, mv and ma = the power meter, mv -1 = none, mm = the most mA since it was plugged in
  *                          dm = 1 starts the demo, 0 stops it. In GET it is which effect of the round is on, 0 = no demo. df = 1 with it: Favorites, only My effects. fx is always the effect that shows
  *                          wn = join this Wi-Fi, wp = its password. wn empty = forget it. In GET: see home_wifi.h, the password never comes back
+ *                          measure = 1 runs the calibration of the current, tu = its numbers, in the order of settings.h
+ *                          Only in GET: cl = the step of it that is lit, pass:section, empty = it doesn't run. an = the anomaly, ac = how many there were, see shared.h.
+ *                          li and pr = what the lights take and what they should, mA, -1 = not known. cm = counts the calibrations, cv = 1 if the last one still fits
  *                          pairing 1 = add the next remote that presses ON, 0 = stop waiting
  * GET  /updating           how much of an update the menorah has written, 0-100. -1 = none is coming in
  * GET  /log?after=N        remote presses after number N. "lg" in /menorah is the newest number
  * GET  /logbook            the log on the chip, as a text file. See logbook.h
- * POST /tool               self-test, Count LEDs and Line up the lights, see above
+ * GET  /currents           the table of the last calibration, in mA. See currentsText()
+ * POST /tool               Count LEDs and Line up the lights, see above
  * The Advanced page's own settings go through /menorah too: ft 6 or 10, sh = the shape, cal, pins, reset=1,
  * and the strips: st = type, co = color order 0-5, wh = white LEDs 0-2, sp = LEDs to skip, mx = mA for a line
  * Requests arrive on another task, so they only leave a change, see requests.h.
@@ -28,6 +32,7 @@ static int numberIn(AsyncWebServerRequest* request, const char* name, int low, i
 
 static void receiveChange(AsyncWebServerRequest* request) {
   if (request->hasArg("tm")) { const int zone = request->hasArg("tz") ? atoi(request->arg("tz").c_str()) : (int)NO_ZONE; if (zone >= -720 && zone <= 840) phoneZone = zone; phoneTime = strtoul(request->arg("tm").c_str(), nullptr, 10); return sendFresh(request, 200, "text/plain", "ok"); } // always sent by itself
+  if (request->hasArg("measure")) { leave(MEASURE, BY_PAGE); return sendFresh(request, 200, "text/plain", "ok"); } // always sent by itself too
   Change c;
   portENTER_CRITICAL(&requestLock);
   if (changeWaiting) c = change; // the loop hasn't got to the last one yet: add to it
@@ -45,6 +50,7 @@ static void receiveChange(AsyncWebServerRequest* request) {
   if ((v = numberIn(request, "lb", 0, 1)) >= 0) c.lockBox = v;
   if ((v = numberIn(request, "sl", 0, 60000)) >= 0) c.sunLevel = v;
   if ((v = numberIn(request, "sr", 1, 1000)) >= 0) c.shunt = v;
+  if (request->hasArg("tu") && readTunes(request->arg("tu").c_str(), c.tune)) c.hasTunes = true;
   if ((v = numberIn(request, "fx", 1, MAX_NUMBER)) >= 0 && canShow(v)) c.effect = v;
   if ((v = numberIn(request, "dm", 0, 1)) >= 0) { c.demo = v; c.favorites = numberIn(request, "df", 0, 1) == 1; }
   if ((v = numberIn(request, "sx", 0, 255)) >= 0) c.speed = v;
@@ -88,9 +94,8 @@ static void sendUpdating(AsyncWebServerRequest* request) {
 static void receiveTool(AsyncWebServerRequest* request) {
   Tool t;
   Adjust tried[SECTIONS];
-  const int step = numberIn(request, "t", 0, TEST_STEPS - 1), section = numberIn(request, "s", 0, SECTIONS - 1);
-  if (step >= 0) { t.kind = TEST; t.n = step; }
-  else if (section >= 0) {
+  const int section = numberIn(request, "s", 0, SECTIONS - 1);
+  if (section >= 0) {
     t.kind = request->hasArg("v") ? LINE_UP : COUNT;
     t.section = section;
     t.n = max(0, numberIn(request, "n", 0, COUNT_MAX));
@@ -120,11 +125,13 @@ static void sendHomepage(AsyncWebServerRequest* request) {
   request->send(r);
 }
 
+static void sendCurrents(AsyncWebServerRequest* request) { sendFresh(request, 200, "application/json", currentsText().c_str()); }
+
 static void sendState(AsyncWebServerRequest* request) {
   const Segment& seg = strip.getMainSegment();
   char part[260];
   snprintf(part, sizeof(part), "{\"on\":%d,\"bri\":%u,\"night\":%u,\"fx\":%u,\"dm\":%u,\"sx\":%u,\"ix\":%u,\"sm\":%d,\"md\":%u,\"dl\":%u,\"ec\":%u,\"lr\":%d,\"lb\":%d,\"lg\":%lu,\"c\":\"",
-           toolOn() ? !wasOff : bri > 0, shared.level, shared.night, toNumber(seg.mode), shared.demo, seg.speed, seg.intensity, shared.themeSmooth, shared.nightMode, shared.delay, shared.saving, shared.lockRemotes, shared.lockBox, (unsigned long)pressCount);
+           lightsOn(), shared.level, shared.night, toNumber(seg.mode), shared.demo, seg.speed, seg.intensity, shared.themeSmooth, shared.nightMode, shared.delay, shared.saving, shared.lockRemotes, shared.lockBox, (unsigned long)pressCount);
   String text = part;
   text += colorText();
   text += shared.demo && shared.favorites ? "\",\"df\":1" : "\",\"df\":0";
@@ -146,6 +153,14 @@ static void sendState(AsyncWebServerRequest* request) {
   text += part;
   snprintf(part, sizeof(part), ",\"sl\":%u,\"sr\":%u,\"uv\":%ld,\"lx\":%ld,\"mv\":%ld,\"ma\":%ld,\"mm\":%ld", shared.sunLevel, shared.shunt, (long)uvNow, (long)lightNow, (long)meter.milliVolts, (long)meter.milliAmps, (long)meter.most);
   text += part;
+  const CalStep now = calibrating() && calibration.ready ? calibration.steps[calibration.step] : CalStep{PASS_IDLE, 0};
+  const bool fresh = lastReading.at && millis() - lastReading.at < 2000;
+  snprintf(part, sizeof(part), ",\"an\":%d,\"ac\":%lu,\"li\":%ld,\"pr\":%ld,\"cm\":%lu,\"cv\":%d,\"cl\":\"", shared.anomaly, (unsigned long)shared.anomalyCount, fresh ? lroundf(lastReading.live) : -1L, fresh ? lroundf(lastReading.predicted) : -1L, (unsigned long)currentsMade, currentsFit());
+  text += part;
+  if (calibrating()) { snprintf(part, sizeof(part), "%u:%u", now.pass, now.section); text += part; }
+  text += "\",\"tu\":\"";
+  text += tunesText();
+  text += "\"";
   text += homeWifiText();
   text += "}";
   sendFresh(request, 200, "application/json", text.c_str());

@@ -10,12 +10,13 @@
 enum Step : uint8_t { TURN_ON, TURN_OFF, BRIGHTER, DIMMER, NEXT_NIGHT, EFFECT_BACK, EFFECT_NEXT, FASTER, SLOWER, INTENSITY, COLOR_A, COLOR_B,
   DIMMER_ROUND, NIGHT_BY_HAND, NIGHT_AT_SUNSET, NIGHT_EVERY_24H, NEXT_DELAY, SAVING_OFF, SAVING_ECO, HARD_RESET, // the box
   NEXT_IN_DEMO,
+  MEASURE, // the calibration of the current, see current_calibration.h
   // these happen by themselves, so they are never skipped. STARTS_DARK = it was already dark when the plug went in
   NIGHT_PASSED, SUNSET, SUNRISE, STARTS_DARK, CANDLE_TIME, DATE_SAYS };
 static bool byItself(int step) { return step >= NIGHT_PASSED; }
 
 static portMUX_TYPE requestLock = portMUX_INITIALIZER_UNLOCKED;
-enum Who : uint8_t { BY_ITSELF, BY_REMOTE, BY_BOX }; // only for the log
+enum Who : uint8_t { BY_ITSELF, BY_REMOTE, BY_BOX, BY_PAGE }; // only for the log
 struct Asked { uint8_t step; Who who; uint8_t id[3]; }; // id = the end of the remote's address
 static Asked steps[8];             // the loop has not carried these out yet
 static Asked asked;                // the one it carries out now
@@ -43,6 +44,7 @@ struct Paired {
   bool add(const uint8_t* end) { if (count >= MAX_PAIRED || has(end)) return false; memcpy(id[count++], end, 3); return true; }
 };
 
+constexpr int TUNES = 13;             // numbers for the current check on the Advanced page
 struct Change {
   int8_t   on = -1, level = -1, night = -1, smooth = -1; // -1 = leave it as it is
   int8_t   nightMode = -1, delay = -1, saving = -1, lockRemotes = -1, lockBox = -1;
@@ -67,6 +69,8 @@ struct Change {
   bool     hasAdjust = false, hasPins = false, reset = false;
   Adjust   adjust[SECTIONS];
   int8_t   pins[PARTS];
+  bool     hasTunes = false;
+  uint16_t tune[TUNES];               // in the order of settings.h
   int8_t   wifi = -1;                 // 1 = join this one, 0 = forget it
   char     wifiName[33] = "", wifiPass[65] = "";
 };
@@ -81,6 +85,50 @@ static bool nextChange(Change& c) {
   c = change;
   change = Change();
   changeWaiting = false;
+  portEXIT_CRITICAL(&requestLock);
+  return true;
+}
+
+// ---- the current, from current_monitor.h, every frame. Not a row: a new one takes the place of the one before, so whoever is late only gets the newest
+struct CurrentReading {
+  uint32_t frame = 0, at = 0;           // at = ms
+  float live = 0, predicted = 0;        // mA, both for the same frame
+  float swing = 0;                      // mA between the frames around this one. A lot = the picture jumps, and a few ms make a big difference
+  float part[SECTIONS] = {0};           // of predicted: what every section takes on top of idle
+};
+static CurrentReading reading;
+static volatile bool readingWaiting = false;
+
+static void leaveReading(const CurrentReading& r) {
+  portENTER_CRITICAL(&requestLock);
+  reading = r;
+  readingWaiting = true;
+  portEXIT_CRITICAL(&requestLock);
+}
+static bool nextReading(CurrentReading& r) {
+  if (!readingWaiting) return false;
+  portENTER_CRITICAL(&requestLock);
+  r = reading;
+  readingWaiting = false;
+  portEXIT_CRITICAL(&requestLock);
+  return true;
+}
+
+// ---- what branch_watch.h makes of it, only when that changes. apply.h puts it in shared.anomaly and counts it, for everyone
+static int8_t anomalyLeft = 0;
+static volatile bool anomalyWaiting = false;
+
+static void leaveAnomaly(int8_t anomaly) {
+  portENTER_CRITICAL(&requestLock);
+  anomalyLeft = anomaly;
+  anomalyWaiting = true;
+  portEXIT_CRITICAL(&requestLock);
+}
+static bool nextAnomaly(int8_t& anomaly) {
+  if (!anomalyWaiting) return false;
+  portENTER_CRITICAL(&requestLock);
+  anomaly = anomalyLeft;
+  anomalyWaiting = false;
   portEXIT_CRITICAL(&requestLock);
   return true;
 }

@@ -95,9 +95,9 @@ struct Budget { // 10 lines, and one more every 5 minutes
 };
 
 // ---- how everything is set, as words. "-" = it changes by itself now
-enum { S_LIGHTS, S_LEVEL, S_NIGHT, S_EFFECT, S_SPEED, S_INTENSITY, S_COLORS, S_BLEND, S_MODE, S_DELAY, S_TIMES, S_SAVING, S_LOCK_REMOTES, S_LOCK_BOX, S_SUN, S_SHUNT,
+enum { S_LIGHTS, S_LEVEL, S_NIGHT, S_EFFECT, S_SPEED, S_INTENSITY, S_COLORS, S_BLEND, S_MODE, S_DELAY, S_TIMES, S_SAVING, S_LOCK_REMOTES, S_LOCK_BOX, S_SUN, S_SHUNT, S_TUNES,
   S_MINE, S_PAIRED, S_SIZE, S_SHAPE, S_CALIBRATION, S_PINS, S_STRIP, S_ORDER, S_WHITE, S_SKIP, S_LIMIT, LOGGED };
-static const char* const SETTING[LOGGED] = {"lights", "brightness", "night", "effect", "speed", "intensity", "colors", "blend", "night moves", "delay", "by date at", "saving power", "remotes", "box buttons", "UV level", "meter resistor",
+static const char* const SETTING[LOGGED] = {"lights", "brightness", "night", "effect", "speed", "intensity", "colors", "blend", "night moves", "delay", "by date at", "saving power", "remotes", "box buttons", "UV level", "meter resistor", "current check",
   "my effects", "paired remotes", "size", "shape", "calibration", "pins", "strip type", "color order", "white LEDs", "LEDs to skip", "mA a line"};
 static String setTo[LOGGED];    // as the log knows it
 static bool knowsSettings = false;
@@ -119,7 +119,7 @@ static void readSettings(String* s) {
   const Segment& seg = strip.getMainSegment();
   const bool plays = shared.demo, own = plays && !shared.favorites;
   auto number = [](long v, const char* unit = "") { char text[24]; snprintf(text, sizeof(text), "%ld%s", v, unit); return String(text); };
-  s[S_LIGHTS] = (toolOn() ? !wasOff : bri > 0) ? "on" : "off";
+  s[S_LIGHTS] = lightsOn() ? "on" : "off";
   s[S_LEVEL] = number(shared.level * 20, "%");
   s[S_NIGHT] = number(shared.night);
   s[S_EFFECT] = effectText(nowOn());
@@ -135,6 +135,7 @@ static void readSettings(String* s) {
   s[S_LOCK_BOX] = shared.lockBox ? "locked" : "open";
   s[S_SUN] = number(shared.sunLevel);
   s[S_SHUNT] = number(shared.shunt);
+  s[S_TUNES] = tunesText().c_str();
   s[S_MINE] = mineText().c_str();
   s[S_PAIRED] = pairedText().c_str();
   s[S_SIZE] = SIZES[min((int)shared.size, 2)];
@@ -177,11 +178,12 @@ static void settlePage() { if (pageAt) logChange("page"); pageAt = pageSince = 0
 static void logStep(int step) { // right after it was carried out. asked = who wanted it
   static const char* const NAMES[] = {"on", "off", "brighter", "dimmer", "next night", "effect back", "next effect", "faster", "slower", "intensity", "color A", "color B",
     "brightness", "night by hand", "night at sunset", "night every 24 hours", "delay", "saving off", "eco", "HARD RESET",
-    "", "24 hours are over", "sunset", "sunrise", "it was dark already", "time to light", "the date"};
+    "", "measure the current", "24 hours are over", "sunset", "sunrise", "it was dark already", "time to light", "the date"};
   static_assert(sizeof(NAMES) / sizeof(NAMES[0]) == DATE_SAYS + 1, "a step without a name");
   if (step == NEXT_IN_DEMO || step > DATE_SAYS) return;
   char who[16] = "box";
-  if (asked.who == BY_REMOTE) snprintf(who, sizeof(who), "remote %02x%02x%02x", asked.id[0], asked.id[1], asked.id[2]);
+  if (asked.who == BY_PAGE) strcpy(who, "page");
+  else if (asked.who == BY_REMOTE) snprintf(who, sizeof(who), "remote %02x%02x%02x", asked.id[0], asked.id[1], asked.id[2]);
   else if (asked.who == BY_ITSELF) strcpy(who, step == NIGHT_PASSED ? "timer" : step == CANDLE_TIME || step == DATE_SAYS ? "date" : step == TURN_ON || step == TURN_OFF ? "eco" : "sensor");
   logChange(who, NAMES[step]);
 }
@@ -288,7 +290,7 @@ static void logParts() { // what comes and goes by itself
   if (uv != uvFound && chipBudget.allows()) note("chips", "UV sensor %s", (uv = uvFound) ? "found" : "DOES NOT ANSWER ANYMORE");
   if (volts != (meter.at > 0) && chipBudget.allows()) note("chips", "power meter %s", (volts = meter.at > 0) ? "found" : "DOES NOT ANSWER ANYMORE");
   if (bad != shared.badLines && chipBudget.allows()) note("strips", "data lines that could not start: %u (one bit for each section)", bad = shared.badLines);
-  if (tools != toolOn()) note("tools", (tools = toolOn()) ? "self-test, counting or lining up: on" : "off");
+  if (tools != toolOn()) note("tools", (tools = toolOn()) ? "counting or lining up: on" : "off");
   if (error != errorFlag) { error = errorFlag; if (error && chipBudget.allows()) note("WLED", "error %u", error); }
   // the time: when it becomes known, and when the phone moves it
   const uint32_t now = clockNow();
@@ -298,9 +300,19 @@ static void logParts() { // what comes and goes by itself
   time = now;
   timeAt = unsaved.up;
   if (meter.milliVolts >= 0) {
-    leastVolts = leastVolts < 0 ? meter.milliVolts : min(leastVolts, meter.milliVolts);
-    mostVolts = max(mostVolts, meter.milliVolts);
+    const int32_t volts = meter.milliVolts;
+    leastVolts = leastVolts < 0 ? volts : min(leastVolts, volts);
+    mostVolts = max(mostVolts, volts);
   }
+  // the current
+  static uint32_t anomalies = 0, tables = 0;
+  static Budget currentBudget;
+  if (anomalies != shared.anomalyCount && currentBudget.allows()) {
+    anomalies = shared.anomalyCount;
+    const char* const what = shared.anomaly > 0 ? "BRANCH %d IS GONE (from the right, 5 = shamash). It takes %ld mA, it should be %ld" : shared.anomaly ? "SOMETHING IS OFF (%d). It takes %ld mA, it should be %ld" : "normal again (%d). It takes %ld mA, it should be %ld";
+    note("current", what, shared.anomaly, lroundf(lastReading.live), lroundf(lastReading.predicted));
+  }
+  if (tables != currentsMade) { tables = currentsMade; note("current", "measured, mA. [section,bulb,red,green,blue,white]: %s", currentsText().c_str()); }
   // set by something else than us, like WLED's own page or app
   if (!pageAt && !toolOn() && unsaved.up % 5 == 0 && toldSettings) logChange("other", "", &otherBudget);
 }
