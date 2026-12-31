@@ -7,7 +7,7 @@
  * app only   only the page shows it
  * Seen is saved on the menorah, so it counts for every phone. It is for exactly this: another dead bulb next to the first one is new again. Minor ones are also forgotten once they are over
  * for 3 minutes, so the same bulb counts again next time. App only ones stay seen. A severe one can't be seen.
- * Plugged in while it was on (207) is about a moment: it flashes for 3 minutes after that, is saved, and is over once someone has seen it.
+ * Plugged in while it was on (207) is about a moment: it is saved, and is over once someone has seen it.
  * detail = what exactly, a number that is another one when something else is wrong. Mostly one bit for each section.
  * GET /menorah has the list as es = "203.2.0.16,302.2.1.0": code, level, seen, detail, the most urgent first. POST /menorah seen=203,302.
  */
@@ -22,9 +22,9 @@ static const ErrorKind ERRORS[] = { // the most urgent first
   {301, MINOR_ERROR},  // no power meter, or it stopped answering
   {302, MINOR_ERROR},  // no clock chip
   {303, MINOR_ERROR},  // its battery is empty
-  {207, MINOR_ERROR},  // a branch was plugged in while the menorah was on
   {203, MINOR_ERROR},  // a dead bulb
   {206, MINOR_ERROR},  // dead pixels or colors, from the self-check
+  {207, APP_ONLY},     // a branch was plugged in while the menorah was on
   {305, APP_ONLY},     // a data line that could not start
   {205, APP_ONLY},     // measured, but no branch takes any current
   {105, APP_ONLY},     // the lights are on, but nothing gets power
@@ -87,7 +87,7 @@ static void findErrors() {
     if (seen) shared.seen[i].at = millis();
     found[n++] = {e.code, e.level, seen, (uint16_t)detail};
     worst = max(worst, e.level);
-    flash |= e.level == SEVERE_ERROR || (e.level == MINOR_ERROR && !seen && (justStarted || (e.code == 207 && shared.hotFlash.running())));
+    flash |= e.level == SEVERE_ERROR || (e.level == MINOR_ERROR && !seen && justStarted);
   }
   for (int i = shared.seenCount - 1; i >= 0; i--) { // over for a while
     if (levelOf(shared.seen[i].code) == APP_ONLY || millis() - shared.seen[i].at < SEEN_KEEPS) continue;
