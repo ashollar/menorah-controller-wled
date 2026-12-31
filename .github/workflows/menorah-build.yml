@@ -66,6 +66,8 @@ jobs:
         run: |
           python usermods/menorah/make_page.py check
           cd nano-flash/menorah-tests
+          python rules.py
+          python power_order.py | tail -1
           for f in t inputs; do g++ -std=gnu++17 -fsanitize=address,undefined -I. $f.cpp -o /tmp/$f 2>/dev/null; (cd /tmp && ./$f | tail -1); done
           g++ -std=gnu++17 -O1 -I. current.cpp -o /tmp/current 2>/dev/null
           for kind in '0 0' '1 0' '0 1'; do /tmp/current $kind | tail -2; done

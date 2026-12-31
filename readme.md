@@ -142,7 +142,7 @@ Nothing may flash more than 3 times a second, for people who can't take flashing
 
 **A setting**
 
-1. `shared.h`: the value. `requests.h`: a place in `Change` to ask for it.
+1. `shared.h`: the value. `requests.h`: a place in `Change` to ask for it. And a line in `Change::add()`.
 2. `apply.h`: carry it out, and put it back in `resetAll()`.
 3. `settings.h`: save it and load it. `web.h`: send it to the page and take it from there.
 4. On the page: `state.js` for its first value, `connection.js` to send and receive it, then the button in `html/` and its text in `words.json`.

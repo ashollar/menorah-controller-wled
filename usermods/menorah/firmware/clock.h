@@ -117,9 +117,9 @@ static void runClock() {
   clockLive = clockTime;
   watchChip();
   takeInternetTime();
-  const int zone = phoneZone.exchange(NO_ZONE);
+  const int zone = nextZone();
   if (zone != NO_ZONE && zone != shared.zone) { shared.zone = zone; saveSoon(); }
-  const uint32_t phone = phoneTime.exchange(0);
+  const uint32_t phone = nextTime();
   if (internetAt && millis() - internetAt > 86400000) internetAt = 0;
   if (phone > 1700000000 && !internetAt) { // later than 2023, so it is a real time. The internet is right more often than a phone, so for a day after it the phone only brings the time zone
     if (!clockTime && shared.nightMode == EVERY_24H) saveSoon(); // from now on the next night can be saved with its time

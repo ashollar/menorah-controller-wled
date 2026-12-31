@@ -1,8 +1,8 @@
 #pragma once
 // Everything the parts share. This is how they work together: a part never calls another one to ask or tell it something,
 // it reads and writes here. What only one part needs stays in that part's own file.
-// Only apply.h (what the inputs asked for), settings.h (loading) and lines.h (what WLED really does) change it.
-// timer.h keeps its own count in here, so that it can be saved.
+// Every value has one owner, the only part that changes it. Most belong to apply.h: they are what the owner of the menorah set, and only a request changes them.
+// The others are at the top of nano-flash/menorah-tests/rules.py, that checks it before every build. settings.h loads them all at the start.
 
 enum NightMode : uint8_t { BY_HAND, AT_SUNSET, EVERY_24H, BY_DATE };
 constexpr int16_t NO_ZONE = 32000;

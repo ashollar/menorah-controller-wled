@@ -137,6 +137,8 @@ struct Change {
 static std::atomic<uint32_t> phoneTime{0}; // from the phone's clock, for clock.h. 0 = nothing new
 static std::atomic<int> phoneZone{NO_ZONE};      // minutes ahead of UTC in December, also from the phone
 static void leaveTime(uint32_t time, int zone) { if (zone >= -720 && zone <= 840) phoneZone = zone; phoneTime = time; }
+static uint32_t nextTime() { return phoneTime.exchange(0); }
+static int nextZone() { return phoneZone.exchange(NO_ZONE); }
 static Change change;
 static volatile bool changeWaiting = false;
 
