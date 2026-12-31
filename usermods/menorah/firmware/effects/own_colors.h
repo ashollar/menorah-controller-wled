@@ -259,10 +259,11 @@ static const char _data_DEEP[] PROGMEM = "Underwater@!,!;;;1;sx=128,ix=128";
 
 // ---- Sky and nature ----
 
-// 52. The trunk grows, branches bud and blossom, then autumn colors fall away. Fixed colors. Intensity adds leaves and blossoms.
+// 52. The trunk grows, branches bud and blossom, then autumn colors fall away and it melts into the sky blue background. Fixed colors. Intensity adds leaves and blossoms.
 static void mode_tree(void) {
   const double t = fxTime();
-  const float c = frac(t * 0.045), blossoms = strength(0, 0.45f, 1), breeze = turn(t * 2), end = 1 - smooth((c - 0.94f) / 0.06f);
+  const float c = frac(t * 0.045), blossoms = strength(0, 0.45f, 1), breeze = turn(t * 2), end = smooth((c - 0.94f) / 0.06f);
+  const uint32_t sky = RGBW32(50, 140, 235, 0);
   const float grown = smooth(c / 0.22f) * 1.05f, leaves = clamp1((c - 0.2f) / 0.18f) * strength(0.35f, 1.05f, 1.05f), turned = clamp1((c - 0.58f) / 0.16f) * 1.1f, fallen = clamp1((c - 0.76f) / 0.15f) * 1.1f;
   const float bloom = smooth((c - 0.36f) / 0.06f) * (1 - smooth((c - 0.5f) / 0.08f));
   const bool falling = c > 0.76f && c < 0.97f;
@@ -275,11 +276,11 @@ static void mode_tree(void) {
   }
   const uint32_t bark = RGBW32(105, 42, 8, 0), pink = RGBW32(255, 90, 150, 0), orange = RGBW32(255, 75, 0, 0), red = RGBW32(235, 25, 5, 0);
   paintEach([&](const Pixel& p, unsigned i) {
-    if (p.q > grown) return RGBW32(2, 3, 8, 0);
+    if (p.q > grown) return sky;
     uint32_t o = dim(bark, 0.5f + 0.35f * noise(p.q * 20, 0, p.x * 9));
     const float r = randomAt(i, 1), r2 = randomAt(i, 2);
     const float green = (p.arm == 4 ? smooth((p.u - 0.62f) * 8) : smooth((p.u - 0.12f) * 6)) * edge(leaves - r, 0.08f);
-    if (green <= 0) return o;
+    if (green <= 0) return colorMix(o, sky, end);
     uint32_t g = colorMix(RGBW32(10, 150, 15, 0), RGBW32(90, 200, 20, 0), r);
     if (r2 < blossoms) g = colorMix(g, pink, bloom);
     g = colorMix(g, r < 0.5f ? orange : red, edge(turned - r2, 0.1f));
@@ -293,7 +294,7 @@ static void mode_tree(void) {
       }
       o = colorAdd(o, dim(RGBW32(255, 80, 0, 0), v));
     }
-    return dim(o, end);
+    return colorMix(o, sky, end);
   });
 }
 static const char _data_TREE[] PROGMEM = "Growing tree@!,!;;;1;sx=128,ix=128";

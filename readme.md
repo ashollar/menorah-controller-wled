@@ -1,6 +1,6 @@
 # Beams of Light color menorah
 
-The controller for the Beams of Light color menorah, 10 ft and 6 ft. 76 effects made for the shape of a menorah, nights that move on by themselves, and a page of its own for the phone. No internet and no app needed.
+The controller for the Beams of Light color menorah, 10 ft and 6 ft. 78 effects made for the shape of a menorah, nights that move on by themselves, and a page of its own for the phone. No internet and no app needed.
 
 ![Eight of the effects](images/menorah.png)
 
@@ -71,6 +71,7 @@ Paths start in `usermods/menorah`.
 | Sizes and measures | `PRESETS` in `firmware/shape.h` and `SPEC` in `page/js/shape.js`, always both |
 | Factory pins, strip types | `firmware/wiring.h`, and `page/js/pins.js`, `strip.js` |
 | The Wi-Fi pop-up | `firmware/portal.h` |
+| Joining the customer's Wi-Fi | `firmware/home_wifi.h`, `page/js/home_wifi.js` |
 
 The effects are in three files, grouped by how they work:
 
@@ -107,7 +108,8 @@ What a customer needs goes on Settings. Factory and technical things go on Advan
 **On Windows**, in `nano-flash`:
 
 - `AUTO BUILD AND FLASH.bat` builds, then flashes the plugged-in board. It erases the settings on the board.
-- `REMOTE FLASH.bat` waits for a request, so it can be done while nobody is there.
+- `UPDATE OVER WIFI.bat` builds and sends it to a menorah on the same Wi-Fi. No cable, and its settings stay.
+- `REMOTE FLASH.bat` waits for a request, by cable or over Wi-Fi, so it can be done while nobody is there.
 
 **On GitHub:** Actions, *Build menorah firmware*, *Run workflow*. With no version it makes a test build. With a version it makes a release: under `1.0.0`, like `0.5.0`, a pre-release for testing, from `1.0.0` on one for customers.
 

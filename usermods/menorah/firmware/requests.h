@@ -59,6 +59,8 @@ struct Change {
   bool     hasAdjust = false, hasPins = false, reset = false;
   Adjust   adjust[SECTIONS];
   int8_t   pins[PARTS];
+  int8_t   wifi = -1;                 // 1 = join this one, 0 = forget it
+  char     wifiName[33] = "", wifiPass[65] = "";
 };
 static std::atomic<uint32_t> phoneTime{0}; // from the phone's clock, for clock.h. 0 = nothing new
 static Change change;

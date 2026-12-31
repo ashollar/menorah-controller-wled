@@ -121,7 +121,7 @@ DRAW.worm=(p,t,s)=>{const k=Math.floor(t*30/1100),{U,R,legs,apples}=crawl(k),hea
 const RUN={list:{}};
 function marbles(k,z){
   if(RUN.z!==z||RUN.g!==LED)Object.assign(RUN,{z,g:LED,t:-1,list:{}});if(RUN.list[k])return RUN.list[k];
-  const U=G.H/120,R=Math.max(2.4*U,2.5*39.37/G.density*G.per),D=2*R+.5*U,roll=100*U,fall=130*U,J=[0,1,2,3].map(a=>ARMS[a].y0-ARMS[4].y0),n=Math.max(2,Math.floor(J[0]/D+.4)); /* the pile ends at the first joint, and every marble lands below it */
+  const U=G.H/120,R=Math.max(2.4*U,2.5*39.37/G.density*G.per),D=2*R+.5*U,roll=100*U,fall=130*U,J=[0,1,2,3].map(a=>ARMS[a].y0-ARMS[4].y0),n=Math.min(20,Math.max(2,Math.floor(J[0]/D+.4))); /* the pile ends at the first joint, and every marble lands below it */
   const swing=(v,keep,off)=>{const L=[];let d=ARMS[v].len-R-off,at=0;for(let i=0;i<8&&(!i||d>1.5*R);i++,d*=keep){const T=Math.sqrt(2*d/roll);L.push([at,T,d]);at+=i?2*T:T}return{L,T:at}};
   const down=(v,i)=>Math.sqrt(2*(J[v]-(i+.5)*D)/fall),lead=swing(0,.6,0).T+.2+down(0,0),every=strength({z},2.4,1.15,.55),gate=lead+n*every+.9,P=n*every+1.6,L=[];
   let last=-1,twin=null,color=-1,sum=0;const r=(i,j)=>hash(k*37+i*11+j*3.7+1);
@@ -150,7 +150,7 @@ DRAW.marbles=(p,t,s)=>{
 
 /* thick paint. Every tip pours strips of paint now and then, of a random length and color, and they all run down at the same speed. So what is at any spot is what left its tip some time ago.
    pour() = what a tip did at moment e: the color, how long before it that strip began (f), and how thick it is, thin where it ends (k). Without paint only how long until the next strip (g). Left and right never pour the same color together */
-const pour=(a,e,every,cols)=>{const at=n=>(n+.5*hash(a*7.3+n*3.1+2))*every;let n=Math.floor(e/every);if(e<at(n))n--;const g=at(n+1)-e;if(n<0)return{k:0,g};
+const pour=(a,e,every,cols)=>{const at=n=>(n+.5*hash(a*7.3+n*3.1+2))*every;let n=Math.floor(e/every);if(e<at(n))n--;if(n<0)return{k:0,g:at(0)-e};const g=at(n+1)-e;
   const long=Math.min(at(n+1)-at(n)-.35,every*(.3+.6*hash(a*4.9+n*6.7+5))),f=e-at(n);if(f>long)return{k:0,g};
   const N=cols.length,q=a>4?8-a:a,l=Math.floor(hash(q*5.7+n*9.1+4)*N);return{c:cols[a>4&&N>1?(l+1+Math.floor(hash(q*3.3+n*4.7+8)*(N-1)))%N:l],f,g:99,k:cl((long-f)/.3)}};
 /* colors mix like paint, not like light: yellow and blue make green, white makes them lighter. L = [color, how much]. Kept as bright as what went in, and the gray that paint gets is taken out */

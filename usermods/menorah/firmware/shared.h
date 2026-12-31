@@ -7,6 +7,9 @@
 enum NightMode : uint8_t { BY_HAND, AT_SUNSET, EVERY_24H };
 enum Saving : uint8_t { NO_SAVING, ECO, DIMMER_AT_NIGHT };
 
+// the customer's Wi-Fi. The page shows these, see js/home_wifi.js
+enum HomeWifi : uint8_t { HOME_NONE, HOME_JOINING, HOME_ON, HOME_AWAY, HOME_WRONG_PASSWORD, HOME_NOT_FOUND, HOME_FAILED };
+
 struct Until { // on for some time, then off by itself
   uint32_t end = 0;
   bool on = false;
@@ -71,6 +74,8 @@ struct Shared {
   // set on the page: the owner can lock these. A hard reset, also the one on the box, takes both off
   volatile bool lockRemotes = false;  // remotes only show in the log
   bool     lockBox = false;           // the buttons on the box do nothing, except the hard reset
+
+  volatile HomeWifi homeWifi = HOME_NONE; // home_wifi.h keeps it. The name and password are WLED's own settings
 
   // starting up and saving
   uint8_t  effect = 18;               // from before a power loss

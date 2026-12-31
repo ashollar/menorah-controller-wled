@@ -181,7 +181,7 @@ What the lights do. The list is in [effects.md](effects.md).
 
 **Decided** · In firmware · Waits on: Next flash, a strip. Check the speed on the heavy ones: Fireworks and Growing tree
 
-Each kept effect is rewritten in C++ as a normal WLED effect, using WLED's own speed, intensity and colors. All 76 are written since Dec 30. A test compares each one with the preview, LED by LED: they match on both sizes. They build, but aren't flashed yet. The board still has the 18 from Dec 29, and 6 of those are cut. First strip test Dec 29: mostly works, some colors off, being looked into.
+Each kept effect is rewritten in C++ as a normal WLED effect, using WLED's own speed, intensity and colors. All 78 are written since Dec 30. A test compares each one with the preview, LED by LED: they match on both sizes. They build, but aren't flashed yet. The board still has the 18 from Dec 29, and 6 of those are cut. First strip test Dec 29: mostly works, some colors off, being looked into.
 
 **Right when:** Matches the preview, at 30 frames a second.
 
@@ -385,7 +385,7 @@ A filter on the effects, not a section of its own, and a star on every card says
 
 **Decided** · In firmware · Waits on: Next flash
 
-Sideways row of the 76 kept effects. The full list is effects.json, with notes in effects.md. Two filters that work together, as two menus side by side, in place of rows of buttons (Aharon, Dec 30). Show: all, My effects, Chanukah, Nature and fire, Calm, Playful, Patterns. Colors: two colors (A and B), full theme (every color in the theme), fixed colors (themes don't change them). No search box. No effects named after a color theme or program. New: Stripes in 6 directions, Circles and Arrows in 2, each one solid and smooth, all using the whole theme. Also Confetti and Glitter.
+Sideways row of the 78 kept effects. The full list is effects.json, with notes in effects.md. Two filters that work together, as two menus side by side, in place of rows of buttons (Aharon, Dec 30). Show: all, My effects, Chanukah, Nature and fire, Calm, Playful, Patterns. Colors: two colors (A and B), full theme (every color in the theme), fixed colors (themes don't change them). No search box. No effects named after a color theme or program. New: Stripes in 6 directions, Circles and Arrows in 2, each one solid and smooth, all using the whole theme. Also Confetti and Glitter.
 
 **Right when:** Every kept effect plays from the page.
 
@@ -585,23 +585,35 @@ LED counts, strip type and strip color order can be changed on the Advanced page
 
 ### Update firmware
 
-**Decided** · In firmware · Waits on: Next flash
+**Decided** · In firmware, works on the board (0.5.1, Dec 30)
 
-On the regular Settings page since Dec 30, no longer under Advanced. It shows the installed version. The customer downloads the file while they have internet, then joins the menorah's Wi-Fi and picks it. A bar shows the progress, the menorah starts again and the page comes back by itself. WLED's own update files are refused. Written, not tried on a board yet. The board that is flashed now needs one more flash by cable first.
+On the regular Settings page since Dec 30, no longer under Advanced. It shows the installed version. The customer downloads the file while they have internet, then joins the menorah's Wi-Fi and picks it. A bar shows the progress, the menorah starts again and the page comes back by itself. WLED's own update files are refused.
 
 **Right when:** Our file installs and keeps all settings. A standard WLED file is refused. Pull the plug halfway through: it still starts.
 
 **In the code:** `page/js/update.js` sends the file to WLED's own /update. The version is `MENORAH_VERSION` in `version.h`.
 
+### Connect to Wi-Fi
+
+**Decided** · In firmware, works on the board (Dec 30) · Waits on: Trying the remote with it, and unplugging
+
+A card on the Settings page (Aharon, Dec 30). It lists the Wi-Fi networks nearby, asks for the password and says what happened: connected and at which address, wrong password, not found, or out of reach. The menorah's own Wi-Fi always stays on next to it. Forget this Wi-Fi takes it off, and so does a hard reset (Aharon said yes, Dec 30). Only 2.4 GHz. Company networks that ask for a user name are left out. The menorah doesn't need it for anything except the automatic update and opening the page from the customer's own Wi-Fi.
+
+**Right when:** A phone on the menorah's Wi-Fi connects it in under a minute. A wrong password says so, and the phone stays on the menorah's Wi-Fi. After unplugging it connects again by itself. The remote still works.
+
+**In the code:** `firmware/home_wifi.h` and `page/js/home_wifi.js`. We do the first try ourselves and hand it to WLED only when it worked, because WLED turns the menorah's own Wi-Fi off and on around every try. POST /menorah `wn` and `wp`, GET `wi`, `wn`, `wa`. The list comes from WLED's /json/net. The password goes over the menorah's own Wi-Fi, which is open unless the owner locks it, so somebody nearby with the right tools could read it at that moment. WLED's own Wi-Fi page has the same.
+
 ### Automatic update
 
-**Decided** · In preview, only the button · Waits on: Joining the customer's Wi-Fi
+**Decided** · In firmware, on the board since 0.5.1 · Waits on: The next release, to try the button
 
-A button on the Settings page that gets the newest release from GitHub and installs it (Aharon, Dec 30). While the menorah has no internet it is gray and says Connect to Wi-Fi to update automatically. The menorah itself has to be on the customer's Wi-Fi: a phone on the menorah's own Wi-Fi usually has no internet. Choosing a file stays as the other way.
+A button under Update firmware in Settings that installs the newest release with one press (Aharon, Dec 30). It says Update to version, or that this is the newest one. Without internet it is gray and says Connect to Wi-Fi to update automatically. The phone gets the file and hands it to the menorah, so the phone has to be on the customer's Wi-Fi together with the menorah. If only the menorah is on it, the card says which address to open. Choosing a file by hand stays, with a link to the update files on GitHub next to it.
 
-**Right when:** A menorah on home Wi-Fi updates with one press and keeps its settings. Without internet the button is gray.
+Why the phone and not the menorah itself: GitHub changes its security certificates now and then. A menorah would need new ones built in, and one that was in a closet for some years could never update again. A phone keeps its own up to date.
 
-**In the code:** Not written: joining the customer's Wi-Fi from our page, and getting the file. Until then the button is hidden on the board, class `pre`. Releases under 1.0.0 are pre-releases, so releases/latest finds nothing before 1.0.0.
+**Right when:** A menorah on home Wi-Fi updates with one press and keeps its settings. Without internet the button is gray. A broken download changes nothing.
+
+**In the code:** `page/js/update.js`. It looks at https://ashollar.github.io/menorah-controller-wled/update/, because a web page may not read GitHub's own release files. The build bot makes the release and starts the page bot, which puts the highest version there. That address is in every menorah that is sold: never rename the repo, the account or the folder.
 
 ### Skip WLED's welcome screen
 
@@ -615,7 +627,7 @@ The first start opens our homepage. WLED's own page is only at 4.3.2.1/?wled, fo
 
 **Decided** · In firmware · Waits on: Next flash
 
-On the Advanced page, with a second screen to confirm. Same as holding green and blue on the box. Erases everything the customer set: themes, My effects, night, timer, power saving, colors, paired remotes, Wi-Fi password, calibration and pin changes. Goes back to the factory setup. The menorah size and firmware version stay the same.
+On the Advanced page, with a second screen to confirm. Same as holding green and blue on the box. Erases everything the customer set: themes, My effects, night, timer, power saving, colors, paired remotes, Wi-Fi password, the Wi-Fi it was connected to, calibration and pin changes. Goes back to the factory setup. The menorah size and firmware version stay the same.
 
 **Right when:** Unit starts like new, still lines up, and a phone and remote still connect.
 
@@ -715,7 +727,7 @@ Each release gets a number like 1.0.0, typed in when the build bot is started. I
 
 **Decided** · In firmware · Waits on: First run
 
-Asked for Dec 30. Only runs when someone presses the button: Actions, Build menorah firmware, Run workflow. It runs our tests first, then builds the branch next. Version left empty: a test build, the file is on the run's page for 30 days. Version under 1.0.0, like 0.5.0: a release marked pre-release, for us. Version 1.0.0 and up: a release for customers, and the store page can always link to the newest one. All in our own repo, no second repo and no key. GitHub adds the source code to every release, which WLED's license asks for. Started the first time Dec 30, waiting for a computer at GitHub.
+Asked for Dec 30. Only runs when someone presses the button: Actions, Build menorah firmware, Run workflow. It runs our tests first, then builds the branch next. Version left empty: a test build, the file is on the run's page for 30 days. Version under 1.0.0, like 0.5.0: a release marked pre-release, for us. Version 1.0.0 and up: a release for customers, and the store page can always link to the newest one. All in our own repo, no second repo and no key. GitHub adds the source code to every release, which WLED's license asks for. The first run, Dec 30, stopped at a check of ours that is fixed since.
 
 **Right when:** One press gives a release, and the file installs on a menorah.
 

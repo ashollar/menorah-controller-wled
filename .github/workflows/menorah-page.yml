@@ -1,6 +1,8 @@
 # Puts the homepage online for people to try, by itself, every time it changes on the branch next.
 #   https://ashollar.github.io/menorah-controller-wled/         the preview, for us
 #   https://ashollar.github.io/menorah-controller-wled/?demo    for customers: without our review tool and the technical pages
+#   https://ashollar.github.io/menorah-controller-wled/update/  the newest release, where the button "Update to version" on every menorah looks. Never move or rename it
+# The build bot starts it after every release, if it was run from next (or from main, once main has that version of it).
 # It only fills the branch gh-pages. GitHub shows that branch when Settings > Pages is set to it.
 name: Put the homepage online
 
@@ -26,13 +28,23 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: next
-      - run: |
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
           mkdir site
           # search engines shouldn't find the test page instead of the store
           sed '0,/<meta charset="utf-8">/s//<meta charset="utf-8">\n<meta name="robots" content="noindex">/' usermods/menorah/homepage.html > site/index.html
           grep -q noindex site/index.html
           cp LICENSE NOTICE.md site/
           touch site/.nojekyll
+          # the highest version there is. A menorah only offers it when it is higher than its own
+          mkdir site/update
+          tag=$(gh release list --limit 200 --json tagName,isDraft --jq '.[] | select(.isDraft | not) | .tagName' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)
+          if [ -n "$tag" ]; then
+            gh release download "$tag" -p menorah-update.bin -p menorah-update.json -D site/update
+            [ "$(jq -r .sha256 site/update/menorah-update.json)" = "$(sha256sum site/update/menorah-update.bin | cut -d' ' -f1)" ]
+          else echo '{}' > site/update/menorah-update.json; fi
+          echo "Update folder: ${tag:-no release yet}"
           cd site
           git init -q -b gh-pages
           git config user.name "Menorah page bot"

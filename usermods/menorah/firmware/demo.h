@@ -54,6 +54,8 @@ static float roundOf(uint8_t number) {
     case 109: s = 3 * shared.themeSize; break;
     case 110: s = 2 * shared.themeSize; break;
     case 135: s = 1100 / 30.0f; break;
+    case 137: s = MarbleSize().period; break;
+    case 138: s = 24; break;
   }
   return s * ceilf(7.9f / s);
 }

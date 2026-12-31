@@ -102,4 +102,15 @@ int main(){
  // ---- WLED's phone apps find it
  {assert(std::string(serverDescription)=="Beams of Light Menorah"&&!MDNS.begins);apActive=true;pass(5);assert(MDNS.begins==1&&MDNS.called=="wled-a1b2c3 http wled mac=f412faa1b2c3");
   MDNS.end();lastReconnectAttempt=9;pass(5);assert(MDNS.begins==2);HOMEWIFI=true;pass(5);interfacesInited=true;pass(5);assert(MDNS.begins==2);interfacesInited=HOMEWIFI=false;pass(5);assert(MDNS.begins==3);puts("phone apps ok");}
+ // ---- the customer's Wi-Fi
+ {AIR={{"Shop","12345678"},{"Free",""},{"a\"b\\c","12345678"}};auto wi=[&](const char*t){return get().find(t)!=std::string::npos;};auto saved=[&]{return std::string(multiWiFi[0].clientSSID)+"/"+multiWiFi[0].clientPass;};
+  assert(wi("\"wi\":0,\"wn\":\"\",\"wa\":\"\"}"));configNeedsWrite=false;WiFi.scan=WIFI_SCAN_RUNNING;post({{"wn","Shop"},{"wp","wrong1234"}});pass(2);assert(!WiFi.begins&&wi("\"wi\":1,\"wn\":\"Shop\""));WiFi.scan=3;pass(5);assert(WiFi.begins==1&&shared.homeWifi==HOME_JOINING);
+  pass(7);assert(wi("\"wi\":4,\"wn\":\"Shop\",\"wa\":\"\"")&&saved()=="/"&&!joining.pass[0]);
+  post({{"wn","Gone"},{"wp","12345678"}});pass(14);assert(shared.homeWifi==HOME_NOT_FOUND&&saved()=="/");DEAD=true;post({{"wn","Shop"},{"wp","12345678"}});pass(20);assert(shared.homeWifi==HOME_JOINING);pass(7);assert(shared.homeWifi==HOME_FAILED&&saved()=="/");DEAD=false;
+  configNeedsWrite=false;post({{"wn","Shop"},{"wp","12345678"}});pass(2);assert(wi("\"wi\":2,\"wn\":\"Shop\",\"wa\":\"192.168.1.50\"}")&&saved()=="Shop/12345678"&&configNeedsWrite&&!joining.pass[0]&&!wi("12345678"));
+  WiFi.on="";pass(2);assert(wi("\"wi\":3,\"wn\":\"Shop\""));WiFi.on="Shop";pass(2);assert(shared.homeWifi==HOME_ON);
+  post({{"wn","Free"},{"wp",""}});pass(2);assert(saved()=="Free/"&&WiFi.on=="Free");post({{"wn",""}});pass(2);assert(shared.homeWifi==HOME_NONE&&saved()=="/"&&WiFi.on.empty());
+  post({{"wn","a\"b\\c"},{"wp","12345678"}});pass(2);assert(wi("\"wn\":\"a\\u0022b\\u005cc\""));
+  for(auto&b:std::vector<std::pair<std::string,std::string>>{{"Shop","short"},{std::string(33,'x'),"12345678"},{"Shop",std::string(65,'x')}}){AsyncWebServerRequest r;r.a["wn"]=b.first;r.a["wp"]=b.second;server.m.at("POST /menorah")(&r);assert(r.r.code==400);}pass(2);assert(shared.homeWifi==HOME_ON);
+  post({{"reset","1"}});doInitBusses=false;pass(2);assert(shared.homeWifi==HOME_NONE&&saved()=="/");puts("home Wi-Fi ok");}
  puts("INPUTS ALL OK");}

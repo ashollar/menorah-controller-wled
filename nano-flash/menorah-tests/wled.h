@@ -85,7 +85,7 @@ typedef int WiFiEvent_t;typedef std::string String;typedef int portMUX_TYPE;
 #define portMUX_INITIALIZER_UNLOCKED 0
 #define portENTER_CRITICAL(x) (void)(x)
 #define portEXIT_CRITICAL(x) (void)(x)
-struct WiFiEventInfo_t{struct{struct{uint32_t addr;}ip;}wifi_ap_staipassigned;};
+struct WiFiEventInfo_t{struct{struct{uint32_t addr;}ip;}wifi_ap_staipassigned;struct{uint8_t reason;}wifi_sta_disconnected;};
 static bool showWelcomePage=true,enableESPNow=false,stateChanged=false,configNeedsWrite=false,gammaCorrectCol=true;static float gammaCorrectVal=2.2;static int apBehavior=0;static uint8_t bri=128,briLast=128;static uint32_t MS=1000;static uint32_t millis(){return MS;}
 // pins: what a test puts on them, and what the firmware did with them
 static int PINLOW[49]={0},PINMV[49]={0},PINOUT[49]={0};
@@ -99,14 +99,23 @@ struct Client{IP ip;IP remoteIP(){return ip;}};
 struct AsyncWebServerRequest{Client c;AsyncWebServerResponse r;std::map<std::string,std::string>a;Client*client(){return&c;}bool hasArg(const char*n){return a.count(n);}bool hasParam(const char*n){return a.count(n);}const std::string&arg(const char*n){return a[n];}AsyncWebServerResponse*beginResponse(int k,const char*t="",const char*b=""){r={k,t,b,{}};return&r;}AsyncWebServerResponse*beginResponse_P(int k,const char*t,const uint8_t*b,size_t n){r={k,t,std::string((const char*)b,n),{}};return&r;}void send(AsyncWebServerResponse*){}};
 struct Hd{std::function<bool(AsyncWebServerRequest*)>f;void setFilter(std::function<bool(AsyncWebServerRequest*)>g){f=g;}};
 struct Srv{std::map<std::string,std::function<void(AsyncWebServerRequest*)>>m;std::map<std::string,Hd>hd;Hd&on(const char*p,int k,std::function<void(AsyncWebServerRequest*)>f){std::string q=(k==HTTP_POST?"POST ":"")+std::string(p);m[q]=f;return hd[q];}};extern Srv server;
-struct Wf{std::function<void(WiFiEvent_t,WiFiEventInfo_t)>f;void onEvent(std::function<void(WiFiEvent_t,WiFiEventInfo_t)>g,int){f=g;}};extern Wf WiFi;
+// home Wi-Fi: AIR is what is around, name -> password. DEAD = the router gives no address
+#define ARDUINO_EVENT_WIFI_STA_DISCONNECTED 5
+#define WIFI_SCAN_RUNNING -1
+enum{WIFI_REASON_ASSOC_LEAVE=8,WIFI_REASON_MIC_FAILURE=14,WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT=15,WIFI_REASON_NO_AP_FOUND=201,WIFI_REASON_AUTH_FAIL=202,WIFI_REASON_HANDSHAKE_TIMEOUT=204};
+static std::map<std::string,std::string>AIR;static bool DEAD=false,noWifiSleep=true;
+struct Wf{std::function<void(WiFiEvent_t,WiFiEventInfo_t)>f;std::map<int,std::function<void(WiFiEvent_t,WiFiEventInfo_t)>>fs;int scan=-2,begins=0;std::string on;void onEvent(std::function<void(WiFiEvent_t,WiFiEventInfo_t)>g,int e){fs[e]=g;if(e==17)f=g;}int scanComplete(){return scan;}void setSleep(bool){}
+ void off(int why){on="";WiFiEventInfo_t i{};i.wifi_sta_disconnected.reason=why;if(fs.count(5))fs[5](5,i);}void disconnect(){off(WIFI_REASON_ASSOC_LEAVE);}
+ void begin(const char*n,const char*p){begins++;if(!AIR.count(n))off(WIFI_REASON_NO_AP_FOUND);else if(AIR[n]!=p)off(WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT);else if(!DEAD)on=n;}};extern Wf WiFi;
+struct WiFiConfig{char clientSSID[33],clientPass[65];WiFiConfig(const char*n="",const char*p=""){snprintf(clientSSID,33,"%s",n);snprintf(clientPass,65,"%s",p);}};static std::vector<WiFiConfig>multiWiFi(1);static int8_t selectedWiFi=0;
+struct Addr{std::string toString(){return"192.168.1.50";}};static struct{bool isConnected(){return!WiFi.on.empty();}Addr localIP(){return{};}}Network;
 #define PSTR(x) x
 #define strcmp_P strcmp
 #define snprintf_P snprintf
 #define WLED_AP_SSID "Menorah"
 #define SERVERNAME "Beams of Light Menorah"
 #define strncpy_P strncpy
-#define WLED_WIFI_CONFIGURED HOMEWIFI
+#define WLED_WIFI_CONFIGURED (HOMEWIFI||multiWiFi[0].clientSSID[0])
 static char serverDescription[33]="WLED",cmDNS[33]="wled-a1b2c3";static bool apActive=false,interfacesInited=false,HOMEWIFI=false;static unsigned long lastReconnectAttempt=0;
 struct Mdns{int begins=0;std::string called;void end(){called="";}bool begin(const char*n){begins++;called=n;return true;}void addService(const char*a,const char*,int){called+=std::string(" ")+a;}void addServiceTxt(const char*,const char*,const char*k,const char*v){called+=std::string(" ")+k+"="+v;}};static Mdns MDNS;
 static char apSSID[33]="Menorah";static std::string escapedMac="f412faa1b2c3";

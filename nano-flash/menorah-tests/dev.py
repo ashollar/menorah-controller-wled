@@ -1,6 +1,6 @@
 import subprocess,threading,json,re,time,http.server,urllib.parse
 from playwright.sync_api import sync_playwright
-P=subprocess.Popen(['/tmp/host/sim'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True);K=threading.Lock();down=False;posts=[];times=[];counts=[];uploads=[]
+P=subprocess.Popen(['/tmp/host/sim'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True);K=threading.Lock();down=False;posts=[];times=[];counts=[];uploads=[];scans=[]
 def do(l):
     with K: P.stdin.write(l+'\n');P.stdin.flush();return P.stdout.readline().strip()
 h=open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'../../usermods/menorah/menorah_page.h')).read();page=bytes(map(int,re.search(r'\{(.*)\}',h,re.S)[1].strip().strip(',').split(',')))
@@ -14,6 +14,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if down:s.connection.close();return
         
         if s.path=='/':s.out(page,'text/html','gzip')
+        elif s.path=='/json/net':scans.append(1);s.out(json.dumps({'networks':[] if len(scans)<3 else [{'ssid':'Shop','rssi':-60,'enc':3},{'ssid':'Shop','rssi':-80,'enc':3},{'ssid':'<b>Free','rssi':-85,'enc':0},{'ssid':'Company','rssi':-40,'enc':5},{'ssid':'Menorah-aabbcc','rssi':-30,'enc':0}]}).encode(),'application/json')
         elif s.path.startswith('/log?after='):s.out(do('LOG '+s.path[11:]).encode(),'application/json')
         else:s.out(do('GET').encode(),'application/json')
     def do_POST(s):
@@ -29,6 +30,14 @@ with sync_playwright() as p:
     b=p.chromium.launch();c=b.new_context(viewport={'width':390,'height':844});errs=[]
     def new(c):
         g=c.new_page();g.on('pageerror',lambda e:errs.append(str(e)));g.goto('http://127.0.0.1:8099/');g.wait_for_timeout(1200);return g
+    # the internet: what the newest release is, and its file
+    net={'v':None,'cut':False,'got':0};BIN=b'\xe9'+b'1'*400000
+    def web(r):
+        u=r.request.url;assert u.startswith('https://ashollar.github.io/menorah-controller-wled/update/'),u;H={'access-control-allow-origin':'*'}
+        if net['v'] is None:return r.abort()
+        if u.endswith('.json'):return r.fulfill(headers=H,content_type='application/json',body=json.dumps({'version':net['v'],'bytes':len(BIN)} if net['v'] else {}))
+        net['got']+=1;r.fulfill(headers=H,content_type='application/octet-stream',body=BIN[:200000] if net['cut'] else BIN)
+    c.route('https://**/*',web)
     g=new(c);T=lambda i,g=g:g.inner_text('#'+i);w=lambda ms=900:g.wait_for_timeout(ms)
     def chk(n,ok,*x):print('ok ' if ok else 'FAIL',n,*x)
     chk('start',T('now')=='Rise to the flames' and not posts,T('now'),posts)
@@ -77,11 +86,22 @@ with sync_playwright() as p:
     # locks
     n=st()['night'];g.click('#lkr');w(600);do('PRESS 3');w(300);chk('remotes locked',st()['lr']==1 and st()['night']==n and on('#lkr') and 'Locked' in g.inner_text('#lkrt'));g.click('#lkr');w(600);do('PRESS 3');w(600);chk('and unlocked',st()['lr']==0 and st()['night']==(n+1)%9)
     g.click('#lkb');w(600);chk('box locked',st()['lb']==1);g.screenshot(path='/tmp/set2.png',full_page=True);do('POST lb=0');w(900);chk('unlocked elsewhere',not on('#lkb'))
+    # the customer's Wi-Fi
+    ht=lambda:g.inner_text('#hwt');chk('wifi: not connected','works fine without' in ht() and not g.is_visible('#hwf') and not g.is_visible('#hwd'),ht());g.click('#hws');w(3500);L=[x.replace(chr(10),' ') for x in g.locator('#hwl button').all_inner_texts()];chk('wifi: list',L==['Shop','<b>Free Weak signal · No password'],L)
+    g.screenshot(path='/tmp/dev_wifi1.png',full_page=True);g.locator('#hwl button').first.click();g.click('#hwf .go');chk('wifi: empty password','8 characters' in g.inner_text('#hwe'));g.fill('#hwi','wrong1234');g.screenshot(path='/tmp/dev_wifi2.png',full_page=True);g.click('#hwf .go');w(300);chk('wifi: trying','Connecting to Shop' in ht(),ht())
+    for _ in range(130):do('GET')
+    w(600);chk('wifi: wrong password',"didn't work" in ht() and g.is_visible('#hws'),ht());g.click('#hws');w(1500);g.locator('#hwl button').first.click();g.fill('#hwi','Abcd-1234');posts.clear();g.click('#hwf .go');w(1500);chk('wifi: connected','192.168.1.50' in ht() and g.is_visible('#hwd') and not g.is_visible('#hws'),ht(),posts);g.screenshot(path='/tmp/dev_wifi3.png',full_page=True)
+    g.click('#hwd');w(1000);chk('wifi: forgotten','works fine without' in ht() and st()['wi']==0,ht())
     # update
     open('/tmp/bad.txt','w').write('x');open('/tmp/other.bin','wb').write(b'\xe9OTHER'+b'0'*400000);open('/tmp/small.bin','wb').write(b'\xe9');open('/tmp/good.bin','wb').write(b'\xe9'+b'0'*400000)
     um=lambda:g.inner_text('#um');chk('installed version',g.inner_text('#uv')=='Installed: a test version.',g.inner_text('#uv'))
     for q in('/tmp/bad.txt','/tmp/small.bin'):g.set_input_files('#uf',q);w(300);chk('not an update file',"isn't an update file" in um() and not uploads,um())
     g.set_input_files('#uf','/tmp/other.bin');w(1500);chk('made for something else',"isn't for this menorah" in um() and g.is_enabled('#ub'),um());g.set_input_files('#uf','/tmp/good.bin');w(1500);chk('installing','starting again' in um() and g.is_disabled('#ub'),um());w(6500);chk('done','Done' in um(),um());w(4500);chk('fresh page after that',g.is_visible('#gear') and len(uploads)==2)
+    # update from the internet
+    ua=lambda:(g.inner_text('#ua'),g.is_enabled('#ua'));openSet=lambda:(g.click('#gear'),w(900))
+    openSet();chk('auto: no internet',ua()==('Connect to Wi-Fi to update automatically',False) and not g.is_visible('#uh'),ua());do('POST wn=Shop&wp=Abcd-1234');do('GET');do('GET');w();chk('auto: menorah on Wi-Fi, phone not','put this phone on Shop' in g.inner_text('#uh') and '192.168.1.50' in g.inner_text('#uh'),g.inner_text('#uh'))
+    back=lambda:(g.locator('#setp .bk').click(),w(300));back();net['v']='';openSet();chk('auto: no release yet',ua()==('No updates yet',False) and not g.is_visible('#uh'),ua());back();net['v']='0.5.0';openSet();chk('auto: a test build can take it',ua()==('Install version 0.5.0',True),ua())
+    n=len(uploads);net['cut']=True;g.click('#ua');w(1500);chk('auto: broken download',"didn't work" in um() and len(uploads)==n and ua()[1],um());net['cut']=False;g.click('#ua');w(1500);chk('auto: installing','starting again' in um() and len(uploads)==n+1 and not ua()[1],um(),ua());w(11500);chk('auto: fresh page after that',g.is_visible('#gear'));do('POST wn=');w()
     g.click('#gear');w(500);do('POST ec=0');w(700);g.go_back();w(400)
     # theme, rainbow
     g.locator('#pals [data-use]').nth(6).click();w();print('  theme',st()['c'],st()['sm'],T('pos'))
@@ -97,7 +117,7 @@ with sync_playwright() as p:
     for i in range(20):g.mouse.move(bx['x']+30+i*5,bx['y']+90);g.wait_for_timeout(30)
     g.mouse.up();w();chk('wheel live',len(posts)>n+2,len(posts)-n,st()['c']);g.click('#px');w();chk('wheel kept',T('pos')=='Two colors',T('pos'));g.locator('#pals [data-use]').nth(1).click();w();do('PRESS 20');w();do('PRESS 22');w();q=st();tile=lambda:g.locator('#pals .sm i').first.evaluate('e=>e.style.background');k=tile();chk('colors from the remote show on Two colors',T('pos')=='Two colors' and q['c'].count(',')==1 and 'rgb(%d, %d, %d)'%tuple(bytes.fromhex(q['c'][:6])) in k,q['c'],k[:60]);g.locator('#pals [data-use]').nth(1).click();w();chk('the tile keeps them',tile()==k);g.locator('#pals [data-use]').first.click();w();chk('and brings them back',st()['c']==q['c'],st()['c'])
     # demo, then remote ends it
-    was=st();do('PRESS 20');w();was=st();dm=lambda:st()['dm'];g.click('#all [data-run=demo]');w(1500);chk('demo runs on the menorah',dm()==1 and g.is_visible('#dst') and T('pos').startswith('Demo 1 of 76') and 'on' in g.locator('#all [data-id=demo]').get_attribute('class'),dm(),T('now'),T('pos'))
+    was=st();do('PRESS 20');w();was=st();dm=lambda:st()['dm'];g.click('#all [data-run=demo]');w(1500);chk('demo runs on the menorah',dm()==1 and g.is_visible('#dst') and T('pos').startswith(f'Demo 1 of {FXN}') and 'on' in g.locator('#all [data-id=demo]').get_attribute('class'),dm(),T('now'),T('pos'))
     a=st();do('PRESS 20');w();q=st();chk('remote color ends it, the effect stays',q['dm']==0 and q['fx']==a['fx'] and not g.is_visible('#dst'),T('now'),T('pos'))
     do('POST fx=%d'%was['fx']);do('POST c=%s&sm=%d'%(was['c'],was['sm']));w();g.click('#all [data-run=demo]');w();g.click('#dst');w(1000);q=st();chk('stop brings back the effect and the theme',[q[k] for k in('dm','fx','c','sm')]==[0,was['fx'],was['c'],was['sm']],q['fx'],q['c'])
     g.click('#all [data-run=demo]');w();a=st();g.locator('#pals [data-use]').nth(3).click();w(1000);q=st();chk('a theme ends it, the effect stays',q['dm']==0 and q['fx']==a['fx'] and q['c']!=was['c'],q['fx'],q['c'],T('pos'))

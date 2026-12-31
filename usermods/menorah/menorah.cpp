@@ -42,6 +42,7 @@
 #include "firmware/bulbs.h"
 #include "firmware/demo.h"      // plays all the effects, one after another
 #include "firmware/portal.h"
+#include "firmware/home_wifi.h" // the customer's Wi-Fi
 #include "firmware/remote.h"    // input: the remote
 #include "firmware/buttons.h"   // input: the box
 #include "firmware/size_switch.h" // input: 10 ft or 6 ft
@@ -64,6 +65,7 @@ public:
     if (strcmp_P(serverDescription, PSTR("WLED")) == 0) strncpy_P(serverDescription, PSTR(SERVERNAME), sizeof(serverDescription) - 1); // the name in WLED's phone apps, also when settings were kept
     apBehavior = AP_BEHAVIOR_ALWAYS; // the menorah's own Wi-Fi never turns off
     enableESPNow = true;             // listen for remotes
+    setupHomeWifi();
     setupPortal();                   // runs before WLED adds its own pages, so ours answer first
     server.on("/remote", HTTP_GET, sendRemotePage);
     server.on("/log", HTTP_GET, sendLog);
@@ -88,6 +90,7 @@ public:
 
   void loop() override {
     if (shared.updating) return; // it always starts again after this, also when the update failed
+    runHomeWifi();
     callOut();
     showWelcomePage = false; // skip WLED's first-start page
     if (doInitBusses) return; // WLED makes the data lines again at the end of this loop
