@@ -213,11 +213,23 @@ At the first start of a new version it runs by itself. Then a length within 10% 
 
 **Right when:** It finds the real lengths, and no dead LED on a menorah where every LED lights.
 
+### Troubleshooting page and support file
+
+**Decided** · Written, not on the board yet · Waits on: Next test build
+
+Aharon, Dec 31. A button in Settings opens it: everything that is wrong now, also what someone pressed Got it for. Then what is set in a way that can look broken, with a button to change it: lights off, low brightness, power save, locks, paired remotes, a night that can't move on. Start again, hard reset, and the files for support.
+
+The support file is one JSON file with the log, the setup, the measurements, the last self-check and the status. No Wi-Fi names or passwords.
+
+**In the code:** `page/js/help.js`.
+
+**Right when:** The file downloads on a phone, and nobody can find a Wi-Fi name in it.
+
 ### Alarm when a branch is taken
 
 **Decided** · Written, not on the board yet · Waits on: Next test build
 
-Aharon, Dec 31. Off by default. A branch disappears while the lights are on: the others show black and yellow stripes that trade places every second, until it is back, someone uses the menorah, or 2 minutes are over. Not for a damaged branch, and not for one that was missing at the start.
+Aharon, Dec 31. Off by default. A branch disappears while the lights are on: the others show black and yellow stripes that trade places every second, until it is back, someone turns the lights off, or 2 minutes are over. Not for a damaged branch, and not for one that was missing at the start.
 
 **In the code:** `firmware/alarm.h`.
 

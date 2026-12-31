@@ -16,10 +16,10 @@ setInterval(popUi,1000);
 /* what is wrong, as messages. How bad it is and whether someone has seen it already comes from the menorah, so every phone shows the same. The words are in current.js */
 /* Got it = this one is known: no message anymore on any phone, and the box doesn't flash for it. It comes back when something else is wrong with it */
 const seenIt=L=>ask({method:'POST',body:new URLSearchParams({seen:L.join()})}).catch(()=>toast(tr(LOST),null));
-const goLog=()=>{if(pg==='home')open('set');$('sw').scrollIntoView({block:'center'})};
+const goLog=()=>{if(pg!=='help'){if(pg==='home')open('set');if(pg==='adv')show('set',true);open('help')}$('hs').scrollIntoView({block:'center'})};
 /* a part that is missing or stopped only after some seconds, it may need a moment */
 let missAt=0;const errorsUi=()=>{if(!DEV||!link)return;const c=cur,L=c.es.filter(e=>ERR[e[0]]&&!e[2]),miss=L.some(e=>e[0]===301||e[0]===302);missAt=miss?missAt||Date.now():0;
   for(const code in ERR){const i=L.findIndex(e=>e[0]===+code),e=L[i];if(!e||((e[0]===301||e[0]===302)&&Date.now()-missAt<6000)){popSet('e'+code);continue}const[title,text]=errText(e),lv=e[1];
-    popSet('e'+code,{rank:(lv===3?100:lv===2?60:50)-i/100,key:e[3]+(lv===3?':'+c.ac:''),code:'E'+code,title:tr(title),text,bad:1,buttons:[...(e[0]===102?[[tr('Start again'),startAgain,1],[tr('Close')]]:lv===3?[[tr('OK'),null,1]]:lv===2?[[tr('Got it'),()=>seenIt([e[0]]),1]]:[[tr('OK'),null,1],[tr("Don't show this again"),()=>seenIt([e[0]])]]),...(e[0]===102||e[0]===305?[]:[[tr('Get the log'),goLog]])]})}
+    popSet('e'+code,{rank:(lv===3?100:lv===2?60:50)-i/100,key:e[3]+(lv===3?':'+c.ac:''),code:'E'+code,title:tr(title),text,...(e[0]===206?{list:[tr('Dead LEDs'),deadList()]}:{}),bad:1,buttons:[...(e[0]===102?[[tr('Start again'),startAgain,1],[tr('Close')]]:lv===3?[[tr('OK'),null,1]]:lv===2?[[tr('Got it'),()=>seenIt([e[0]]),1]]:[[tr('OK'),null,1],[tr("Don't show this again"),()=>seenIt([e[0]])]]),...([102,206,207,305].includes(e[0])?[]:[[tr('Get the log'),goLog]])]})}
   popSet('battery',c.fl&4&&S.bt[0]!=='1'&&!S.noBat?{rank:20,key:1,title:tr('Does this menorah run on a battery?'),text:tr('It looks like it. Tell it which one, and the app shows how long it lasts.'),buttons:[[tr('Yes, set it up'),()=>document.querySelector('[data-src="1"]').click(),1],[tr('No, a power supply'),()=>{S.noBat=1;ui()}]]}:null)};
 setInterval(errorsUi,1000);

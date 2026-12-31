@@ -101,7 +101,7 @@ Before that it was the tag flashed-dec-29, with 18 effects and the old remote la
 ## Still open
 ### Next (Dec 31)
 The Advanced page gets a menu that opens smaller pages, and more options (Aharon asked for it). He has the proposed list and hasn't answered yet: don't start before he does. Two steps suggested: the menu with today's settings first, then the new options page by page.
-### Error levels, self-check, alarm (Dec 31): written, only tried on the made-up menorah
+### Error levels, self-check, alarm, Troubleshooting page, support file (Dec 31): written, only tried on the made-up menorah
 See features.md. To try on a real one: the full self-check first, whether one LED can be told from the noise of the meter. pixelTime and deadBelow are in Tune.
 
 Settled with Aharon, Dec 31:
