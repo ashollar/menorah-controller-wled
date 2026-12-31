@@ -100,6 +100,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
 #dots{display:grid;grid-template-columns:repeat(5,44px);gap:8px 14px;justify-content:center}
 #fs{display:grid;gap:16px}
 #hwf,#hwl{display:grid;gap:10px}#hwi{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:6px 12px}
+.ln{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
 #ua{justify-self:start}#ua:disabled{opacity:1;background:#2b3448;color:#b4bccd;font-weight:400}
 </style>
 </head>
@@ -144,7 +145,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
   <div class="card"><h3>Connect to Wi-Fi</h3><p id="hwt" role="status"></p><p id="hwn" role="status" hidden>Looking for Wi-Fi, a few seconds.</p><div id="hwl" hidden></div>
     <form id="hwf" hidden><label for="hwi" id="hwp"></label><input id="hwi" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64"><div class="row"><button class="go">Connect</button><button type="button" id="hwv" aria-pressed="false">Show password</button><button type="button" id="hwx">Cancel</button></div></form>
     <p id="hwe" role="alert"></p><button id="hws" style="justify-self:start"></button><button id="hwd" style="justify-self:start">Forget this Wi-Fi</button><p class="soft">Only 2.4 GHz Wi-Fi works. The menorah's own Wi-Fi always stays on too.</p></div>
-  <div class="card"><h3>Update firmware</h3><p id="uv"></p><button id="ua" class="go pre" disabled>Connect to Wi-Fi to update automatically</button><p>Download the update file from Beams of Light while you have internet. Then join the menorah's Wi-Fi, come back here and choose it. Keep the menorah plugged in until it restarts.</p><p class="soft">Your settings, effects and themes are kept.</p><input type="file" id="uf" accept=".bin" hidden><button id="ub" style="justify-self:start">Choose update file</button><progress id="ug" max="1" value="0" style="width:100%" aria-label="Update firmware" hidden></progress><p id="um" role="status" hidden></p></div>
+  <div class="card"><h3>Update firmware</h3><p id="uv"></p><button id="ua" class="go" disabled>Connect to Wi-Fi to update automatically</button><p class="soft" id="uh" hidden></p><p>Or by hand: download the update file from Beams of Light while you have internet. Then join the menorah's Wi-Fi, come back here and choose it. Keep the menorah plugged in until it restarts.</p><p class="soft">Your settings, effects and themes are kept.</p><input type="file" id="uf" accept=".bin" hidden><div class="row"><a class="ln" href="https://github.com/ashollar/menorah-controller-wled/releases" target="_blank" rel="noopener">Update files on GitHub</a><button id="ub">Choose update file</button></div><progress id="ug" max="1" value="0" style="width:100%" aria-label="Update firmware" hidden></progress><p id="um" role="status" hidden></p></div>
   <p class="soft" id="later" hidden>Locking this app with a password comes in a later update.</p>
   <div class="card" id="ab"><h3>About the software</h3><p class="soft">Made by Beams of Light from WLED 16.1.0, by Christian Schwinne and the WLED contributors, and changed since December 2026. It is open source, under the license EUPL 1.2, and comes with no warranty of its own.</p><p class="soft">Source code: github.com/ashollar/menorah-controller-wled</p><a id="lic" href="https://github.com/ashollar/menorah-controller-wled/blob/main/LICENSE" target="_blank" rel="noopener">Read the license</a></div>
   <button id="ao" class="nav"><span>Advanced<small id="as">Log, calibration, size, pins and reset</small></span></button>
@@ -341,7 +342,16 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Forget this Wi-Fi","שכחת הרשת הזו","忘记此 Wi-Fi"],
 ["Only 2.4 GHz Wi-Fi works. The menorah's own Wi-Fi always stays on too.","רק Wi-Fi של 2.4 GHz מתאים. גם ה-Wi-Fi של החנוכייה תמיד נשאר פעיל.","仅支持 2.4 GHz Wi-Fi。烛台自身的 Wi-Fi 也会始终保持开启。"],
 ["Update firmware","עדכון קושחה","更新固件"],
-["Download the update file from Beams of Light while you have internet. Then join the menorah's Wi-Fi, come back here and choose it. Keep the menorah plugged in until it restarts.","הורידו את קובץ העדכון מ-Beams of Light כשיש אינטרנט. אחר כך התחברו ל-Wi-Fi של החנוכייה, חזרו לכאן ובחרו אותו. השאירו את החנוכייה מחוברת לחשמל עד שתופעל מחדש.","请在有网络时从 Beams of Light 下载更新文件，然后连接烛台的 Wi-Fi，回到此处选择该文件。重启完成前请勿断电。"],
+["Or by hand: download the update file from Beams of Light while you have internet. Then join the menorah's Wi-Fi, come back here and choose it. Keep the menorah plugged in until it restarts.","או ידנית: הורידו את קובץ העדכון מ-Beams of Light כשיש אינטרנט. אחר כך התחברו ל-Wi-Fi של החנוכייה, חזרו לכאן ובחרו אותו. השאירו את החנוכייה מחוברת לחשמל עד שתופעל מחדש.","或手动更新：请在有网络时从 Beams of Light 下载更新文件，然后连接烛台的 Wi-Fi，回到此处选择该文件。重启完成前请勿断电。"],
+["Looking for an update","מחפש עדכון","正在查找更新"],
+["Install version {0}","התקנת גרסה {0}","安装版本 {0}"],
+["Update to version {0}","עדכון לגרסה {0}","更新到版本 {0}"],
+["You have the newest version","הגרסה שלכם היא החדשה ביותר","已是最新版本"],
+["Update files on GitHub","קובצי העדכון ב-GitHub","GitHub 上的更新文件"],
+["No updates yet","עדיין אין עדכונים","暂无更新"],
+["The menorah is on {0}. To update automatically, put this phone on {1} too and open {2}","החנוכייה מחוברת אל {0}. כדי לעדכן אוטומטית, חברו גם את הטלפון אל {1} ופתחו את {2}","烛台已连接 {0}。要自动更新，请将手机也连接到 {1}，然后打开 {2}"],
+["Downloading the update.","מוריד את העדכון.","正在下载更新。"],
+["The download didn't work. Nothing was changed. Try again.","ההורדה לא הצליחה. שום דבר לא השתנה. נסו שוב.","下载失败，未做任何更改。请重试。"],
 ["Your settings, effects and themes are kept.","ההגדרות, האפקטים וערכות הצבעים נשמרים.","您的设置、效果和配色都会保留。"],
 ["Choose update file","בחירת קובץ עדכון","选择更新文件"],
 ["Installed: a test version.","מותקן: גרסת ניסיון.","已安装：测试版本。"],
@@ -1553,7 +1563,7 @@ const toast=(m,u)=>{log('system',m);undo=u;$('tm').textContent=m;$('un').hidden=
 $('un').onclick=()=>{$('toast').hidden=true;undo?.()};
 /* three pages: home, Settings, and Advanced inside Settings. The phone's back button steps back through them too */
 const PG={home:'home',set:'setp',adv:'advp'},UP={set:'home',adv:'set'};let pg='home';const pgY={home:0,set:0};
-const show=(to,back)=>{if(to===pg)return;pairEnd();const from=pg;if(from==='adv'&&!$('pg').disabled)toast(tr('Pin changes were not saved'),null);else if(from==='adv'&&techDirty())toast(tr('Technical settings were not saved'),null);if(!back)pgY[from]=scrollY;pg=to;for(const k in PG)$(PG[k]).hidden=k!==to;$('gear').hidden=to!=='home';if(from==='adv')codeLock();editing=false;if(to==='adv'){pinNew();techNew();logUi()}ui();if(back)size();scrollTo(0,back?pgY[to]:0);(back?$(from==='adv'&&to==='set'?'ao':'so'):$(to==='adv'?'ah':'sh')).focus({preventScroll:true})};
+const show=(to,back)=>{if(to===pg)return;pairEnd();const from=pg;if(from==='adv'&&!$('pg').disabled)toast(tr('Pin changes were not saved'),null);else if(from==='adv'&&techDirty())toast(tr('Technical settings were not saved'),null);if(!back)pgY[from]=scrollY;pg=to;for(const k in PG)$(PG[k]).hidden=k!==to;$('gear').hidden=to!=='home';if(from==='adv')codeLock();editing=false;if(to==='set'&&!back)autoLook();if(to==='adv'){pinNew();techNew();logUi()}ui();if(back)size();scrollTo(0,back?pgY[to]:0);(back?$(from==='adv'&&to==='set'?'ao':'so'):$(to==='adv'?'ah':'sh')).focus({preventScroll:true})};
 const open=to=>{show(to);try{history.pushState({pg:to},'')}catch(e){}},backUp=()=>{let h=0;try{h=history.state?.pg}catch(e){}show(UP[pg]||'home',true);if(h)try{history.back()}catch(e){}};
 $('gear').onclick=$('so').onclick=()=>open('set');$('ao').onclick=()=>open('adv');for(const b of document.querySelectorAll('.bk'))b.onclick=backUp;
 addEventListener('popstate',e=>{for(const d of document.querySelectorAll('dialog[open]'))d.close();const to=e.state?.pg||'home',o=['home','set','adv'];show(to,o.indexOf(to)<o.indexOf(pg))});try{history.scrollRestoration='manual';if(history.state?.pg)history.replaceState(null,'')}catch(e){}
@@ -1605,14 +1615,14 @@ const codeSay=m=>{$('fm').hidden=!m;$('fm').textContent=m};
 $('fc').onsubmit=e=>{e.preventDefault();const v=$('fi').value.replace(/\D/g,'');if(v!==FACTORY_CODE)return codeSay(v.length===9?tr("That's not the code."):tr('The code has 9 digits.'));$('fi').value='';codeSay('');$('fc').hidden=true;$('fs').hidden=false;log('system',tr('Factory settings opened with the code'));$('fs').querySelector('h3').focus({preventScroll:true})};
 /* leaving Advanced locks them again */
 const codeLock=()=>{$('fc').hidden=false;$('fs').hidden=true;$('fi').value='';codeSay('')};
-/* Settings: update firmware. The file goes to WLED's own /update, which refuses anything that isn't made for this menorah, and then it starts again */
+/* Settings: update firmware. From the internet, or from a file. Either way it goes to WLED's own /update, which refuses anything that isn't made for this menorah, and then it starts again */
 let ver='',upping=false;const upSay=m=>{$('um').hidden=!m;$('um').textContent=m};
 const verUi=()=>{$('uv').hidden=!ver;$('uv').textContent=ver==='test'?tr('Installed: a test version.'):_`Installed: version ${ver}.`};
-const upBusy=on=>{upping=busy=on;$('ub').disabled=on;$('ug').hidden=!on;$('ug').value=0;(on?addEventListener:removeEventListener)('beforeunload',upStay)},upStay=e=>e.preventDefault();
+const upBusy=on=>{upping=busy=on;$('ub').disabled=on;autoUi();$('ug').hidden=!on;$('ug').value=0;(on?addEventListener:removeEventListener)('beforeunload',upStay)},upStay=e=>e.preventDefault();
 /* wait until it answers again, then load the page fresh: the new firmware can bring a new page */
 const upBack=async(old,n=0)=>{await new Promise(r=>setTimeout(r,n?2000:6000));try{const v=JSON.parse(await ask()).ver;upBusy(false);log('system',_`Updated from ${old} to ${v}`);upSay(tr('Done. The menorah is updated.'));setTimeout(()=>location.reload(),2500)}catch(e){if(n<60)return upBack(old,n+1);upBusy(false);upSay(tr("The menorah didn't come back yet. Join its Wi-Fi again and open this page. If the lights stay off, unplug it and plug it back in."))}};
 $('ub').onclick=()=>$('uf').click();
-$('uf').onchange=async()=>{const f=$('uf').files[0];$('uf').value='';if(!f||upping)return;
+const install=async f=>{
   const first=new Uint8Array(await f.slice(0,1).arrayBuffer())[0];
   if(!/\.bin$/i.test(f.name)||first!==0xE9||f.size<3e5)return upSay(_`${f.name} isn't an update file. Nothing was changed.`);
   if(!DEV)return upSay(tr('Preview only: updates install from the menorah itself.'));
@@ -1621,12 +1631,27 @@ $('uf').onchange=async()=>{const f=$('uf').files[0];$('uf').value='';if(!f||uppi
   q.upload.onprogress=e=>{if(e.lengthComputable)$('ug').value=e.loaded/e.total;if(e.loaded===e.total)upSay(tr('Installed. The menorah is starting again, about 20 seconds.'))};
   const fail=()=>{upBusy(false);upSay(/release|compatib|metadata|hardware/i.test(q.responseText)?tr("This file isn't for this menorah. Nothing was changed."):tr("The update didn't install. The menorah keeps its old version. Stay close to it and try again."))};
   q.onload=()=>q.status===200?upBack(old):fail();q.onerror=fail;q.send(d)};
+$('uf').onchange=()=>{const f=$('uf').files[0];$('uf').value='';if(f&&!upping)install(f)};
+/* From the internet: this phone or computer gets the file and hands it to the menorah, so it has to be on a Wi-Fi with internet, together with the menorah.
+   The build bot puts the newest release here, because GitHub's own release files can't be read by a web page. Menorahs that are sold look at this address: never move it */
+const SOURCE='https://ashollar.github.io/menorah-controller-wled/update/';
+let rel,upLook=false; /* rel: what is there now. null = no internet, {} = nothing there yet */
+const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]>y[i];return false};
+const autoUi=()=>{if(!DEV)return;const v=rel?.version,test=ver==='test',go=!!v&&(test||newer(v,ver)),far=rel===null&&home.s===2;$('ua').disabled=!go||upping;
+  $('ua').textContent=upLook&&!rel?tr('Looking for an update'):!rel?tr('Connect to Wi-Fi to update automatically'):go?(test?_`Install version ${v}`:_`Update to version ${v}`):v?tr('You have the newest version'):tr('No updates yet');
+  $('uh').hidden=!far;$('uh').textContent=far?_`The menorah is on ${home.n}. To update automatically, put this phone on ${home.n} too and open ${home.a}`:''};
+const autoLook=async()=>{if(!DEV||upLook||upping)return;upLook=true;autoUi();const a=new AbortController(),t=setTimeout(()=>a.abort(),6000);
+  try{const q=await fetch(SOURCE+'menorah-update.json',{cache:'no-cache',signal:a.signal});if(q.status===404)rel={};else{if(!q.ok)throw 0;const j=await q.json();rel=/^\d+\.\d+\.\d+$/.test(j.version)&&j.bytes>0?j:{}}}catch(e){rel=null}clearTimeout(t);upLook=false;autoUi()};
+$('ua').onclick=async()=>{if(!DEV||upping||!rel?.version)return;const{version,bytes}=rel;upBusy(true);autoUi();upSay(tr('Downloading the update.'));let b=null;
+  const a=new AbortController();let t;const alive=()=>{clearTimeout(t);t=setTimeout(()=>a.abort(),20000)};alive();
+  try{const q=await fetch(SOURCE+'menorah-update.bin?v='+version,{signal:a.signal});if(!q.ok)throw 0;const r=q.body.getReader(),L=[];let n=0;for(;;){const{done,value}=await r.read();if(done)break;alive();L.push(value);n+=value.length;$('ug').value=Math.min(1,n/bytes)}if(n===bytes)b=new File(L,'menorah-update.bin')}catch(e){}
+  clearTimeout(t);upBusy(false);if(!b){upSay(tr("The download didn't work. Nothing was changed. Try again."));return autoUi()}await install(b);autoUi()};
 /* Settings: put the menorah on the customer's Wi-Fi. Its own Wi-Fi always stays on next to it */
 /* how it stands, from the menorah: the state (HomeWifi in shared.h), the Wi-Fi's name, and the menorah's address there */
 let home={s:0,n:'',a:''},nets=[],net=null,looking=false,lookN=0;
 const homeUi=()=>{const{s,n,a}=home,has=s===2||s===3,on=s===1;
   $('hwt').textContent=s===1?_`Connecting to ${n}. Your phone may lose the menorah's Wi-Fi for a moment. If it does, join it again.`:s===2?_`Connected to ${n}. Phones and computers on that Wi-Fi can open this page at ${a}`:s===3?_`${n} is out of reach right now. The menorah keeps trying.`:s===4?_`The password for ${n} didn't work.`:s===5?_`Couldn't find ${n}. Is it on?`:s===6?_`Couldn't connect to ${n}. Try again, or bring the menorah closer to the router.`:tr("The menorah works fine without it. On your Wi-Fi, you can open this page without switching to the menorah's Wi-Fi.");
-  $('hws').hidden=has||on||looking||!!net;$('hws').textContent=tr(nets.length?'Look again':'Choose your Wi-Fi');$('hwd').hidden=!has;$('hwl').hidden=has||on||!!net||!nets.length;$('hwn').hidden=!looking;$('hwf').hidden=has||on||!net};
+  $('hws').hidden=has||on||looking||!!net;$('hws').textContent=tr(nets.length?'Look again':'Choose your Wi-Fi');$('hwd').hidden=!has;$('hwl').hidden=has||on||!!net||!nets.length;$('hwn').hidden=!looking;$('hwf').hidden=has||on||!net;autoUi()};
 /* the menorah looks around, which takes a few seconds. Company networks that ask for a user name don't work, and other menorahs are left out */
 const homeLook=async()=>{const me=++lookN;nets=[];net=null;looking=true;$('hwe').textContent='';homeUi();let L=[];
   if(!DEV){await new Promise(r=>setTimeout(r,700));L=[{ssid:'Home',rssi:-50,enc:3},{ssid:'Office',rssi:-82,enc:3},{ssid:'Guests',rssi:-60,enc:0}]}

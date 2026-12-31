@@ -3,7 +3,7 @@
 let home={s:0,n:'',a:''},nets=[],net=null,looking=false,lookN=0;
 const homeUi=()=>{const{s,n,a}=home,has=s===2||s===3,on=s===1;
   $('hwt').textContent=s===1?_`Connecting to ${n}. Your phone may lose the menorah's Wi-Fi for a moment. If it does, join it again.`:s===2?_`Connected to ${n}. Phones and computers on that Wi-Fi can open this page at ${a}`:s===3?_`${n} is out of reach right now. The menorah keeps trying.`:s===4?_`The password for ${n} didn't work.`:s===5?_`Couldn't find ${n}. Is it on?`:s===6?_`Couldn't connect to ${n}. Try again, or bring the menorah closer to the router.`:tr("The menorah works fine without it. On your Wi-Fi, you can open this page without switching to the menorah's Wi-Fi.");
-  $('hws').hidden=has||on||looking||!!net;$('hws').textContent=tr(nets.length?'Look again':'Choose your Wi-Fi');$('hwd').hidden=!has;$('hwl').hidden=has||on||!!net||!nets.length;$('hwn').hidden=!looking;$('hwf').hidden=has||on||!net};
+  $('hws').hidden=has||on||looking||!!net;$('hws').textContent=tr(nets.length?'Look again':'Choose your Wi-Fi');$('hwd').hidden=!has;$('hwl').hidden=has||on||!!net||!nets.length;$('hwn').hidden=!looking;$('hwf').hidden=has||on||!net;autoUi()};
 /* the menorah looks around, which takes a few seconds. Company networks that ask for a user name don't work, and other menorahs are left out */
 const homeLook=async()=>{const me=++lookN;nets=[];net=null;looking=true;$('hwe').textContent='';homeUi();let L=[];
   if(!DEV){await new Promise(r=>setTimeout(r,700));L=[{ssid:'Home',rssi:-50,enc:3},{ssid:'Office',rssi:-82,enc:3},{ssid:'Guests',rssi:-60,enc:0}]}

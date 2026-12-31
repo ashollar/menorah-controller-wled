@@ -107,11 +107,11 @@ Aharon's prototype will tell most of these.
 - Clock chip, and the warning for its empty battery.
 - Bulb setting: on/off or dimmable.
 - Building an exported setup into the firmware as a preset. Waits for the first real file.
-- Automatic update from GitHub. The button is only in the preview. Joining the customer's Wi-Fi, which it needs, is written since Dec 30 (home_wifi.h).
 - Effects as files, QR codes, the update page and the homepage on the store.
 ### Written, never tried on a menorah
 - Everything in the firmware on next. It is on the board, nothing of it is confirmed yet.
-- Connect to Wi-Fi: does the phone stay on the menorah's own Wi-Fi while it connects (it may drop for a moment), do the reasons (wrong password, not found) come out right, and does the remote still work after it: the menorah's own Wi-Fi moves to the router's channel then.
+- Connect to Wi-Fi works on the board (Aharon, Dec 30, 8:43 PM). Still to see: does the remote work after it, since the menorah's own Wi-Fi moves to the router's channel then, and does it connect again by itself after unplugging.
+- Automatic update: written after the last flash, so not on the board yet, and there is no release yet.
 - Flashing over Wi-Fi (air).
 - How many pictures a second the board makes. Fireworks first, then Growing tree.
 - More than one data line at a time. 6 of the 10 use the parallel method (LCD).

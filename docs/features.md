@@ -605,13 +605,15 @@ A card on the Settings page (Aharon, Dec 30). It lists the Wi-Fi networks nearby
 
 ### Automatic update
 
-**Decided** · In preview, only the button · Waits on: Connect to Wi-Fi working on the board
+**Decided** · In firmware on next · Waits on: Next flash, and the first release
 
-A button on the Settings page that gets the newest release from GitHub and installs it (Aharon, Dec 30). While the menorah has no internet it is gray and says Connect to Wi-Fi to update automatically. The menorah itself has to be on the customer's Wi-Fi: a phone on the menorah's own Wi-Fi usually has no internet. Choosing a file stays as the other way.
+A button under Update firmware in Settings that installs the newest release with one press (Aharon, Dec 30). It says Update to version, or that this is the newest one. Without internet it is gray and says Connect to Wi-Fi to update automatically. The phone gets the file and hands it to the menorah, so the phone has to be on the customer's Wi-Fi together with the menorah. If only the menorah is on it, the card says which address to open. Choosing a file by hand stays, with a link to the update files on GitHub next to it.
 
-**Right when:** A menorah on home Wi-Fi updates with one press and keeps its settings. Without internet the button is gray.
+Why the phone and not the menorah itself: GitHub changes its security certificates now and then. A menorah would need new ones built in, and one that was in a closet for some years could never update again. A phone keeps its own up to date.
 
-**In the code:** Not written: getting the file. Until then the button is hidden on the board, class `pre`. Releases under 1.0.0 are pre-releases, so releases/latest finds nothing before 1.0.0.
+**Right when:** A menorah on home Wi-Fi updates with one press and keeps its settings. Without internet the button is gray. A broken download changes nothing.
+
+**In the code:** `page/js/update.js`. It looks at https://ashollar.github.io/menorah-controller-wled/update/, because a web page may not read GitHub's own release files. The build bot makes the release and starts the page bot, which puts the highest version there. That address is in every menorah that is sold: never rename the repo, the account or the folder.
 
 ### Skip WLED's welcome screen
 

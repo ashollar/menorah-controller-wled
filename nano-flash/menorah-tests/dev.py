@@ -30,6 +30,14 @@ with sync_playwright() as p:
     b=p.chromium.launch();c=b.new_context(viewport={'width':390,'height':844});errs=[]
     def new(c):
         g=c.new_page();g.on('pageerror',lambda e:errs.append(str(e)));g.goto('http://127.0.0.1:8099/');g.wait_for_timeout(1200);return g
+    # the internet: what the newest release is, and its file
+    net={'v':None,'cut':False,'got':0};BIN=b'\xe9'+b'1'*400000
+    def web(r):
+        u=r.request.url;assert u.startswith('https://ashollar.github.io/menorah-controller-wled/update/'),u;H={'access-control-allow-origin':'*'}
+        if net['v'] is None:return r.abort()
+        if u.endswith('.json'):return r.fulfill(headers=H,content_type='application/json',body=json.dumps({'version':net['v'],'bytes':len(BIN)} if net['v'] else {}))
+        net['got']+=1;r.fulfill(headers=H,content_type='application/octet-stream',body=BIN[:200000] if net['cut'] else BIN)
+    c.route('https://**/*',web)
     g=new(c);T=lambda i,g=g:g.inner_text('#'+i);w=lambda ms=900:g.wait_for_timeout(ms)
     def chk(n,ok,*x):print('ok ' if ok else 'FAIL',n,*x)
     chk('start',T('now')=='Rise to the flames' and not posts,T('now'),posts)
@@ -89,6 +97,11 @@ with sync_playwright() as p:
     um=lambda:g.inner_text('#um');chk('installed version',g.inner_text('#uv')=='Installed: a test version.',g.inner_text('#uv'))
     for q in('/tmp/bad.txt','/tmp/small.bin'):g.set_input_files('#uf',q);w(300);chk('not an update file',"isn't an update file" in um() and not uploads,um())
     g.set_input_files('#uf','/tmp/other.bin');w(1500);chk('made for something else',"isn't for this menorah" in um() and g.is_enabled('#ub'),um());g.set_input_files('#uf','/tmp/good.bin');w(1500);chk('installing','starting again' in um() and g.is_disabled('#ub'),um());w(6500);chk('done','Done' in um(),um());w(4500);chk('fresh page after that',g.is_visible('#gear') and len(uploads)==2)
+    # update from the internet
+    ua=lambda:(g.inner_text('#ua'),g.is_enabled('#ua'));openSet=lambda:(g.click('#gear'),w(900))
+    openSet();chk('auto: no internet',ua()==('Connect to Wi-Fi to update automatically',False) and not g.is_visible('#uh'),ua());do('POST wn=Shop&wp=Abcd-1234');do('GET');do('GET');w();chk('auto: menorah on Wi-Fi, phone not','put this phone on Shop' in g.inner_text('#uh') and '192.168.1.50' in g.inner_text('#uh'),g.inner_text('#uh'))
+    back=lambda:(g.locator('#setp .bk').click(),w(300));back();net['v']='';openSet();chk('auto: no release yet',ua()==('No updates yet',False) and not g.is_visible('#uh'),ua());back();net['v']='0.5.0';openSet();chk('auto: a test build can take it',ua()==('Install version 0.5.0',True),ua())
+    n=len(uploads);net['cut']=True;g.click('#ua');w(1500);chk('auto: broken download',"didn't work" in um() and len(uploads)==n and ua()[1],um());net['cut']=False;g.click('#ua');w(1500);chk('auto: installing','starting again' in um() and len(uploads)==n+1 and not ua()[1],um(),ua());w(11500);chk('auto: fresh page after that',g.is_visible('#gear'));do('POST wn=');w()
     g.click('#gear');w(500);do('POST ec=0');w(700);g.go_back();w(400)
     # theme, rainbow
     g.locator('#pals [data-use]').nth(6).click();w();print('  theme',st()['c'],st()['sm'],T('pos'))
