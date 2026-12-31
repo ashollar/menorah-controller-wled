@@ -39,7 +39,8 @@ enum HomeWifi : uint8_t { HOME_NONE, HOME_JOINING, HOME_ON, HOME_AWAY, HOME_WRON
 // What is wrong with the current
 enum AnomalyKind : uint8_t { ALL_NORMAL, BRANCH_GONE, BRANCH_DAMAGED, BULB_DEAD, OVERCURRENT, SOMETHING_OFF };
 // More about it, one bit each. NO_ = nearly zero while the lights are on. LIKELY_BATTERY is no problem, only a hint
-enum PowerFlag : uint16_t { NO_CURRENT = 1, NO_VOLTAGE = 2, LIKELY_BATTERY = 4, HARD_SHORT = 8, WRONG_VOLTAGE = 16, NO_ANSWER = 32 };
+enum PowerFlag : uint16_t { NO_CURRENT = 1, NO_VOLTAGE = 2, LIKELY_BATTERY = 4, HARD_SHORT = 8, WRONG_VOLTAGE = 16, NO_ANSWER = 32,
+  NOBODY_THERE = 64 }; // the last calibration: no branch took any current
 
 struct Until { // on for some time, then off by itself
   uint32_t end = 0;

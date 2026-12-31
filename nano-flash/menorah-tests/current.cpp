@@ -76,7 +76,8 @@ int main(int argc,char**argv){setvbuf(stdout,0,_IONBF,0);
  // another menorah: the table doesn't fit, so no guesses
  post({{"cal","8:0:-20:0:1"}});run(2);assert(!currentsFit());const uint32_t last=lastReading.at;run(1);assert(lastReading.at==last);post({{"measure","1"}});run(9);assert(currentsFit());run(1);assert(lastReading.at>last);
  // a meter that doesn't see the strips: no table, and nobody is called missing
- {const uint32_t made=currentsMade;const CurrentTable t=currents;for(bool&g:gone)g=true;post({{"measure","1"}});run(9);assert(currentsMade==made&&!memcmp(&t,&currents,sizeof t)&&shared.anomaly!=5);for(bool&g:gone)g=false;run(12);assert(!shared.anomaly);}
+ {const uint32_t made=currentsMade;const CurrentTable t=currents;for(bool&g:gone)g=true;post({{"measure","1"}});run(9);assert(currentsMade==made&&!memcmp(&t,&currents,sizeof t)&&shared.anomaly!=5&&shared.flags&NOBODY_THERE&&noTable==NOBODY&&!shared.severe());for(bool&g:gone)g=false;run(12);assert(!shared.anomaly);post({{"measure","1"}});run(9);assert(currentsMade==made+1&&!shared.flags);
+  AsyncWebServerRequest q;server.m.at("/logbook")(&q);assert(q.r.body.find("NO BRANCH TAKES ANY CURRENT")!=std::string::npos&&q.r.body.find("power meter found")!=std::string::npos);}
  // ---- too much current. The hardware cuts the power by itself (Wire.latched), here is what comes after it
  post({{"fx","9"},{"c","ffffff,0028ff"},{"night","8"},{"bri","5"}});run(5);assert(!shared.anomaly&&PINOUT[1]&&stripsOn());assert(Wire.mask==0x8001&&Wire.limit==12800);
  auto kinds=[]{std::string s;for(auto&e:events)s+=std::to_string(e.second)+" ";return s;};

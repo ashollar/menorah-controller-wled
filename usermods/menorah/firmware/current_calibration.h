@@ -30,6 +30,9 @@ struct CurrentTable { // all in mA. Everything but idle is what comes on top of 
   uint32_t check;
 };
 static CurrentTable currents = {};  // magic = 0: there is none
+enum NoTable : uint8_t { TABLE_MADE, NO_METER, METER_SILENT, ONE_STRIP, NOBODY };
+static NoTable noTable = TABLE_MADE; // why the last calibration made no table, for the log
+static uint32_t calibrationsDone = 0;
 static uint32_t currentsMade = 0;   // counts up with every new table, so others notice
 
 static uint32_t checkOf(const CurrentTable& t) {
@@ -243,7 +246,10 @@ static void finishCalibration() {
   t.magic = CURRENTS_MAGIC;
   t.layout = layoutNow();
   t.madeAt = clockNow();
-  if (meter.at && !calibration.failed && !shared.oneStrip && findMissing(t)) {
+  noTable = !meter.at ? NO_METER : calibration.failed ? METER_SILENT : shared.oneStrip ? ONE_STRIP : findMissing(t) ? TABLE_MADE : NOBODY;
+  calibrationsDone++;
+  leaveFlag(NOBODY_THERE, noTable == NOBODY);
+  if (noTable == TABLE_MADE) {
     t.check = checkOf(t);
     currents = t;
     currentsMade++;

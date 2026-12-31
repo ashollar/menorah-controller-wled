@@ -290,6 +290,12 @@ static void logParts() { // what comes and goes by itself
   static uint8_t error = 0;
   static uint32_t time = 0, timeAt = 0;
   static Budget wifiBudget, chipBudget, otherBudget;
+  static bool told = false;
+  if (!told) { // once at every start: which of the three chips are there. After this only what changes
+    told = true;
+    chip = clockChip; uv = uvFound; volts = meter.at > 0;
+    note("chips", "%s, UV sensor %s, power meter %s", chip == NO_CHIP ? "clock NOT FOUND" : CLOCK[chip], uv ? "found" : "NOT FOUND", volts ? "found" : "NOT FOUND, so missing branches can't be noticed");
+  }
   if (wifi != shared.homeWifi && wifiBudget.allows()) {
     wifi = shared.homeWifi;
     if (wifi == HOME_ON) note("home Wi-Fi", "joined, %d dBm", (int)WiFi.RSSI());
@@ -329,9 +335,15 @@ static void logParts() { // what comes and goes by itself
   }
   static uint16_t flags = 0;
   if (flags != shared.flags) {
-    static const char* const FLAG[] = {"nearly no current", "nearly no voltage", "looks like a battery", "hard short", "WRONG VOLTAGE, the strips get no power", "THE POWER METER DOESN'T ANSWER"};
-    for (int i = 0; i < 6; i++) if ((flags ^ shared.flags) >> i & 1) note("power", "%s%s. %ld mV, %ld mA", FLAG[i], shared.flags >> i & 1 ? "" : ": over", (long)meter.milliVolts, (long)meter.milliAmps);
+    static const char* const FLAG[] = {"nearly no current", "nearly no voltage", "looks like a battery", "hard short", "WRONG VOLTAGE, the strips get no power", "THE POWER METER DOESN'T ANSWER", "measured, but NO BRANCH TAKES ANY CURRENT: nothing is plugged in, or the meter is wired wrong"};
+    for (int i = 0; i < 7; i++) if ((flags ^ shared.flags) >> i & 1) note("power", "%s%s. %ld mV, %ld mA", FLAG[i], shared.flags >> i & 1 ? "" : ": over", (long)meter.milliVolts, (long)meter.milliAmps);
     flags = shared.flags;
+  }
+  static uint32_t done = 0;
+  if (done != calibrationsDone) {
+    done = calibrationsDone;
+    static const char* const WHY[] = {"", "there is no power meter", "the power meter said nothing new", "this is one test strip, not a menorah", "no branch takes any current"};
+    if (noTable != TABLE_MADE) note("current", "not measured: %s", WHY[noTable]);
   }
   if (tables != currentsMade) {
     tables = currentsMade;

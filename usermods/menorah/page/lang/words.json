@@ -190,6 +190,7 @@
 ["It looks like it. Tell it which one, and the app shows how long it lasts.", "כך זה נראה. ציינו איזו, והאפליקציה תראה כמה זמן היא מספיקה.", "看起来是这样。请选择电池，应用会显示可用时间。"],
 ["Yes, set it up", "כן, להגדיר", "是，进行设置"],
 ["No, a power supply", "לא, ספק כוח", "否，使用电源"],
+["Measured, but no branch takes any current. Nothing is plugged in, or the power meter is wired wrong.", "נמדד, אבל אף קנה לא צורך זרם. שום דבר לא מחובר, או שמד החשמל מחווט לא נכון.", "已测量，但没有灯臂消耗电流。未插入任何灯臂，或功率计接线有误。"],
 ["About the software", "על התוכנה", "关于软件"],
 ["Made by Beams of Light from WLED 16.1.0, by Christian Schwinne and the WLED contributors, and changed since December 2026. It is open source, under the license EUPL 1.2, and comes with no warranty of its own.", "נוצר על ידי Beams of Light על בסיס WLED 16.1.0, מאת Christian Schwinne ותורמי WLED, ושונה מאז דצמבר 2026. קוד פתוח, ברישיון EUPL 1.2, ללא אחריות משלו.", "由 Beams of Light 基于 WLED 16.1.0（作者 Christian Schwinne 及 WLED 贡献者）制作，自 2026 年 12 月起修改。开源，采用 EUPL 1.2 许可证，软件本身不提供保证。"],
 ["Source code: github.com/ashollar/menorah-controller-wled", "קוד המקור: github.com/ashollar/menorah-controller-wled", "源代码：github.com/ashollar/menorah-controller-wled"],
