@@ -1,8 +1,9 @@
 #pragma once
-// Decides what a difference in the current means. It takes the readings of current_monitor.h and what the calibration found missing, and leaves an anomaly as a request, only when it changes.
+// Decides what a difference in the current means: is a branch or a bulb gone? It takes the readings of current_monitor.h and what the calibration found missing, and leaves an anomaly as a request, only when it changes.
 
 /*
- * 0 = normal.  1 to 9 = that branch is gone, counted from right to left seen from the front, the shamash is 5.  -1 = something is off, but it isn't one branch.
+ * It says a place and a kind. 0 = normal.  1 to 9 = that branch, counted from right to left seen from the front, the shamash is 5.  -1 = something is off, but it isn't one branch.
+ * The kinds: gone, damaged (gone right after an overcurrent trip, see overcurrent.h), its bulb is dead. If more than one thing is wrong, the worst counts.
  * 1. The menorah takes something else than it should, for watchSteady ms. Shorter is a flicker of a connector.
  * 2. Which branch? Each takes a known part, that changes with the picture. The one whose part is missing, frame after frame, is the first suspect. Others that fit too come after it,
  *    like the same branch on the other side.
@@ -10,6 +11,8 @@
  * 4. One is gone: its number. None is: -1, and it tries again after watchAgain ms, if it is still off by then. More than one is gone: -1 too, the log says which.
  * A branch that is gone is tested again every 2 seconds, nobody sees that. Once it answers, all is normal.
  * What the calibration found missing needs no test, that was one.
+ * A bulb: when a little less is taken than a moment ago, just what one bulb takes, the bulb that fits best is tested once. If that isn't it, nothing is said, and it isn't tested again for this.
+ * All bulbs take about the same, so it often picks the wrong one. The calibration at the start measures each of them, that finds a dead one for sure.
  * All thresholds are here. They are GUESSES, only tried on the made-up menorah in nano-flash/menorah-tests/current.cpp.
  */
 static Tune watchLeast = {10, 5000, 60};        // mA: a smaller difference is nothing
@@ -22,8 +25,11 @@ constexpr int BEFORE = 4, MOST_READINGS = 24, MOST_TESTS = 3;
 
 struct BranchWatch {
   uint16_t gone = 0;                      // one bit for each section
+  uint16_t damaged = 0;                   // which of those have tripped their own fuse
+  uint16_t deadBulbs = 0;
   bool strange = false;                   // something is off that no test explained
-  int8_t said = 0;                        // the last anomaly it left
+  int8_t said = 0;                        // the last anomaly it left, and its kind
+  AnomalyKind saidKind = ALL_NORMAL;
   // how far off it is, squared, averaged: right now, and for each section "it is that one", since it is off
   float now = 0, off[SECTIONS] = {0}, missing = 0;
   float idleEach = 0;                     // mA of a dark LED
@@ -33,6 +39,10 @@ struct BranchWatch {
   bool wide = false;                      // the likely ones were not it: test all that could be
   bool lookedWide = false;                // it tested all of them already for this, once is enough
   bool failed = false;                    // the tests found nothing. If it is still off a moment later, that is strange
+  // for the bulbs: what is missing now, and what was missing before, as long as nothing changes. mA
+  float lately = 0, before = 0, drop = 0, dropped = 0; // drop = the average since it dropped, times dropped ms
+  uint32_t calmSince = 0, dropSince = 0, bulbAt = 0;
+  uint32_t scene = 0;                     // another effect or night starts all of that over
   // the test that runs
   int8_t suspects[SECTIONS + 1], count = 0, testing = -1; // testing = the place in suspects, -1 = no test
   uint8_t tries = 0;
@@ -52,16 +62,29 @@ static float idlePerLed() {
   for (int k = 0; k < SECTIONS; k++) leds += ledsOf(k);
   return leds ? max(0.0f, currents.idle - boxTakes) / leds : 0;
 }
+static float idleNow() {
+  float mA = currents.idle;
+  for (int k = 0; k < SECTIONS; k++) if (isGone(k)) mA -= idlePerLed() * ledsOf(k);
+  return mA;
+}
 static float takesAll(const CurrentReading& r, int k) { return r.part[k] + watching.idleEach * ledsOf(k); } // on, dark or not
 
-static void sayIt() {
+static void sayIt() { // the worst first
   BranchWatch& w = watching;
-  int8_t v = 0;
-  for (int k = 0; k < SECTIONS; k++) if (isGone(k)) v = v ? -1 : placeOf(k);
-  if (w.strange) v = -1;
-  if (v == w.said) return;
-  w.said = v;
-  leaveAnomaly(v);
+  int8_t place = 0;
+  AnomalyKind kind = ALL_NORMAL;
+  auto one = [&](uint16_t sections, AnomalyKind what) { kind = what; place = 0; for (int k = 0; k < SECTIONS; k++) if (sections >> k & 1) place = place ? -1 : placeOf(k); };
+  if (trip.state == SHORTED) { place = -1; kind = HARD_SHORT; }
+  else if (trip.state != POWER_OK) { place = -1; kind = OVERCURRENT; }
+  else if (w.damaged) one(w.damaged, BRANCH_DAMAGED);
+  else if (w.gone) one(w.gone, BRANCH_GONE);
+  else if (w.strange) { place = -1; kind = SOMETHING_OFF; }
+  else if (w.deadBulbs) one(w.deadBulbs, BULB_DEAD);
+  if (w.strange && place > 0) place = -1;
+  if (place == w.said && kind == w.saidKind) return;
+  w.said = place;
+  w.saidKind = kind;
+  leaveAnomaly(place, kind);
 }
 static void startOver(uint32_t at) { BranchWatch& w = watching; w.now = 0; w.oddAt = w.since = at; w.foundAt = 0; w.missing = 0; }
 
@@ -70,7 +93,7 @@ static void startTest(uint32_t at) {
   w.testAt = at;
   w.n = w.after = 0;
 }
-static void endTests(uint32_t at) { watching.testing = -1; watching.count = 0; startOver(at); }
+static void endTests(uint32_t at) { BranchWatch& w = watching; w.testing = -1; w.count = 0; w.calmSince = w.dropSince = 0; startOver(at); }
 
 // One reading during a test. The first BEFORE ones are from before it, then the branch blinks, then as many after it. 1 = it is gone, 0 = it is there, -1 = not known yet, -2 = can't tell
 static int answer(const CurrentReading& r) {
@@ -87,6 +110,11 @@ static int answer(const CurrentReading& r) {
   usual /= max(1, calm);
   for (int i = 0; i < w.n; i++) { xx += w.x[i] * w.x[i]; xz += w.x[i] * (usual - w.z[i]); } // it is gone: the prediction followed the test, the current didn't
   const float share = xx > 0 ? xz / xx : 0.5f;
+  if (w.suspects[w.testing] >= BULB_OF) { // so little that the picture alone could look like it
+    float noise = 0;
+    for (int i = 0; i < w.n; i++) if (fabsf(w.x[i]) <= 1) noise += squared(w.z[i] - usual);
+    if (sqrtf(noise / max(1, calm)) > 0.15f * sqrtf(xx)) return -2;
+  }
   return share > 0.65f ? 1 : share < 0.35f ? 0 : -2;
 }
 
@@ -122,15 +150,20 @@ static void nextTest(uint32_t at) { // or it was the last one
 
 static void useAnswer(int how, const CurrentReading& r) {
   BranchWatch& w = watching;
+  if (w.suspects[w.testing] >= BULB_OF) { // once, whatever comes out of it
+    if (how == 1) { w.deadBulbs |= 1 << (w.suspects[w.testing] - BULB_OF); sayIt(); }
+    return endTests(r.at);
+  }
   const int k = w.suspects[w.testing];
   const bool check = isGone(k); // it was gone already: is it back?
   if (how == -2 && ++w.tries < MOST_TESTS) return startTest(r.at);
   if (check) {
-    if (how == 0) { w.gone &= ~(1 << k); w.strange = w.wide = w.lookedWide = false; w.lookedAt = 0; sayIt(); }
+    if (how == 0) { w.gone &= ~(1 << k); w.damaged &= ~(1 << k); w.strange = w.wide = w.lookedWide = false; w.lookedAt = 0; sayIt(); }
     return endTests(r.at);
   }
   if (how == 1) {
     w.gone |= 1 << k;
+    if (trip.freshUntil) w.damaged |= 1 << k; // right after an overcurrent: its own fuse went
     w.strange = w.wide = w.lookedWide = false;
     w.lookedAt = 0;
     sayIt();
@@ -143,13 +176,55 @@ static void useAnswer(int how, const CurrentReading& r) {
   nextTest(r.at);
 }
 
+static int bulbThatFits(const CurrentReading& r, float drop) { // the best one, -1 = none
+  int best = -1;
+  float least = 1e9f;
+  for (int k = 0; k < SECTIONS; k++) {
+    const float takes = isGone(k) || watching.deadBulbs >> k & 1 ? 0 : r.bulb[k], away = fabsf(drop - takes);
+    if (takes >= 8 && away < takes * 0.35f && away < least) { least = away; best = k; }
+  }
+  return best;
+}
+
+static void watchBulbs(const CurrentReading& r, float off, float ms) { // one reading, while all is normal
+  BranchWatch& w = watching;
+  const uint32_t scene = nowOn() * 1000 + shared.night * 100 + shared.level * 10 + shared.bulbs;
+  if (scene != w.scene || !w.calmSince) { w.scene = scene; w.calmSince = w.at; w.dropSince = 0; w.lately = w.before = off; }
+  const uint32_t calm = w.at - w.calmSince;
+  w.lately += (off - w.lately) * ms / (300 + ms);
+  if (calm < 10000 || bulbThatFits(r, w.lately - w.before) < 0) { // nothing like a bulb. "Before" follows slowly
+    w.dropSince = 0;
+    w.before += (off - w.before) * ms / (min(calm, (uint32_t)20000) + ms + 1);
+    return;
+  }
+  if (!w.dropSince) { w.dropSince = w.at; w.drop = 0; w.dropped = 0; }
+  const uint32_t lasts = w.at - w.dropSince;
+  if (lasts < 500) return; // still on its way
+  w.drop += (off - w.before) * ms;
+  w.dropped += ms;
+  if (lasts < 500 + max((uint32_t)watchSteady, (uint32_t)2000) || !w.dropped) return;
+  const int best = bulbThatFits(r, w.drop / w.dropped);
+  w.calmSince = 0; // once for this, whatever comes out of it
+  if (best < 0 || (w.bulbAt && w.at - w.bulbAt < 30000)) return;
+  w.bulbAt = w.at;
+  w.suspects[0] = BULB_OF + best;
+  w.count = 1;
+  w.testing = 0;
+  startTest(r.at);
+}
+
 static void runBranchWatch() {
   BranchWatch& w = watching;
-  uint16_t missing;
-  if (nextMissing(missing)) { // a new table, so start from there
+  uint16_t missing, dead;
+  if (nextMissing(missing, dead)) { // a new table, so start from there
     const int8_t said = w.said;
+    const AnomalyKind saidKind = w.saidKind;
+    const uint16_t damaged = w.damaged | (trip.freshUntil ? missing & ~w.gone : 0);
     w = BranchWatch();
     w.said = said;
+    w.saidKind = saidKind;
+    w.damaged = damaged & missing;
+    w.deadBulbs = dead;
     for (int k = 0; k < SECTIONS; k++) if (missing >> k & 1) { if (canGo(k)) w.gone |= 1 << k; else w.strange = true; }
     sayIt();
   }
@@ -168,6 +243,7 @@ static void runBranchWatch() {
   // how far off is it, with what is gone already taken off?
   w.idleEach = idlePerLed();
   float off = r.predicted - r.live, part[SECTIONS];
+  for (int k = 0; k < SECTIONS; k++) if (w.deadBulbs >> k & 1 && !isGone(k)) off -= r.bulb[k];
   for (int k = 0; k < SECTIONS; k++) { part[k] = takesAll(r, k); if (isGone(k)) off -= part[k]; }
   const float limit = limitFor(r), sure = 1 / (1 + squared(0.3f * r.swing / limit)); // 0-1. While the picture jumps, a reading says little
   auto add = [&](float& average, float v, float ms) { average += (v - average) * sure * dt / (ms + dt); };
@@ -203,5 +279,5 @@ static void runBranchWatch() {
     w.count = 1;
     w.testing = -1;
     nextTest(r.at);
-  }
+  } else if (!w.foundAt && !w.strange) watchBulbs(r, off, dt * sure);
 }

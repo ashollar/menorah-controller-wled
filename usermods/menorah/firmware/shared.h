@@ -12,6 +12,9 @@ enum Saving : uint8_t { NO_SAVING, ECO };
 // the customer's Wi-Fi. The page shows these, see js/home_wifi.js
 enum HomeWifi : uint8_t { HOME_NONE, HOME_JOINING, HOME_ON, HOME_AWAY, HOME_WRONG_PASSWORD, HOME_NOT_FOUND, HOME_FAILED };
 
+// What is wrong with the current
+enum AnomalyKind : uint8_t { ALL_NORMAL, BRANCH_GONE, BRANCH_DAMAGED, BULB_DEAD, SOMETHING_OFF, OVERCURRENT, HARD_SHORT };
+
 struct Until { // on for some time, then off by itself
   uint32_t end = 0;
   bool on = false;
@@ -32,6 +35,7 @@ struct Shared {
   // the night and the lights. On and off is WLED's own "bri", the effect with its speed and intensity is in WLED's segment
   uint8_t  night = 1;                 // 0-8
   uint8_t  level = 5;                 // branch brightness, 0-5 = 0-100%. The bulbs are never dimmed by it
+  bool     bulbs = true;              // tonight's bulbs are lit. Power save can turn them off
   Until    showNight;                 // a test strip has no bulbs, so it shows the night on its first LEDs for a moment
 
   // when the night moves on by itself, and saving power
@@ -82,8 +86,14 @@ struct Shared {
   bool     lockBox = false;           // the buttons on the box do nothing, except the hard reset
 
   // the current, from branch_watch.h. To react once to each event: remember anomalyCount, and look when it is another number
-  int8_t   anomaly = 0;               // 0 = normal, 1-9 = that branch is gone, from right to left, the shamash is 5. -1 = something is off
+  int8_t   anomaly = 0;               // 0 = normal, 1-9 = that branch, from right to left, the shamash is 5. -1 = something is off, or more than one
+  AnomalyKind anomalyKind = ALL_NORMAL; // what is wrong with it
   uint32_t anomalyCount = 0;
+
+  // overcurrent.h: the hardware cut the strips' power, or it is just back. Nothing may judge the current or the voltage then
+  bool     powerCut = false;          // the strips' power is held off, and the data too
+  bool     powerSettles = false;      // from the trip until it is sure that all is well again
+  bool     dataWaits = false;         // the strips have power again, but it has to be steady before the data starts
 
   volatile HomeWifi homeWifi = HOME_NONE; // home_wifi.h keeps it. The name and password are WLED's own settings
 

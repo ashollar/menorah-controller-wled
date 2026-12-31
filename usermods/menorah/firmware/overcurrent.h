@@ -1,0 +1,105 @@
+#pragma once
+// Part of deciding: the hardware cut the strips' power, because they took too much. What now?
+
+/*
+ * The power meter does the cutting by itself: over tripAt its ALERT pin goes low and stays that way (latched), and the hardware turns the MOSFET off. That needs no firmware, so it is quick.
+ * Here is what comes after it:
+ * 1. The current is gone although the lights are on. First the MOSFET's own pin goes low, then the meter is asked whether it was its alert. Asking also clears it, that is how the chip works,
+ *    so the other way around the power would be back at once.
+ * 2. It was: an overcurrent trip. Wait tripWait ms, then the power goes on again, once.
+ * 3. It trips again within tripLooks ms: a hard short. The power stays off until the menorah is restarted, by the button on the page or with the plug.
+ * 4. It doesn't: the lights go on. A branch that is gone in the first seconds after that has a tripped fuse of its own: damaged, not removed. branch_watch.h finds that one.
+ * From the trip until the end of step 3 nobody judges the current or the voltage (shared.powerSettles).
+ * A calibration that was running starts over after it, or ends when it is a hard short.
+ * NOT TRIED with real hardware. The chip compares its average of 4 readings, so it takes 9 to 18 ms to trip.
+ */
+static Tune tripAt = {1000, 40000, 16000};   // mA
+static Tune tripWait = {100, 60000, 2000};   // ms
+static Tune tripLooks = {200, 10000, 1000};  // ms
+constexpr uint32_t FRESH_BREAK = 15000;      // ms after a trip in which a branch that is gone counts as damaged
+
+enum TripState : uint8_t { POWER_OK, TRIPPED, RETRIED, SHORTED };
+struct Trip {
+  TripState state = POWER_OK;
+  uint32_t at = 0;            // since when it is in this state
+  uint32_t freshUntil = 0;    // 0 = no trip lately
+  uint32_t ignoreUntil = 0;   // the current was gone, but it wasn't the alert
+};
+static Trip trip;
+static void sayIt();   // in branch_watch.h: one voice for everything that is wrong
+static float idleNow(); // there too: what the strips and the box take when all is dark, without the branches that are gone
+
+static void armMeter() { // tells the chip its limit, and again when that changes
+  static uint8_t at = 0;
+  static int16_t armed = 0;
+  static uint32_t checkedAt = 0;
+  if (!meter.at) { at = 0; return; }
+  if (millis() - checkedAt < 1000) return;
+  checkedAt = millis();
+  const MeterTotal all = meterTotal();
+  int32_t limit = min((int32_t)32767, (int32_t)((int64_t)tripAt * max(1, (int)shared.shunt) / 25));
+  if (all.sum < 0) limit = -limit; // the wires go in the other way around
+  if (meter.at == at && limit == armed) return;
+  const uint8_t level[] = {7, (uint8_t)(limit >> 8), (uint8_t)limit}, mask[] = {6, (uint8_t)(limit < 0 ? 0x40 : 0x80), 0x01}; // over the limit (or under a negative one), and stay
+  if (chipSend(meter.at, level, 3) && chipSend(meter.at, mask, 3)) { at = meter.at; armed = limit; }
+}
+
+static int currentIsGone() { // 1 = the strips are on, but nothing goes through. 0 = all well, -1 = not known yet
+  static MeterTotal before;
+  static uint32_t at = 0;
+  static int gone = -1;
+  const bool on = strip.getBrightness() && !offMode && !shared.powerCut;
+  const MeterTotal now = meterTotal();
+  if (!on || shared.dataWaits) { before = now; gone = -1; return -1; }
+  if (millis() - at < 10 || now.n - before.n < 3) return gone;
+  at = millis();
+  const float mA = milliAmpsBetween(before, now);
+  before = now;
+  return gone = mA < (currentsFit() ? idleNow() * 0.6f : boxTakes + 50.0f);
+}
+
+static bool tripped() { // cuts the power, then asks the chip. Not an alert: gives it back
+  cutPower();
+  uint16_t flags = 0;
+  bool read = false;
+  for (int i = 0; i < 3 && !read; i++) read = meterGet(6, flags);
+  if (read && flags & 0x10) return true;
+  restorePower();
+  trip.ignoreUntil = max(1UL, (unsigned long)millis() + 60000); // all branches are unplugged, maybe. Don't cut the power over and over for that
+  return false;
+}
+
+static void goTo(TripState state) { trip.state = state; trip.at = millis(); }
+
+static void runOvercurrent() {
+  if (!meter.at && trip.state == POWER_OK) return;
+  armMeter();
+  const uint32_t t = millis() - trip.at;
+  if (trip.ignoreUntil && (int32_t)(millis() - trip.ignoreUntil) >= 0) trip.ignoreUntil = 0;
+  if (trip.freshUntil && (int32_t)(millis() - trip.freshUntil) >= 0) trip.freshUntil = 0;
+  switch (trip.state) {
+    case POWER_OK: {
+      const int gone = currentIsGone();
+      if (gone == 0) trip.ignoreUntil = 0;
+      if (gone != 1 || trip.ignoreUntil || !tripped()) return;
+      shared.powerSettles = true;
+      goTo(TRIPPED);
+      sayIt();
+      return;
+    }
+    case TRIPPED:
+      if (t < (uint32_t)tripWait) return;
+      restorePower();
+      goTo(RETRIED);
+      return;
+    case RETRIED:
+      if (!trip.ignoreUntil && currentIsGone() == 1 && tripped()) { goTo(SHORTED); if (calibrating()) endCalibration(); sayIt(); return; }
+      if (t < (uint32_t)tripLooks) return;
+      shared.powerSettles = false;
+      trip.freshUntil = max(1UL, (unsigned long)millis() + FRESH_BREAK);
+      goTo(POWER_OK);
+      sayIt();
+      return;
+    case SHORTED: return;
+  }
+}

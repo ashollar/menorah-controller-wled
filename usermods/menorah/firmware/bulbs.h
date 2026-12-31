@@ -47,6 +47,6 @@ static void drawBulbs() {
     if (!pixels[i].bulb) continue;
     const int k = NIGHT_OF_ARM[pixels[i].arm];
     const bool waits = seg.mode == 19 && !counted && counting < countBulbAt(k);
-    strip.setPixelColor(i, (shared.night > 0 && k <= shared.night && !waits) ? RGBW32(255, 255, 255, 0) : BLACK);
+    strip.setPixelColor(i, (shared.bulbs && shared.night > 0 && k <= shared.night && !waits) ? RGBW32(255, 255, 255, 0) : BLACK);
   }
 }

@@ -160,7 +160,7 @@ static bool readLightAt(const char* text, uint16_t* to) {
 }
 
 // The numbers of the current check, as "1,100,40,...". The page has the same order, see js/current.js. New ones only at the end
-static Tune* const TUNE[] = {&measureAtStart, &stepTime, &settleTime, &idleTime, &readEvery, &meterLag, &leastBranch, &boxTakes, &watchLeast, &watchPercent, &watchSteady, &watchAgain, &probeFrames};
+static Tune* const TUNE[] = {&measureAtStart, &stepTime, &settleTime, &idleTime, &readEvery, &meterLag, &leastBranch, &boxTakes, &watchLeast, &watchPercent, &watchSteady, &watchAgain, &probeFrames, &tripAt, &tripWait, &tripLooks};
 static_assert(sizeof(TUNE) / sizeof(TUNE[0]) == TUNES, "TUNES in requests.h");
 static String tunesText() {
   String text;
@@ -168,13 +168,15 @@ static String tunesText() {
   for (const Tune* t : TUNE) { snprintf(part, sizeof(part), "%s%u", text.length() ? "," : "", t->value); text += part; }
   return text;
 }
-static bool readTunes(const char* text, uint16_t* to) { // all of them and all possible, or nothing
+static bool readTunes(const char* text, uint16_t* to, bool older = false) { // all of them and all possible, or nothing. older = saved by a firmware that had fewer of them: the rest are the factory numbers
   uint16_t v[TUNES];
   for (int i = 0; i < TUNES; i++) {
     char* end;
     const long n = strtol(text, &end, 10);
-    if (end == text || !TUNE[i]->allows(n) || *end != (i < TUNES - 1 ? ',' : 0)) return false;
+    if (end == text || !TUNE[i]->allows(n)) return false;
     v[i] = n;
+    if (older && !*end) { while (++i < TUNES) v[i] = TUNE[i]->start; break; }
+    if (*end != (i < TUNES - 1 ? ',' : 0)) return false;
     text = end + 1;
   }
   memcpy(to, v, sizeof(v));
@@ -246,7 +248,7 @@ static bool loadSettings(JsonObject& root) { // false = something was missing, s
   if (getJsonValue(top[F("mine")], text)) { const uint8_t n = readMine(text.c_str(), shared.mine); if (n) shared.mineCount = n; } else ok = false;
   if (getJsonValue(top[F("cal")], text)) readAdjust(text.c_str(), shared.adjust); else ok = false;
   uint16_t tunes[TUNES];
-  if (getJsonValue(top[F("current")], text) && readTunes(text.c_str(), tunes)) useTunes(tunes); else ok = false;
+  if (getJsonValue(top[F("current")], text) && readTunes(text.c_str(), tunes, true)) useTunes(tunes); else ok = false;
   if (getJsonValue(top[F("paired")], text)) setPaired(readPaired(text.c_str())); else ok = false;
   if (!getJsonValue(top[F("pins")], text) || !readPins(text.c_str(), shared.pins)) ok = false; // the ones from before stay, at first the factory pins
   uint32_t color[6];

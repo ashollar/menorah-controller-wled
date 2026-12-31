@@ -491,11 +491,15 @@ How it knows which branch (Aharon, Dec 31): when something is off for 0.6 second
 
 More than one branch gone is -1 too, because the number has room for one. The app and the log name all of them.
 
-Tried on a made-up menorah with uneven strips, noise and a late meter (`nano-flash/menorah-tests/current.cpp`), all effects, 648 times a branch came off: 639 times the right one, after 1.2 seconds, never a wrong one. The other 9 took too little in that effect to be noticed within 12 seconds, mostly the small top. With an effect that changes every 5 seconds all of them were found. No false alarm. A real menorah will be worse, so the thresholds can be changed on the Advanced page.
+Tried on a made-up menorah with uneven strips, noise and a late meter (`nano-flash/menorah-tests/current.cpp`), all effects, 864 times a branch came off: 848 times the right one, after 1.2 seconds, never a wrong one. The other 16 took too little in that effect to be named within 12 seconds. In one more run it said a wrong branch for 0.3 seconds, and then the right one. With an effect that changes every 5 seconds all of them were found. No false alarm. A real menorah will be worse, so the thresholds can be changed on the Advanced page.
 
-**In the code:** `firmware/current_monitor.h` measures, `firmware/branch_watch.h` decides, `firmware/branch_probe.h` does the test, `firmware/power_meter.h` reads the chip.
+**A bulb** (Aharon, Dec 31): when the current drops by what one bulb takes, and stays there for 2.5 seconds, the bulb that fits best goes dark for two frames, once. If the current doesn't follow, that bulb is dead or missing. If it does, nothing is said and it isn't tested again for this. The weak point: all bulbs take about the same, so the size of the drop hardly says which one it is. On the made-up menorah with bulbs that are nearly equal and normal noise it named none of 9, and no wrong one. With bulbs that differ and a quiet meter 9 of 9. The calibration at the start measures every bulb alone, so there a dead one is found for sure: less than a quarter of what the others take.
 
-**Right when:** Take off each branch once while the demo runs: it names the right one. A whole evening without a false alarm.
+**A short** (Aharon, Dec 31): the power meter cuts the strips' power by itself when they take more than 16 A (a guess, on the Advanced page), through its ALERT pin, and keeps it off. The menorah notices that nothing goes through, holds the MOSFET off itself, and only then asks the chip, because asking clears the alert. It says "too much current", waits 2 seconds, and gives the power back once. If it trips again within a second: a hard short, the power stays off until the menorah is restarted, by the plug or the button Start again on the Advanced page. If not, and a branch is gone within 15 seconds after that, its own fuse went: "damaged, it has a short" and not "gone". Until all of that is over nobody judges the current. Needs ALERT wired to the MOSFET's gate, so that it can pull it low.
+
+**In the code:** `firmware/overcurrent.h` is what comes after a short, `firmware/current_monitor.h` measures, `firmware/branch_watch.h` decides, `firmware/branch_probe.h` does the test, `firmware/power_meter.h` reads the chip.
+
+**Right when:** Take off each branch once while the demo runs: it names the right one. A whole evening without a false alarm. A short on one branch: the others come back, and that one is named.
 
 ### Line up the lights (calibration)
 

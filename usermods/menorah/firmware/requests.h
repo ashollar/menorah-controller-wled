@@ -11,6 +11,7 @@ enum Step : uint8_t { TURN_ON, TURN_OFF, BRIGHTER, DIMMER, NEXT_NIGHT, EFFECT_BA
   DIMMER_ROUND, NIGHT_BY_HAND, NIGHT_AT_SUNSET, NIGHT_EVERY_24H, NEXT_DELAY, SAVING_OFF, SAVING_ECO, HARD_RESET, // the box
   NEXT_IN_DEMO,
   MEASURE, // the calibration of the current, see current_calibration.h
+  RESTART, // the way out of a hard short, see overcurrent.h
   // these happen by themselves, so they are never skipped. STARTS_DARK = it was already dark when the plug went in
   NIGHT_PASSED, SUNSET, SUNRISE, STARTS_DARK, CANDLE_TIME, DATE_SAYS };
 static bool byItself(int step) { return step >= NIGHT_PASSED; }
@@ -44,7 +45,7 @@ struct Paired {
   bool add(const uint8_t* end) { if (count >= MAX_PAIRED || has(end)) return false; memcpy(id[count++], end, 3); return true; }
 };
 
-constexpr int TUNES = 13;             // numbers for the current check on the Advanced page
+constexpr int TUNES = 16;             // numbers for the current check on the Advanced page
 struct Change {
   int8_t   on = -1, level = -1, night = -1, smooth = -1; // -1 = leave it as it is
   int8_t   nightMode = -1, delay = -1, saving = -1, lockRemotes = -1, lockBox = -1;
@@ -96,6 +97,7 @@ struct CurrentReading {
   float swing = 0;                      // mA between the frames around this one. A lot = the picture jumps, and a few ms make a big difference
   float probe = 0;                      // of predicted: how much a test changed it, mA. Less than 0 = it made a branch dark
   float part[SECTIONS] = {0};           // of predicted: what every section takes on top of idle
+  float bulb[SECTIONS] = {0};           // its bulb alone, that is in part too
 };
 static CurrentReading reading;
 static volatile bool readingWaiting = false;
@@ -115,43 +117,49 @@ static bool nextReading(CurrentReading& r) {
   return true;
 }
 
-// ---- a branch that took nothing in the calibration, from current_calibration.h after every one. One bit for each section, 0 = all there
-static uint16_t missingLeft = 0;
+// ---- a branch or a bulb that took nothing in the calibration, from current_calibration.h after every one. One bit for each section, 0 = all there
+static uint16_t missingLeft = 0, deadBulbsLeft = 0;
 static volatile bool missingWaiting = false;
-static void leaveMissing(uint16_t sections) {
+static void leaveMissing(uint16_t sections, uint16_t bulbs) {
   portENTER_CRITICAL(&requestLock);
   missingLeft = sections;
+  deadBulbsLeft = bulbs;
   missingWaiting = true;
   portEXIT_CRITICAL(&requestLock);
 }
-static bool nextMissing(uint16_t& sections) {
+static bool nextMissing(uint16_t& sections, uint16_t& bulbs) {
   if (!missingWaiting) return false;
   portENTER_CRITICAL(&requestLock);
   sections = missingLeft;
+  bulbs = deadBulbsLeft;
   missingWaiting = false;
   portEXIT_CRITICAL(&requestLock);
   return true;
 }
 
 // ---- a quick test of one branch: branch_watch.h asks for it, branch_probe.h lights it. The answer is in the readings
-static volatile int8_t probeAsked = -1; // the section, -1 = none
+constexpr int8_t BULB_OF = 16;         // + the section: only its bulb
+static volatile int8_t probeAsked = -1; // the section, or BULB_OF + the section, -1 = none
 static void leaveProbe(int8_t section) { probeAsked = section; }
 static int8_t nextProbe() { const int8_t section = probeAsked; probeAsked = -1; return section; }
 
-// ---- what branch_watch.h makes of it, only when that changes. apply.h puts it in shared.anomaly and counts it, for everyone
+// ---- what branch_watch.h and overcurrent.h make of it, only when that changes. apply.h puts it in shared.anomaly and counts it, for everyone
 static int8_t anomalyLeft = 0;
+static AnomalyKind anomalyKindLeft = ALL_NORMAL;
 static volatile bool anomalyWaiting = false;
 
-static void leaveAnomaly(int8_t anomaly) {
+static void leaveAnomaly(int8_t anomaly, AnomalyKind kind) {
   portENTER_CRITICAL(&requestLock);
   anomalyLeft = anomaly;
+  anomalyKindLeft = kind;
   anomalyWaiting = true;
   portEXIT_CRITICAL(&requestLock);
 }
-static bool nextAnomaly(int8_t& anomaly) {
+static bool nextAnomaly(int8_t& anomaly, AnomalyKind& kind) {
   if (!anomalyWaiting) return false;
   portENTER_CRITICAL(&requestLock);
   anomaly = anomalyLeft;
+  kind = anomalyKindLeft;
   anomalyWaiting = false;
   portEXIT_CRITICAL(&requestLock);
   return true;

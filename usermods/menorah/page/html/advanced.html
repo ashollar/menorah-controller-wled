@@ -23,7 +23,7 @@
   <div class="card"><h3>Sensors</h3><p>Three small chips share two wires. They are looked for when the menorah starts, so unplug it before you connect one.</p><div id="nl2"></div>
     <label class="cq"><span>Night starts below this UV, 0 = off</span><input id="nv" type="text" inputmode="numeric" autocomplete="off"></label><div class="row"><button id="nw">Use the UV of right now</button></div><p class="soft" id="nst" role="status"></p>
     <label class="cq"><span>Resistor on the power meter, milliohms. R002 = 2</span><input id="nr" type="text" inputmode="decimal" autocomplete="off"></label></div>
-  <div class="card"><h3>Current check</h3><p>The menorah compares the current it takes with what the picture it shows should take. That is how it notices a branch that came off. It only tells, it never changes the lights.</p><p id="cu1" class="soft" role="status"></p><div id="cu2" hidden></div>
+  <div class="card"><h3>Current check</h3><p>The menorah compares the current it takes with what the picture it shows should take. That is how it notices a branch or a bulb that is gone. After a short it tries the power once more, then it stays off.</p><p id="cu1" class="soft" role="status"></p><button id="cu5" style="justify-self:start" hidden>Start again</button><div id="cu2" hidden></div>
     <details><summary>Numbers it works with</summary><p class="soft">Guesses, until they are tried on a real menorah.</p><div id="cu3"></div><button id="cu4">Factory numbers</button></details></div>
   <div class="card"><h3>Pinout</h3><p>Which pin on the controller each part is wired to. Pick a pin that's already taken and the two parts swap.</p>
     <div class="row pre" id="bds" role="group" aria-label="Controller board"></div>

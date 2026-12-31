@@ -178,7 +178,7 @@ static void settlePage() { if (pageAt) logChange("page"); pageAt = pageSince = 0
 static void logStep(int step) { // right after it was carried out. asked = who wanted it
   static const char* const NAMES[] = {"on", "off", "brighter", "dimmer", "next night", "effect back", "next effect", "faster", "slower", "intensity", "color A", "color B",
     "brightness", "night by hand", "night at sunset", "night every 24 hours", "delay", "saving off", "eco", "HARD RESET",
-    "", "measure the current", "24 hours are over", "sunset", "sunrise", "it was dark already", "time to light", "the date"};
+    "", "measure the current", "restart", "24 hours are over", "sunset", "sunrise", "it was dark already", "time to light", "the date"};
   static_assert(sizeof(NAMES) / sizeof(NAMES[0]) == DATE_SAYS + 1, "a step without a name");
   if (step == NEXT_IN_DEMO || step > DATE_SAYS) return;
   char who[16] = "box";
@@ -272,11 +272,11 @@ static void logSettings() { // everything, so that the log can be understood by 
   note("settings", "%s", text.c_str());
 }
 
-static String placesText(uint32_t sections) { // "BRANCH 2, 5 IS GONE (from the right, 5 = shamash)"
+static String placesText(uint32_t sections, const char* what, const char* how) { // "BRANCH 2, 5 IS GONE (from the right, 5 = shamash)"
   String text;
   char part[8];
   for (int k = SECTIONS - 1; k >= 0; k--) if (sections >> k & 1) { snprintf(part, sizeof(part), "%s%d", text.length() ? ", " : "", placeOf(k)); text += part; }
-  return String("BRANCH ") + text + " IS GONE (from the right, 5 = shamash)";
+  return String(what) + " " + text + " IS " + how + " (from the right, 5 = shamash)";
 }
 
 static void logParts() { // what comes and goes by itself
@@ -316,11 +316,18 @@ static void logParts() { // what comes and goes by itself
   static Budget currentBudget;
   if (anomalies != shared.anomalyCount && currentBudget.allows()) {
     anomalies = shared.anomalyCount;
-    note("current", "%s%s. It takes %ld mA, it should be %ld", shared.anomaly ? "" : "normal again", shared.anomaly ? watching.gone ? placesText(watching.gone).c_str() : "SOMETHING IS OFF, but no branch is gone" : "", lroundf(lastReading.live), lroundf(lastReading.predicted));
+    String what = shared.anomalyKind == HARD_SHORT ? "HARD SHORT, the strips stay without power" : shared.anomalyKind == OVERCURRENT ? "OVERCURRENT, the hardware cut the strips' power" : "";
+    if (!what.length() && watching.damaged) what = placesText(watching.damaged, "BRANCH", "DAMAGED, a short");
+    else if (!what.length() && watching.gone) what = placesText(watching.gone, "BRANCH", "GONE");
+    else if (!what.length() && shared.anomalyKind == SOMETHING_OFF) what = "SOMETHING IS OFF, but no branch is gone";
+    else if (!what.length() && watching.deadBulbs) what = placesText(watching.deadBulbs, "THE BULB OF BRANCH", "DEAD");
+    else if (!what.length()) what = "normal again";
+    note("current", "%s. It takes %ld mA, it should be %ld", what.c_str(), lroundf(lastReading.live), lroundf(lastReading.predicted));
   }
   if (tables != currentsMade) {
     tables = currentsMade;
-    if (currents.missing) note("current", "%s, says the calibration", placesText(currents.missing).c_str());
+    if (currents.missing) note("current", "%s, says the calibration", placesText(currents.missing, "BRANCH", "GONE").c_str());
+    if (currents.deadBulbs) note("current", "%s, says the calibration", placesText(currents.deadBulbs, "THE BULB OF BRANCH", "DEAD").c_str());
     note("current", "measured, mA. [section,bulb,red,green,blue,white]: %s", currentsText().c_str());
   }
   // set by something else than us, like WLED's own page or app

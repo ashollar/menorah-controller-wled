@@ -59,6 +59,7 @@
 #include "firmware/current_calibration.h" // what every bulb and branch takes, measured at the start
 #include "firmware/current_monitor.h"     // input: the current, every frame
 #include "firmware/branch_probe.h"        // tests one branch
+#include "firmware/overcurrent.h"         // decides what happens after the hardware cut the power
 #include "firmware/branch_watch.h"        // decides whether a branch is gone
 #include "firmware/settings.h"
 #include "firmware/crash.h"     // where a crash was
@@ -147,9 +148,11 @@ public:
     runCalendar();
     runSensor();
     runMeter();
+    runOvercurrent();
     runBranchWatch();
     int8_t anomaly;
-    if (nextAnomaly(anomaly)) applyAnomaly(anomaly);
+    AnomalyKind kind;
+    if (nextAnomaly(anomaly, kind)) applyAnomaly(anomaly, kind);
     if (!toolOn()) runSaving();
     if (!toolOn()) runDemo();
     for (int step; (step = nextStep()) >= 0;) if (!toolOn() || byItself(step) || step == MEASURE) { settlePage(); carryOut(step); logStep(step); } // while counting, presses only show in the log

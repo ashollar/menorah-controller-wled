@@ -17,7 +17,7 @@ static Tune leastBranch = {1, 1000, 30}; // mA: a branch that takes less than th
 static Tune boxTakes = {0, 2000, 100};   // mA: the part of idle that isn't the strips, but the controller and the converter
 
 static const char CURRENTS_FILE[] = "/menorah-currents.bin";
-constexpr uint32_t CURRENTS_MAGIC = 0x43555232;
+constexpr uint32_t CURRENTS_MAGIC = 0x43555233;
 constexpr int COLORS = 4; // red, green, blue, white
 static const uint8_t RIGHT_TO_LEFT[SECTIONS] = {8, 7, 6, 5, 9, 4, 3, 2, 1, 0}; // sections, 9 = the top, 4 = the stem
 
@@ -26,7 +26,7 @@ struct CurrentTable { // all in mA. Everything but idle is what comes on top of 
   float idle;                       // all dark, with every branch on it
   float bulb[SECTIONS];
   float branch[SECTIONS][COLORS];   // all its LEDs at full in one color
-  uint32_t missing;                 // one bit for each section
+  uint32_t missing, deadBulbs;      // one bit for each section
   uint32_t check;
 };
 static CurrentTable currents = {};  // magic = 0: there is none
@@ -206,7 +206,7 @@ static bool findMissing(CurrentTable& t) { // false = none of them took anything
   const bool same = currents.magic == CURRENTS_MAGIC && currents.layout == t.layout; // the table from before is of the same menorah
   float leds = 0, each[COLORS] = {0}, bulbs = 0;
   int withBulb = 0;
-  t.missing = 0;
+  t.missing = t.deadBulbs = 0;
   for (int k = 0; k < SECTIONS; k++) {
     if (lineFor(k) < 0) continue;
     if (takes(t, k) < leastBranch) { t.missing |= 1 << k; continue; }
@@ -223,6 +223,18 @@ static bool findMissing(CurrentTable& t) { // false = none of them took anything
     for (int q = 0; q < COLORS; q++) t.branch[k][q] = known ? currents.branch[k][q] : each[q] / leds * ledsOf(k);
     t.idle += idleEach * ledsOf(k);
   }
+  // a bulb that takes much less than the others is dead. The one in the middle of all of them is what a good one takes
+  std::vector<float> all;
+  for (int k = 0; k < SECTIONS; k++) if (lineFor(k) >= 0 && !(t.missing >> k & 1) && bulbOf(shared.model, lineFor(k), shared.adjust)) all.push_back(t.bulb[k]);
+  if (all.size() < 3) return true;
+  std::sort(all.begin(), all.end());
+  const float good = all[all.size() / 2];
+  if (good < 5) return true; // too little to tell
+  for (int k = 0; k < SECTIONS; k++) {
+    if (lineFor(k) < 0 || t.missing >> k & 1 || !bulbOf(shared.model, lineFor(k), shared.adjust) || t.bulb[k] >= good / 4) continue;
+    t.deadBulbs |= 1 << k;
+    t.bulb[k] = same && currents.bulb[k] >= good / 4 ? currents.bulb[k] : good;
+  }
   return true;
 }
 
@@ -235,7 +247,7 @@ static void finishCalibration() {
     t.check = checkOf(t);
     currents = t;
     currentsMade++;
-    leaveMissing(t.missing);
+    leaveMissing(t.missing, t.deadBulbs);
     if (File file = WLED_FS.open(CURRENTS_FILE, "w")) { file.write((const uint8_t*)&t, sizeof(t)); file.close(); }
   }
   endCalibration();
@@ -259,6 +271,7 @@ static void runCalibration() {
   if (!c.on) return;
   if (toolOn()) { c.offAfter = false; endCalibration(); return; }
   const uint32_t now = millis();
+  if (shared.powerCut || shared.powerSettles) { c.ready = false; c.since = now; return; } // see overcurrent.h
   if (!c.ready) {
     if (strip.getBrightness() < bri && now - c.since < 3000) return; // still fading in
     makeSteps();
@@ -280,9 +293,9 @@ static void runCalibration() {
   if (++c.step >= c.steps.size()) finishCalibration(); else strip.trigger();
 }
 
-static String currentsText() { // GET /currents. missing = one bit for each section, its numbers are from before. rows: section, bulb, red, green, blue, white
-  char part[120];
-  snprintf(part, sizeof(part), "{\"ok\":%d,\"at\":%lu,\"white\":%d,\"idle\":%ld,\"missing\":%lu,\"rows\":[", currentsFit(), (unsigned long)currents.madeAt, hasWhite(), lroundf(currents.idle), (unsigned long)currents.missing);
+static String currentsText() { // GET /currents. missing and dead (bulbs) = one bit for each section, their numbers are from before. rows: section, bulb, red, green, blue, white
+  char part[150];
+  snprintf(part, sizeof(part), "{\"ok\":%d,\"at\":%lu,\"white\":%d,\"idle\":%ld,\"missing\":%lu,\"dead\":%lu,\"rows\":[", currentsFit(), (unsigned long)currents.madeAt, hasWhite(), lroundf(currents.idle), (unsigned long)currents.missing, (unsigned long)currents.deadBulbs);
   String text = part;
   bool first = true;
   if (currentsFit()) for (uint8_t k : RIGHT_TO_LEFT) {

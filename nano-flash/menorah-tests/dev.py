@@ -196,23 +196,27 @@ with sync_playwright() as p:
     chk('10 lines, first 4 on the usual outputs',do('LINES 0').split()[0].startswith('5:') and [x.split(':')[2] for x in do('LINES 0').split()]==['0']*4+['1']*6,do('LINES 0'))
     chk('no power meter: it says so','No power meter' in g.inner_text('#cu1') and not g.is_visible('#cu2') and g.inner_text('#st').startswith('1. Measure'),g.inner_text('#cu1'))
     g.click('#st');w(600);a=col();chk('it lights one by one, right to left',st()['cl'] and g.is_disabled('#st') and 'Measuring' in T('now',g),st()['cl'],T('pos',g))
-    seen=set()
+    seen=set();alone=[]
     for _ in range(60):
         q=st()['cl']
         if not q:break
         a=col();seen.add(q);lit1=[k for k,x in enumerate(a.split(']')[:10]) if len(x)>1]
         if q=='2:8':chk('night 1 red, the rest dark',lit1==[0] and 'FF0000*' in a.split(']')[0] and '00FF00' not in a,a)
-        if q=='1:9':chk('the shamash alone',lit1==[9] and 'FFFFFF*1' in a.split(']')[9],a)
+        if 'FFFFFF*1 ' in a:alone.append(lit1) # the clock runs with every request, so the step may be over by now
         w(60)
-    chk('all steps',len(seen)>10 and max(seen)[0]=='4',len(seen));w(700);chk('over, nothing changed',posts==['measure=1'] and st()['fx']==S0['fx'] and g.is_enabled('#st'),posts)
+    chk('one bulb at a time',alone and all(len(x)==1 for x in alone),alone);chk('all steps',len(seen)>10 and max(seen)[0]=='4',len(seen));w(700);chk('over, nothing changed',posts==['measure=1'] and st()['fx']==S0['fx'] and g.is_enabled('#st'),posts)
     do('CHIP 1000');do('PASS 3');w(900);chk('a meter, no table yet','There is no measurement' in g.inner_text('#cu1'),g.inner_text('#cu1'));g.click('#st');do('PASS 12');w(1400);chk('the table shows',g.is_visible('#cu2') and g.locator('#cu2 tr').count()==11 and '3400 mA' in g.inner_text('#cu2') and 'Crossed' not in g.inner_text('#cu2') and g.inner_text('#cu1').startswith('Normal'),g.inner_text('#cu1'),g.inner_text('#cu2').replace(chr(10),' '))
-    g.locator('#cu3').evaluate("e=>e.closest('details').open=true");tu=st()['tu'].split(',');chk('the numbers',g.locator('[data-tu]').count()==len(tu)==13 and [g.input_value('[data-tu="%d"]'%k) for k in range(13)]==tu and g.is_disabled('#cu4'),tu)
+    g.locator('#cu3').evaluate("e=>e.closest('details').open=true");tu=st()['tu'].split(',');chk('the numbers',g.locator('[data-tu]').count()==len(tu)==16 and [g.input_value('[data-tu="%d"]'%k) for k in range(16)]==tu and g.is_disabled('#cu4'),tu)
     g.fill('[data-tu="8"]','80');g.press('[data-tu="8"]','Tab');w(800);chk('a new number arrives',st()['tu'].split(',')[8]=='80');g.fill('[data-tu="1"]','20');g.press('[data-tu="1"]','Tab');w(600);chk('an impossible one is refused',st()['tu'].split(',')[1]=='100' and g.input_value('[data-tu="1"]')=='100');g.locator('#cu1').evaluate("e=>e.closest('.card').scrollIntoView()");w(200);g.locator('.card:has(#cu1)').screenshot(path='/tmp/dev_current.png');g.click('#cu4');w(800);chk('factory numbers',st()['tu'].split(',')[8]=='60')
     say={'v':None}
     def odd(r):
         if r.request.method!='GET' or not say['v']:return r.continue_()
-        q=r.fetch();r.fulfill(response=q,body=re.sub(r'"gb":\d+','"gb":%d'%say.get('g',0),re.sub(r'"an":-?\d+,"ac":\d+,"li":-?\d+,"pr":-?\d+',say['v'],q.text())))
-    g.route('**/menorah',odd);say['v']='"an":5,"ac":1,"li":2100,"pr":2400';w(900);a=g.inner_text('#cu1');say['v']='"an":8,"ac":2,"li":2100,"pr":2400';w(900);b2=g.inner_text('#cu1');say['v']='"an":-1,"ac":3,"li":2100,"pr":2400';w(900);chk('a branch is gone','the shamash' in a and '2.10 A' in a and 'night 7' in b2 and 'not one missing' in g.inner_text('#cu1'),a,b2,g.inner_text('#cu1'));say['g']=68;w(900);chk('two are gone','More than one' in g.inner_text('#cu1') and 'Night 7' not in g.inner_text('#cu1') and 'Night 3' in g.inner_text('#cu1'),g.inner_text('#cu1'));say['v']=None;g.unroute('**/menorah');do('CHIP 0');w(900)
+        q=r.fetch();r.fulfill(response=q,body=re.sub(r'"gb":\d+','"gb":%d'%say.get('g',0),re.sub(r'"an":-?\d+,"ak":\d+,"ac":\d+,"li":-?\d+,"pr":-?\d+',say['v'],q.text())))
+    g.route('**/menorah',odd);say['v']='"an":5,"ak":1,"ac":1,"li":2100,"pr":2400';w(900);a=g.inner_text('#cu1');say['v']='"an":8,"ak":1,"ac":2,"li":2100,"pr":2400';w(900);b2=g.inner_text('#cu1');say['v']='"an":-1,"ak":4,"ac":3,"li":2100,"pr":2400';w(900);chk('a branch is gone','the shamash' in a and '2.10 A' in a and 'night 7' in b2 and 'not one missing' in g.inner_text('#cu1'),a,b2,g.inner_text('#cu1'));say['g']=68;w(900);chk('two are gone','More than one' in g.inner_text('#cu1') and 'Night 7' not in g.inner_text('#cu1') and 'Night 3' in g.inner_text('#cu1'),g.inner_text('#cu1'));say['g']=0
+    for v,t in(('5,"ak":2','is damaged, it has a short: the shamash'),('3,"ak":3','The bulb of branch 3 from the right'),('-1,"ak":5','the power was cut'),('-1,"ak":6','Short circuit')):
+        say['v']='"an":'+v+',"ac":4,"li":2100,"pr":2400';w(900);chk('the text: '+t,t in g.inner_text('#cu1') and g.is_visible('#cu5')==v.endswith('6'),g.inner_text('#cu1'))
+    n=len(posts);g.click('#cu5');w(600);chk('start again',posts[n:]==['restart=1'],posts[n:])
+    say['v']=None;g.unroute('**/menorah');do('CHIP 0');w(900)
     # line up
     g.click('#cal');w(300);g.locator('#kp [data-s="8"]').click();w(300);a=col();chk('level line, night 1 yellow',a.startswith('[3C2A00*') and 'FFC800' in a.split(']')[0] and all('FFFFFF' in x and '3C2A00' not in x for x in a.split(']')[1:8]),a)
     for _ in range(3):g.click('#kc1');g.click('#ku1')

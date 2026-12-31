@@ -11,9 +11,9 @@
  *                          Only in GET: uv and lx = UV and lux, -1 = no sensor, mv and ma = the power meter, mv -1 = none, mm = the most mA since it was plugged in
  *                          dm = 1 starts the demo, 0 stops it. In GET it is which effect of the round is on, 0 = no demo. df = 1 with it: Favorites, only My effects. fx is always the effect that shows
  *                          wn = join this Wi-Fi, wp = its password. wn empty = forget it. In GET: see home_wifi.h, the password never comes back
- *                          measure = 1 runs the calibration of the current, tu = its numbers, in the order of settings.h
- *                          Only in GET: cl = the step of it that is lit, pass:section, empty = it doesn't run. an = the anomaly, ac = how many there were, see shared.h.
- *                          li and pr = what the lights take and what they should, mA, -1 = not known. cm = counts the calibrations, cv = 1 if the last one still fits, gb = the branches that are gone, one bit for each section
+ *                          measure = 1 runs the calibration of the current, restart = 1 starts the menorah again, the way out of a hard short, tu = its numbers, in the order of settings.h
+ *                          Only in GET: cl = the step of it that is lit, pass:section, empty = it doesn't run. an = the anomaly, ak = its kind, ac = how many there were, see shared.h.
+ *                          li and pr = what the lights take and what they should, mA, -1 = not known. cm = counts the calibrations, cv = 1 if the last one still fits, gb = the branches that are gone, bb = the dead bulbs, one bit for each section
  *                          pairing 1 = add the next remote that presses ON, 0 = stop waiting
  * GET  /updating           how much of an update the menorah has written, 0-100. -1 = none is coming in
  * GET  /log?after=N        remote presses after number N. "lg" in /menorah is the newest number
@@ -33,6 +33,7 @@ static int numberIn(AsyncWebServerRequest* request, const char* name, int low, i
 static void receiveChange(AsyncWebServerRequest* request) {
   if (request->hasArg("tm")) { const int zone = request->hasArg("tz") ? atoi(request->arg("tz").c_str()) : (int)NO_ZONE; if (zone >= -720 && zone <= 840) phoneZone = zone; phoneTime = strtoul(request->arg("tm").c_str(), nullptr, 10); return sendFresh(request, 200, "text/plain", "ok"); } // always sent by itself
   if (request->hasArg("measure")) { leave(MEASURE, BY_PAGE); return sendFresh(request, 200, "text/plain", "ok"); } // always sent by itself too
+  if (request->hasArg("restart")) { leave(RESTART, BY_PAGE); return sendFresh(request, 200, "text/plain", "ok"); }
   Change c;
   portENTER_CRITICAL(&requestLock);
   if (changeWaiting) c = change; // the loop hasn't got to the last one yet: add to it
@@ -155,7 +156,7 @@ static void sendState(AsyncWebServerRequest* request) {
   text += part;
   const CalStep now = calibrating() && calibration.ready ? calibration.steps[calibration.step] : CalStep{PASS_IDLE, 0};
   const bool fresh = lastReading.at && millis() - lastReading.at < 2000;
-  snprintf(part, sizeof(part), ",\"an\":%d,\"ac\":%lu,\"li\":%ld,\"pr\":%ld,\"cm\":%lu,\"cv\":%d,\"gb\":%u,\"cl\":\"", shared.anomaly, (unsigned long)shared.anomalyCount, fresh ? lroundf(lastReading.live) : -1L, fresh ? lroundf(lastReading.predicted) : -1L, (unsigned long)currentsMade, currentsFit(), watching.gone);
+  snprintf(part, sizeof(part), ",\"an\":%d,\"ak\":%u,\"ac\":%lu,\"li\":%ld,\"pr\":%ld,\"cm\":%lu,\"cv\":%d,\"gb\":%u,\"bb\":%u,\"cl\":\"", shared.anomaly, shared.anomalyKind, (unsigned long)shared.anomalyCount, fresh ? lroundf(lastReading.live) : -1L, fresh ? lroundf(lastReading.predicted) : -1L, (unsigned long)currentsMade, currentsFit(), watching.gone, watching.deadBulbs);
   text += part;
   if (calibrating()) { snprintf(part, sizeof(part), "%u:%u", now.pass, now.section); text += part; }
   text += "\",\"tu\":\"";

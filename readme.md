@@ -57,11 +57,11 @@ flowchart TB
 
 So the box can change the timer, and the phone and the button light follow without knowing about the box.
 
-**The current**, for noticing a branch that came off. Every arrow with words on it goes through `requests.h` too:
+**The current**, for noticing a branch or a bulb that is gone, and a short. Every arrow with words on it goes through `requests.h` too:
 
 ```mermaid
 flowchart TB
-  L[The picture, right before it goes out<br>effect, bulbs] --> PR[branch_probe.h<br>makes one branch dark for a test]
+  L[The picture, right before it goes out<br>effect, bulbs] --> PR[branch_probe.h<br>makes one branch or bulb dark for a test]
   PR --> N[current_monitor.h<br>what should it take, what does it take?]
   N --> OUT[The strips]
   I[INA226] --> PM[power_meter.h<br>reads it in its own task] --> N
@@ -70,16 +70,19 @@ flowchart TB
   T --> N
   T --> W[branch_watch.h<br>decides]
   N -- every frame, only the newest is kept --> W
-  C -- which branches are missing --> W
-  W -- test this branch --> PR
-  W -- the anomaly, only when it changes --> P[apply.h] --> S[(shared.h<br>anomaly, anomalyCount)]
+  C -- which branches and bulbs are missing --> W
+  W -- test this one --> PR
+  W -- the anomaly, only when it changes --> P[apply.h] --> S[(shared.h<br>anomaly, anomalyKind, anomalyCount)]
+  PM --> O[overcurrent.h<br>the hardware cut the power: what now?]
+  O -- there was a trip --> W
+  O -- hold the power, give it back once --> SW[power_switch.h<br>MOSFET, data]
   S --> A[Phone page, log]
 ```
 
 - **Measuring decides nothing, deciding measures nothing.** `branch_watch.h` has no pins and lights nothing. It only sees readings.
 - **No frame ever waits.** The meter has a task of its own on the other core. If the loop is late, it gets the newest reading and the older ones are gone.
 - **No meter, no table, or the lights are off:** all of this stands still, and the lights don't notice.
-- **It only tells.** Nothing in here can turn the lights off or change what the owner set. A test is two frames long, and is painted over the picture, not into the settings.
+- **It only tells, except for a short.** The hardware cuts the power by itself. `overcurrent.h` gives it back once, and leaves it off if it trips again. Nothing else in here can turn the lights off, and none of it changes what the owner set. A test is two frames long, and is painted over the picture, not into the settings.
 
 **The shape.** There is no grid. From the real measures (height, width, arm angle, LED counts) the firmware works out where every LED is: how high, how far to the side, on which arm, and how far light travels to reach it. An effect is a formula that gets this place and the time, and answers with a color. Places are fractions, so the same effect fits both sizes.
 
@@ -98,7 +101,8 @@ Paths start in `usermods/menorah`.
 | The box: presses, holds, button lights | `firmware/buttons.h` |
 | Night bulbs | `firmware/bulbs.h` |
 | Timer, sunset, saving power | `firmware/timer.h`, `sensor.h`, `saving.h` |
-| Measuring the current, and noticing a missing branch | `firmware/current_calibration.h`, `current_monitor.h`, `branch_probe.h`, `branch_watch.h`, and `page/js/current.js` |
+| What happens after a short | `firmware/overcurrent.h` |
+| Measuring the current, and noticing a missing branch or bulb | `firmware/current_calibration.h`, `current_monitor.h`, `branch_probe.h`, `branch_watch.h`, and `page/js/current.js` |
 | The log on the chip | `firmware/logbook.h` |
 | Clock chip, UV sensor, power meter | `firmware/chips.h`, `clock.h`, `sensor.h`, `power_meter.h` |
 | Cutting the strips' power | `firmware/power_switch.h` |

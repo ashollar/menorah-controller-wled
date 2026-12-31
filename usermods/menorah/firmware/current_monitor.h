@@ -10,14 +10,15 @@
  */
 static Tune meterLag = {0, 60, 15}; // ms
 
-struct Predicted { float part[SECTIONS], total, probe; uint32_t at; }; // mA: what each section takes on top of idle. at = when the frame went out
+struct Predicted { float part[SECTIONS], bulb[SECTIONS], total, probe; uint32_t at; }; // mA: what each section takes on top of idle, and its bulb alone. at = when the frame went out
 static Predicted framesBack[4];
 static uint32_t framesSeen = 0;     // in a row
 static CurrentReading lastReading;  // for the page
 
 // What a section should take on top of idle, with the pixels as they are now
-static float takesNow(int k) {
+static float takesNow(int k, float* bulbAlone = nullptr) {
   const int line = lineFor(k);
+  if (bulbAlone) *bulbAlone = 0;
   if (line < 0) return 0;
   const bool white = hasWhite();
   const unsigned leds = countOf(shared.model, line, shared.adjust);
@@ -33,6 +34,7 @@ static float takesNow(int k) {
     highest = max(ch[0], max(ch[1], ch[2]));
     mA = bulb / full * currents.bulb[k];
   }
+  const float itsBulb = mA;
   for (const unsigned end = i + leds; i < end; i++) {
     const uint32_t c = strip.getPixelColorNoMap(i);
     if (!c) continue;
@@ -41,9 +43,11 @@ static float takesNow(int k) {
     highest += max(ch[0], max(ch[1], ch[2]));
   }
   for (int q = 0; q < COLORS; q++) mA += sum[q] / (255.0f * leds) * currents.branch[k][q];
-  return mA * strip.getBrightness() / 255 * limiterOf(busOf(line), bulb + sum[0] + sum[1] + sum[2] + sum[3], highest, white);
+  const float dimmed = strip.getBrightness() / 255.0f * limiterOf(busOf(line), bulb + sum[0] + sum[1] + sum[2] + sum[3], highest, white);
+  if (bulbAlone) *bulbAlone = itsBulb * dimmed;
+  return mA * dimmed;
 }
-static bool canPredict() { return meter.at && !shared.oneStrip && !shared.rebuild && currentsFit(); }
+static bool canPredict() { return meter.at && !shared.powerCut && !shared.powerSettles && !shared.oneStrip && !shared.rebuild && currentsFit(); }
 
 static float probeChange = 0; // branch_probe.h changed this frame by so many mA
 
@@ -51,7 +55,7 @@ static void predict(Predicted& p) {
   p.at = millis();
   p.probe = probeChange;
   p.total = 0;
-  for (int k = 0; k < SECTIONS; k++) p.total += p.part[k] = takesNow(k);
+  for (int k = 0; k < SECTIONS; k++) p.total += p.part[k] = takesNow(k, &p.bulb[k]);
 }
 
 static void monitorFrame() { // right before the frame goes out
@@ -80,7 +84,7 @@ static void monitorFrame() { // right before the frame goes out
   for (int i = 1; i < 4; i++) r.probe += f[i]->probe * share[i] / all;
   r.predicted = currents.idle;
   for (int k = 0; k < SECTIONS; k++) {
-    for (int i = 1; i < 4; i++) r.part[k] += f[i]->part[k] * share[i] / all;
+    for (int i = 1; i < 4; i++) { r.part[k] += f[i]->part[k] * share[i] / all; r.bulb[k] += f[i]->bulb[k] * share[i] / all; }
     r.predicted += r.part[k];
   }
   r.frame = framesSeen;
