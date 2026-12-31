@@ -94,7 +94,7 @@ static void meterTask(void*) {
 }
 static void runMeter() { // from the loop: starts the task, once there are chips
   static bool runs = false;
-  if (!runs && chipsOpen) runs = xTaskCreatePinnedToCore(meterTask, "meter", 3072, nullptr, 2, nullptr, 0) == pdPASS;
+  if (!runs && chipsOpen) runs = xTaskCreatePinnedToCore(meterTask, "meter", 4096, nullptr, 2, nullptr, 0) == pdPASS;
 }
 #else // the tests have no tasks
 static void runMeter() {

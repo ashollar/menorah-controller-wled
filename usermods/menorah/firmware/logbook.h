@@ -300,9 +300,9 @@ static void logParts() { // what comes and goes by itself
   time = now;
   timeAt = unsaved.up;
   if (meter.milliVolts >= 0) {
-    const int32_t volts = meter.milliVolts;
-    leastVolts = leastVolts < 0 ? volts : min(leastVolts, volts);
-    mostVolts = max(mostVolts, volts);
+    const int32_t now = meter.milliVolts;
+    leastVolts = leastVolts < 0 ? now : min(leastVolts, now);
+    mostVolts = max(mostVolts, now);
   }
   // the current
   static uint32_t anomalies = 0, tables = 0;
