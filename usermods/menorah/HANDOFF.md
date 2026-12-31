@@ -48,7 +48,7 @@ The firmware is one add-on in parts, in firmware/. How they work together (Aharo
 - Parts don't call each other to ask for something. shared.h holds everything they share: night, brightness, theme, My effects, sizes, pins and so on.
 - Inputs only leave a request, in requests.h: leave(NEXT_NIGHT) for one step like a button press, or a Change with values. Inputs now: remote.h, web.h (the page), demo.h (the next effect of the demo), buttons.h (the whole box panel, one file, because some presses are two buttons together), timer.h (24 hours), sensor.h (sunset), size_switch.h (one DIP switch: open = 10 ft, closed = 6 ft, read at every start). A new one is one new file, its #include and a line in menorah.cpp.
 - Nobody tells the button lights or the bulbs to change. buttons.h and bulbs.h read shared.h every time and show what it says. Something that shows for a moment, like the delay number on the bulbs, is an Until in shared.h that ends by itself. An empty clock battery goes before the normal button light.
-- saving.h: eco and dimmer at night. clock.h: what time it is, set by the phone each time the page opens.
+- saving.h: eco. clock.h: what time it is, set by the phone each time the page opens.
 - apply.h is the one place that carries requests out and changes what the owner set.
 - The lights read shared.h: effects/ (the same three files as the page: patterns, moving, own_colors, _shared.h has what they all use, effect_table.h is the list), bulbs.h (dimming and the 9 bulbs), tools.h (Count LEDs, self-test, line up).
 - settings.h: saving and loading. lines.h: the data lines in WLED. shape.h, led_map.h: sizes and where every LED is. wiring.h: strip types and factory pins. home_wifi.h: joining the customer's Wi-Fi. portal.h: the Wi-Fi pop-up.
@@ -107,7 +107,7 @@ Aharon's prototype will tell most of these.
 - Which end of each strip gets data. Assumed: the flame end for branches and top, the bottom for the 10 ft main stem.
 - What is printed on the resistor of the INA226 board (R002 is assumed), the supply voltage and the most amps.
 - What the menorah should do with volts and amps: only show them, warn, or dim.
-- The sunset threshold from the logger. Without it, sunset, eco and dimmer do nothing.
+- The sunset threshold from the logger. Without it, sunset and eco do nothing.
 - Are the box button lights on when the pin is high? Assumed yes.
 - Does the remote send anything while a button is held? Hold the moon for 5 seconds and look in the log.
 - The Wi-Fi name for the QR codes. Now every menorah has another name, so every box would need its own code.

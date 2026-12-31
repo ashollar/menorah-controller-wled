@@ -204,7 +204,6 @@ static void carryOut(int step) {
     case NEXT_DELAY:      shared.delay = (shared.delay + 1) % 9; shared.askDelay.start(10000); break;
     case SAVING_OFF:      shared.saving = NO_SAVING; break;
     case SAVING_ECO:      shared.saving = ECO; break;
-    case SAVING_DIMMER:   shared.saving = DIMMER_AT_NIGHT; break;
     case HARD_RESET: { Change c; c.reset = true; apply(c); shared.flash.start(5000); return; } // the same as on the Advanced page
     case NEXT_IN_DEMO: if (shared.demo) { if (!shared.favorites) playNext(); else if (!playFavorite()) endDemo(true, true); lightsChanged(); } return; // not saved: that would wear out the memory chip
     case NIGHT_PASSED: // the timer. The delay was only for the first time

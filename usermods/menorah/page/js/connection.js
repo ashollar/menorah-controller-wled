@@ -2,7 +2,7 @@
 /* on the controller: ask how the menorah is set a few times a second, so remote presses show here, and send only what changed here */
 const LOST="Lost the menorah. Check that you're on its Wi-Fi";let link=null,dev=null,raw='',busy=false,quiet=0,miss=0,met=false;
 /* the menorah's numbers for when the night moves on, and for saving power */
-const MODES=['off','sun','24','date'],SAVES=['off','eco','dim'];
+const MODES=['off','sun','24','date'],SAVES=['off','eco'];
 const want=()=>{const[sx,ix]=tune(S.fx),d=dev||{};return{on:S.on?1:0,bri:S.bri,night:S.night,fx:by[S.fx].no,sx,ix,sm:S.sm?1:0,dm:demo?dev?.dm||1:0,df:demo?.fav?1:0,md:MODES.indexOf(S.mode),dl:S.delay,tl:S.light.join(),sl:S.sun,sr:S.shunt,ec:SAVES.indexOf(S.eco),lr:S.lockR?1:0,lb:S.lockB?1:0,c:S.live.map(c=>hex(c).slice(1)).join(),mine:S.mine.map(i=>by[i].no).join(),ft:S.ft,cal:calText(S.cal,S.cnt),pins:pinWas().map(v=>v??-1).join(),co:S.co,st:S.st,sh:shapeNow().join(),wh:S.white,sp:S.skip,mx:S.limit,pair:S.pair.join()}};
 /* calibration as text, only sections with something set: section:shift:LEDs more or fewer:flipped:counted, and :1 for the other bulb */
 const calText=(v,c)=>SEC.map((q,i)=>{const[o=0,d=0,f=0,b=0]=v?.[i]||[];return[i,+o,+d,+f,c?.[i]?1:0,...(b?[1]:[])]}).filter(a=>a.slice(1).some(Boolean)).map(a=>a.join(':')).join();

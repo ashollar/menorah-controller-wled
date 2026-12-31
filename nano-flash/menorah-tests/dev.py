@@ -83,7 +83,7 @@ with sync_playwright() as p:
     # when the night moves on, and saving power: page to menorah and back
     chk('the phone sent the time',times and abs(int(times[-1][3:].split('&')[0])-time.time())<200 and '&tz=' in times[-1],times[-1:])
     g.click('#gear');w(400);on=lambda q:g.get_attribute(q,'aria-pressed')=='true';chk('timer and power saving show',g.is_visible('[data-m="24"]') and g.is_visible('[data-e=eco]') and on('[data-m=sun]') and on('[data-e=off]'))
-    g.click('[data-m="24"]');g.click('#dp');g.click('#dp');g.click('[data-e=dim]');w(700);a=st();chk('set on the page',(a['md'],a['dl'],a['ec'])==(2,2,2),a)
+    g.click('[data-m="24"]');g.click('#dp');g.click('#dp');g.click('[data-e=eco]');w(700);a=st();chk('set on the page',(a['md'],a['dl'],a['ec'])==(2,2,1),a)
     do('POST md=1&ec=1');w(900);chk('set on the box',on('[data-m=sun]') and on('[data-e=eco]') and g.inner_text('#dv')=='0 sunsets',g.inner_text('#dv'));g.screenshot(path='/tmp/set.png',full_page=True)
     # by date: only with a clock chip
     chk('by date is hidden without a clock chip',not g.is_visible('#bd'));do('CHIP 104');w(900);chk('and there with one',g.is_visible('#bd'));g.click('#bd');w(900);a=st();chk('by date',a['md']==3 and a['ck']==1 and a['nx']>time.time() and 'Next: candle' in g.inner_text('#dn') and "menorah's clock" in g.inner_text('#dc') and not g.is_visible('#dl'),g.inner_text('#dn'),g.inner_text('#dc'))

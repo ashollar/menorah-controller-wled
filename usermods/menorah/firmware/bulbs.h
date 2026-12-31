@@ -24,7 +24,7 @@ static bool drawForBox() {
 static void drawBulbs() {
   const unsigned n = strip.getLengthTotal();
   const bool test = bench();
-  const uint8_t level = levelNow();
+  const uint8_t level = shared.level;
   if (level < 5) {
     // WLED corrects colors for the eye after this, so undo that here: 20% is then really 20% of the light
     const float k = level == 0 ? 0 : gammaCorrectCol ? powf(level / 5.0f, 1 / gammaCorrectVal) : level / 5.0f;

@@ -159,14 +159,6 @@ Turns on at sunset, then off after 5 hours, every night. Does nothing until the 
 
 **Right when:** Right for 3 nights.
 
-### Dimmer at night
-
-**Decided** · In firmware · Waits on: UV sensor
-
-Lowers brightness by 20% at night, from the current setting. Never all the way off. Does nothing until the sunset sensor works.
-
-**Right when:** Dims at night, back to normal by day.
-
 ### Removable top section
 
 **Decided** · Not started · Waits on: Joint connector, exact length of the top section
@@ -343,7 +335,7 @@ Corrected Dec 30: only blue and green have a backlight. Night and brightness are
 
 **Decided** · In firmware · Waits on: Buttons
 
-Blue, with light: sunset or 24-hour. Green, with light: eco or dimmer at night, and sets the delay. Brightness, no light: steps 100 to 0%. Night, no light: steps the night.
+Blue, with light: sunset or 24-hour. Green, with light: eco, and sets the delay. Holding green does nothing: dimmer at night is dropped (Aharon, Dec 31). Brightness, no light: steps 100 to 0%. Night, no light: steps the night.
 
 **Right when:** Someone new works it without help.
 
@@ -441,7 +433,7 @@ App only, and separate from effects. One sideways row: Add custom, yours, then 1
 
 **Decided** · In firmware · Waits on: Next flash
 
-In Setup: sunset, 24-hour or by hand, delay 0-8, and eco or dimmer at night. Same rules as the box.
+In Setup: sunset, 24-hour or by hand, delay 0-8, and eco. Same rules as the box.
 
 **Right when:** Box and page always show the same settings.
 
@@ -814,6 +806,10 @@ Decided Dec 30: our code is public, so cover WLED's license (EUPL 1.2) first. A 
 **In the code:** `make_page.py` makes `firmware/license_text.h` from NOTICE.md and LICENSE. A new library in the build: add it to NOTICE.md.
 
 ## Cut
+
+### Dimmer at night
+
+Lowered brightness by 20% after sunset, turned on by holding the green button. Dropped by Aharon, Dec 31. A menorah that had it on goes to off.
 
 Decided against. Don't bring them back without asking.
 

@@ -119,7 +119,7 @@ static String effectText(uint8_t number) {
 
 static void readSettings(String* s) {
   static const char* const MODES[] = {"by hand", "at sunset", "every 24 hours", "by date"};
-  static const char* const SAVINGS[] = {"off", "eco", "dimmer at night"};
+  static const char* const SAVINGS[] = {"off", "eco"};
   static const char* const SIZES[] = {"10 ft", "6 ft", "one branch"};
   const Segment& seg = strip.getMainSegment();
   const bool plays = shared.demo, own = plays && !shared.favorites;
@@ -135,7 +135,7 @@ static void readSettings(String* s) {
   s[S_MODE] = MODES[shared.nightMode & 3];
   s[S_DELAY] = number(shared.delay);
   s[S_TIMES] = lightAtText().c_str();
-  s[S_SAVING] = SAVINGS[min((int)shared.saving, 2)];
+  s[S_SAVING] = SAVINGS[shared.saving == ECO];
   s[S_LOCK_REMOTES] = shared.lockRemotes ? "locked" : "open";
   s[S_LOCK_BOX] = shared.lockBox ? "locked" : "open";
   s[S_SUN] = number(shared.sunLevel);
@@ -181,8 +181,9 @@ static void settlePage() { if (pageAt) logChange("page"); pageAt = pageSince = 0
 
 static void logStep(int step) { // right after it was carried out. asked = who wanted it
   static const char* const NAMES[] = {"on", "off", "brighter", "dimmer", "next night", "effect back", "next effect", "faster", "slower", "intensity", "color A", "color B",
-    "brightness", "night by hand", "night at sunset", "night every 24 hours", "delay", "saving off", "eco", "dimmer at night", "HARD RESET",
+    "brightness", "night by hand", "night at sunset", "night every 24 hours", "delay", "saving off", "eco", "HARD RESET",
     "", "24 hours are over", "sunset", "sunrise", "it was dark already", "time to light", "the date"};
+  static_assert(sizeof(NAMES) / sizeof(NAMES[0]) == DATE_SAYS + 1, "a step without a name");
   if (step == NEXT_IN_DEMO || step > DATE_SAYS) return;
   char who[16] = "box";
   if (asked.who == BY_REMOTE) snprintf(who, sizeof(who), "remote %02x%02x%02x", asked.id[0], asked.id[1], asked.id[2]);

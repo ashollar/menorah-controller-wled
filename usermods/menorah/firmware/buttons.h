@@ -4,9 +4,9 @@
 /*
  * Blue        short: at sunset. Hold 3 seconds: every 24 hours. When one of them is on, a short press turns it off.
  *             Light: solid = at sunset, breathing = every 24 hours, two short blinks = by date (only the page can turn that on), off = the night moves only by hand.
- * Green       short: eco. Hold 3 seconds: dimmer at night. When one of them is on, a short press turns it off.
+ * Green       short: eco on or off. Holding it does nothing (Aharon, Dec 31: no more dimmer at night).
  *             For 10 seconds after blue turned something on, each press is the delay instead: 1 to 8, then 0. The bulbs flash the number.
- *             Light: solid = eco, breathing = dimmer at night.
+ *             Light: on = eco.
  * Brightness  100, 80 ... 0%, then 100% again.   Night  the next night.   These two have no light.
  * Blue and green together for 10 seconds: hard reset. All the lights flash 5 times. This one also works while the box is locked on the page.
  * Empty clock battery: blue and green flash for 3 minutes after the plug goes in.
@@ -37,7 +37,6 @@ static void shortPress(int which) {
 static void longPress(int which) {
   if (shared.lockBox) return;
   if (which == BOX_BLUE) leave(NIGHT_EVERY_24H, BY_BOX);
-  if (which == BOX_GREEN) leave(SAVING_DIMMER, BY_BOX);
 }
 
 // Pins can change on the Advanced page. A pin that WLED still uses for something else is tried again later

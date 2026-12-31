@@ -211,7 +211,7 @@ static bool loadSettings(JsonObject& root) { // false = something was missing, s
   if (!shared.started) shared.nextNightAt = next;
   if (shared.nightMode > BY_DATE) shared.nightMode = AT_SUNSET;
   if (shared.delay > 8) shared.delay = 0;
-  if (shared.saving > DIMMER_AT_NIGHT) shared.saving = NO_SAVING;
+  if (shared.saving > ECO) shared.saving = NO_SAVING;
   if (shared.size > ONE_BRANCH) shared.size = 0;
   String text;
   if (!getJsonValue(top[F("lightAt")], text) || !readLightAt(text.c_str(), shared.lightAt)) ok = false;

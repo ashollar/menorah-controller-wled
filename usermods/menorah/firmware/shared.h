@@ -7,7 +7,7 @@
 enum NightMode : uint8_t { BY_HAND, AT_SUNSET, EVERY_24H, BY_DATE };
 constexpr int16_t NO_ZONE = 32000;
 constexpr uint16_t LIGHT_AT[3] = {17 * 60 + 30, 16 * 60, 18 * 60 + 15}; // to start with
-enum Saving : uint8_t { NO_SAVING, ECO, DIMMER_AT_NIGHT };
+enum Saving : uint8_t { NO_SAVING, ECO };
 
 // the customer's Wi-Fi. The page shows these, see js/home_wifi.js
 enum HomeWifi : uint8_t { HOME_NONE, HOME_JOINING, HOME_ON, HOME_AWAY, HOME_WRONG_PASSWORD, HOME_NOT_FOUND, HOME_FAILED };

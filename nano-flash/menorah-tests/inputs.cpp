@@ -37,10 +37,10 @@ int main(){
  // ---- saving power
  bri=255;post({{"ec","1"}});light(20,30);assert(bri==255);light(20,4.4*60);assert(bri==255);light(20,30);assert(bri==0);light(20,60);light(800,120);assert(bri==0);light(20,15);assert(bri==255); // on at sunset, off after 5 hours, dark all day
  post({{"ec","0"}});light(20,8*60);assert(bri==255);post({{"ec","1"}});light(20,60);assert(bri==255);light(800,30);
- post({{"ec","2"}});shared.level=5;assert(levelNow()==5);light(20,30);assert(levelNow()==4&&shared.level==5);shared.level=1;assert(levelNow()==1);shared.level=0;assert(levelNow()==0);shared.level=5;light(800,30);assert(levelNow()==5);puts("eco and dimmer ok");
+ post({{"ec","0"}});post({{"ec","2"}});assert(!shared.saving);puts("eco ok"); // 2 was dimmer at night
  // ---- while a tool is on, nothing gets lost
  {post({{"md","2"},{"ec","0"}});shared.night=3;pass(23.99*HOUR,60000);AsyncWebServerRequest q;for(int i=0;i<100;i++){q.a={{"t","0"}};server.m.at("POST /tool")(&q);pass(1);}assert(toolOn()&&shared.night==4);pass(12);assert(!toolOn()&&shared.night==4);}
- post({{"md","2"},{"dl","5"},{"ec","2"}});powerLoss(0);assert(shared.nightMode==EVERY_24H&&shared.delay==5&&shared.saving==DIMMER_AT_NIGHT&&shared.sunLevel==100);
+ post({{"md","2"},{"dl","5"},{"ec","1"}});powerLoss(0);assert(shared.nightMode==EVERY_24H&&shared.delay==5&&shared.saving==ECO&&shared.sunLevel==100);
  // ---- demo
  {post({{"md","0"},{"ec","0"},{"night","5"},{"fx","35"},{"c","112233,445566,778899"},{"sm","1"},{"on","1"}});pass(1);bri=255;Segment&seg=strip.s;const auto theme=[&]{return colorText();};
   post({{"dm","1"}});assert(shared.demo==1&&shared.before.effect==35&&toNumber(seg.mode)!=35);pass(6);assert(!shared.saveAt);
@@ -79,7 +79,7 @@ int main(){
  // the delay, right after that
  shared.night=5;assert(bulbs()=="0");for(int n=1;n<=8;n++){hold({BOX_GREEN},.2);assert(shared.delay==n&&bulbs()==std::string("012345678").substr(0,n+1));}hold({BOX_GREEN},.2);assert(!shared.delay&&!shared.saving);hold({BOX_GREEN},.2);hold({BOX_GREEN},.2);assert(shared.delay==2);
  pass(9,100);assert(shared.askDelay.running());pass(2,100);assert(!shared.askDelay.running()&&bulbs()=="012345");hold({BOX_GREEN},.2);assert(shared.delay==2&&shared.saving==ECO&&lamp(1,1)==SOLID);
- hold({BOX_GREEN},3.5);assert(shared.saving==DIMMER_AT_NIGHT&&breathes(1));hold({BOX_GREEN},.2);assert(!shared.saving&&lamp(1,1)==OFF);hold({BOX_BLUE},.2);assert(!shared.delay&&shared.nightMode==BY_HAND);
+ hold({BOX_GREEN},3.5);assert(shared.saving==ECO&&lamp(1,1)==SOLID);hold({BOX_GREEN},.2);assert(!shared.saving&&lamp(1,1)==OFF);hold({BOX_BLUE},.2);assert(!shared.delay&&shared.nightMode==BY_HAND);
  shared.level=5;std::string lv;for(int i=0;i<7;i++){hold({BOX_BRIGHTNESS},.1);lv+=std::to_string(shared.level);}assert(lv=="4321054");shared.night=7;hold({BOX_NIGHT},.1);assert(shared.night==8);hold({BOX_NIGHT},5);assert(shared.night==0);
  for(int i=0;i<4;i++){PINLOW[PB[BOX_NIGHT]]=i&1;pass(.01,10);}PINLOW[PB[BOX_NIGHT]]=0;pass(.2,10);assert(shared.night==0); // a bouncing contact
  // blue and green together

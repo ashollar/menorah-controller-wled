@@ -38,7 +38,7 @@
 #include "firmware/calendar.h"  // input: by date
 #include "firmware/timer.h"     // input: every 24 hours
 #include "firmware/sensor.h"    // input: sunset
-#include "firmware/saving.h"    // eco, and dimmer at night
+#include "firmware/saving.h"    // eco
 #include "firmware/led_map.h"
 #include "firmware/effect_starts.h" // each effect's own speed and intensity
 #include "firmware/effects/_shared.h"

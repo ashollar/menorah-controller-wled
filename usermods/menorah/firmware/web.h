@@ -5,7 +5,7 @@
  * http://4.3.2.1/          our homepage. http://4.3.2.1/?wled is WLED's own page, for testing
  * GET  /menorah            how everything is set now. The page asks for it a few times a second
  * POST /menorah            changes, only the ones that are sent: on, bri 0-5, night 0-8, fx, sx, ix, mine, c, sm, pair (the paired remotes, empty = any),
- *                          md = when the night moves on, 0 by hand 1 at sunset 2 every 24 hours 3 by date, tl = by date: when it lights, minutes after midnight: most evenings,Friday,Saturday night, dl = delay 0-8, ec = saving power, 0 no 1 eco 2 dimmer at night,
+ *                          md = when the night moves on, 0 by hand 1 at sunset 2 every 24 hours 3 by date, tl = by date: when it lights, minutes after midnight: most evenings,Friday,Saturday night, dl = delay 0-8, ec = saving power, 0 no 1 eco,
  *                          lr = 1 locks the remotes, lb = 1 locks the buttons on the box,
  *                          tm = the time on the phone, seconds since 1970, tz = minutes ahead of UTC there in December. sl = below this much UV it is night, 0 = not set, sr = the power meter's resistor in tenths of a milliohm.
  *                          Only in GET: uv and lx = UV and lux, -1 = no sensor, mv and ma = the power meter, mv -1 = none, mm = the most mA since it was plugged in
@@ -40,7 +40,7 @@ static void receiveChange(AsyncWebServerRequest* request) {
   if ((v = numberIn(request, "md", 0, 3)) >= 0) c.nightMode = v;
   if ((v = numberIn(request, "dl", 0, 8)) >= 0) c.delay = v;
   if (request->hasArg("tl") && readLightAt(request->arg("tl").c_str(), c.lightAt)) c.hasLightAt = true;
-  if ((v = numberIn(request, "ec", 0, 2)) >= 0) c.saving = v;
+  if ((v = numberIn(request, "ec", 0, 1)) >= 0) c.saving = v;
   if ((v = numberIn(request, "lr", 0, 1)) >= 0) c.lockRemotes = v;
   if ((v = numberIn(request, "lb", 0, 1)) >= 0) c.lockBox = v;
   if ((v = numberIn(request, "sl", 0, 60000)) >= 0) c.sunLevel = v;
