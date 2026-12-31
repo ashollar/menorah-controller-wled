@@ -4,6 +4,7 @@ Read this first, then what you need of the others:
 - [readme.md](../../readme.md): the short tour. Architecture, where to change what, how to add an effect or a setting.
 - [docs/features.md](../../docs/features.md): every feature, what was decided, how it works, when it is right.
 - [docs/effects.md](../../docs/effects.md) and page/effects.json: every effect, in use and cut.
+- [docs/chanukah-dates.csv](../../docs/chanukah-dates.csv): the evening of the first candle, the first day and the end of Chanukah, 2026 to 2125. Worked out from the molad and compared with two Hebrew calendar libraries (pyluach, hebcal), all the same. Nothing in the firmware uses it yet.
 - This file: how we work, the details, and what is still open.
 
 These files are the only copy since Dec 30. The old sheets in Claude are not kept up. A decision goes into features.md in the same commit as its code. A new open question goes to the end of this file, and comes out when it is answered. Keep the readme right when the structure changes.

@@ -18,6 +18,7 @@ It is built on [WLED](https://github.com/wled/WLED) 16.1.0. WLED drives the LEDs
 | [usermods/menorah/page](../../tree/next/usermods/menorah/page) | The homepage for the phone, in parts |
 | [docs/features.md](../../blob/next/docs/features.md) | Every feature: what was decided, how it works, when it is right |
 | [docs/effects.md](../../blob/next/docs/effects.md) | Every effect, in use and cut |
+| [docs/chanukah-dates.csv](../../blob/next/docs/chanukah-dates.csv) | The dates of Chanukah, 2026 to 2125 |
 | [usermods/menorah/HANDOFF.md](../../blob/next/usermods/menorah/HANDOFF.md) | How we work, the details, and what is still open. Read it before starting work, people and AI |
 | [nano-flash](../../tree/next/nano-flash) | Building and flashing on Windows |
 | [nano-flash/menorah-tests](../../tree/next/nano-flash/menorah-tests) | Our tests |
