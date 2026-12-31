@@ -58,6 +58,7 @@
 #include "firmware/tools.h"
 #include "firmware/current_calibration.h" // what every bulb and branch takes, measured at the start
 #include "firmware/current_monitor.h"     // input: the current, every frame
+#include "firmware/branch_probe.h"        // tests one branch
 #include "firmware/branch_watch.h"        // decides whether a branch is gone
 #include "firmware/settings.h"
 #include "firmware/crash.h"     // where a crash was
@@ -165,7 +166,7 @@ public:
   void handleOverlayDraw() override {
     if (toolOn()) drawTool();
     else if (calibrating()) drawCalibration();
-    else { drawBulbs(); monitorFrame(); }
+    else { drawBulbs(); drawProbe(); monitorFrame(); }
   }
 
   void addToConfig(JsonObject& root) override { saveSettings(root); }

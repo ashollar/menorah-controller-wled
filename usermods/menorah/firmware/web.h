@@ -13,7 +13,7 @@
  *                          wn = join this Wi-Fi, wp = its password. wn empty = forget it. In GET: see home_wifi.h, the password never comes back
  *                          measure = 1 runs the calibration of the current, tu = its numbers, in the order of settings.h
  *                          Only in GET: cl = the step of it that is lit, pass:section, empty = it doesn't run. an = the anomaly, ac = how many there were, see shared.h.
- *                          li and pr = what the lights take and what they should, mA, -1 = not known. cm = counts the calibrations, cv = 1 if the last one still fits
+ *                          li and pr = what the lights take and what they should, mA, -1 = not known. cm = counts the calibrations, cv = 1 if the last one still fits, gb = the branches that are gone, one bit for each section
  *                          pairing 1 = add the next remote that presses ON, 0 = stop waiting
  * GET  /updating           how much of an update the menorah has written, 0-100. -1 = none is coming in
  * GET  /log?after=N        remote presses after number N. "lg" in /menorah is the newest number
@@ -155,7 +155,7 @@ static void sendState(AsyncWebServerRequest* request) {
   text += part;
   const CalStep now = calibrating() && calibration.ready ? calibration.steps[calibration.step] : CalStep{PASS_IDLE, 0};
   const bool fresh = lastReading.at && millis() - lastReading.at < 2000;
-  snprintf(part, sizeof(part), ",\"an\":%d,\"ac\":%lu,\"li\":%ld,\"pr\":%ld,\"cm\":%lu,\"cv\":%d,\"cl\":\"", shared.anomaly, (unsigned long)shared.anomalyCount, fresh ? lroundf(lastReading.live) : -1L, fresh ? lroundf(lastReading.predicted) : -1L, (unsigned long)currentsMade, currentsFit());
+  snprintf(part, sizeof(part), ",\"an\":%d,\"ac\":%lu,\"li\":%ld,\"pr\":%ld,\"cm\":%lu,\"cv\":%d,\"gb\":%u,\"cl\":\"", shared.anomaly, (unsigned long)shared.anomalyCount, fresh ? lroundf(lastReading.live) : -1L, fresh ? lroundf(lastReading.predicted) : -1L, (unsigned long)currentsMade, currentsFit(), watching.gone);
   text += part;
   if (calibrating()) { snprintf(part, sizeof(part), "%u:%u", now.pass, now.section); text += part; }
   text += "\",\"tu\":\"";

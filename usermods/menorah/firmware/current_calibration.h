@@ -7,20 +7,26 @@
  * Then the lights go on as they were set. About 0.1 seconds for each step: the first part to settle, the average of the rest counts.
  * On the 10 ft the stem and the top that comes off are two steps, because the top can be gone without the stem.
  * The table is saved in a file of its own, and only used while the menorah is built as it was then (layoutNow()).
+ * A branch that adds nothing is missing. The table says so, but keeps what that branch took the last time, so the rest can go on working with it. If it was never there,
+ * it gets what the others take for as many LEDs. Which ones are missing is left as a request, for branch_watch.h.
  * When: at every start, if there is a power meter. And from the button on the Advanced page, POST /menorah measure=1, also without a meter: then it only lights.
  */
 static Tune measureAtStart = {0, 1, 1}, stepTime = {50, 2000, 100}, settleTime = {10, 1000, 40}, idleTime = {100, 5000, 500}; // ms, the last three
 
+static Tune leastBranch = {1, 1000, 30}; // mA: a branch that takes less than this in all colors together is missing
+static Tune boxTakes = {0, 2000, 100};   // mA: the part of idle that isn't the strips, but the controller and the converter
+
 static const char CURRENTS_FILE[] = "/menorah-currents.bin";
-constexpr uint32_t CURRENTS_MAGIC = 0x43555231;
+constexpr uint32_t CURRENTS_MAGIC = 0x43555232;
 constexpr int COLORS = 4; // red, green, blue, white
 static const uint8_t RIGHT_TO_LEFT[SECTIONS] = {8, 7, 6, 5, 9, 4, 3, 2, 1, 0}; // sections, 9 = the top, 4 = the stem
 
 struct CurrentTable { // all in mA. Everything but idle is what comes on top of idle
   uint32_t magic, layout, madeAt;   // madeAt = the time, 0 = not known
-  float idle;                       // all dark
+  float idle;                       // all dark, with every branch on it
   float bulb[SECTIONS];
   float branch[SECTIONS][COLORS];   // all its LEDs at full in one color
+  uint32_t missing;                 // one bit for each section
   uint32_t check;
 };
 static CurrentTable currents = {};  // magic = 0: there is none
@@ -193,18 +199,52 @@ static void loadCurrents() {
   if (ok) currents = t;
 }
 
+static int ledsOf(int section) { const int line = lineFor(section); return line < 0 ? 0 : countOf(shared.model, line, shared.adjust); }
+
+static bool findMissing(CurrentTable& t) { // false = none of them took anything, so it's the meter
+  auto takes = [](const CurrentTable& t, int k) { const float* c = t.branch[k]; return c[0] + c[1] + c[2] + c[3]; };
+  const bool same = currents.magic == CURRENTS_MAGIC && currents.layout == t.layout; // the table from before is of the same menorah
+  float leds = 0, each[COLORS] = {0}, bulbs = 0;
+  int withBulb = 0;
+  t.missing = 0;
+  for (int k = 0; k < SECTIONS; k++) {
+    if (lineFor(k) < 0) continue;
+    if (takes(t, k) < leastBranch) { t.missing |= 1 << k; continue; }
+    leds += ledsOf(k);
+    for (int q = 0; q < COLORS; q++) each[q] += t.branch[k][q];
+    if (bulbOf(shared.model, lineFor(k), shared.adjust)) { bulbs += t.bulb[k]; withBulb++; }
+  }
+  if (!leds) return false;
+  const float idleEach = max(0.0f, t.idle - boxTakes) / leds;
+  for (int k = 0; k < SECTIONS; k++) {
+    if (!(t.missing >> k & 1)) continue;
+    const bool known = same && takes(currents, k) >= leastBranch;
+    t.bulb[k] = known ? currents.bulb[k] : bulbOf(shared.model, lineFor(k), shared.adjust) && withBulb ? bulbs / withBulb : 0;
+    for (int q = 0; q < COLORS; q++) t.branch[k][q] = known ? currents.branch[k][q] : each[q] / leds * ledsOf(k);
+    t.idle += idleEach * ledsOf(k);
+  }
+  return true;
+}
+
 static void finishCalibration() {
-  if (meter.at && !calibration.failed && !shared.oneStrip) {
-    CurrentTable& t = calibration.table;
-    t.magic = CURRENTS_MAGIC;
-    t.layout = layoutNow();
-    t.madeAt = clockNow();
+  CurrentTable& t = calibration.table;
+  t.magic = CURRENTS_MAGIC;
+  t.layout = layoutNow();
+  t.madeAt = clockNow();
+  if (meter.at && !calibration.failed && !shared.oneStrip && findMissing(t)) {
     t.check = checkOf(t);
     currents = t;
     currentsMade++;
+    leaveMissing(t.missing);
     if (File file = WLED_FS.open(CURRENTS_FILE, "w")) { file.write((const uint8_t*)&t, sizeof(t)); file.close(); }
   }
   endCalibration();
+}
+
+// After a crash, or when the voltage dropped, it doesn't measure at the start. Or a weak battery would go around forever: measure, drop, start, measure. The table from before is still there
+static bool startedBadly() {
+  const esp_reset_reason_t why = esp_reset_reason();
+  return why == ESP_RST_BROWNOUT || errorFlag == ERR_SYS_BROWNOUT || why == ESP_RST_PANIC || why == ESP_RST_INT_WDT || why == ESP_RST_TASK_WDT || why == ESP_RST_WDT;
 }
 
 static void runCalibration() {
@@ -213,7 +253,7 @@ static void runCalibration() {
   if (!startDone) {
     startDone = true;
     loadCurrents();
-    if (measureAtStart && meter.at) startCalibration();
+    if (measureAtStart && meter.at && !startedBadly()) startCalibration();
   }
   Calibration& c = calibration;
   if (!c.on) return;
@@ -240,9 +280,9 @@ static void runCalibration() {
   if (++c.step >= c.steps.size()) finishCalibration(); else strip.trigger();
 }
 
-static String currentsText() { // GET /currents. rows: section, bulb, red, green, blue, white
-  char part[100];
-  snprintf(part, sizeof(part), "{\"ok\":%d,\"at\":%lu,\"white\":%d,\"idle\":%ld,\"rows\":[", currentsFit(), (unsigned long)currents.madeAt, hasWhite(), lroundf(currents.idle));
+static String currentsText() { // GET /currents. missing = one bit for each section, its numbers are from before. rows: section, bulb, red, green, blue, white
+  char part[120];
+  snprintf(part, sizeof(part), "{\"ok\":%d,\"at\":%lu,\"white\":%d,\"idle\":%ld,\"missing\":%lu,\"rows\":[", currentsFit(), (unsigned long)currents.madeAt, hasWhite(), lroundf(currents.idle), (unsigned long)currents.missing);
   String text = part;
   bool first = true;
   if (currentsFit()) for (uint8_t k : RIGHT_TO_LEFT) {

@@ -160,7 +160,7 @@ static bool readLightAt(const char* text, uint16_t* to) {
 }
 
 // The numbers of the current check, as "1,100,40,...". The page has the same order, see js/current.js. New ones only at the end
-static Tune* const TUNE[] = {&measureAtStart, &stepTime, &settleTime, &idleTime, &readEvery, &meterLag, &watchLeast, &watchPercent, &watchClear, &watchSteady, &watchUnsure, &watchThere, &watchOwn};
+static Tune* const TUNE[] = {&measureAtStart, &stepTime, &settleTime, &idleTime, &readEvery, &meterLag, &leastBranch, &boxTakes, &watchLeast, &watchPercent, &watchSteady, &watchAgain, &probeFrames};
 static_assert(sizeof(TUNE) / sizeof(TUNE[0]) == TUNES, "TUNES in requests.h");
 static String tunesText() {
   String text;

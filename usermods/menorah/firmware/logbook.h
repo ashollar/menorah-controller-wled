@@ -272,6 +272,13 @@ static void logSettings() { // everything, so that the log can be understood by 
   note("settings", "%s", text.c_str());
 }
 
+static String placesText(uint32_t sections) { // "BRANCH 2, 5 IS GONE (from the right, 5 = shamash)"
+  String text;
+  char part[8];
+  for (int k = SECTIONS - 1; k >= 0; k--) if (sections >> k & 1) { snprintf(part, sizeof(part), "%s%d", text.length() ? ", " : "", placeOf(k)); text += part; }
+  return String("BRANCH ") + text + " IS GONE (from the right, 5 = shamash)";
+}
+
 static void logParts() { // what comes and goes by itself
   static const char* const WIFI[] = {"not set", "trying to join", "joined", "lost, trying again", "wrong password", "not found", "could not join"};
   static const char* const CLOCK[] = {"no clock chip", "clock chip lost its time, is the battery empty?", "clock chip is right"};
@@ -309,10 +316,13 @@ static void logParts() { // what comes and goes by itself
   static Budget currentBudget;
   if (anomalies != shared.anomalyCount && currentBudget.allows()) {
     anomalies = shared.anomalyCount;
-    const char* const what = shared.anomaly > 0 ? "BRANCH %d IS GONE (from the right, 5 = shamash). It takes %ld mA, it should be %ld" : shared.anomaly ? "SOMETHING IS OFF (%d). It takes %ld mA, it should be %ld" : "normal again (%d). It takes %ld mA, it should be %ld";
-    note("current", what, shared.anomaly, lroundf(lastReading.live), lroundf(lastReading.predicted));
+    note("current", "%s%s. It takes %ld mA, it should be %ld", shared.anomaly ? "" : "normal again", shared.anomaly ? watching.gone ? placesText(watching.gone).c_str() : "SOMETHING IS OFF, but no branch is gone" : "", lroundf(lastReading.live), lroundf(lastReading.predicted));
   }
-  if (tables != currentsMade) { tables = currentsMade; note("current", "measured, mA. [section,bulb,red,green,blue,white]: %s", currentsText().c_str()); }
+  if (tables != currentsMade) {
+    tables = currentsMade;
+    if (currents.missing) note("current", "%s, says the calibration", placesText(currents.missing).c_str());
+    note("current", "measured, mA. [section,bulb,red,green,blue,white]: %s", currentsText().c_str());
+  }
   // set by something else than us, like WLED's own page or app
   if (!pageAt && !toolOn() && unsaved.up % 5 == 0 && toldSettings) logChange("other", "", &otherBudget);
 }

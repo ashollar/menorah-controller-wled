@@ -54,13 +54,20 @@ int main(int argc,char**argv){setvbuf(stdout,0,_IONBF,0);
  // lights off: silence, and no alarm when they go on
  events.clear();post({{"on","0"}});const uint32_t f=lastReading.frame;run(3);assert(lastReading.frame==f);post({{"on","1"}});run(3);assert(events.empty()&&!shared.anomaly);
  // a branch that is missing when the plug goes in
- gone[7]=true;post({{"measure","1"}});assert(calibrating());run(9);assert(currentsMade==2&&!calibrating()&&!wasThere(7));run(3);assert(shared.anomaly==2);gone[7]=false;run(2);post({{"measure","1"}});run(12);assert(!shared.anomaly);
+ gone[7]=true;post({{"measure","1"}});assert(calibrating());run(9);assert(currentsMade==2&&!calibrating()&&currents.missing==1<<7&&fabs(currents.branch[7][0]/(TRUE_[7][0]*ledsOf(7))-1)<.05);assert(currentsText().find("\"missing\":128")!=std::string::npos);run(3);assert(shared.anomaly==2);gone[7]=false;run(5);assert(!shared.anomaly); // back, without a new calibration
+ gone[7]=gone[2]=true;post({{"measure","1"}});run(9);assert(currents.missing==((1<<7)|4)&&shared.anomaly==-1);gone[2]=false;run(8);assert(shared.anomaly==2);gone[7]=false;run(8);assert(!shared.anomaly);
+ {currents=CurrentTable();gone[7]=true;post({{"measure","1"}});run(9);assert(currents.missing==1<<7&&fabs(currents.branch[7][0]/(TRUE_[7][0]*ledsOf(7))-1)<.15);run(2);assert(shared.anomaly==2);gone[7]=false;run(5);assert(!shared.anomaly);post({{"measure","1"}});run(9);assert(!currents.missing&&!shared.anomaly);} // never seen before: a guess from the others
+ // a connector that flickers, and two that come off together
+ for(int i=0;i<5;i++){events.clear();gone[1]=true;run(.25);gone[1]=false;run(2);if(!events.empty())printf("   a flicker gave %d\n",events[0].second);assert(events.empty());}
+ events.clear();gone[0]=gone[6]=true;run(12);assert(shared.anomaly==-1&&watching.gone==((1<<0)|(1<<6)));gone[0]=gone[6]=false;run(12);assert(!shared.anomaly);
  // from the button while the lights are off: they go off again. A press in the middle counts
  post({{"on","0"}});post({{"measure","1"}});assert(bri&&!lightsOn());run(9);assert(!bri&&!calibrating());post({{"measure","1"}});run(1);leave(TURN_ON);run(9);assert(bri);post({{"measure","1"}});run(1);leave(TURN_OFF);run(.1);assert(!bri&&!calibrating());leave(TURN_ON);run(1);
  // another menorah: the table doesn't fit, so no guesses
  post({{"cal","8:0:-20:0:1"}});run(2);assert(!currentsFit());const uint32_t last=lastReading.at;run(1);assert(lastReading.at==last);post({{"measure","1"}});run(9);assert(currentsFit());run(1);assert(lastReading.at>last);
+ // a meter that doesn't see the strips: no table, and nobody is called missing
+ {const uint32_t made=currentsMade;const CurrentTable t=currents;for(bool&g:gone)g=true;post({{"measure","1"}});run(9);assert(currentsMade==made&&!memcmp(&t,&currents,sizeof t)&&shared.anomaly!=5);for(bool&g:gone)g=false;run(12);assert(!shared.anomaly);}
  // the sensor dies in the middle: the old table stays
  {const uint32_t made=currentsMade;post({{"measure","1"}});run(2);Wire.meterOn=false;run(9);assert(currentsMade==made&&!calibrating()&&currentsFit());}
  // the numbers
- {assert(tunesText()=="1,100,40,500,10,15,60,3,25,600,3000,30,100");post({{"tu","0,200,40,500,10,15,60,3,25,600,3000,30,100"}});assert(!measureAtStart&&stepTime==200);post({{"tu","0,20,40,500,10,15,60,3,25,600,3000,30,100"}});post({{"tu","1,2"}});assert(stepTime==200);JsonObject c;menorah.addToConfig(c);useTunes(nullptr);cfgHas=true;menorah.readFromConfig(c);assert(stepTime==200);post({{"reset","1"}});assert(stepTime==100);}
+ {assert(tunesText()=="1,100,40,500,10,15,30,100,60,3,600,30000,2");post({{"tu","0,200,40,500,10,15,30,100,60,3,600,30000,2"}});assert(!measureAtStart&&stepTime==200);post({{"tu","0,20,40,500,10,15,30,100,60,3,600,30000,2"}});post({{"tu","1,2"}});assert(stepTime==200);JsonObject c;menorah.addToConfig(c);useTunes(nullptr);cfgHas=true;menorah.readFromConfig(c);assert(stepTime==200);post({{"reset","1"}});assert(stepTime==100);}
  puts("CURRENT ALL OK");}

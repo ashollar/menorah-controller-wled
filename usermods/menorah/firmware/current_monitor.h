@@ -10,49 +10,54 @@
  */
 static Tune meterLag = {0, 60, 15}; // ms
 
-struct Predicted { float part[SECTIONS], total; uint32_t at; }; // mA: what each section takes on top of idle. at = when the frame went out
+struct Predicted { float part[SECTIONS], total, probe; uint32_t at; }; // mA: what each section takes on top of idle. at = when the frame went out
 static Predicted framesBack[4];
 static uint32_t framesSeen = 0;     // in a row
 static CurrentReading lastReading;  // for the page
 
-static void predict(Predicted& p) {
+// What a section should take on top of idle, with the pixels as they are now
+static float takesNow(int k) {
+  const int line = lineFor(k);
+  if (line < 0) return 0;
   const bool white = hasWhite();
-  const float bright = strip.getBrightness() / 255.0f;
+  const unsigned leds = countOf(shared.model, line, shared.adjust);
   uint8_t ch[COLORS];
-  channelsOf(RGBW32(255, 255, 255, 0), white, ch);
-  const float bulbFull = ch[0] + ch[1] + ch[2] + ch[3];
-  p.at = millis();
-  p.total = 0;
-  for (int k = 0; k < SECTIONS; k++) {
-    p.part[k] = 0;
-    const int line = lineFor(k);
-    if (line < 0) continue;
-    const unsigned leds = countOf(shared.model, line, shared.adjust);
-    unsigned i = lineFirst[line];
-    uint32_t sum[COLORS] = {0}, highest = 0, bulb = 0;
-    if (bulbOf(shared.model, line, shared.adjust)) {
-      channelsOf(strip.getPixelColorNoMap(i++), white, ch);
-      bulb = ch[0] + ch[1] + ch[2] + ch[3];
-      highest = max(ch[0], max(ch[1], ch[2]));
-    }
-    for (const unsigned end = i + leds; i < end; i++) {
-      const uint32_t c = strip.getPixelColorNoMap(i);
-      if (!c) continue;
-      channelsOf(c, white, ch);
-      for (int q = 0; q < COLORS; q++) sum[q] += ch[q];
-      highest += max(ch[0], max(ch[1], ch[2]));
-    }
-    float mA = bulb / bulbFull * currents.bulb[k];
-    for (int q = 0; q < COLORS; q++) mA += sum[q] / (255.0f * leds) * currents.branch[k][q];
-    p.part[k] = mA * bright * limiterOf(busOf(line), bulb + sum[0] + sum[1] + sum[2] + sum[3], highest, white);
-    p.total += p.part[k];
+  unsigned i = lineFirst[line];
+  uint32_t sum[COLORS] = {0}, highest = 0, bulb = 0;
+  float mA = 0;
+  if (bulbOf(shared.model, line, shared.adjust)) {
+    channelsOf(RGBW32(255, 255, 255, 0), white, ch);
+    const float full = ch[0] + ch[1] + ch[2] + ch[3];
+    channelsOf(strip.getPixelColorNoMap(i++), white, ch);
+    bulb = ch[0] + ch[1] + ch[2] + ch[3];
+    highest = max(ch[0], max(ch[1], ch[2]));
+    mA = bulb / full * currents.bulb[k];
   }
+  for (const unsigned end = i + leds; i < end; i++) {
+    const uint32_t c = strip.getPixelColorNoMap(i);
+    if (!c) continue;
+    channelsOf(c, white, ch);
+    for (int q = 0; q < COLORS; q++) sum[q] += ch[q];
+    highest += max(ch[0], max(ch[1], ch[2]));
+  }
+  for (int q = 0; q < COLORS; q++) mA += sum[q] / (255.0f * leds) * currents.branch[k][q];
+  return mA * strip.getBrightness() / 255 * limiterOf(busOf(line), bulb + sum[0] + sum[1] + sum[2] + sum[3], highest, white);
+}
+static bool canPredict() { return meter.at && !shared.oneStrip && !shared.rebuild && currentsFit(); }
+
+static float probeChange = 0; // branch_probe.h changed this frame by so many mA
+
+static void predict(Predicted& p) {
+  p.at = millis();
+  p.probe = probeChange;
+  p.total = 0;
+  for (int k = 0; k < SECTIONS; k++) p.total += p.part[k] = takesNow(k);
 }
 
 static void monitorFrame() { // right before the frame goes out
   static MeterTotal before;
   static float live = 0;
-  if (!meter.at || shared.oneStrip || shared.rebuild || !currentsFit()) { framesSeen = 0; return; }
+  if (!canPredict()) { framesSeen = 0; return; }
   if (framesSeen && millis() - framesBack[(framesSeen - 1) & 3].at > 200) framesSeen = 0; // there was a pause: the lights were off, or the calibration ran
   predict(framesBack[framesSeen & 3]);
   const MeterTotal now = meterTotal();
@@ -72,6 +77,7 @@ static void monitorFrame() { // right before the frame goes out
   }
   if (all <= 0) { share[1] = all = 1; }
   r.swing = max(f[1]->total, max(f[2]->total, f[3]->total)) - min(f[1]->total, min(f[2]->total, f[3]->total));
+  for (int i = 1; i < 4; i++) r.probe += f[i]->probe * share[i] / all;
   r.predicted = currents.idle;
   for (int k = 0; k < SECTIONS; k++) {
     for (int i = 1; i < 4; i++) r.part[k] += f[i]->part[k] * share[i] / all;

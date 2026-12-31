@@ -36,6 +36,8 @@ flowchart TB
   C[Box buttons] --> R
   D[Sunset sensor] --> R
   E[24-hour timer] --> R
+  G[By date] --> R
+  H[Eco, demo] --> R
   F[Size switch] --> R
   R[requests.h<br>what the inputs ask for] --> P[apply.h<br>carries it out]
   P --> S[(shared.h<br>how everything is set)]
@@ -44,6 +46,9 @@ flowchart TB
   S --> L3[Button lights]
   S --> L4[Phone page]
   S <--> M[settings.h<br>kept for a power loss]
+  P -.-> K[logbook.h<br>the log on the chip]
+  S -.-> K
+  W[Branch watch, below] -- a branch is gone --> R
 ```
 
 1. **An input only asks.** A press on the remote leaves a note like "next night". It changes nothing by itself.
@@ -51,6 +56,30 @@ flowchart TB
 3. **Everything else looks.** The effects, bulbs, button lights and phone page read `shared.h` all the time and show what it says. Nobody has to tell them.
 
 So the box can change the timer, and the phone and the button light follow without knowing about the box.
+
+**The current**, for noticing a branch that came off. Every arrow with words on it goes through `requests.h` too:
+
+```mermaid
+flowchart TB
+  L[The picture, right before it goes out<br>effect, bulbs] --> PR[branch_probe.h<br>makes one branch dark for a test]
+  PR --> N[current_monitor.h<br>what should it take, what does it take?]
+  N --> OUT[The strips]
+  I[INA226] --> PM[power_meter.h<br>reads it in its own task] --> N
+  PM --> C[current_calibration.h<br>at the start, or from the button]
+  C --> T[(The table<br>mA of every bulb, branch and color)]
+  T --> N
+  T --> W[branch_watch.h<br>decides]
+  N -- every frame, only the newest is kept --> W
+  C -- which branches are missing --> W
+  W -- test this branch --> PR
+  W -- the anomaly, only when it changes --> P[apply.h] --> S[(shared.h<br>anomaly, anomalyCount)]
+  S --> A[Phone page, log]
+```
+
+- **Measuring decides nothing, deciding measures nothing.** `branch_watch.h` has no pins and lights nothing. It only sees readings.
+- **No frame ever waits.** The meter has a task of its own on the other core. If the loop is late, it gets the newest reading and the older ones are gone.
+- **No meter, no table, or the lights are off:** all of this stands still, and the lights don't notice.
+- **It only tells.** Nothing in here can turn the lights off or change what the owner set. A test is two frames long, and is painted over the picture, not into the settings.
 
 **The shape.** There is no grid. From the real measures (height, width, arm angle, LED counts) the firmware works out where every LED is: how high, how far to the side, on which arm, and how far light travels to reach it. An effect is a formula that gets this place and the time, and answers with a color. Places are fractions, so the same effect fits both sizes.
 
@@ -69,6 +98,8 @@ Paths start in `usermods/menorah`.
 | The box: presses, holds, button lights | `firmware/buttons.h` |
 | Night bulbs | `firmware/bulbs.h` |
 | Timer, sunset, saving power | `firmware/timer.h`, `sensor.h`, `saving.h` |
+| Measuring the current, and noticing a missing branch | `firmware/current_calibration.h`, `current_monitor.h`, `branch_probe.h`, `branch_watch.h`, and `page/js/current.js` |
+| The log on the chip | `firmware/logbook.h` |
 | Clock chip, UV sensor, power meter | `firmware/chips.h`, `clock.h`, `sensor.h`, `power_meter.h` |
 | Cutting the strips' power | `firmware/power_switch.h` |
 | Sizes and measures | `PRESETS` in `firmware/shape.h` and `SPEC` in `page/js/shape.js`, always both |
@@ -123,6 +154,7 @@ What a customer needs goes on Settings. Factory and technical things go on Advan
 ```bash
 g++ -std=gnu++17 -I. t.cpp -o /tmp/t && /tmp/t                               # the firmware
 g++ -std=gnu++17 -I. inputs.cpp -o /tmp/inputs && /tmp/inputs                # timer, sensor, box buttons, locks
+g++ -std=gnu++17 -O1 -I. current.cpp -o /tmp/current && /tmp/current 0       # the current check, on a made-up menorah that loses branches
 python3 power_order.py                                                       # MOSFET and data in the right order
 g++ -std=gnu++17 -O1 -I. match.cpp -o /tmp/match && /tmp/match | node match.js   # every effect, page against firmware
 mkdir -p /tmp/host && g++ -std=gnu++17 -O1 -I. sim.cpp -o /tmp/host/sim && python dev.py   # the real page on the firmware

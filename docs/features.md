@@ -475,6 +475,8 @@ Changes from the remote or another phone show on every open page within about ha
 
 Asked for Dec 31, in place of the self-test. First of the calibration tools on the Advanced page, and at every start by itself if there is a power meter. All dark for half a second, then each bulb alone, then each branch alone in red, green and blue, and white if the strip has a white LED. From right to left, the shamash in its place in the middle, about 0.1 seconds each, 4.5 seconds together on the 10 ft. Then the lights go on as they were set. The 10 ft top and stem are two steps, because the top can be gone without the stem. The table (idle, every bulb, every branch in every color) is saved on the chip and shows on the Advanced page. Without a power meter the start skips it, and the button only lights everything.
 
+A branch that adds nothing is missing (Aharon, Dec 31). The table marks it, but keeps its numbers from before, and the current check hears about it right away. If none of them adds anything, it's the meter, and the old table stays. After a crash or a voltage drop the start skips the measuring, so a weak battery can't make it go around forever.
+
 **In the code:** `firmware/current_calibration.h`, `page/js/current.js`.
 
 **Right when:** The table hardly changes from one start to the next. Unplug a bulb and a strip: a new person spots both.
@@ -485,11 +487,13 @@ Asked for Dec 31, in place of the self-test. First of the calibration tools on t
 
 Asked for Dec 31. For every frame the menorah works out what the picture should take, from its pixels and the table, and compares it with what it takes. The meter runs on its own, no frame waits for it. The part that measures decides nothing. Another part decides: 0 = normal, 1 to 9 = that branch is gone, from right to left, the shamash is 5, -1 = something is off but it isn't one branch. It leaves that as a request only when it changes, so a message in the app can come once for each time. Now it only shows on the Advanced page and in the log.
 
-How it knows which branch: exactly the part of that branch is missing, frame after frame. Two branches of the same length that show the same can't be told apart by the total, so on a picture that is the same on both sides it says -1 until the picture differs. A branch that was missing at the start already is found too, because it takes nothing in the table.
+How it knows which branch (Aharon, Dec 31): when something is off for 0.6 seconds, so not from a short flicker of a connector, the size of the drop says which branch it could be. Then it tests that one: dark for two frames. If the current follows, the branch is still there, and it tests the next one that fits, like the same branch on the other side. If the current doesn't follow, it is gone. A branch that is dark in the picture already gets a short flash instead, just bright enough to measure. If no test finds it: -1. A branch that is gone is tested again every 2 seconds, nobody sees that, so it notices by itself when the branch is back.
 
-Tried on a made-up menorah with uneven strips, noise and a late meter (`nano-flash/menorah-tests/current.cpp`): no false alarm with any effect, and never the wrong branch in 648 tries. With one effect standing it found the branch in 6 of 10 within 12 seconds, and said -1 for nearly all others. With an effect that changes every 5 seconds it found all of them, mostly within 12 seconds. A real menorah will be worse, so all thresholds can be changed on the Advanced page.
+More than one branch gone is -1 too, because the number has room for one. The app and the log name all of them.
 
-**In the code:** `firmware/current_monitor.h` measures, `firmware/branch_watch.h` decides, `firmware/power_meter.h` reads the chip.
+Tried on a made-up menorah with uneven strips, noise and a late meter (`nano-flash/menorah-tests/current.cpp`), all effects, 648 times a branch came off: 639 times the right one, after 1.2 seconds, never a wrong one. The other 9 took too little in that effect to be noticed within 12 seconds, mostly the small top. With an effect that changes every 5 seconds all of them were found. No false alarm. A real menorah will be worse, so the thresholds can be changed on the Advanced page.
+
+**In the code:** `firmware/current_monitor.h` measures, `firmware/branch_watch.h` decides, `firmware/branch_probe.h` does the test, `firmware/power_meter.h` reads the chip.
 
 **Right when:** Take off each branch once while the demo runs: it names the right one. A whole evening without a false alarm.
 

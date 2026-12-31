@@ -1,8 +1,8 @@
 {
   "next": {
-    "en": ["On Wi-Fi the clock is set from the internet"],
-    "he": ["ב-Wi-Fi השעון מכוון מהאינטרנט"],
-    "zh": ["连接 Wi-Fi 时，时钟由互联网校准"]
+    "en": ["A missing branch is found in about a second: the menorah blinks the suspect and looks at the current", "On Wi-Fi the clock is set from the internet"],
+    "he": ["קנה חסר מתגלה תוך כשנייה: החנוכייה מכבה את הקנה החשוד לרגע ובודקת את הזרם", "ב-Wi-Fi השעון מכוון מהאינטרנט"],
+    "zh": ["约一秒即可发现缺失的灯臂：烛台让可疑灯臂短暂熄灭并检查电流", "连接 Wi-Fi 时，时钟由互联网校准"]
   },
   "0.5.5": {
     "en": ["New effect: Ball pit", "Measures every bulb and branch at the start, and notices when a branch comes off (needs the power meter)", "The menorah keeps a log on its chip, to find out what went wrong. Download it from Settings", "In Advanced: install any version, also test builds", "Favorites: plays all your starred effects, one after another", "For the new box: UV sensor, power meter and clock chip, and the strips lose power when the lights are off"],
