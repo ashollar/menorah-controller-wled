@@ -26,7 +26,7 @@ int main(){
  {configNeedsWrite=false;shared.saveAt=0;post({{"tm",std::to_string(NOW)}});pass(10);assert(!configNeedsWrite);post({{"tm","5"}});assert(clockNow()>1700000000u);} // the time alone saves nothing
  {post({{"md","0"}});clockAt=MS;clockTime=1800000000;for(int i=0;i<2;i++)pass(30*24*HOUR,600000);assert(clockNow()==1800000000u+60*24*3600);puts("clock and power loss ok");} // longer than millis() can count
  // ---- the sunset sensor
- Wire=Chip();Wire.uvOn=true;shared.pins[PIN_CLOCK]=-1;findChips();shared.pins[PIN_CLOCK]=11;findChips();assert(uvFound&&!meter.at&&clockChip==NO_CHIP);auto light=[&](int uv,double min){Wire.uv=uv;Wire.light=uv*10;pass(min*60);};shared.night=1;post({{"md","1"}});
+ Wire=Chip();Wire.uvOn=true;shared.pins[PIN_CLOCK]=-1;findChips();shared.pins[PIN_CLOCK]=11;findChips();assert(uvLive&&!meter.at&&clockChip==NO_CHIP);auto light=[&](int uv,double min){Wire.uv=uv;Wire.light=uv*10;pass(min*60);};shared.night=1;post({{"md","1"}});
  light(0,60);assert(!shared.dark&&shared.night==1); // no threshold yet: no sensor
  post({{"sl","100"}});light(0,30);assert(shared.dark&&shared.night==1); // dark when the plug goes in is no sunset
  light(800,30);assert(!shared.dark);light(20,5);light(800,30);assert(!shared.dark&&shared.night==1); // a cloud
@@ -99,7 +99,7 @@ int main(){
   post({{"reset","1"}});if(doInitBusses)doInitBusses=false;pass(1);assert(!shared.demo&&!shared.favorites&&seg.mode==18);puts("favorites ok");}
  // ---- the box buttons
  post({{"reset","1"}});if(doInitBusses){doInitBusses=false;}pass(1);const int*pin=nullptr;int PB[6];for(int i=0;i<6;i++)PB[i]=shared.pins[PIN_BUTTONS+i];(void)pin;
- auto hold=[&](std::vector<int>w,double sec){for(int i:w)PINLOW[PB[i]]=1;pass(sec,10);for(int i:w)PINLOW[PB[i]]=0;pass(.1,10);};auto lamp=[&](int i,double sec){int lo=255,hi=0;for(int k=0;k<sec*50;k++){pass(.02,20);lo=min(lo,PINOUT[PB[4+i]]);hi=max(hi,PINOUT[PB[4+i]]);}return std::make_pair(lo,hi);};
+ auto hold=[&](std::vector<int>w,double sec){for(int i:w)PINLOW[PB[i]]=1;pass(sec,10);for(int i:w)PINLOW[PB[i]]=0;pass(.1,10);};auto lamp=[&](int i,double sec){pass(.2,20);int lo=255,hi=0;for(int k=0;k<sec*50;k++){pass(.02,20);lo=min(lo,PINOUT[PB[4+i]]);hi=max(hi,PINOUT[PB[4+i]]);}return std::make_pair(lo,hi);};
  const std::pair<int,int>OFF{0,0},SOLID{255,255};auto breathes=[&](int i){auto p=lamp(i,4);return p.first<20&&p.second>240;};
  auto bulbs=[&]{std::string o;for(int half=0;half<2;half++){strip.s.px.assign(722,0);menorah.handleOverlayDraw();std::string q;for(int k=0;k<9;k++)for(size_t i=0;i<pixels.size()&&i<722;i++)if(pixels[i].bulb&&NIGHT_OF_ARM[pixels[i].arm]==k&&strip.s.px[i])q+=char('0'+k);if(q.size()>o.size())o=q;pass(.5,10);}return o;};
  buildMap(0);shared.oneStrip=false;assert(shared.nightMode==AT_SUNSET&&lamp(0,1)==SOLID&&lamp(1,1)==OFF);
@@ -108,7 +108,7 @@ int main(){
  // the delay, right after that
  shared.night=5;assert(bulbs()=="0");for(int n=1;n<=8;n++){hold({BOX_GREEN},.2);assert(shared.delay==n&&bulbs()==std::string("012345678").substr(0,n+1));}hold({BOX_GREEN},.2);assert(!shared.delay&&!shared.saving);hold({BOX_GREEN},.2);hold({BOX_GREEN},.2);assert(shared.delay==2);
  pass(9,100);assert(shared.askDelay.running());pass(2,100);assert(!shared.askDelay.running()&&bulbs()=="012345");hold({BOX_GREEN},.2);assert(shared.delay==2&&shared.saving==ECO&&lamp(1,1)==SOLID);
- {shared.anomalyKind=OVERCURRENT;const auto p=lamp(0,2),q=lamp(1,2);assert(p.first==0&&p.second==255&&q.first==0&&q.second==255);shared.anomalyKind=BRANCH_GONE;assert(lamp(1,1)==SOLID);shared.anomalyKind=ALL_NORMAL;}
+ {justStarted=false;shared.anomalyKind=OVERCURRENT;const auto p=lamp(0,2),q=lamp(1,2);assert(p.first==0&&p.second==255&&q.first==0&&q.second==255);shared.anomalyKind=BRANCH_GONE;assert(lamp(1,1)==SOLID);shared.anomalyKind=ALL_NORMAL;}
  hold({BOX_GREEN},3.5);assert(shared.saving==ECO&&lamp(1,1)==SOLID);hold({BOX_GREEN},.2);assert(!shared.saving&&lamp(1,1)==OFF);hold({BOX_BLUE},.2);assert(!shared.delay&&shared.nightMode==BY_HAND);
  shared.level=5;std::string lv;for(int i=0;i<7;i++){hold({BOX_BRIGHTNESS},.1);lv+=std::to_string(shared.level);}assert(lv=="4321054");shared.night=7;hold({BOX_NIGHT},.1);assert(shared.night==8);hold({BOX_NIGHT},5);assert(shared.night==0);
  for(int i=0;i<4;i++){PINLOW[PB[BOX_NIGHT]]=i&1;pass(.01,10);}PINLOW[PB[BOX_NIGHT]]=0;pass(.2,10);assert(shared.night==0); // a bouncing contact
@@ -118,7 +118,15 @@ int main(){
  {int flashes=0;uint32_t last=0;for(int i=0;i<600;i++){pass(.01,10);strip.s.px.assign(722,0x112233);menorah.handleOverlayDraw();const uint32_t c=strip.s.px[5];if(c==0xFFFFFF&&last!=c)flashes++;last=c;}assert(flashes==5);}
  shared.night=3;PINLOW[PB[BOX_BLUE]]=PINLOW[PB[BOX_GREEN]]=0;pass(20,10);assert(shared.night==3&&shared.nightMode==AT_SUNSET&&!shared.saving);
  // clock battery empty
- MS=1000;clockChip=CHIP_LOST_TIME;assert(lamp(1,2)==std::make_pair(0,255)&&lamp(0,2)==std::make_pair(0,255));MS=181000;assert(lamp(0,1)==SOLID&&lamp(1,1)==OFF);clockChip=NO_CHIP;
+ {auto start=[]{MS=1000;justStarted=true;};auto flashes=[&](int i){return lamp(i,2)==std::make_pair(0,255);};auto has=[&](const char*t){return get().find(t)!=std::string::npos;};const uint8_t at=chipAt;const bool open=chipsOpen;const Chip wires=Wire;Wire=Chip();Wire.open=Wire.uvOn=Wire.meterOn=true;Wire.volts=9600;Wire.shunt=0;Wire.at=0x68;chipsOpen=true;chipAt=0x68;assert(findMeter());shared.seenCount=0;shared.flags=0;
+  clockChip=CHIP_LOST_TIME;start();assert(flashes(0)&&flashes(1)&&has("303.2.0.0"));MS=181000;assert(lamp(0,1)==SOLID&&lamp(1,1)==OFF&&has("303.2.0.0"));
+  clockChip=CHIP_NO_DATE;start();assert(!flashes(1)&&!has("303.")); // it runs, only the real time isn't known
+  // someone has seen it: quiet, on every phone, also after a power loss. Another one is new again
+  clockChip=CHIP_OK;start();watching.deadBulbs=16;assert(flashes(1)&&has("203.2.0.16"));post({{"seen","203,101,x"}});pass(1,100);assert(!flashes(1)&&has("203.2.1.16")&&shared.seenCount==1);menorah.addToConfig(cfg);assert(CFGS["seen"]=="203.16");shared.seenCount=0;assert(flashes(1));readSeen(CFGS["seen"].c_str());start();assert(!flashes(1));
+  watching.deadBulbs=17;assert(flashes(1)&&has("203.2.0.17"));watching.deadBulbs=16;pass(100);assert(has("203.2.1.16"));watching.deadBulbs=0;pass(100);assert(shared.seenCount==1);pass(100);assert(!shared.seenCount); // over for 3 minutes: forgotten
+  // a severe one can't be put away, and it doesn't stop after 3 minutes
+  shared.flags=WRONG_VOLTAGE;pass(1);post({{"seen","101"}});pass(1000);assert(!shared.seenCount&&flashes(1)&&has("101.3.0.0"));shared.flags=0;pass(1);assert(!flashes(1));
+  readSeen("999.1,203.70000,302.0");assert(!shared.seenCount||shared.seen[0].code!=999);shared.seenCount=0;Wire=wires;meter.at=0;meterLive=false;chipAt=at;chipsOpen=open;clockChip=NO_CHIP;puts("error levels ok");}
  // pins moved on the Advanced page: the old ones are free, the new ones work. And a pin that is still taken is tried again
  {const int was=PB[BOX_NIGHT];shared.pins[PIN_BUTTONS+BOX_NIGHT]=44;PINUSED[44]=true;pass(.1,10);assert(!PINUSED[was]);PINLOW[44]=1;pass(.1,10);assert(shared.night==3);PINLOW[44]=0;PINUSED[44]=false;pass(.1,10);PB[BOX_NIGHT]=44;hold({BOX_NIGHT},.1);assert(shared.night==4);shared.pins[PIN_BUTTONS+BOX_NIGHT]=-1;pass(.1,10);assert(!PINUSED[44]);}
  puts("box buttons ok");
@@ -161,20 +169,23 @@ int main(){
   for(auto&b:std::vector<std::pair<std::string,std::string>>{{"Shop","short"},{std::string(33,'x'),"12345678"},{"Shop",std::string(65,'x')}}){AsyncWebServerRequest r;r.a["wn"]=b.first;r.a["wp"]=b.second;server.m.at("POST /menorah")(&r);assert(r.r.code==400);}pass(2);assert(shared.homeWifi==HOME_ON);
   post({{"reset","1"}});doInitBusses=false;pass(2);assert(shared.homeWifi==HOME_NONE&&saved()=="/");puts("home Wi-Fi ok");}
  // ---- UV sensor and power meter
- {const uint8_t was=shared.night;Wire=Chip();Wire.uvOn=Wire.meterOn=true;Wire.at=0x68;shared.pins[PIN_CLOCK]=-1;findChips();assert(!PINUSED[11]&&uvNow==-1);shared.pins[PIN_CLOCK]=11;findChips();assert(uvFound&&meter.at==0x40&&chipAt==0x68&&Wire.setup==0x4327);
+ {const uint8_t was=shared.night;Wire=Chip();Wire.uvOn=Wire.meterOn=true;Wire.at=0x68;shared.pins[PIN_CLOCK]=-1;findChips();assert(!PINUSED[11]&&uvNow==-1);shared.pins[PIN_CLOCK]=11;findChips();assert(uvLive&&meter.at==0x40&&chipAt==0x68&&Wire.setup==0x4327);
   auto has=[&](const char*t){return get().find(t)!=std::string::npos;};assert(has("\"uv\":-1")&&has("\"mv\":-1"));post({{"sl","0"}});Wire.uv=700123;Wire.light=1500;Wire.volts=9600;Wire.shunt=2720;pass(5);assert(uvNow==700123&&lightNow==300&&has("\"uv\":700123,\"lx\":300,\"mv\":12000,\"ma\":3400,\"mm\":3400"));
   Wire.shunt=-1600&0xFFFF;pass(3);assert(meter.milliAmps==2000&&meter.most==3400);post({{"sr","50"}});pass(3);assert(meter.milliAmps==800);post({{"sr","0"}});assert(shared.shunt==50);menorah.addToConfig(cfg);powerLoss(0);assert(shared.shunt==50);post({{"sr","20"}});
-  Wire.meterOn=false;Wire.uvOn=false;pass(20);assert(!uvFound&&!meter.at&&has("\"uv\":-1,\"lx\":-1,\"mv\":-1")&&clockChip);Wire.meterOn=Wire.uvOn=true;pass(70);assert(uvFound&&meter.at&&uvNow==700123); // the plug fell out and is back
+  Wire.meterOn=false;Wire.uvOn=false;pass(20);assert(!uvLive&&!meter.at&&has("\"uv\":-1,\"lx\":-1,\"mv\":-1")&&clockChip);Wire.meterOn=Wire.uvOn=true;pass(70);assert(uvLive&&meter.at&&uvNow==700123); // the plug fell out and is back
   shared.night=was;puts("UV sensor and power meter ok");}
  // ---- the MOSFET pin is ours, WLED never has it once the loop runs
- {bri=255;pass(2,20);assert(rlyPin==-1&&powerPin==1&&PINUSED[1]&&PINOUT[1]==HIGH&&stripsOn());shared.pins[PIN_POWER]=44;pass(1,20);assert(powerPin==44&&!PINUSED[1]&&PINUSED[44]&&PINOUT[44]==HIGH);bri=0;pass(1,20);assert(PINOUT[44]==LOW&&strip.quiet&&!stripsOn());shared.pins[PIN_POWER]=1;pass(1,20);assert(powerPin==1&&PINOUT[1]==LOW);
+ {Wire.shunt=0;pass(1);bri=255;pass(2,20);assert(rlyPin==-1&&powerPin==1&&PINUSED[1]&&PINOUT[1]==HIGH&&stripsOn());shared.pins[PIN_POWER]=44;pass(1,20);assert(powerPin==44&&!PINUSED[1]&&PINUSED[44]&&PINOUT[44]==HIGH);bri=0;pass(1,20);assert(PINOUT[44]==LOW&&strip.quiet&&!stripsOn());shared.pins[PIN_POWER]=1;pass(1,20);assert(powerPin==1&&PINOUT[1]==LOW);
   shared.pins[PIN_POWER]=-1;bri=255;pass(1,20);assert(powerPin==-1&&!PINUSED[1]&&stripsOn()&&!strip.quiet);shared.pins[PIN_POWER]=1;pass(1,20);assert(powerPin==1&&rlyPin==-1&&PINOUT[1]==HIGH);puts("power switch pin ok");}
  // ---- the clock chip, both kinds
  {assert(dayOf(1970,1,1)==0&&dayOf(2026,12,4)==20791&&FIRST_CANDLE[0]==20791);for(int32_t d=0;d<60000;d+=7){int y,m,n;dateOf(d,y,m,n);assert(dayOf(y,m,n)==d);}{int y,m,n;dateOf(dayOf(2028,2,29),y,m,n);assert(y==2028&&m==2&&n==29);}
   Wire=Chip();shared.pins[PIN_CLOCK]=-1;findChips();shared.pins[PIN_CLOCK]=11;shared.pins[PIN_CLOCK+1]=12;findChips();assert(clockChip==NO_CHIP&&get().find("\"ck\":0")!=std::string::npos&&!PINUSED[11]); // none connected: the pins are free again
   auto replug=[&]{shared.pins[PIN_CLOCK]=-1;findChips();shared.pins[PIN_CLOCK]=11;clockTime=0;findChips();};
   const uint32_t T=dayOf(2027,12,31)*86400UL+23*3600+59*60+50;
-  for(int a:{0x68,0x51}){Wire=Chip();Wire.at=a;Wire.reg[a==0x68?15:2]=0x80;replug();assert(clockChip==CHIP_LOST_TIME&&!clockNow()&&PINUSED[11]&&PINUSED[12]);
+  {Wire.at=0x68;Wire.reg[15]=0x80;setClock(T);assert(clockLive);findChips();lookAgain=true;findChips();assert(clockChip!=NO_CHIP&&clockLive);Wire.at=0;pass(200);assert(clockChip==NO_CHIP&&clockLive&&clockNow()>T);Wire.at=0x68;pass(70);assert(clockChip!=NO_CHIP&&clockLive&&clockNow()>T);} // its wires fell off and are back
+  for(int a:{0x68,0x51}){Wire=Chip();Wire.at=a;Wire.reg[a==0x68?15:2]=0x80;const auto empty=[&]{Wire.reg[a==0x68?15:2]|=0x80;};
+   // the first start ever: it gets a made-up date. Lost after that: the battery. A new battery: fine at the next start, without a phone
+   shared.clockWasSet=false;replug();assert(clockChip==CHIP_NO_DATE&&!clockNow()&&shared.clockWasSet&&Wire.reg[a==0x68?6:8]==1);replug();assert(clockChip==CHIP_NO_DATE&&!clockNow());empty();replug();assert(clockChip==CHIP_LOST_TIME&&!clockNow());replug();assert(clockChip==CHIP_NO_DATE);empty();replug();assert(clockChip==CHIP_LOST_TIME&&!clockNow()&&PINUSED[11]&&PINUSED[12]);
    setClock(T);assert(Wire.reg[a==0x68?0:2]==0x50&&Wire.reg[a==0x68?5:7]==0x12&&Wire.reg[a==0x68?6:8]==0x27&&Wire.reg[a==0x68?4:5]==0x31);replug();assert(clockChip==CHIP_OK&&clockNow()==T&&get().find("\"ck\":2")!=std::string::npos);
    clockTime+=100;pass(3601);assert(clockNow()<=T+1);} // once an hour the chip is asked again
   Wire.reg[7]=0x13;replug();assert(clockChip==CHIP_LOST_TIME&&!clockNow());puts("clock chip ok");} // month 13: nonsense

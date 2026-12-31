@@ -6,9 +6,16 @@
  * What Aharon uses, Dec 31: DS3231 at 0x68 (with its memory chip at 0x57, not used), LTR390 at 0x53, INA226 at 0x40. They run on 3.3 V.
  * They are looked for when the menorah starts, and when the pins change. If none answers, the two pins are free again.
  */
+constexpr uint32_t LOOK_AGAIN = 60000; // ms. For a chip that stopped answering
 static bool chipsOpen = false;
 static volatile bool lookAgain = false; // power_checks.h: a chip that was there doesn't answer. Start the wires over and look for all of them
 static bool findClock(), findUv(), findMeter();
+
+// Does it work right now? One for each, and only the module that owns it sets it. Everything that needs the meter, the time or the light asks this and nothing else, and does without when it is false.
+// The power checks are only a second layer: losing the meter must never stop the menorah from working (Aharon, Dec 31).
+static std::atomic<bool> meterLive{false}; // power_meter.h: it answers, and brings new readings
+static bool clockLive = false;             // clock.h: the real time is known, from the chip, a phone or the internet. The chip itself is clockChip
+static bool uvLive = false;                // sensor.h: the UV sensor answers
 
 // The power meter is read by a task of its own, so only one at a time may use the wires. Nobody holds them for longer than one question, about half a millisecond
 #ifdef ESP_PLATFORM

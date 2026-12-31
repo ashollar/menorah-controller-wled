@@ -1,7 +1,7 @@
 /* One place for every message that lies over the page. One at a time, the most urgent first, the next one when it is closed */
 /* popSet(id, message) puts one up, popSet(id) takes it away again, also while it shows. message = {rank: higher comes first, key: closed stays closed until this is another one, code, title, text, list: [heading, lines], bad: 1 = a yellow border, buttons: [[text, what it does, 1 = the main one], ...], shut: what happens when it is closed without a button} */
-const POP=new Map,popShut={};let popAt=null,popBusy=false;
-const popClose=()=>{if($('po').open){popBusy=true;$('po').close();popBusy=false}popAt=null};
+const POP=new Map,popShut={};let popAt=null;
+const popClose=()=>{popAt=null;if($('po').open)$('po').close()};
 const popUi=()=>{const other=[...document.querySelectorAll('dialog[open]')].some(d=>d.id!=='po');let best=null;if(!other&&!upping&&!test)for(const[id,p]of POP)if(popShut[id]!==p.key&&(!best||p.rank>best[1].rank))best=[id,p];
   if(!best)return popClose();const[id,p]=best,is=JSON.stringify([id,p.key,p.code,p.title,p.text,p.list,p.buttons.map(b=>b[0])]);if(is===popAt&&$('po').open)return;popAt=is;
   $('po').dataset.id=id;$('po').className=p.bad?'bad':'';$('poc').textContent=p.code?_`Code ${p.code}`:'';$('pot').textContent=p.title;$('pox').textContent=p.text;$('pol').innerHTML=p.list?.[1].length?`<b>${esc(p.list[0])}</b><ul>${p.list[1].map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'';
@@ -9,19 +9,17 @@ const popUi=()=>{const other=[...document.querySelectorAll('dialog[open]')].some
 const popSet=(id,p)=>{if(p)POP.set(id,p);else if(!POP.delete(id))return;else delete popShut[id];popUi()};
 const popShutNow=()=>{const id=$('po').dataset.id,p=POP.get(id);if(p)popShut[id]=p.key;return p};
 $('por').onclick=e=>{const k=e.target.dataset.k;if(k==null)return;const p=popShutNow();popClose();p?.buttons[k][1]?.();popUi()};
-$('po').onclose=()=>{if(popBusy)return;popShutNow()?.shut?.();popAt=null;setTimeout(popUi,50)}; /* the phone's back button, or Escape */
+$('po').onclose=()=>{if($('po').open||!popAt)return; /* this comes a moment late: we closed it, or the next one is there already */
+  popShutNow()?.shut?.();popAt=null;setTimeout(popUi,50)}; /* the phone's back button, or Escape */
 setInterval(popUi,1000);
 
-/* what is wrong, as messages. The codes are in docs/error-codes.md and in the log on the chip. Never use a number twice */
-/* S.mute = codes that this phone doesn't want to see again */
-const muted=c=>(S.mute||[]).includes(c),muteIt=L=>{S.mute=[...new Set([...(S.mute||[]),...L])];ui()},OKAY=()=>[tr('OK'),null,1];
+/* what is wrong, as messages. How bad it is and whether someone has seen it already comes from the menorah, so every phone shows the same. The words are in current.js */
+/* Got it = this one is known: no message anymore on any phone, and the box doesn't flash for it. It comes back when something else is wrong with it */
+const seenIt=L=>ask({method:'POST',body:new URLSearchParams({seen:L.join()})}).catch(()=>toast(tr(LOST),null));
 const goLog=()=>{if(pg==='home')open('set');$('sw').scrollIntoView({block:'center'})};
-let missAt=0;const errorsUi=()=>{if(!DEV||!link)return;const c=cur,[code,title]=wrongOf(c);
-  popSet('error',code&&!muted(code)?{rank:severe(c)?100:60,key:code+':'+c.an+':'+c.ac,code:'E'+code,title:tr(title),text:wrongText(c),bad:1,buttons:c.fl&8?[[tr('Start again'),startAgain,1],[tr('Close')]]:[OKAY(),[tr('Get the log'),goLog],...(code===204?[[tr("Don't show this again"),()=>muteIt([204])]]:[])]}:null);
-  const L=badL?secs().filter(i=>badL>>i&1).map(i=>SEC[i].n):[];popSet('lines',L.length?{rank:70,key:badL,code:'E305',title:tr('A data line could not start'),text:_`${L.join(', ')}: pick another pin, in Advanced.`,bad:1,buttons:[OKAY()]}:null);
-  popSet('clock',clk.chip===1&&!muted(303)?{rank:40,key:1,code:'E303',title:tr("The clock's battery is empty"),text:tr('The menorah forgets the time when the plug comes out. Change the small round battery in the box (CR2032).'),bad:1,buttons:[OKAY(),[tr("Don't show this again"),()=>muteIt([303])]]}:null);
-  /* parts that are not there. Only after some seconds, they need a moment after the start */
-  const M=[[301,'Power meter',sense.mv<0&&!(c.fl&32)],[302,'Clock chip',!clk.chip],[304,'UV sensor',sense.uv<0]].filter(m=>m[2]&&!muted(m[0]));if(!M.length)missAt=0;else missAt=missAt||Date.now();
-  popSet('parts',M.length&&Date.now()-missAt>6000?{rank:50,key:M.map(m=>m[0]).join(),code:M.map(m=>'E'+m[0]).join(', '),title:tr('Parts not found'),text:tr('These parts in the box do not answer. Without them the menorah still lights, but it knows less.'),list:[tr('Not found'),M.map(m=>tr(m[1]))],bad:1,buttons:[OKAY(),[tr("This menorah doesn't have them"),()=>muteIt(M.map(m=>m[0]))]]}:null);
+/* a part that is missing or stopped only after some seconds, it may need a moment */
+let missAt=0;const errorsUi=()=>{if(!DEV||!link)return;const c=cur,L=c.es.filter(e=>ERR[e[0]]&&!e[2]),miss=L.some(e=>e[0]===301||e[0]===302);missAt=miss?missAt||Date.now():0;
+  for(const code in ERR){const i=L.findIndex(e=>e[0]===+code),e=L[i];if(!e||((e[0]===301||e[0]===302)&&Date.now()-missAt<6000)){popSet('e'+code);continue}const[title,text]=errText(e),lv=e[1];
+    popSet('e'+code,{rank:(lv===3?100:lv===2?60:50)-i/100,key:e[3]+(lv===3?':'+c.ac:''),code:'E'+code,title:tr(title),text,bad:1,buttons:[...(e[0]===102?[[tr('Start again'),startAgain,1],[tr('Close')]]:lv===3?[[tr('OK'),null,1]]:lv===2?[[tr('Got it'),()=>seenIt([e[0]]),1]]:[[tr('OK'),null,1],[tr("Don't show this again"),()=>seenIt([e[0]])]]),...(e[0]===102||e[0]===305?[]:[[tr('Get the log'),goLog]])]})}
   popSet('battery',c.fl&4&&S.bt[0]!=='1'&&!S.noBat?{rank:20,key:1,title:tr('Does this menorah run on a battery?'),text:tr('It looks like it. Tell it which one, and the app shows how long it lasts.'),buttons:[[tr('Yes, set it up'),()=>document.querySelector('[data-src="1"]').click(),1],[tr('No, a power supply'),()=>{S.noBat=1;ui()}]]}:null)};
 setInterval(errorsUi,1000);

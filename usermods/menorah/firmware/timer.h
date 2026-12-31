@@ -7,7 +7,7 @@ static uint32_t timerLeft() { const uint32_t gone = millis() - shared.timerSince
 static void runTimer() {
   if (shared.nightMode != EVERY_24H) return;
   // After a power loss it counts from the start again, until the clock knows the time: then it goes on where it was, and catches up on nights that went by
-  if (shared.nextNightAt && clockNow()) {
+  if (shared.nextNightAt && clockLive) {
     const int32_t left = shared.nextNightAt - clockNow(); // seconds
     if (left <= 0) { shared.nextNightAt += 86400; leave(NIGHT_PASSED); return; } // one night at a time
     shared.timerSince = millis() - (timerLength() - min((uint32_t)left * 1000, timerLength()));

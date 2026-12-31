@@ -9,7 +9,7 @@
 constexpr int STAYS = 30; // days
 
 static int32_t localMinutes() { return clockNow() / 60 + shared.zone; } // since 1970, on the wall clock where the menorah is
-static bool knowsDate() { return clockNow() && shared.zone != NO_ZONE; }
+static bool knowsDate() { return clockLive && shared.zone != NO_ZONE; }
 static int lightingTime(int32_t day) { const int week = (day + 4) % 7; return shared.lightAt[week == 5 ? 1 : week == 6 ? 2 : 0]; } // 0 = Sunday
 
 static int nightByDate(int32_t minutes) { // 0-8

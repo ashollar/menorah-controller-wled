@@ -108,6 +108,7 @@ Paths start in `usermods/menorah`.
 | Timer, sunset | `firmware/timer.h`, `sensor.h` |
 | Power save and the battery | `firmware/saving.h`, `effect_draw.h`, `page/js/battery.js` |
 | Pop-ups and error codes | `page/js/popups.js`, `docs/error-codes.md` |
+| What counts as an error, and how bad it is | `firmware/errors.h` |
 | What happens after a short | `firmware/overcurrent.h` |
 | Measuring the current, and noticing a missing branch or bulb | `firmware/current_calibration.h`, `current_monitor.h`, `branch_probe.h`, `branch_watch.h`, and `page/js/current.js` |
 | The log on the chip | `firmware/logbook.h` |

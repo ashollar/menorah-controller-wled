@@ -184,6 +184,9 @@ static void resetAll() {
   shared.bulbs = true;
   useTunes(nullptr);
   shared.lockRemotes = shared.lockBox = false;
+  shared.seenCount = 0;
+  shared.hotPlug = 0;
+  shared.alarmOn = false;
   startMine();
   setPairing(false);
   setPaired(Paired());
@@ -206,6 +209,12 @@ static void applyRow(const SaveRow& row) {
 // Something is different about the current, or normal again. Not saved, a start begins with 0
 // More about the power, see PowerFlag. Not saved either
 static void applyFlags(uint16_t flags) { shared.flags = flags; }
+
+static void applyHotPlug(uint16_t sections) {
+  shared.hotPlug |= sections;
+  shared.hotFlash.start(MINOR_FLASHES);
+  shared.saveAt = max(1UL, (unsigned long)millis() + 5000);
+}
 
 static void applyAnomaly(int8_t anomaly, AnomalyKind kind) {
   shared.anomaly = anomaly;
@@ -238,6 +247,17 @@ static void carryOut(int step) {
     case SAVING_ECO:      shared.schedule.timed = false; shared.schedule.part[ROW_DAY].on = false; useSaving(true); break; // eco = by day and night, off by day
     case HARD_RESET: { Change c; c.reset = true; apply(c); shared.flash.start(5000); return; } // the same as on the Advanced page
     case MEASURE:         startCalibration(); return;
+    case CHECK_ALL:       startSelfCheck(false); return;
+    case CHECK_STOP:      if (!self.byItself) stopSelfCheck("self-check: cancelled"); return;
+    case USE_LENGTHS:
+    case USE_MATCHING: {
+      Change c;
+      if (!lengthsFound(c.adjust, step == USE_MATCHING)) return;
+      c.hasAdjust = true;
+      apply(c);
+      leave(MEASURE); // the table was for the lengths from before
+      return;
+    }
     case RESTART:         doReboot = true; return;
     case NEXT_IN_DEMO: if (shared.demo) { if (!shared.favorites) playNext(); else if (!playFavorite()) endDemo(true, true); lightsChanged(); } return; // not saved: that would wear out the memory chip
     case NIGHT_PASSED: // the timer. The delay was only for the first time
@@ -308,6 +328,8 @@ static void apply(const Change& c) {
   if (c.sunLevel >= 0) shared.sunLevel = c.sunLevel;
   if (c.shunt > 0) shared.shunt = c.shunt;
   if (c.hasTunes) useTunes(c.tune);
+  if (c.alarm >= 0) shared.alarmOn = c.alarm;
+  for (int i = 0; i < c.seenCount; i++) useSeen(c.seen[i]);
   if (c.wifi > 0) joinHomeWifi(c.wifiName, c.wifiPass);
   else if (!c.wifi) leaveHomeWifi();
   if (c.on >= 0) wantLights(c.on > 0);

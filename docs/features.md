@@ -173,11 +173,55 @@ Eco on the box (green) turns the same thing on: day / night, off by day. The oth
 
 **Decided** · Written, not on the board yet · Waits on: Next flash
 
-Messages that matter lie over the page (Aharon, Dec 31): a new version, everything that is wrong, and parts that are missing. One at a time, the most urgent first, the next one when it is closed. Closed stays closed until it happens again, and it goes away by itself when the problem is over. Errors have a code, the same one is in the log: [error-codes.md](error-codes.md). Missing parts (clock chip, UV sensor, power meter) come as one message, some seconds after the page opens, with "This menorah doesn't have them" to never see it again on that phone. Nothing shows while something is being measured, updated or calibrated.
+Messages that matter lie over the page (Aharon, Dec 31): a new version, everything that is wrong, and parts that are missing. One at a time, the most urgent first, the next one when it is closed. Closed stays closed until it happens again, and it goes away by itself when the problem is over. Errors have a code, the same one is in the log: [error-codes.md](error-codes.md). A missing clock chip or power meter shows some seconds after the page opens. Nothing shows while something is being measured, updated or calibrated.
 
 **In the code:** `page/js/popups.js`. A new message: `popSet(id, message)`.
 
 **Right when:** Unplug a branch: the message is there within 3 seconds, and gone when it is back.
+
+### Error levels
+
+**Decided** · Written, not on the board yet · Waits on: Next test build
+
+Aharon, Dec 31. Everything that can be wrong is severe, minor or app only. Severe flashes the box until it is over. Minor flashes it for 3 minutes after the plug goes in, until it is over or someone presses Got it. Got it is saved on the menorah, so it counts for every phone, and it comes back when something else is wrong with the same thing. App only never flashes. Which is which: [error-codes.md](error-codes.md).
+
+The meter, the time and the light each have one status that says whether it works right now: `meterLive`, `clockLive` and `uvLive` in `firmware/chips.h`. Only its own module sets it, and everything that depends on it does without when it is false (Aharon, Dec 31). The power checks are only a second layer: when the meter stops, the menorah goes on, also after it has measured a wrong voltage.
+
+A branch that comes back while the menorah is on is minor too: it was plugged in with the power on, and that can damage parts.
+
+A missing power meter or clock chip is minor. No UV sensor is no error: At sunset can't be picked then, the app says why, and the blue light on the box stays off. A MOSFET that is stuck on is severe: more than 200 mA over what the box takes, for 0.6 seconds, while it should be off. It is also looked at before the lights go on.
+
+**In the code:** `firmware/errors.h`.
+
+**Right when:** Pull the clock chip's wire: the box flashes at the next start, and not anymore after Got it.
+
+### Full self-check, dead LEDs and strip lengths
+
+**Decided** · Written, not on the board yet · Waits on: A try on real strips
+
+Aharon, Dec 31. Started from Settings. It lights every LED alone, in every color, and measures it. So it finds dead LEDs and colors, and how long each strip really is: it goes on until 5 LEDs in a row don't light. Dead LEDs are a minor error until a check finds none.
+
+A branch has two strips on one data line, and one can be longer. That isn't a dead LED: an LED is only compared with its neighbours on the same stretch. The length is that of the longer one.
+
+One LED takes a few mA, and one short look is lost in the noise of the meter now and then. So what looks dead is looked at up to two more times, 4 and 16 times as long. Dead is less than 70% of what the neighbours take, `deadBelow` in Tune. It was 40% at first, but with two strips an LED that is dead in one of them still takes 50%.
+
+It takes 4 to 10 minutes on the made-up menorah, by size and by whether there is a white LED. Lengths are only used when someone presses Use these lengths.
+
+At the first start of a new version it runs by itself. Then a length within 10% of the preset is used, the others are only shown. It is skipped without a power meter and after a crash or a voltage drop. Interrupted: again at the next start, 3 times at most in all.
+
+**In the code:** `firmware/self_check.h`.
+
+**Right when:** It finds the real lengths, and no dead LED on a menorah where every LED lights.
+
+### Alarm when a branch is taken
+
+**Decided** · Written, not on the board yet · Waits on: Next test build
+
+Aharon, Dec 31. Off by default. A branch disappears while the lights are on: the others show black and yellow stripes that trade places every second, until it is back, someone uses the menorah, or 2 minutes are over. Not for a damaged branch, and not for one that was missing at the start.
+
+**In the code:** `firmware/alarm.h`.
+
+**Right when:** Pull a branch: the stripes start within some seconds, and stop when it is back.
 
 ### Battery
 
@@ -367,7 +411,7 @@ Corrected Dec 30: only blue and green have a backlight. Night and brightness are
 
 **Decided** · In firmware · Waits on: Buttons
 
-Blue, with light: sunset or 24-hour. Green, with light: eco, which is power save by day and night, off by day, and sets the delay. Something really wrong (a short, a damaged branch, the wrong voltage): both lights flash, the same as with an empty clock battery, and the app says what it is (Aharon, Dec 31). Holding green does nothing: dimmer at night is dropped (Aharon, Dec 31). Brightness, no light: steps 100 to 0%. Night, no light: steps the night.
+Blue, with light: sunset or 24-hour. Green, with light: eco, which is power save by day and night, off by day, and sets the delay. Something wrong: both lights flash, see Error levels, and the app says what it is (Aharon, Dec 31). Holding green does nothing: dimmer at night is dropped (Aharon, Dec 31). Brightness, no light: steps 100 to 0%. Night, no light: steps the night.
 
 **Right when:** Someone new works it without help.
 
@@ -389,7 +433,9 @@ Hold green and blue together for 10 seconds. All lights flash 5 times. Does exac
 
 ### Dead clock battery warning
 
-**Decided** · Not started · Waits on: Clock chip
+**Decided** · Written, not on the board yet · Waits on: Clock chip
+
+A new chip that was never set says the same as one with an empty battery. So at its first start the firmware gives it a made-up date (Aharon, Dec 31), January 1, 2001, and from then on it runs. If it has lost that at a later start, the battery is empty. By date only goes by the real time, which the app or the internet brings.
 
 The blue and green buttons flash for 3 minutes when power is connected (the other two have no light). Timing still works from the processor.
 

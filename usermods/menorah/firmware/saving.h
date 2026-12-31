@@ -21,7 +21,7 @@ static int sinceNightfall() {
   if (sunKnown && shared.dark && !e.was) {
     e.darkAt = millis();
     const uint32_t gone = clockNow() - shared.nightfallAt;
-    e.before = e.first && shared.nightfallAt && clockNow() && gone < 16 * 3600 ? gone / 60 : 0;
+    e.before = e.first && shared.nightfallAt && clockLive && gone < 16 * 3600 ? gone / 60 : 0;
   }
   if (sunKnown) { e.was = shared.dark; e.first = false; }
   int since;
