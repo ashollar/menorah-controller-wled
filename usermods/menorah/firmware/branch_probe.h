@@ -14,7 +14,7 @@ static void drawProbe() {
   static int left = 0;
   static uint32_t color = BLACK;
   static bool bulb = false;
-  probeChange = 0;
+  leaveProbeChange(0);
   const int8_t asked = nextProbe();
   if (!canPredict()) { section = -1; return; }
   if (asked >= 0 && lineFor(asked % BULB_OF) >= 0) {
@@ -37,5 +37,5 @@ static void drawProbe() {
   const unsigned first = lineFirst[line] + bulbOf(shared.model, line, shared.adjust), end = first + countOf(shared.model, line, shared.adjust);
   if (bulb) strip.setPixelColor(lineFirst[line], BLACK);
   else for (unsigned i = first; i < end; i++) strip.setPixelColor(i, color);
-  probeChange = takesNow(section) - before;
+  leaveProbeChange(takesNow(section) - before);
 }

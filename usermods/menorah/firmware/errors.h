@@ -19,6 +19,7 @@ static const ErrorKind ERRORS[] = { // the most urgent first
   {103, SEVERE_ERROR}, // too much current
   {106, SEVERE_ERROR}, // the MOSFET is stuck on
   {201, SEVERE_ERROR}, // a branch is damaged
+  {208, SEVERE_ERROR}, // much too much current for a long time, and no branch is it
   {301, MINOR_ERROR},  // no power meter, or it stopped answering
   {302, MINOR_ERROR},  // no clock chip
   {303, MINOR_ERROR},  // its battery is empty
@@ -37,7 +38,7 @@ constexpr int ERROR_KINDS = sizeof(ERRORS) / sizeof(ERRORS[0]);
 constexpr uint32_t MINOR_FLASHES = 180000, SEEN_KEEPS = 180000; // ms
 
 static int32_t detailOf(uint16_t code) { // -1 = that is all right
-  const BranchWatch& w = watching;
+  const Branches& w = shared.branches;
   auto flag = [](uint16_t f) { return shared.flags & f ? 0 : -1; };
   auto bits = [](uint32_t b) { return b ? (int32_t)b : -1; };
   switch (code) {
@@ -54,6 +55,7 @@ static int32_t detailOf(uint16_t code) { // -1 = that is all right
     case 205: return flag(NOBODY_THERE);
     case 206: return deadPixelsNow();
     case 207: return bits(shared.hotPlug);
+    case 208: return w.leakAll ? 0 : -1;
     case 301: return !meterLive ? 0 : -1;
     case 302: return clockChip == NO_CHIP ? 0 : -1;
     case 303: return clockChip == CHIP_LOST_TIME ? 0 : -1;
@@ -71,6 +73,7 @@ static bool justStarted = true;         // the 3 minutes after the plug went in
 
 static int seenAt(uint16_t code) { for (int i = 0; i < shared.seenCount; i++) if (shared.seen[i].code == code) return i; return -1; }
 static ErrorLevel levelOf(uint16_t code) { for (const ErrorKind& e : ERRORS) if (e.code == code) return e.level; return NO_ERRORS; }
+static void forgetAllSeen() { shared.seenCount = 0; }
 static void forgetSeen(int i) { shared.seen[i] = shared.seen[--shared.seenCount]; }
 
 static void findErrors() {
@@ -92,7 +95,7 @@ static void findErrors() {
   for (int i = shared.seenCount - 1; i >= 0; i--) { // over for a while
     if (levelOf(shared.seen[i].code) == APP_ONLY || millis() - shared.seen[i].at < SEEN_KEEPS) continue;
     forgetSeen(i);
-    shared.saveAt = max(1UL, (unsigned long)millis() + 5000);
+    saveSoon();
   }
   portENTER_CRITICAL(&requestLock);
   memcpy(errorsNow, found, sizeof(found[0]) * n);
@@ -113,7 +116,6 @@ static void useSeen(uint16_t code) { // someone pressed "Got it"
   for (int i = 0; i < errorCount; i++) {
     const ErrorNow& e = errorsNow[i];
     if (e.code != code || e.level == SEVERE_ERROR) continue;
-    if (code == 207) { shared.hotPlug = 0; continue; } // it is about a moment, so that ends it
     int k = seenAt(code);
     if (k < 0) { if (shared.seenCount >= MOST_SEEN) forgetSeen(0); k = shared.seenCount++; }
     shared.seen[k].code = code;

@@ -7,8 +7,12 @@
  * It is read by a small task of its own, on the other core, every readEvery ms. So neither the lights nor the loop ever wait for it.
  * The chip averages 4 readings of 1.1 ms by itself, and measures the volts in between: a new number every 9 ms.
  * Nobody waits for a reading. Whoever wants the current over some time takes meterTotal() before and after, and milliAmpsBetween() says the average.
+ * A dip in its 3.3 V can start the chip over: it still measures, but with its own defaults, and it forgot the limit of overcurrent.h. So its setup is read every SETUP_EVERY ms,
+ * and when that isn't ours it is written again and counts as found again (meter.found), which tells overcurrent.h to write the limit again too.
  */
 constexpr uint8_t MOST_FAILS = 5;
+constexpr uint32_t SETUP_EVERY = 3000;          // ms
+constexpr uint16_t METER_SETUP = 0x4327;        // the average of 4, 1.1 ms each, current and volts, all the time
 static Tune readEvery = {5, 200, 10}; // ms
 struct PowerMeter {
   volatile uint8_t at = 0;                      // its address, 0 = none. Only for talking to it: whether it works is meterLive in chips.h
@@ -51,7 +55,7 @@ static bool findMeter() {
     uint16_t maker;
     meter.at = address;
     if (chipSend(address, nullptr, 0) && meterGet(0xFE, maker) && maker == 0x5449) { // "TI"
-      const uint8_t setup[] = {0, 0x43, 0x27}; // the average of 4, 1.1 ms each, current and volts, all the time
+      const uint8_t setup[] = {0, METER_SETUP >> 8, METER_SETUP & 0xFF};
       if (chipSend(address, setup, 3)) { meter.found = meter.found + 1; return meterLive = true; }
     }
   }
@@ -86,6 +90,19 @@ static void readMeter() { // once. Returns how it went only through "meter"
   before = now;
 }
 
+static bool meterWasReset() { // from the loop: did it start over by itself? Then it gets its setup again. Reading this doesn't touch the alert, reading register 6 would let go of it
+  static uint32_t at = 0;
+  if (!meter.at || !meterLive || millis() - at < SETUP_EVERY) return false;
+  at = millis();
+  uint16_t setup = 0;
+  if (!meterGet(0, setup) || setup == METER_SETUP) return false;
+  const uint8_t bytes[] = {0, METER_SETUP >> 8, METER_SETUP & 0xFF};
+  if (!chipSend(meter.at, bytes, 3)) return false;
+  meter.found = meter.found + 1;
+  leaveNote(NOTE_POWER, "the power meter had started over by itself: its setup and the 16 A limit are written again");
+  return true;
+}
+
 static void meterStillLive() { // it answers, but is there anything new? The next good reading makes it live again
   static uint32_t heard = 0, heardAt = 0;
   const uint32_t n = meterTotal().n;
@@ -105,12 +122,14 @@ static void meterTask(void*) {
 }
 static void runMeter() { // from the loop: starts the task, once there are chips
   meterStillLive();
+  meterWasReset();
   static bool runs = false;
   if (!runs && chipsOpen) runs = xTaskCreatePinnedToCore(meterTask, "meter", 4096, nullptr, 2, nullptr, 0) == pdPASS;
 }
 #else // the tests have no tasks
 static void runMeter() {
   meterStillLive();
+  meterWasReset();
   static uint32_t at = 0;
   if (millis() - at < (uint32_t)(int)readEvery) return;
   at = millis();

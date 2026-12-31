@@ -5,6 +5,8 @@
 #   Version 0.5.0:  anything under 1.0.0 is a release marked "pre-release", for us and for testing.
 #   Version 1.0.0:  and up is a release for customers. The newest one is always at
 #                   https://github.com/ashollar/menorah-controller-wled/releases/latest/download/menorah-update.bin
+#   A numbered build is not offered to any menorah by itself. It shows under Any version on the Advanced page. The menorahs offer only the version in
+#   usermods/menorah/ready.txt on next, and it gets there when Aharon says it is ready (see menorah-page.yml).
 # GitHub adds the exact source to every release by itself, which WLED's licence asks for.
 name: Build menorah firmware
 
@@ -66,6 +68,8 @@ jobs:
         run: |
           python usermods/menorah/make_page.py check
           cd nano-flash/menorah-tests
+          python rules.py
+          python power_order.py | tail -1
           for f in t inputs; do g++ -std=gnu++17 -fsanitize=address,undefined -I. $f.cpp -o /tmp/$f 2>/dev/null; (cd /tmp && ./$f | tail -1); done
           g++ -std=gnu++17 -O1 -I. current.cpp -o /tmp/current 2>/dev/null
           for kind in '0 0' '1 0' '0 1'; do /tmp/current $kind | tail -2; done
@@ -119,7 +123,7 @@ jobs:
           gh release create "v$VERSION" out/menorah-update.bin out/menorah-update.json out/firmware.elf.gz out/LICENSE out/NOTICE.md --target "$(git rev-parse HEAD)" --title "Menorah firmware $VERSION" --notes "$(cat whats-new.txt)
 
           To install: download menorah-update.bin, join the menorah's Wi-Fi, open Settings and choose it under Update firmware. Built from $(git rev-parse --short HEAD). Based on WLED, open source under the EUPL 1.2, see NOTICE.md." $kind
-          gh workflow run menorah-page.yml --ref next # every menorah on Wi-Fi offers it a few minutes later
+          gh workflow run menorah-page.yml --ref next # for Any version. The menorahs still offer what ready.txt says
 
       - name: Put the test build where the Advanced page finds it
         if: inputs.version == '' && inputs.branch == 'next'

@@ -49,11 +49,9 @@ static float takesNow(int k, float* bulbAlone = nullptr) {
 }
 static bool canPredict() { return meterLive && stripsOn() && !shared.powerSettles && !shared.oneStrip && !shared.rebuild && currentsFit(); }
 
-static float probeChange = 0; // branch_probe.h changed this frame by so many mA
-
 static void predict(Predicted& p) {
   p.at = millis();
-  p.probe = probeChange;
+  p.probe = probeChange; // branch_probe.h was here right before
   p.total = 0;
   for (int k = 0; k < SECTIONS; k++) p.total += p.part[k] = takesNow(k, &p.bulb[k]);
 }

@@ -14,6 +14,13 @@ struct Crash {
   char reason[48];
 };
 RTC_NOINIT_ATTR static Crash crash;
+static bool nextCrash(Crash& c) { // true once
+  if (crash.magic != CRASH_MAGIC || !crash.n || crash.n > CRASH_DEPTH) return false;
+  crash.magic = 0; // so it is not told again after the next one
+  c = crash;
+  c.reason[sizeof(c.reason) - 1] = 0;
+  return true;
+}
 
 #ifdef ESP_PLATFORM
 #include "esp_private/panic_internal.h"

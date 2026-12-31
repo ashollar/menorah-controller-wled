@@ -10,8 +10,7 @@ static void lightsChanged() {
 
 static void changed() {
   lightsChanged();
-  shared.saveAt = millis() + 5000; // saves once the pressing stops, to spare the memory chip
-  if (!shared.saveAt) shared.saveAt = 1;
+  saveSoon();
 }
 
 static void useColors(const uint32_t* color, uint8_t n) {
@@ -134,10 +133,10 @@ static void nightPassed() { if (shared.night < 8) shared.night++; }
 static void useSaving(bool on) {
   if (on == (shared.saving == ECO)) return;
   shared.saving = on ? ECO : NO_SAVING;
-  if (on) { shared.levelBefore = shared.level; rowNow = -1; return; }
+  if (on) { shared.levelBefore = shared.level; askRowAgain(); return; }
   shared.level = shared.levelBefore;
   shared.bulbs = true;
-  if (rowNow >= 0 && !rowAsked.on) wantLights(true);
+  if (rowKeepsOff()) wantLights(true);
 }
 
 static void startMine() {
@@ -184,7 +183,7 @@ static void resetAll() {
   shared.bulbs = true;
   useTunes(nullptr);
   shared.lockRemotes = shared.lockBox = false;
-  shared.seenCount = 0;
+  forgetAllSeen();
   shared.hotPlug = 0;
   shared.alarmOn = false;
   startMine();
@@ -212,13 +211,23 @@ static void applyFlags(uint16_t flags) { shared.flags = flags; }
 
 static void applyHotPlug(uint16_t sections) {
   shared.hotPlug |= sections;
-  shared.saveAt = max(1UL, (unsigned long)millis() + 5000);
+  saveSoon();
 }
 
 static void applyAnomaly(int8_t anomaly, AnomalyKind kind) {
   shared.anomaly = anomaly;
   shared.anomalyKind = kind;
   shared.anomalyCount++;
+}
+
+// New firmware comes in, and WLED takes the lights apart: from here on the look is saved from shared.h, not from the lights
+static void keepLook() {
+  const Segment& seg = strip.getMainSegment();
+  shared.effect = nowOn();
+  if (shared.demo && !shared.favorites) { shared.themeSize = shared.before.size; shared.themeSmooth = shared.before.smooth; memcpy(shared.savedColor, shared.before.color, sizeof(shared.savedColor)); }
+  else for (int i = 0; i < shared.themeSize; i++) shared.savedColor[i] = i < 2 ? seg.colors[i] & 0xFFFFFF : shared.moreColors[i - 2];
+  shared.demo = 0;
+  shared.favorites = false;
 }
 
 static void apply(const Change& c);
@@ -247,7 +256,7 @@ static void carryOut(int step) {
     case HARD_RESET: { Change c; c.reset = true; apply(c); shared.flash.start(5000); return; } // the same as on the Advanced page
     case MEASURE:         startCalibration(); return;
     case CHECK_ALL:       startSelfCheck(false); return;
-    case CHECK_STOP:      if (!self.byItself) stopSelfCheck("self-check: cancelled"); return;
+    case CHECK_STOP:      cancelSelfCheck(); return;
     case USE_LENGTHS:
     case USE_MATCHING: {
       Change c;
@@ -294,7 +303,7 @@ static void apply(const Change& c) {
   if (c.hasPins) memcpy(shared.pins, c.pins, sizeof(shared.pins));
   if (c.order >= 0) {
     for (size_t i = 0; i < BusManager::getNumBusses(); i++) BusManager::getBus(i)->setColorOrder(c.order);
-    for (BusConfig& line : lines) line.colorOrder = c.order; // for when a tool ends
+    toolLeavesOrder(c.order);
   }
   if (setup) {
     StripWish wish;
@@ -328,7 +337,7 @@ static void apply(const Change& c) {
   if (c.shunt > 0) shared.shunt = c.shunt;
   if (c.hasTunes) useTunes(c.tune);
   if (c.alarm >= 0) shared.alarmOn = c.alarm;
-  for (int i = 0; i < c.seenCount; i++) useSeen(c.seen[i]);
+  for (int i = 0; i < c.seenCount; i++) if (c.seen[i] == 207) shared.hotPlug = 0; else useSeen(c.seen[i]); // 207 is about a moment, so that ends it
   if (c.wifi > 0) joinHomeWifi(c.wifiName, c.wifiPass);
   else if (!c.wifi) leaveHomeWifi();
   if (c.on >= 0) wantLights(c.on > 0);

@@ -16,9 +16,8 @@ static void runSizeSwitch() {
   for (int i = 0; i < 9; i++) { delay(1); closed += digitalRead(pin) == LOW; }
   const int8_t size = closed > 4 ? 1 : 0;
   if (size == shared.size) return;
-  portENTER_CRITICAL(&requestLock);
-  change.size = size;
-  change.bySwitch = true;
-  changeWaiting = true;
-  portEXIT_CRITICAL(&requestLock);
+  Change c;
+  c.size = size;
+  c.bySwitch = true;
+  leaveChange(c);
 }

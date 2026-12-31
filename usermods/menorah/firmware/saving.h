@@ -59,6 +59,8 @@ static const SaveRow& rowOf(int row) { return row < DAY_PARTS ? shared.schedule.
 
 static int rowNow = -1;   // the one it asked for last, -1 = none
 static SaveRow rowAsked;
+static void askRowAgain() { rowNow = -1; }                             // power save was just turned on
+static bool rowKeepsOff() { return rowNow >= 0 && !rowAsked.on; }      // the lights are off because of it
 
 static void runSaving() {
   static uint32_t at = 0;
