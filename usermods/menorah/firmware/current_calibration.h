@@ -246,7 +246,7 @@ static void finishCalibration() {
   t.magic = CURRENTS_MAGIC;
   t.layout = layoutNow();
   t.madeAt = clockNow();
-  noTable = !meter.at ? NO_METER : calibration.failed ? METER_SILENT : shared.oneStrip ? ONE_STRIP : findMissing(t) ? TABLE_MADE : NOBODY;
+  noTable = !meterLive ? NO_METER : calibration.failed ? METER_SILENT : shared.oneStrip ? ONE_STRIP : findMissing(t) ? TABLE_MADE : NOBODY;
   calibrationsDone++;
   leaveFlag(NOBODY_THERE, noTable == NOBODY);
   if (noTable == TABLE_MADE) {
@@ -271,7 +271,7 @@ static void runCalibration() {
   if (!startDone) {
     startDone = true;
     loadCurrents();
-    if (measureAtStart && meter.at && !startedBadly()) startCalibration();
+    if (measureAtStart && meterLive && !startedBadly()) startCalibration();
   }
   Calibration& c = calibration;
   if (!c.on) return;

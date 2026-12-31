@@ -208,7 +208,7 @@ static bool readBattery(const char* text, Battery& to) {
 }
 
 // The numbers of the current check, as "1,100,40,...". The page has the same order, see js/current.js. New ones only at the end
-static Tune* const TUNE[] = {&measureAtStart, &stepTime, &settleTime, &idleTime, &readEvery, &meterLag, &leastBranch, &boxTakes, &watchLeast, &watchPercent, &watchSteady, &watchAgain, &probeFrames, &tripAt, &tripWait, &tripLooks, &nightLength, &inrushWait, &inrushMost, &voltLeast, &voltMost, &batteryDrop};
+static Tune* const TUNE[] = {&measureAtStart, &stepTime, &settleTime, &idleTime, &readEvery, &meterLag, &leastBranch, &boxTakes, &watchLeast, &watchPercent, &watchSteady, &watchAgain, &probeFrames, &tripAt, &tripWait, &tripLooks, &nightLength, &inrushWait, &inrushMost, &voltLeast, &voltMost, &batteryDrop, &stuckMost, &pixelTime, &deadBelow};
 static_assert(sizeof(TUNE) / sizeof(TUNE[0]) == TUNES, "TUNES in requests.h");
 static String tunesText() {
   String text;
@@ -247,7 +247,7 @@ static void saveSettings(JsonObject& root) {
   top[F("delay")] = shared.delay;
   top[F("lightAt")] = lightAtText();
   top[F("zone")] = shared.zone;
-  top[F("nextNight")] = shared.nightMode == EVERY_24H && clockNow() ? clockNow() + timerLeft() / 1000 : shared.nextNightAt;
+  top[F("nextNight")] = shared.nightMode == EVERY_24H && clockLive ? clockNow() + timerLeft() / 1000 : shared.nextNightAt;
   top[F("saving")] = shared.saving;
   top[F("schedule")] = scheduleText();
   top[F("levelBefore")] = shared.levelBefore;
@@ -258,6 +258,12 @@ static void saveSettings(JsonObject& root) {
   top[F("current")] = tunesText();
   top[F("lockRemotes")] = (bool)shared.lockRemotes;
   top[F("lockBox")] = shared.lockBox;
+  top[F("seen")] = seenText();
+  top[F("hotPlug")] = shared.hotPlug;
+  top[F("alarm")] = shared.alarmOn;
+  top[F("checked")] = String(shared.checkedVersion);
+  top[F("checkTries")] = shared.checkTries;
+  top[F("clockWasSet")] = shared.clockWasSet;
   top[F("theme")] = colorText(true);
   top[F("smooth")] = shared.demo && !shared.favorites ? shared.before.smooth : shared.themeSmooth;
   top[F("mine")] = mineText();
@@ -287,6 +293,10 @@ static bool loadSettings(JsonObject& root) { // false = something was missing, s
   ok &= getJsonValue(top[F("lockRemotes")], lock, false);
   shared.lockRemotes = lock;
   ok &= getJsonValue(top[F("lockBox")], shared.lockBox, false);
+  ok &= getJsonValue(top[F("clockWasSet")], shared.clockWasSet, false);
+  ok &= getJsonValue(top[F("hotPlug")], shared.hotPlug, 0);
+  ok &= getJsonValue(top[F("alarm")], shared.alarmOn, false);
+  ok &= getJsonValue(top[F("checkTries")], shared.checkTries, 0);
   uint32_t next = 0;
   ok &= getJsonValue(top[F("nextNight")], next, 0);
   if (!shared.started) shared.nextNightAt = next;
@@ -297,6 +307,8 @@ static bool loadSettings(JsonObject& root) { // false = something was missing, s
   String text;
   if (!getJsonValue(top[F("schedule")], text) || !readSchedule(text.c_str(), shared.schedule)) ok = false;
   if (!getJsonValue(top[F("battery")], text) || !readBattery(text.c_str(), shared.battery)) ok = false;
+  if (getJsonValue(top[F("checked")], text)) strlcpy(shared.checkedVersion, text.c_str(), sizeof(shared.checkedVersion)); else ok = false;
+  if (getJsonValue(top[F("seen")], text)) readSeen(text.c_str()); else ok = false;
   if (!getJsonValue(top[F("lightAt")], text) || !readLightAt(text.c_str(), shared.lightAt)) ok = false;
   ok &= getJsonValue(top[F("zone")], shared.zone, NO_ZONE);
   Shape shape = PRESETS[shared.size < ONE_BRANCH ? shared.size : 0];

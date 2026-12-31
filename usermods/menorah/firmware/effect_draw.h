@@ -42,6 +42,7 @@ static void collectDraw() { // after monitorFrame(), with what that worked out
   const uint8_t number = toNumber(seg.mode);
   const uint32_t now = millis(), is = lookNow(number);
   if (is != look) { look = is; drawReady = false; begun = 0; }
+  if (shared.alarm.on) { begun = 0; return; } // that is not the effect
   const bool goesOn = framesSeen && framesSeen == frame + 1 && now - at < 200;
   const uint32_t ms = now - at;
   const double passed = (seg.step - step) / 16000.0;

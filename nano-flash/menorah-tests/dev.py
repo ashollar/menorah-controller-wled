@@ -1,6 +1,6 @@
 import subprocess,threading,json,re,time,http.server,urllib.parse
 from playwright.sync_api import sync_playwright
-P=subprocess.Popen(['/tmp/host/sim'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True);K=threading.Lock();down=False;posts=[];times=[];counts=[];uploads=[];scans=[];wrote=[-1]
+P=subprocess.Popen(['/tmp/host/sim'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True);K=threading.Lock();down=False;posts=[];times=[];counts=[];uploads=[];scans=[];wrote=[-1];tell=[False]
 def do(l):
     with K: P.stdin.write(l+'\n');P.stdin.flush();return P.stdout.readline().strip()
 h=open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'../../usermods/menorah/menorah_page.h')).read();page=bytes(map(int,re.search(r'\{(.*)\}',h,re.S)[1].strip().strip(',').split(',')))
@@ -17,9 +17,10 @@ class H(http.server.BaseHTTPRequestHandler):
         elif s.path=='/updating':s.out(json.dumps({'p':wrote[0]}).encode(),'application/json')
         elif s.path=='/json/net':scans.append(1);s.out(json.dumps({'networks':[] if len(scans)<3 else [{'ssid':'Shop','rssi':-60,'enc':3},{'ssid':'Shop','rssi':-80,'enc':3},{'ssid':'<b>Free','rssi':-85,'enc':0},{'ssid':'Company','rssi':-40,'enc':5},{'ssid':'Menorah-aabbcc','rssi':-30,'enc':0}]}).encode(),'application/json')
         elif s.path=='/currents':s.out(do('CURRENTS').encode(),'application/json')
+        elif s.path=='/check':s.out(do('CHECK').encode(),'application/json')
         elif s.path=='/logbook':s.out(do('BOOK').replace('\t','\n').encode(),'text/plain')
         elif s.path.startswith('/log?after='):s.out(do('LOG '+s.path[11:]).encode(),'application/json')
-        else:s.out(do('GET').encode(),'application/json')
+        else:q=do('GET');s.out((q if tell[0] else re.sub(r'"es":"[^"]*"','"es":""',q)).encode(),'application/json') # the made-up menorah has no chips, and those messages would lie over everything
     def do_POST(s):
         if down:s.connection.close();return
         raw=s.rfile.read(int(s.headers['Content-Length']));b=urllib.parse.unquote(raw.decode('latin1'));assert ('multipart' if s.path=='/update' else 'urlencoded') in s.headers['Content-Type'];
@@ -31,9 +32,8 @@ st=lambda:json.loads(do('GET'))
 FXN=len(re.findall(r'\{\d+, mode_',open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'../../usermods/menorah/firmware/effect_table.h')).read()));MN=len(st()['mine'].split(','))
 with sync_playwright() as p:
     b=p.chromium.launch();errs=[]
-    def ctx(mute=True): # the made-up menorah has no chips, and that message would lie over everything
+    def ctx():
         c=b.new_context(viewport={'width':390,'height':844})
-        if mute:c.add_init_script("if(!localStorage.getItem('bol-home-2'))localStorage.setItem('bol-home-2',JSON.stringify({twoV:1,mute:[301,302,303,304]}))")
         return c
     c=ctx()
     def new(c):
@@ -97,8 +97,8 @@ with sync_playwright() as p:
     do('POST ps=1,4;1.5.1;1.5.1;1.1.0;60.1.3.0');w(900);chk('and comes back',g.get_attribute('[data-ps="1"]','aria-pressed')=='true' and g.locator('#ba6 .pr').count()==1 and g.input_value('[data-pk="3l"]')=='3',g.locator('#ba6 .pr').count());do('POST bt=0,0,0,1');do('POST ps=0,5;0.5.1;1.5.1;1.5.1;360.0.5.1;1020.1.5.1;1320.1.2.1');w(500)
     do('POST md=1&ec=1');w(900);chk('set on the box',on('[data-m=sun]') and on('[data-e=eco]') and g.inner_text('#dv')=='0 sunsets',g.inner_text('#dv'));g.screenshot(path='/tmp/set.png',full_page=True)
     # by date: only with a clock chip
-    chk('by date is hidden without a clock chip',not g.is_visible('#bd'));do('CHIP 104');w(900);chk('and there with one',g.is_visible('#bd'));g.click('#bd');w(900);a=st();chk('by date',a['md']==3 and a['ck']==1 and a['nx']>time.time() and 'Next: candle' in g.inner_text('#dn') and "menorah's clock" in g.inner_text('#dc') and not g.is_visible('#dl'),g.inner_text('#dn'),g.inner_text('#dc'))
-    g.fill('[data-at="1"]','15:45');g.press('[data-at="1"]','Tab');w(900);chk('its own time for Friday',st()['tl']=='1050,945,1095',st()['tl']);do('POST tl=1000,945,1095');w(900);chk('time set on another phone',g.input_value('[data-at="0"]')=='16:40');g.screenshot(path='/tmp/dev_date.png',full_page=True);n=len(posts);w(2000);chk('quiet by date',len(posts)==n);g.click('[data-m=sun]');w(700);do('CHIP 0');w(900);chk('chip gone: hidden again',not g.is_visible('#bd') and st()['md']==1)
+    chk('by date is hidden without a clock chip',not g.is_visible('#bd'));do('CHIP 104');w(900);chk('and there with one',g.is_visible('#bd'));g.click('#bd');w(900);a=st();chk('by date',a['md']==3 and a['ck'] in(1,3) and a['nx']>time.time() and 'Next: candle' in g.inner_text('#dn') and "menorah's clock" in g.inner_text('#dc') and not g.is_visible('#dl'),g.inner_text('#dn'),g.inner_text('#dc'))
+    g.fill('[data-at="1"]','15:45');g.press('[data-at="1"]','Tab');w(900);chk('its own time for Friday',st()['tl']=='1050,945,1095',st()['tl']);do('POST tl=1000,945,1095');w(900);chk('time set on another phone',g.input_value('[data-at="0"]')=='16:40');g.screenshot(path='/tmp/dev_date.png',full_page=True);n=len(posts);w(2000);chk('quiet by date',len(posts)==n);chk('no UV sensor: no sunset',g.is_disabled('[data-m=sun]'));do('POST md=1');w(900);chk('and it says so','no UV sensor' in g.inner_text('#dt'),g.inner_text('#dt'));do('CHIP 0');w(900);chk('chip gone: hidden again',not g.is_visible('#bd') and st()['md']==1)
     # the three chips
     do('CHIP 1104');w(300);do('PASS 5');w(900);g.locator('#setp .bk').click();g.click('#gear');g.click('#ao');w(200)
     if g.is_visible('#fi'):g.fill('#fi','250836044');g.click('#fc button');w(300)
@@ -213,18 +213,36 @@ with sync_playwright() as p:
         w(60)
     chk('one bulb at a time',sum(len(x)==1 for x in alone)>1,alone);chk('all steps',len(seen)>10 and max(seen)[0]=='4',len(seen));w(700);chk('over, nothing changed',posts==['measure=1'] and st()['fx']==S0['fx'] and g.is_enabled('#st'),posts)
     do('CHIP 1000');do('PASS 3');w(900);chk('a meter, no table yet','There is no measurement' in g.inner_text('#cu1'),g.inner_text('#cu1'));g.click('#st');w(500);do('PASS 12');w(1400);chk('the table shows',g.is_visible('#cu2') and g.locator('#cu2 tr').count()==11 and '3400 mA' in g.inner_text('#cu2') and 'Crossed' not in g.inner_text('#cu2') and g.inner_text('#cu1').startswith('Normal'),g.inner_text('#cu1'),g.inner_text('#cu2').replace(chr(10),' '))
-    g.locator('#cu3').evaluate("e=>e.closest('details').open=true");tu=st()['tu'].split(',');chk('the numbers',g.locator('[data-tu]').count()==len(tu)==22 and [g.input_value('[data-tu="%d"]'%k) for k in range(22)]==tu and g.is_disabled('#cu4'),tu)
+    g.locator('#cu3').evaluate("e=>e.closest('details').open=true");tu=st()['tu'].split(',');chk('the numbers',g.locator('[data-tu]').count()==len(tu)==25 and [g.input_value('[data-tu="%d"]'%k) for k in range(25)]==tu and g.is_disabled('#cu4'),tu)
     g.fill('[data-tu="8"]','80');g.press('[data-tu="8"]','Tab');w(800);chk('a new number arrives',st()['tu'].split(',')[8]=='80');g.fill('[data-tu="1"]','20');g.press('[data-tu="1"]','Tab');w(600);chk('an impossible one is refused',st()['tu'].split(',')[1]=='100' and g.input_value('[data-tu="1"]')=='100');g.locator('#cu1').evaluate("e=>e.closest('.card').scrollIntoView()");w(200);g.locator('.card:has(#cu1)').screenshot(path='/tmp/dev_current.png');g.click('#cu4');w(800);chk('factory numbers',st()['tu'].split(',')[8]=='60')
-    say={'v':None}
+    # what is wrong: the menorah says which and how bad, the page has the words
+    say={'v':None};n=0
     def odd(r):
-        if r.request.method!='GET' or not say['v']:return r.continue_()
-        q=r.fetch();f=re.search(r'"xx":(\d+)',say['v']);r.fulfill(response=q,body=re.sub(r'"fl":\d+','"fl":'+(f[1] if f else '0'),re.sub(r'"gb":\d+','"gb":%d'%say.get('g',0),re.sub(r'"an":-?\d+,"ak":\d+,"ac":\d+,"li":-?\d+,"pr":-?\d+',say['v'],q.text()))))
-    g.route('**/menorah',odd);say['v']='"an":5,"ak":1,"ac":1,"li":2100,"pr":2400';w(900);a=g.inner_text('#cu1');say['v']='"an":8,"ak":1,"ac":2,"li":2100,"pr":2400';w(900);b2=g.inner_text('#cu1');say['v']='"an":-1,"ak":5,"ac":3,"li":2100,"pr":2400';w(900);chk('a branch is gone','the shamash' in a and '2.10 A' in a and 'night 7' in b2 and 'not one missing' in g.inner_text('#cu1'),a,b2,g.inner_text('#cu1'));say['g']=68;say['v']='"an":-1,"ak":1,"ac":3,"li":2100,"pr":2400';w(900);chk('two are gone','More than one' in g.inner_text('#cu1') and 'Night 7' not in g.inner_text('#cu1') and 'Night 3' in g.inner_text('#cu1'),g.inner_text('#cu1'));say['g']=0
-    for v,t in(('5,"ak":2','is damaged, unplug it: the shamash'),('3,"ak":3','The bulb of branch 3 from the right'),('-1,"ak":4','the power was cut'),('-1,"ak":4,"xx":8','Short circuit'),('-1,"ak":5,"xx":16','The voltage is wrong')):
-        say['v']='"an":'+v+',"ac":4,"li":2100,"pr":2400';w(900);chk('the text: '+t,t in g.inner_text('#cu1') and g.is_visible('#cu5')==v.endswith(':8'),g.inner_text('#cu1'));g.wait_for_timeout(1100);code=dict(zip(['is dam','The bu','the po','Short ','The vo'],[201,203,103,102,101]))[t[:6]];chk('and as a pop-up',g.is_visible('#po') and g.inner_text('#poc')=='Code E%d'%code and t in g.inner_text('#pox'),g.inner_text('#po'));g.keyboard.press('Escape');w(300);chk('closed stays closed',not g.is_visible('#po'))
-    say['v']='"an":-1,"ak":4,"xx":8,"ac":5,"li":2100,"pr":2400';w(1900);n=len(posts);chk('a new one shows again',g.is_visible('#po'));g.click('#por [data-k="0"]');w(600);chk('start again',posts[n:]==['restart=1'],posts[n:])
+        if r.request.method!='GET' or say['v'] is None:return r.continue_()
+        q=r.fetch();r.fulfill(response=q,body=re.sub(r'"ac":\d+,"li":-?\d+,"pr":-?\d+','"ac":%d,"li":2100,"pr":2400'%n,re.sub(r'"es":"[^"]*"','"es":"%s"'%say['v'],q.text())))
+    g.route('**/menorah',odd);say['v']='202.1.0.512';w(900);a=g.inner_text('#cu1');say['v']='202.1.0.2';w(900);b2=g.inner_text('#cu1');say['v']='204.1.0.0';w(900);chk('a branch is gone','the shamash' in a and '2.10 A' in a and 'night 7' in b2 and 'not one missing' in g.inner_text('#cu1'),a,b2,g.inner_text('#cu1'));say['v']='202.1.0.68';w(900);chk('two are gone','More than one' in g.inner_text('#cu1') and 'Night 7' not in g.inner_text('#cu1') and 'Night 3' in g.inner_text('#cu1'),g.inner_text('#cu1'))
+    for v,t in(('201.3.0.512','is damaged, unplug it: the shamash'),('203.2.0.64','The bulb of branch 3 from the right'),('103.3.0.0','the power was cut'),('102.3.0.0','Short circuit'),('101.3.0.0','The voltage is wrong'),('106.3.0.0','change the MOSFET')):
+        n+=1;say['v']=v;w(900);chk('the text: '+t,t in g.inner_text('#cu1') and g.is_visible('#cu5')==v.startswith('102'),g.inner_text('#cu1'));w(1100);chk('and as a pop-up',g.is_visible('#po') and g.inner_text('#poc')=='Code E'+v[:3] and t in g.inner_text('#pox'),g.inner_text('#po'));g.keyboard.press('Escape');w(300);chk('closed stays closed',not g.is_visible('#po'))
+    n+=1;say['v']='102.3.0.0,203.2.1.64';w(1900);m=len(posts);chk('a new one shows again',g.is_visible('#po'));g.click('#por [data-k="0"]');w(600);chk('start again',posts[m:]==['restart=1'],posts[m:]);w(1200);chk('one that was seen already does not show',not g.is_visible('#po'))
     say['v']=None;g.unroute('**/menorah');do('CHIP 0');w(1500);chk('gone when it is over',not g.is_visible('#po'))
-    c6=ctx(False);g6=new(c6);chk('missing parts: not right away',not g6.is_visible('#po'));g6.wait_for_timeout(8000);chk('missing parts',g6.is_visible('#po') and g6.inner_text('#poc')=='Code E301, E302, E304',g6.inner_text('#po'));g6.screenshot(path='/tmp/dev_pop.png');g6.click('#por [data-k="1"]');g6.wait_for_timeout(1500);g6.reload();g6.wait_for_timeout(9000);chk('missing parts: never again',not g6.is_visible('#po'));c6.close()
+    # Got it: saved on the menorah, so no phone shows it again
+    tell[0]=True;c6=ctx();g6=new(c6);chk('missing parts: not right away',not g6.is_visible('#po'));g6.wait_for_timeout(8000);chk('missing parts',g6.is_visible('#po') and g6.inner_text('#poc')=='Code E301',g6.inner_text('#po'));g6.screenshot(path='/tmp/dev_pop.png');g6.click('#por [data-k="0"]');g6.wait_for_timeout(1500);chk('the next one',g6.inner_text('#poc')=='Code E302' and '301.2.1.0' in st()['es'],st()['es']);g6.click('#por [data-k="0"]');g6.wait_for_timeout(1500);c6.close();c6=ctx();g6=new(c6);g6.wait_for_timeout(8000);chk('another phone does not see them either',not g6.is_visible('#po') and st()['es']=='301.2.1.0,302.2.1.0,304.1.0.0',st()['es']);c6.close();tell[0]=False
+    # the self-check, the alarm and Troubleshooting. tell = what the made-up menorah says instead
+    say2={};RES={'ok':1,'at':0,'ver':'t','auto':0,'n':3,'rows':[[8,66,0,66,66],[7,55,49,49,49],[2,0,0,33,33]],'dead':[[8,5,7],[8,9,4],[7,20,7]]}
+    def odd2(r):
+        if r.request.method!='GET':return r.continue_()
+        q=json.loads(r.fetch().text());q.update(say2);r.fulfill(json=q)
+    c7=ctx();c7.route('**/menorah',odd2);c7.route('**/check',lambda r:r.fulfill(json=RES));g7=new(c7);W7=lambda ms=900:g7.wait_for_timeout(ms)
+    say2.update(mv=12000,es='');g7.click('#gear');W7();chk('self-check: ready, no result yet',g7.is_enabled('#fk3') and not g7.is_visible('#fk4') and not g7.is_visible('#fk5') and not g7.is_visible('#fk6'));m=len(posts);g7.click('#fk3');W7(500);chk('it starts','check=1' in posts[m:],posts[m:])
+    say2.update(fc=42,fa=0);W7();chk('progress',g7.is_visible('#fk4') and not g7.is_visible('#fk3') and '42%' in g7.inner_text('#fk1'),g7.inner_text('#fk1'));m=len(posts);g7.click('#fk4');W7(500);chk('cancel','check=0' in posts[m:],posts[m:]);say2.update(fa=1);W7();chk('after an update nobody can stop it',not g7.is_visible('#fk4') and 'after the update' in g7.inner_text('#fk1'),g7.inner_text('#fk1'))
+    say2.update(fc=-1,fa=0,fn=77,es='206.2.0.5');W7(2600);x=g7.inner_text('#po');chk('dead LEDs pop up',g7.is_visible('#po') and 'E206' in x and '9 (blue)' in x and '20' in x,x);g7.screenshot(path='/tmp/h_dead.png');m=len(posts);g7.click('#por [data-k="0"]');W7(500);chk('got it','seen=206' in posts[m:],posts[m:]);say2.update(es='206.2.1.5');W7()
+    g7.locator('#fk5 summary').click();x=g7.inner_text('#fk5');chk('the result',g7.is_visible('#fk6') and '55 / 49' in x and '9 (blue)' in x,x);g7.locator('.card:has(#fk1)').screenshot(path='/tmp/h_check.png');m=len(posts);g7.click('#fk6');W7(500);chk('use the lengths','check=2' in posts[m:],posts[m:])
+    m=len(posts);g7.click('#va2');W7();chk('the alarm is on',st()['va']==1 and any('va=1' in q for q in posts[m:]),posts[m:]);g7.click('#va2');W7();chk('and off',st()['va']==0)
+    do('POST lr=1&bri=1');say2.update(es='207.1.0.4');W7(2600);chk('plugged in while on','assemble the menorah unplugged' in g7.inner_text('#po'),g7.inner_text('#po'));g7.keyboard.press('Escape');W7(400);g7.click('#hlo');W7();x=g7.inner_text('#helpp');chk('troubleshooting',g7.is_visible('#helpp') and 'assemble the menorah unplugged' in x and 'The remotes are locked' in x and 'brightness is 20%' in x,x.replace(chr(10),' | '));g7.screenshot(path='/tmp/h_help.png',full_page=True)
+    g7.locator('#hq .row:has-text("remotes") button').click();W7(1500);chk('unlock from there',st()['lr']==0 and 'remotes are locked' not in g7.inner_text('#hq'),g7.inner_text('#hq'))
+    with g7.expect_download() as d:g7.click('#hs1')
+    f=json.load(open(d.value.path()));chk('the support file',f['setup']['size']=='10 ft' and f['check']['n']==3 and len(f['log'])>5 and f['calibration'] and 'wn' not in f['status'] and 'wa' not in f['status'] and 'Abcd-1234' not in json.dumps(f) and 'Shop' not in json.dumps(f),list(f),len(json.dumps(f)))
+    g7.click('#hr2');W7(300);chk('hard reset asks first',g7.is_visible('#hd'));g7.click('#hx');g7.locator('#helpp .bk').click();W7(300);chk('back to Settings',g7.is_visible('#setp') and not g7.is_visible('#helpp'));say2.update(mv=-1);W7();chk('no meter: no self-check',g7.is_disabled('#fk3') and 'power meter' in g7.inner_text('#fk1'));do('POST bri=5');c7.close()
     # line up
     g.click('#cal');w(300);g.locator('#kp [data-s="8"]').click();w(300);a=col();chk('level line, night 1 yellow',a.startswith('[3C2A00*') and 'FFC800' in a.split(']')[0] and all('FFFFFF' in x and '3C2A00' not in x for x in a.split(']')[1:8]),a)
     for _ in range(3):g.click('#kc1');g.click('#ku1')

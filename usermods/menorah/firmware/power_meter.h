@@ -9,10 +9,9 @@
  * Nobody waits for a reading. Whoever wants the current over some time takes meterTotal() before and after, and milliAmpsBetween() says the average.
  */
 constexpr uint8_t MOST_FAILS = 5;
-constexpr uint32_t LOOK_AGAIN = 60000; // ms. For a chip that stopped answering
 static Tune readEvery = {5, 200, 10}; // ms
 struct PowerMeter {
-  volatile uint8_t at = 0;                      // its address, 0 = none
+  volatile uint8_t at = 0;                      // its address, 0 = none. Only for talking to it: whether it works is meterLive in chips.h
   volatile uint8_t found = 0;                   // counts how often it was found: it forgot its limit then
   volatile int32_t milliVolts = -1, milliAmps = 0, most = 0; // for people: the average of the last second, and the most since it was plugged in
 };
@@ -46,13 +45,14 @@ static bool findMeter() {
   const ChipTurn turn;
   meter.at = 0;
   meter.milliVolts = -1;
+  meterLive = false;
   if (!chipsOpen) return false;
   for (uint8_t address = 0x40; address < 0x50; address++) {
     uint16_t maker;
     meter.at = address;
     if (chipSend(address, nullptr, 0) && meterGet(0xFE, maker) && maker == 0x5449) { // "TI"
       const uint8_t setup[] = {0, 0x43, 0x27}; // the average of 4, 1.1 ms each, current and volts, all the time
-      if (chipSend(address, setup, 3)) { meter.found = meter.found + 1; return true; }
+      if (chipSend(address, setup, 3)) { meter.found = meter.found + 1; return meterLive = true; }
     }
   }
   meter.at = 0;
@@ -68,8 +68,9 @@ static void readMeter() { // once. Returns how it went only through "meter"
   uint16_t shunt = 0, volts = 0;
   const bool ok = meterGet(1, shunt) && meterGet(2, volts);
   const bool second = millis() - secondAt >= 1000 || meter.milliVolts < 0;
-  if (!ok) { if (++fails >= MOST_FAILS) { fails = 0; lookedAt = millis(); meter.at = 0; meter.milliVolts = -1; } return; }
+  if (!ok) { if (++fails >= MOST_FAILS) { fails = 0; lookedAt = millis(); meter.at = 0; meter.milliVolts = -1; meterLive = false; } return; }
   fails = 0;
+  meterLive = true;
   portENTER_CRITICAL(&meterLock);
   meterAll.sum += (int16_t)shunt;
   meterAll.volts += volts;
@@ -85,6 +86,13 @@ static void readMeter() { // once. Returns how it went only through "meter"
   before = now;
 }
 
+static void meterStillLive() { // it answers, but is there anything new? The next good reading makes it live again
+  static uint32_t heard = 0, heardAt = 0;
+  const uint32_t n = meterTotal().n;
+  if (n != heard || !meterLive || shared.updating) { heard = n; heardAt = millis(); }
+  else if (millis() - heardAt > 1000) meterLive = false;
+}
+
 #ifdef ESP_PLATFORM
 static void meterTask(void*) {
   TickType_t last = xTaskGetTickCount();
@@ -96,11 +104,13 @@ static void meterTask(void*) {
   }
 }
 static void runMeter() { // from the loop: starts the task, once there are chips
+  meterStillLive();
   static bool runs = false;
   if (!runs && chipsOpen) runs = xTaskCreatePinnedToCore(meterTask, "meter", 4096, nullptr, 2, nullptr, 0) == pdPASS;
 }
 #else // the tests have no tasks
 static void runMeter() {
+  meterStillLive();
   static uint32_t at = 0;
   if (millis() - at < (uint32_t)(int)readEvery) return;
   at = millis();

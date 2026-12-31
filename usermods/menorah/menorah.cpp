@@ -63,6 +63,9 @@
 #include "firmware/effect_draw.h"         // what the effect that is on takes, on average
 #include "firmware/overcurrent.h"         // decides what happens after the hardware cut the power
 #include "firmware/branch_watch.h"        // decides whether a branch is gone
+#include "firmware/self_check.h"          // every pixel alone: dead ones, and how long the strips are
+#include "firmware/alarm.h"               // a branch is taken off while it is lit
+#include "firmware/errors.h"             // everything that can be wrong, and how bad it is
 #include "firmware/settings.h"
 #include "firmware/crash.h"     // where a crash was
 #include "firmware/logbook.h"   // the log on the chip
@@ -74,6 +77,7 @@ public:
   void setup() override {
     if (!shared.mineCount) startMine();
     findChips();
+    loadCheck();
     startLog(); // after the chips: the clock is one of them
     shared.timerSince = millis();
     buildMap(strip.getLengthTotal());
@@ -90,6 +94,7 @@ public:
     server.on("/log", HTTP_GET, sendLog);
     server.on("/logbook", HTTP_GET, sendLogbook);
     server.on("/currents", HTTP_GET, sendCurrents);
+    server.on("/check", HTTP_GET, sendCheck);
     server.on("/tool", HTTP_POST, receiveTool);
     server.on("/menorah", HTTP_GET, sendState);
     server.on("/updating", HTTP_GET, sendUpdating);
@@ -144,6 +149,7 @@ public:
     if (!toolOn()) { shared.oneStrip = shared.size == ONE_BRANCH || bench(); shared.bulbFirst = shared.size == ONE_BRANCH; checkLines(); }
     if (!shared.rebuild) runTool(); // not on an old map
     runCalibration();
+    runSelfCheck();
     findChips();
     runClock();
     runTimer();
@@ -152,19 +158,23 @@ public:
     runMeter();
     keepDraws();
     watchPower();
+    watchStuck();
     leaveAlert();
     runOvercurrent();
     runBranchWatch();
+    if (const uint16_t back = hotPlugged.exchange(0)) applyHotPlug(back);
+    runAlarm();
     uint16_t flags;
     if (nextFlags(flags)) applyFlags(flags);
     int8_t anomaly;
     AnomalyKind kind;
     if (nextAnomaly(anomaly, kind)) applyAnomaly(anomaly, kind);
+    runErrors();
     if (!toolOn() && !calibrating() && startDone) runSaving();
     SaveRow row;
     if (nextRow(row)) applyRow(row);
     if (!toolOn()) runDemo();
-    for (int step; (step = nextStep()) >= 0;) if (!toolOn() || byItself(step) || step == MEASURE) { settlePage(); carryOut(step); logStep(step); } // while counting, presses only show in the log
+    for (int step; (step = nextStep()) >= 0;) if (!toolOn() || byItself(step) || step == MEASURE || step == CHECK_STOP || step == RESTART || step == HARD_RESET) { settlePage(); carryOut(step); logStep(step); } // while counting, presses only show in the log
     Change c;
     if (nextChange(c)) { apply(c); logRequest(c); }
     if (newlyPaired()) { changed(); logChange("remote", "paired"); }
@@ -176,9 +186,10 @@ public:
   bool onEspNowMessage(uint8_t* sender, uint8_t* payload, uint8_t len) override { return remoteMessage(sender, payload, len); }
 
   void handleOverlayDraw() override {
-    if (toolOn()) drawTool();
+    if (selfChecking()) drawSelfCheck();
+    else if (toolOn()) drawTool();
     else if (calibrating()) drawCalibration();
-    else { drawBulbs(); drawProbe(); monitorFrame(); collectDraw(); }
+    else { drawBulbs(); drawAlarm(); drawProbe(); monitorFrame(); collectDraw(); }
   }
 
   void addToConfig(JsonObject& root) override { saveSettings(root); }

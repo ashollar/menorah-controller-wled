@@ -6,9 +6,12 @@
  * shared.zone makes local time of it, only calendar.h needs that.
  * The chip sits on the two wires in chips.h. Two families are known, each by its address: DS3231 and DS1307 (0x68),
  * and PCF8563 (0x51). Aharon's is a DS3231. NOT TRIED with a real one yet.
+ * A chip that doesn't know the time gets a made-up one right away (Aharon, Dec 31), so that it runs: a new chip and an empty battery look the same otherwise. If it has lost that at the next start,
+ * the battery is empty. Any date before 2026 is that made-up one, nothing goes by it: clockNow() stays 0 until the page or the internet brings the real time.
  * Without a chip the time is gone after a power loss, and comes back when a phone opens the homepage.
  */
-enum ClockChip : uint8_t { NO_CHIP, CHIP_LOST_TIME, CHIP_OK }; // lost its time = the battery is empty
+enum ClockChip : uint8_t { NO_CHIP, CHIP_LOST_TIME, CHIP_OK, CHIP_NO_DATE }; // lost its time = the battery is empty. No date = it runs, but nobody told it the real time yet
+constexpr uint32_t MADE_UP = 978307200; // January 1, 2001
 static ClockChip clockChip = NO_CHIP;
 static uint8_t chipAt = 0;            // its address, 0 = none
 constexpr uint8_t DS3231 = 0x68, PCF8563 = 0x51;
@@ -38,6 +41,7 @@ static uint32_t readChip() { // 0 = no chip, or it doesn't know
   if (!chipGet(chipAt, ds ? 0 : 2, b, 7) || (ds && !chipGet(chipAt, 0x0F, &status, 1))) return 0;
   if ((b[0] | status) & 0x80) { clockChip = CHIP_LOST_TIME; return 0; } // it stood still since it was set
   const int hour = fromBcd(b[2] & 0x3F), day = fromBcd(b[ds ? 4 : 3] & 0x3F), month = fromBcd(b[5] & 0x1F), year = 2000 + fromBcd(b[6]);
+  if (year >= 2001 && year < 2026) { clockChip = CHIP_NO_DATE; return 0; }
   if (year < 2026 || month < 1 || month > 12 || day < 1 || day > 31 || hour > 23) { clockChip = CHIP_LOST_TIME; return 0; }
   clockChip = CHIP_OK;
   return dayOf(year, month, day) * 86400UL + hour * 3600UL + fromBcd(b[1] & 0x7F) * 60 + fromBcd(b[0] & 0x7F);
@@ -62,12 +66,13 @@ static void writeChip(uint32_t time) {
 // ---- the time
 static uint32_t clockTime = 0, clockAt = 0; // it was this time at this many ms
 
+static void knowTime(uint32_t time) { clockTime = time; clockAt = millis(); clockLive = time; }
 static uint32_t clockNow() { return clockTime ? clockTime + (millis() - clockAt) / 1000 : 0; }
 
 static void setClock(uint32_t time) {
-  clockTime = time;
-  clockAt = millis();
-  if (time) writeChip(time);
+  knowTime(time);
+  if (!time) return;
+  writeChip(time);
 }
 
 static bool findClock() {
@@ -77,8 +82,10 @@ static bool findClock() {
   if (!chipAt) return false;
   clockChip = CHIP_LOST_TIME; // until it says a time
   const uint32_t time = readChip();
-  if (time) { clockTime = time; clockAt = millis(); }
-  else if (clockTime) writeChip(clockNow()); // a phone was here already
+  if (time) knowTime(time);
+  else if (clockTime || clockChip == CHIP_LOST_TIME) writeChip(clockTime ? clockNow() : MADE_UP); // clockTime: a phone was here already
+  if (clockChip == CHIP_LOST_TIME && !shared.clockWasSet) clockChip = CHIP_NO_DATE; // it never ran before
+  if (!shared.clockWasSet) { shared.clockWasSet = true; shared.saveAt = max(1UL, (unsigned long)millis() + 5000); }
   return true;
 }
 
@@ -96,7 +103,19 @@ static void takeInternetTime() {
   internetAt = max(1UL, (unsigned long)millis());
 }
 
+static void watchChip() { // it can lose its wires, and get them back
+  static uint32_t at = 0;
+  static uint8_t fails = 0;
+  if (!chipsOpen || millis() - at < LOOK_AGAIN) return;
+  at = millis();
+  if (clockChip == NO_CHIP) { fails = 0; findClock(); return; }
+  if (chipSend(chipAt, nullptr, 0)) fails = 0;
+  else if (++fails >= 2) { chipAt = 0; clockChip = NO_CHIP; } // the time goes on without it
+}
+
 static void runClock() {
+  clockLive = clockTime;
+  watchChip();
   takeInternetTime();
   const int zone = phoneZone.exchange(NO_ZONE);
   if (zone != NO_ZONE && zone != shared.zone) { shared.zone = zone; shared.saveAt = millis() + 5000; }
@@ -111,5 +130,5 @@ static void runClock() {
   if (!clockTime || !hours) return;
   clockTime += hours * 3600;
   clockAt += hours * 3600000;
-  if (clockChip == CHIP_OK) if (const uint32_t exact = readChip()) { clockTime = exact; clockAt = millis(); } // it runs better than the board does
+  if (clockChip == CHIP_OK) if (const uint32_t exact = readChip()) knowTime(exact); // it runs better than the board does
 }

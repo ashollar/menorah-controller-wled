@@ -3,14 +3,13 @@
 
 /*
  * Blue        short: at sunset. Hold 3 seconds: every 24 hours. When one of them is on, a short press turns it off.
- *             Light: solid = at sunset, breathing = every 24 hours, two short blinks = by date (only the page can turn that on), off = the night moves only by hand.
+ *             Light: solid = at sunset (not without a UV sensor, because nothing happens then), breathing = every 24 hours, two short blinks = by date (only the page can turn that on), off = the night moves only by hand.
  * Green       short: eco on or off. Holding it does nothing (Aharon, Dec 31: no more dimmer at night).
  *             For 10 seconds after blue turned something on, each press is the delay instead: 1 to 8, then 0. The bulbs flash the number.
  *             Light: on = eco.
  * Brightness  100, 80 ... 0%, then 100% again.   Night  the next night.   These two have no light.
  * Blue and green together for 10 seconds: hard reset. All the lights flash 5 times. This one also works while the box is locked on the page.
- * Something is really wrong (shared.severe(): a short, a damaged branch, the wrong voltage): blue and green flash as long as it lasts. What it is, is on the page.
- * Empty clock battery: they flash the same way, for 3 minutes after the plug goes in.
+ * Something is wrong (shared.boxFlashes): blue and green flash. How long, and for what, is in errors.h. What it is, is on the page.
  *
  * Each button connects its pin to ground when pressed. The pin of a light is high when the light is on. NOT TESTED with real buttons.
  */
@@ -85,8 +84,8 @@ static void runButtonLights() {
   static int shown[2] = {-1, -1};
   const uint32_t now = millis();
   const float wave = 0.5f - 0.5f * cosf(now % 3000 * (float)TWO_PI / 3000);
-  const bool alarm = shared.severe() || (clockChip == CHIP_LOST_TIME && now < 180000);
-  const uint8_t mode[2] = {shared.nightMode, shared.saving}; // both: 0 = off, 1 = solid, 2 = breathing, 3 = blinks
+  const bool alarm = shared.boxFlashes;
+  const uint8_t mode[2] = {shared.nightMode == AT_SUNSET && !uvLive ? (uint8_t)BY_HAND : shared.nightMode, shared.saving}; // both: 0 = off, 1 = solid, 2 = breathing, 3 = blinks
   for (int i = 0; i < 2; i++) {
     const int8_t before = pin[i];
     if (!havePin(pin[i], shared.pins[PIN_BUTTON_LIGHTS + i], true)) continue;

@@ -10,7 +10,6 @@
  */
 constexpr uint32_t SURE_AFTER = 10 * 60000UL;
 constexpr uint8_t LTR390 = 0x53;
-static bool uvFound = false;
 static bool sunKnown = false; // it is sure whether it is day or night
 static int32_t uvNow = -1, lightNow = -1; // -1 = not measured. lightNow is in lux
 
@@ -21,7 +20,7 @@ static bool measure(bool uv) { // it does one of the two at a time. UV: as sensi
 static bool findUv() {
   uint8_t id = 0;
   uvNow = lightNow = -1;
-  return uvFound = chipsOpen && chipGet(LTR390, 6, &id, 1) && id >> 4 == 0xB && measure(true);
+  return uvLive = chipsOpen && chipGet(LTR390, 6, &id, 1) && id >> 4 == 0xB && measure(true);
 }
 
 static void readUv() {
@@ -30,7 +29,7 @@ static void readUv() {
   static uint8_t fails = 0;
   if (!chipsOpen) return;
   const uint32_t t = millis() - at;
-  if (!uvFound) { if (t >= LOOK_AGAIN) { at = millis(); uv = true; fails = 0; findUv(); } return; }
+  if (!uvLive) { if (t >= LOOK_AGAIN) { at = millis(); uv = true; fails = 0; findUv(); } return; }
   if (t < (uv ? 1200 : 500)) return; // long enough for a whole new one after the change
   at = millis();
   uint8_t status = 0, b[3];
@@ -40,7 +39,7 @@ static void readUv() {
     uv = !uv;
     if (measure(uv)) { fails = 0; return; }
   }
-  if (++fails >= MOST_FAILS) { uvFound = false; uvNow = lightNow = -1; }
+  if (++fails >= MOST_FAILS) { uvLive = false; uvNow = lightNow = -1; }
 }
 
 static void runSensor() {
@@ -48,7 +47,7 @@ static void runSensor() {
   static float level = -1;      // smoothed. -1 = nothing read yet
   static bool darkNow = false;
   readUv();
-  if (!shared.sunLevel || uvNow < 0) { level = -1; sunKnown = false; return; }
+  if (!uvLive || !shared.sunLevel || uvNow < 0) { level = -1; sunKnown = false; return; }
   if (millis() - readAt < 1000) return;
   readAt = millis();
   const float now = uvNow;
