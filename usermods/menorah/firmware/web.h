@@ -7,7 +7,8 @@
  * POST /menorah            changes, only the ones that are sent: on, bri 0-5, night 0-8, fx, sx, ix, mine, c, sm, pair (the paired remotes, empty = any),
  *                          md = when the night moves on, 0 by hand 1 at sunset 2 every 24 hours 3 by date, tl = by date: when it lights, minutes after midnight: most evenings,Friday,Saturday night, dl = delay 0-8, ec = saving power, 0 no 1 eco 2 dimmer at night,
  *                          lr = 1 locks the remotes, lb = 1 locks the buttons on the box,
- *                          tm = the time on the phone, seconds since 1970, tz = minutes ahead of UTC there in December. sl = the sensor's threshold in mV, 0 = no sensor (not on the page yet)
+ *                          tm = the time on the phone, seconds since 1970, tz = minutes ahead of UTC there in December. sl = below this much UV it is night, 0 = not set, sr = the power meter's resistor in tenths of a milliohm.
+ *                          Only in GET: uv and lx = UV and lux, -1 = no sensor, mv and ma = the power meter, mv -1 = none, mm = the most mA since it was plugged in
  *                          dm = 1 starts the demo, 0 stops it. In GET it is which effect of the round is on, 0 = no demo. df = 1 with it: Favorites, only My effects. fx is always the effect that shows
  *                          wn = join this Wi-Fi, wp = its password. wn empty = forget it. In GET: see home_wifi.h, the password never comes back
  *                          pairing 1 = add the next remote that presses ON, 0 = stop waiting
@@ -41,7 +42,8 @@ static void receiveChange(AsyncWebServerRequest* request) {
   if ((v = numberIn(request, "ec", 0, 2)) >= 0) c.saving = v;
   if ((v = numberIn(request, "lr", 0, 1)) >= 0) c.lockRemotes = v;
   if ((v = numberIn(request, "lb", 0, 1)) >= 0) c.lockBox = v;
-  if ((v = numberIn(request, "sl", 0, 3300)) >= 0) c.sunLevel = v;
+  if ((v = numberIn(request, "sl", 0, 60000)) >= 0) c.sunLevel = v;
+  if ((v = numberIn(request, "sr", 1, 1000)) >= 0) c.shunt = v;
   if ((v = numberIn(request, "fx", 1, MAX_NUMBER)) >= 0 && canShow(v)) c.effect = v;
   if ((v = numberIn(request, "dm", 0, 1)) >= 0) { c.demo = v; c.favorites = numberIn(request, "df", 0, 1) == 1; }
   if ((v = numberIn(request, "sx", 0, 255)) >= 0) c.speed = v;
@@ -140,6 +142,8 @@ static void sendState(AsyncWebServerRequest* request) {
   int candle = 0;
   const int32_t next = knowsDate() ? nextLighting(localMinutes(), candle) : 0; // ck = clock chip, 0 none 1 lost its time 2 ok, nw = the time, nx = when it lights the next candle by date, nc = which
   snprintf(part, sizeof(part), ",\"tl\":\"%s\",\"ck\":%u,\"nw\":%lu,\"nx\":%lu,\"nc\":%d", lightAtText().c_str(), clockChip, (unsigned long)clockNow(), next ? (unsigned long)(next - shared.zone) * 60 : 0UL, candle);
+  text += part;
+  snprintf(part, sizeof(part), ",\"sl\":%u,\"sr\":%u,\"uv\":%ld,\"lx\":%ld,\"mv\":%ld,\"ma\":%ld,\"mm\":%ld", shared.sunLevel, shared.shunt, (long)uvNow, (long)lightNow, (long)meter.milliVolts, (long)meter.milliAmps, (long)meter.most);
   text += part;
   text += homeWifiText();
   text += "}";

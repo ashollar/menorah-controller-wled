@@ -57,11 +57,14 @@ Technical numbers are settings, not code. The page part is js/technical.js.
 - The shape (height, width, angle and so on) is saved as "shape". PRESETS in shape.h and SPEC in js/shape.js have the same numbers for 10 ft and 6 ft, and both work out the built-in LED counts from them the same way. match.js checks that they agree, also on a made-up shape.
 - Strip type, color order, white, skipped LEDs and power limit live in WLED's own LED settings. lines.h writes them there and reads them back.
 - A counted section keeps its number of LEDs when the shape changes.
-- Not a setting yet, because nothing uses them: bulb type (dimmable or not) and the sensor threshold.
+- Not a setting yet, because nothing uses it: bulb type (dimmable or not).
+- Two wires for three chips (chips.h): DS3231, LTR390, INA226. Each chip has its own file and is found by its address. A new chip: one file with a find function, and a call in findChips().
+- power_switch.h: the MOSFET is WLED's relay with our pin. holdData() stops the data before it.
 
 ## Tests, in nano-flash/menorah-tests (Linux, with Playwright)
 - t.cpp: the firmware by itself. g++ -std=gnu++17 -fsanitize=address,undefined -I. t.cpp -o /tmp/t && /tmp/t
-- inputs.cpp: timer, clock, sensor, power saving and box buttons, with made-up time and pins. Built like t.cpp.
+- inputs.cpp: timer, clock, sensor, power saving and box buttons, with made-up time, pins and chips. Built like t.cpp.
+- power_order.py: the order of MOSFET and data, with WLED's own code.
 - sim.cpp + dev.py: the real page against the firmware. g++ -std=gnu++17 -O1 -I. sim.cpp -o /tmp/host/sim, then python dev.py. Run it alone, it depends on timing.
 - match.cpp + match.js: every firmware effect against the page's own drawing code, LED by LED. g++ -std=gnu++17 -O1 -I. match.cpp -o /tmp/match && /tmp/match | node match.js. It gives the page's code the board's random numbers, so random effects match too.
 - ts.py: the preview. compare.py old.html new.html: proves two versions of the page look and act the same, for when code is only moved.
@@ -101,7 +104,8 @@ Aharon's prototype will tell most of these.
 - Real LED counts of every section, both sizes. Now they are estimates from the drawing at 60 LEDs a meter.
 - Strip type and voltage, and the color order that worked in the first strip test.
 - Which end of each strip gets data. Assumed: the flame end for branches and top, the bottom for the 10 ft main stem.
-- The type of clock chip. clock.h knows DS3231, DS1307 and PCF8563 and finds them by itself, not tried with a real one. Any other kind has to be added.
+- What is printed on the resistor of the INA226 board (R002 is assumed), the supply voltage and the most amps.
+- What the menorah should do with volts and amps: only show them, warn, or dim.
 - The sunset threshold from the logger. Without it, sunset, eco and dimmer do nothing.
 - Are the box button lights on when the pin is high? Assumed yes.
 - Does the remote send anything while a button is held? Hold the moon for 5 seconds and look in the log.
@@ -116,7 +120,8 @@ Aharon's prototype will tell most of these.
 - After Connect to Wi-Fi: does the remote still work, since the menorah's own Wi-Fi moves to the router's channel then, and does it connect again by itself after unplugging?
 - The automatic update button. It is on the board since 0.5.1, the first release after that will show it. The notice about it on the homepage comes with 0.5.2, so it shows from the release after that.
 - Dec 30, 9:40 PM: every effect fell back to Solid on the board, right around the first one-press update to 0.5.2. Cause in the code: when an update breaks off, WLED throws its segment away and does not start again, and our loop stayed stopped until the plug was pulled. Fixed on next, with a test. The update broke off because Aharon left the page: the bar was full at once and the page said it was starting again while it was still sending. The new update screen is on next.
-- By date: the clock chip, and whether it lights at the right moment.
+- The three chips and the MOSFET, all of it only with made-up ones so far.
+- By date: whether it lights at the right moment.
 - The new update screen: does the bar move with what the board writes (GET /updating)?
 - Flashing over Wi-Fi (air).
 - How many pictures a second the board makes. Fireworks first, then Growing tree.

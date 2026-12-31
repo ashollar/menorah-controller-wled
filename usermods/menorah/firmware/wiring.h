@@ -21,14 +21,14 @@ struct Adjust {
   bool operator==(const Adjust& b) const { return shift == b.shift && more == b.more && flip == b.flip && counted == b.counted && otherBulb == b.otherBulb; }
 };
 
-// Pins in the homepage's order: nights 1-8, stem, top, sunset sensor, 4 buttons, 2 button lights (blue and green), clock chip (2), size switch. -1 = not used.
-enum Part : uint8_t { PIN_SENSOR = 10, PIN_BUTTONS = 11, PIN_BUTTON_LIGHTS = 15, PIN_CLOCK = 17, PIN_SIZE_SWITCH = 19 };
+// Pins in the homepage's order: nights 1-8, stem, top, the power switch (it was the sunset sensor, now one of the chips), 4 buttons, 2 button lights (blue and green), the chips' data and clock (chips.h), size switch. -1 = not used.
+enum Part : uint8_t { PIN_POWER = 10, PIN_BUTTONS = 11, PIN_BUTTON_LIGHTS = 15, PIN_CLOCK = 17, PIN_SIZE_SWITCH = 19 };
 #ifdef CONFIG_IDF_TARGET_ESP32S3
 static const char BOARD[] = "nano";
 static const int8_t FACTORY_PINS[PARTS] = {5,6,7,8,9,10,17,18,21,38, 1, 2,3,4,13, 47,48, 11,12, 14};
 #else
 static const char BOARD[] = "esp32";
-static const int8_t FACTORY_PINS[PARTS] = {16,17,18,19,23,25,26,27,13,14, 36, 33,34,35,39, 4,5, 21,22, 32};
+static const int8_t FACTORY_PINS[PARTS] = {16,17,18,19,23,25,26,27,13,14, 2, 33,34,35,39, 4,5, 21,22, 32};
 #endif
 
 static int sectionOf(const Model& m, int line) { return m.sections == 10 && line == 9 ? 9 : m.s[line].arm; }

@@ -23,13 +23,13 @@ Shamash is on whenever any other bulb is on. Night 1 is at the far right, seen f
 
 ### Night moves on at sunset
 
-**Decided** · In firmware · Waits on: UV sensor, threshold from the logger
+**Decided** · In firmware · Waits on: The LTR390 outside, to find the threshold
 
-UV sensor sees day turn to night and adds one night, always, also when someone set the night by hand that day (Aharon, Dec 30). The timer does the same. Blue light on the box is solid in this mode. The code is written Dec 30, but it stays off until we have the threshold from the logger.
+UV sensor sees day turn to night and adds one night, always, also when someone set the night by hand that day (Aharon, Dec 30). The timer does the same. Blue light on the box is solid in this mode. It stays off until a threshold is set, on the Advanced page under Sensors: type it, or press Use the UV of right now at the moment that should count as sunset. UV because street lights and the menorah itself give almost none.
 
 **Right when:** Right for 7 days outdoors, cloudy days included.
 
-**In the code:** `firmware/sensor.h`. The threshold is `sunLevel` in `shared.h`, set with POST /menorah `sl=mV`. Without it, "At sunset", eco and dimmer do nothing. The 10 minutes and the 1.2 in `sensor.h` are guesses.
+**In the code:** `firmware/sensor.h`. The chip is an LTR390 on the two shared wires, see Sensors on two wires. The threshold is `sunLevel` in `shared.h`, set with POST /menorah `sl`, in the chip's own UV counts. Without it, "At sunset", eco and dimmer do nothing. The 10 minutes and the 1.2 in `sensor.h` are guesses.
 
 ### 24-hour timer
 
@@ -69,7 +69,7 @@ Lights stay on by day, unless eco mode is on.
 
 **Decided** · In firmware, but not the clock chip · Waits on: Next flash, clock chip
 
-Night, mode, delay, effect, colors and brightness are saved. Speed and intensity are not: every effect starts at its own default. Keeps the clock chip and coin battery from the regular box, so it knows how long it was off and the night stays right. The clock chip is in the firmware since Dec 30, not tried yet. Without one, the 24-hour timer goes on where it was once a phone opens the homepage.
+Night, mode, delay, effect, colors and brightness are saved. Speed and intensity are not: every effect starts at its own default. Keeps the clock chip and coin battery from the regular box, so it knows how long it was off and the night stays right. The clock chip is a DS3231 (Aharon, Dec 31), in the firmware since Dec 30, not tried yet. Without one, the 24-hour timer goes on where it was once a phone opens the homepage.
 
 **Right when:** Pull the plug 20 times, and once overnight. Right every time.
 
@@ -651,11 +651,31 @@ On the Advanced page, with a second screen to confirm. Same as holding green and
 
 **Right when:** Unit starts like new, still lines up, and a phone and remote still connect.
 
+### Sensors on two wires
+
+**Decided** · In firmware on next · Waits on: The chips on the prototype
+
+The clock chip, the UV sensor and the power meter share two pins, A4 (SDA) and A5 (SCL) (Aharon, Dec 31): DS3231, LTR390 and an INA226 board for 20 A. A card on the Advanced page shows which ones answer and what they measure: UV and lux, volts, amps, watts, and the most amps since it was plugged in. The power meter only shows. What it should do when something is wrong isn't decided.
+
+**Right when:** All three show up after connecting them, the volts match a multimeter, and pulling one out doesn't disturb the lights.
+
+**In the code:** `firmware/chips.h` has the two wires, `clock.h`, `sensor.h` and `power_meter.h` have one chip each. A chip that stops answering is looked for again every minute. The power meter has to know the resistor on its board, 2 milliohms unless changed. Check what is printed on it.
+
+### Power switch for the strips
+
+**Decided** · In firmware on next · Waits on: The MOSFET on the prototype
+
+A MOSFET cuts the strips' power while the lights are off (Aharon, Dec 31). Power up: MOSFET on, 50 ms, then the data. Power down: the data stops first, 0.1 seconds later the MOSFET goes off. High = on. Pin A0, which was the sunset sensor's. The gate needs a resistor to ground, so it stays off until the menorah has started.
+
+**Right when:** No flash when it goes on or off, and the strips draw nothing while off.
+
+**In the code:** `firmware/power_switch.h`. WLED's own relay does the switching, we make sure that the data is quiet before it. `power_order.py` checks the order.
+
 ### Editable pinout
 
 **Decided** · In firmware · Waits on: Next flash, final board and wiring
 
-On the Advanced page. Set the pin for each of 19 connections: 10 data lines, sunset sensor, 4 buttons, 2 button lights (blue and green), clock chip (2). Fixed Dec 30: the Brightness light and Night light that don't exist are out, so D0, D1 and A7 on the Nano are free. Only pins that can do the job are offered. Picking a taken pin swaps the two parts. The lights start again on the new pins by themselves. Factory pins button. Pin list for the Arduino Nano ESP32 and the regular ESP32. Only the 10 data lines are used so far, the other pins are just saved. A data line that can't start is named on the page.
+On the Advanced page. Set the pin for each of 20 connections: 10 data lines, the power switch (MOSFET), 4 buttons, 2 button lights (blue and green), the two shared wires of the chips, size switch. Fixed Dec 30: the Brightness light and Night light that don't exist are out, so D0 and D1 on the Nano are free. Only pins that can do the job are offered. Picking a taken pin swaps the two parts. The lights start again on the new pins by themselves. Factory pins button. Pin list for the Arduino Nano ESP32 and the regular ESP32. Only the 10 data lines are used so far, the other pins are just saved. A data line that can't start is named on the page.
 
 **Right when:** Move one branch to another pin and it works after the restart. Wrong pins never lock you out of the page. Factory pins brings everything back.
 
@@ -709,7 +729,7 @@ Board: pins.
 
 Impossible values are refused by the page and by the menorah. Back to preset fills in the 10 ft or 6 ft numbers. A counted section keeps its LEDs when the shape changes.
 
-Not in yet, because nothing uses them: bulb type and sensor threshold. A strip chip that WLED doesn't support still needs new firmware.
+Not in yet, because nothing uses it: bulb type. A strip chip that WLED doesn't support still needs new firmware.
 
 The page needs a 9-digit code, see Code for factory settings.
 

@@ -29,7 +29,10 @@
 #include "firmware/wiring.h"
 #include "firmware/shared.h"    // everything the parts share
 #include "firmware/requests.h"  // what the inputs ask for
+#include "firmware/chips.h"     // the two wires that the clock, UV sensor and power meter share
 #include "firmware/clock.h"
+#include "firmware/power_meter.h"
+#include "firmware/power_switch.h" // the MOSFET
 #include "firmware/chanukah.h"  // made from docs/chanukah-dates.csv by make_page.py
 #include "firmware/calendar.h"  // input: by date
 #include "firmware/timer.h"     // input: every 24 hours
@@ -59,7 +62,7 @@ class MenorahUsermod : public Usermod {
 public:
   void setup() override {
     if (!shared.mineCount) startMine();
-    startClock();
+    findChips();
     shared.timerSince = millis();
     buildMap(strip.getLengthTotal());
     shared.rebuild = false;
@@ -102,6 +105,8 @@ public:
 
   void loop() override {
     if (shared.updating) return;
+    usePowerSwitch();
+    holdData();
     runHomeWifi();
     callOut();
     showWelcomePage = false; // skip WLED's first-start page
@@ -122,10 +127,12 @@ public:
     }
     if (!toolOn()) { shared.oneStrip = shared.size == ONE_BRANCH || bench(); shared.bulbFirst = shared.size == ONE_BRANCH; checkLines(); }
     if (!shared.rebuild) runTool(); // not on an old map
+    findChips();
     runClock();
     runTimer();
     runCalendar();
     runSensor();
+    runMeter();
     if (!toolOn()) runSaving();
     if (!toolOn()) runDemo();
     for (int step; (step = nextStep()) >= 0;) if (!toolOn() || byItself(step)) carryOut(step); // while counting, presses only show in the log
@@ -142,7 +149,11 @@ public:
   void handleOverlayDraw() override { if (toolOn()) drawTool(); else drawBulbs(); }
 
   void addToConfig(JsonObject& root) override { saveSettings(root); }
-  bool readFromConfig(JsonObject& root) override { return loadSettings(root); }
+  bool readFromConfig(JsonObject& root) override {
+    const bool ok = loadSettings(root);
+    usePowerSwitch(); // now, so that it is WLED's before the strips start
+    return ok;
+  }
 };
 
 static MenorahUsermod menorah;

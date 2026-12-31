@@ -45,7 +45,8 @@ struct Shared {
   Until    flash;                     // all the lights flash 5 times: a hard reset from the box
   uint8_t  saving = NO_SAVING;
   bool     dark = false;              // it is night outside, says the sensor
-  uint16_t sunLevel = 0;              // mV from the sensor, below it is night. 0 = no sensor
+  uint16_t sunLevel = 0;              // below this much UV it is night. 0 = not set
+  uint16_t shunt = 20;                // the resistor on the power meter, in tenths of a milliohm
 
   // the theme. Its first two colors are WLED's own color 1 and 2 (A and B)
   uint32_t moreColors[4] = {};        // colors 3-6

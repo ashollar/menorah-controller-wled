@@ -44,6 +44,7 @@ struct Change {
   int8_t   on = -1, level = -1, night = -1, smooth = -1; // -1 = leave it as it is
   int8_t   nightMode = -1, delay = -1, saving = -1, lockRemotes = -1, lockBox = -1;
   int32_t  sunLevel = -1;
+  int32_t  shunt = -1;
   bool     hasLightAt = false;
   uint16_t lightAt[3];
   int8_t   demo = -1;

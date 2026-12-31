@@ -87,6 +87,8 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
 .nav{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:start;padding:12px 16px;border-radius:16px}.nav small{display:block;color:var(--soft);font-weight:400;font-size:15px}.nav::after{content:"";width:9px;height:9px;border:solid;border-width:2.5px 2.5px 0 0;transform:rotate(45deg);flex:none}
 [hidden]{display:none!important}
 #pl{display:grid;gap:8px}#pl h4{margin:10px 0 0;font-size:15px;color:var(--soft)}#pl label{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:12px;align-items:center}.sel{font:inherit;color:var(--ink);background:var(--key);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:6px 10px}#pl select{font:inherit;color:var(--ink);background:var(--key);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:6px 10px;width:100%}#pl .ch select{border-color:var(--sun)}
+#nl2{display:grid;gap:12px}.cp{display:grid;grid-template-columns:14px minmax(0,1fr);gap:12px;align-items:center}.cp b{width:12px;height:12px;border-radius:50%;background:var(--line)}.cp .yes{background:#3ddc84}.cp span{font-weight:650}.cp small{display:block;font-size:14px;font-weight:400;color:var(--soft);font-variant-numeric:tabular-nums}
+.cq{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:12px;align-items:center}.cq input{font:inherit;color:var(--ink);background:var(--key);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:6px 10px;width:100%}
 #tl{display:grid;gap:8px}#tl h4{margin:10px 0 0;font-size:15px;color:var(--soft)}#tl label{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:12px;align-items:center}#tl :is(input,select){font:inherit;color:var(--ink);background:var(--key);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:6px 10px;width:100%}#tl .ch :is(input,select){border-color:var(--sun)}#tl .bl{display:flex;flex-wrap:wrap;gap:8px}
 #tb{position:absolute;z-index:1;top:10px;inset-inline-end:10px;display:flex;flex-direction:column-reverse;gap:8px;align-items:flex-end}#tb>button{min-width:44px;background:#16284fcc}#lb{padding:0 10px;font-size:15px;font-weight:700}#gear{padding:0;display:grid;place-items:center}
 #lm{position:absolute;top:0;inset-inline-end:calc(100% + 8px);display:grid;gap:4px;padding:6px;background:#0a1836;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 22px #000b}#lm button{min-width:112px;text-align:start}
@@ -180,9 +182,12 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
     <div class="row"><b>Strip color order</b><select id="co" class="sel" aria-label="Strip color order"></select></div><p class="soft">If red, green and blue come out wrong in the self-test, try the others until they match.</p></div>
   <div class="card"><h3>Technical settings</h3><p>The measures and limits everything else is worked out from. The size button fills them in. Sections you counted keep their number of LEDs.</p><div id="tl"></div><p id="te" role="status" hidden></p>
     <div class="row"><button class="go" id="tg">Save</button><button id="tu">Undo changes</button><button id="tp">Back to preset</button></div></div>
+  <div class="card"><h3>Sensors</h3><p>Three small chips share two wires. They are looked for when the menorah starts, so unplug it before you connect one.</p><div id="nl2"></div>
+    <label class="cq"><span>Night starts below this UV, 0 = off</span><input id="nv" type="text" inputmode="numeric" autocomplete="off"></label><div class="row"><button id="nw">Use the UV of right now</button></div><p class="soft" id="nst" role="status"></p>
+    <label class="cq"><span>Resistor on the power meter, milliohms. R002 = 2</span><input id="nr" type="text" inputmode="decimal" autocomplete="off"></label></div>
   <div class="card"><h3>Pinout</h3><p>Which pin on the controller each part is wired to. Pick a pin that's already taken and the two parts swap.</p>
     <div class="row pre" id="bds" role="group" aria-label="Controller board"></div>
-    <p class="soft" id="pn1" hidden>The LED data lines, the buttons, their lights and the size switch are used now. The sensor and clock chip pins are saved for a later update.</p><div id="pl"></div><p class="soft" id="pf"></p><p id="pm" role="status" hidden></p>
+    <p class="soft" id="pn1">The clock chip, the UV sensor and the power meter share the same two pins.</p><div id="pl"></div><p class="soft" id="pf"></p><p id="pm" role="status" hidden></p>
     <div class="row"><button class="go" id="pg">Save pins</button><button id="pu">Undo changes</button><button id="pd">Factory pins</button></div></div>
   <div class="card"><h3>Export setup</h3><p>Downloads this menorah's setup as a file: size, measures, LED counts, calibration, strips and pins. Use it to make this the preset for new menorahs. Save your changes first.</p><p class="soft">Effects, colors, nights and remotes are not in it. If nothing downloads, open 4.3.2.1 in your normal browser.</p><button id="ex" style="justify-self:start">Download setup file</button></div>
   <div class="card"><h3>Hard reset</h3><p>Erases everything on this menorah and starts it like new. Try this last, if nothing else fixes the problem.</p><p class="soft">Holding the green and blue buttons on the box for 10 seconds does the same thing.</p><button id="hb" style="justify-self:start">Hard reset</button></div>
@@ -343,7 +348,6 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Pinout","חיבורי פינים","引脚分配"],
 ["Which pin on the controller each part is wired to. Pick a pin that's already taken and the two parts swap.","לאיזה פין בבקר מחובר כל חלק. בחירה בפין תפוס מחליפה בין שני החלקים.","每个部件接在控制器的哪个引脚。若选择已占用的引脚，两个部件会互换。"],
 ["Controller board","לוח הבקר","控制器主板"],
-["The LED data lines, the buttons, their lights and the size switch are used now. The sensor and clock chip pins are saved for a later update.","קווי הנתונים של הלדים, הכפתורים, האורות שלהם ומתג הגודל בשימוש. הפינים של החיישן ושבב השעון שמורים לעדכון הבא.","LED 数据线、按钮、按钮灯和尺寸开关已在使用。传感器和时钟芯片的引脚留待以后的更新使用。"],
 ["Save pins","שמירת הפינים","保存引脚"],
 ["Undo changes","ביטול השינויים","撤销更改"],
 ["Factory pins","פינים של היצרן","出厂引脚"],
@@ -683,20 +687,41 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["WS2811, old slow kind","WS2811, הסוג הישן והאיטי","WS2811，旧款低速"],
 ["Only if the strip stays dark or flickers as WS2811, 12V.","רק אם הפס נשאר כבוי או מהבהב במצב WS2811, 12V.","仅当选择 WS2811，12V 时灯带不亮或闪烁才使用。"],
 ["SK6812 or WS2814, with white","SK6812 או WS2814, עם לבן","SK6812 或 WS2814，带白光"],
-["Sunset sensor","חיישן שקיעה","日落传感器"],
 ["Blue button","כפתור כחול","蓝色按钮"],
 ["Green button","כפתור ירוק","绿色按钮"],
 ["Brightness button","כפתור בהירות","亮度按钮"],
 ["Night button","כפתור לילה","夜数按钮"],
 ["Blue light","אור כחול","蓝灯"],
 ["Green light","אור ירוק","绿灯"],
-["Clock chip SDA","שבב שעון SDA","时钟芯片 SDA"],
-["Clock chip SCL","שבב שעון SCL","时钟芯片 SCL"],
 ["LED data lines","קווי נתונים ללדים","LED 数据线"],
 ["Box buttons","כפתורי הקופסה","控制盒按钮"],
 ["Button lights","אורות הכפתורים","按钮灯"],
 ["Size switch","מתג גודל","尺寸开关"],
 ["The size switch in the box decides this when the menorah starts: open is 10 ft, closed is 6 ft. To pick the size here instead, set the Size switch pin below to Not used.","מתג הגודל שבקופסה קובע את זה כשהחנוכייה נדלקת: פתוח = 10 רגל, סגור = 6 רגל. כדי לבחור כאן, הגדירו למטה את הפין של מתג הגודל כלא בשימוש.","启动时由盒内的尺寸开关决定：断开为 10 英尺，闭合为 6 英尺。若要在此选择，请把下方尺寸开关的引脚设为“未使用”。"],
+["Sensors","חיישנים","传感器"],
+["Three small chips share two wires. They are looked for when the menorah starts, so unplug it before you connect one.","שלושה שבבים קטנים חולקים שני חוטים. החנוכייה מחפשת אותם כשהיא נדלקת, לכן נתקו אותה מהחשמל לפני שמחברים שבב.","三个小芯片共用两根线。烛台启动时会查找它们，所以连接前请先拔掉电源。"],
+["Not found","לא נמצא","未找到"],
+["Only on the menorah itself","רק בחנוכייה עצמה","仅在烛台上可用"],
+["Works","פועל","正常"],
+["Found, but it lost the time. Check its battery.","נמצא, אבל השעה אבדה. בדקו את הסוללה שלו.","已找到，但时间丢失。请检查电池。"],
+["UV sensor","חיישן UV","紫外线传感器"],
+["UV {0}, light {1} lux","UV {0}, אור {1} לוקס","紫外线 {0}，光照 {1} 勒克斯"],
+["Power meter","מד חשמל","功率计"],
+["{0} V, {1} A, {2} W. Most so far: {3} A","{0} וולט, {1} אמפר, {2} ואט. הכי הרבה עד עכשיו: {3} אמפר","{0} V，{1} A，{2} W。目前最高：{3} A"],
+["Night starts below this UV, 0 = off","הלילה מתחיל מתחת ל-UV הזה, 0 = כבוי","紫外线低于此值即为夜晚，0 = 关闭"],
+["Use the UV of right now","להשתמש ב-UV של עכשיו","使用当前紫外线值"],
+["Now it counts as night.","עכשיו זה נחשב לילה.","现在算作夜晚。"],
+["Now it counts as day.","עכשיו זה נחשב יום.","现在算作白天。"],
+["Not set yet, so At sunset and saving power don't do anything.","עדיין לא נקבע, לכן \"בשקיעה\" וחיסכון בחשמל לא עושים דבר.","尚未设置，因此“日落时”和省电功能不起作用。"],
+["Resistor on the power meter, milliohms. R002 = 2","הנגד של מד החשמל, במיליאוהם. R002 = 2","功率计上的电阻，毫欧。R002 = 2"],
+["That number is not possible here","המספר הזה לא אפשרי כאן","此处不能使用该数值"],
+["Night starts below UV {0}","הלילה מתחיל מתחת ל-UV {0}","紫外线低于 {0} 时为夜晚"],
+["The clock chip, the UV sensor and the power meter share the same two pins.","שבב השעון, חיישן ה-UV ומד החשמל חולקים את אותם שני פינים.","时钟芯片、紫外线传感器和功率计共用两个引脚。"],
+["Clock chip, UV sensor and power meter","שבב שעון, חיישן UV ומד חשמל","时钟芯片、紫外线传感器和功率计"],
+["Data (SDA)","נתונים (SDA)","数据 (SDA)"],
+["Clock (SCL)","שעון (SCL)","时钟 (SCL)"],
+["Power switch","מתג חשמל","电源开关"],
+["Power switch (MOSFET)","מתג חשמל (MOSFET)","电源开关 (MOSFET)"],
 ["Clock chip","שבב שעון","时钟芯片"],
 ["Regular ESP32","ESP32 רגיל","普通 ESP32"],
 ["More than one menorah nearby? Pair each one with its own remote, so a remote only changes its own menorah.","יש יותר מחנוכייה אחת בסביבה? צמדו לכל אחת שלט משלה, כך שכל שלט ישנה רק את החנוכייה שלו.","附近不止一座烛台？请为每座烛台配对各自的遥控器，这样每个遥控器只控制自己的烛台。"],
@@ -1356,7 +1381,7 @@ const MOVED={rup:'supb',rainbow:'supb',arrows:'aup',rring:'coutb',spinrays:'rray
 const DEV=0;
 const CKEY='bol-cut';let cut=new Set(DEV?FX.filter(f=>!DEV.includes(f.no)).map(f=>f.id):[]);if(!DEV)try{cut=new Set((JSON.parse(localStorage.getItem(CKEY))||[]).filter(i=>by[i]))}catch(e){}
 const begin=()=>{const L=START.filter(i=>!cut.has(i));return L.length?L:[FX.find(f=>!cut.has(f.id)).id]};
-const KEY='bol-home-2',DEF=()=>({on:1,night:5,mode:'sun',delay:0,light:[1050,960,1095],eco:'off',bri:5,fx:'rise',mine:begin(),own:[],sel:TWO.id,live:TWO_START,two:TWO_START,twoV:1,sm:0,tune:{},ft:10,board:'nano',pins:{},co:0,st:0,shape:null,white:0,skip:0,limit:5000,lock:0,lockR:0,lockB:0,pair:[]});
+const KEY='bol-home-2',DEF=()=>({on:1,night:5,mode:'sun',delay:0,light:[1050,960,1095],sun:0,shunt:20,eco:'off',bri:5,fx:'rise',mine:begin(),own:[],sel:TWO.id,live:TWO_START,two:TWO_START,twoV:1,sm:0,tune:{},ft:10,board:'nano',pins:{},co:0,st:0,shape:null,white:0,skip:0,limit:5000,lock:0,lockR:0,lockB:0,pair:[]});
 Object.assign(S,DEF());try{let o=JSON.parse(localStorage.getItem(KEY));if(o&&!o.twoV){const L=[o.two,o.live].map(c=>c&&c.map(hex).join());if(!o.two||L[0]==='#0028ff,#ffffff')o.two=TWO_START;if(L[1]==='#0028ff,#ffffff'){o.live=TWO_START;o.sel=TWO.id}o.twoV=1} /* blue and white was the start before */if(o&&!('live' in o)){o.own=(o.cs||[]).filter(c=>c.id[0]==='u'&&c.c).map(c=>({...c,c:c.c[1]?c.c:[c.c[0],[0,0,0]]}));delete o.cs;delete o.sel;delete o.sh}
   if(o){Object.assign(S,o);S.mine=[...new Set(S.mine.map(i=>MOVED[i]||i))].filter(i=>by[i]&&!cut.has(i));S.fx=MOVED[S.fx]||S.fx;if(!S.mine.length)S.mine=begin();if(!by[S.fx]||cut.has(S.fx))S.fx=S.mine[0]}}catch(e){}
 if(!S.live){const q=CS.find(c=>c.id==='Full color');S.live=q.c.map(c=>[...c]);S.sm=1;S.sel=q.id} /* saved before Rainbow was a theme like the others */
@@ -1485,7 +1510,7 @@ const demoStart=(fav=false)=>{if(demo&&!!demo.fav===fav)return;if(fav&&!favs().l
 /* Settings: when the night moves on, delay, saving power */
 /* same rules as the buttons on the box: the delay is for this run only, and changing the mode clears it */
 function setup(){
-  pairUi();lockUi();verUi();homeUi();
+  pairUi();lockUi();verUi();homeUi();chipUi();
   const m=S.mode,d=S.delay;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));document.querySelectorAll('[data-e]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.e===S.eco));
   const by=m==='off'||m==='date';dateUi();$('dl').hidden=by;$('dl').style.display=by?'none':'';$('dm').disabled=!d;$('dp').disabled=d>7;$('dv').textContent=m==='sun'?d===1?tr('1 sunset'):_`${d} sunsets`:d===1?tr('1 hour'):_`${d} hours`;
   $('dt').textContent=m==='date'?tr('Knows by itself which night of Chanukah it is, and lights it at the time you set. The lights go on too, if they were off. After the eighth night everything stays on for a month.'):m==='off'?tr('The night changes only when someone presses the moon button.'):m==='sun'?(d>1?_`Skips the next ${d} sunsets, then adds a night at each one. Good for setting up early.`:d?tr('Skips the next sunset, then adds a night at each one. Good for setting up early.'):tr('Adds a night at every sunset.')):d?_`Waits ${24+d} hours the first time, then 24 hours each time.`:tr('Adds a night every 24 hours, counting from when you turn this on.');
@@ -1523,7 +1548,7 @@ $('prl').onclick=e=>{const a=e.target.dataset.un;if(a)pairSet(S.pair.filter(v=>v
 const LOST="Lost the menorah. Check that you're on its Wi-Fi";let link=null,dev=null,raw='',busy=false,quiet=0,miss=0,met=false;
 /* the menorah's numbers for when the night moves on, and for saving power */
 const MODES=['off','sun','24','date'],SAVES=['off','eco','dim'];
-const want=()=>{const[sx,ix]=tune(S.fx),d=dev||{};return{on:S.on?1:0,bri:S.bri,night:S.night,fx:by[S.fx].no,sx,ix,sm:S.sm?1:0,dm:demo?dev?.dm||1:0,df:demo?.fav?1:0,md:MODES.indexOf(S.mode),dl:S.delay,tl:S.light.join(),ec:SAVES.indexOf(S.eco),lr:S.lockR?1:0,lb:S.lockB?1:0,c:S.live.map(c=>hex(c).slice(1)).join(),mine:S.mine.map(i=>by[i].no).join(),ft:S.ft,cal:calText(S.cal,S.cnt),pins:pinWas().map(v=>v??-1).join(),co:S.co,st:S.st,sh:shapeNow().join(),wh:S.white,sp:S.skip,mx:S.limit,pair:S.pair.join()}};
+const want=()=>{const[sx,ix]=tune(S.fx),d=dev||{};return{on:S.on?1:0,bri:S.bri,night:S.night,fx:by[S.fx].no,sx,ix,sm:S.sm?1:0,dm:demo?dev?.dm||1:0,df:demo?.fav?1:0,md:MODES.indexOf(S.mode),dl:S.delay,tl:S.light.join(),sl:S.sun,sr:S.shunt,ec:SAVES.indexOf(S.eco),lr:S.lockR?1:0,lb:S.lockB?1:0,c:S.live.map(c=>hex(c).slice(1)).join(),mine:S.mine.map(i=>by[i].no).join(),ft:S.ft,cal:calText(S.cal,S.cnt),pins:pinWas().map(v=>v??-1).join(),co:S.co,st:S.st,sh:shapeNow().join(),wh:S.white,sp:S.skip,mx:S.limit,pair:S.pair.join()}};
 /* calibration as text, only sections with something set: section:shift:LEDs more or fewer:flipped:counted, and :1 for the other bulb */
 const calText=(v,c)=>SEC.map((q,i)=>{const[o=0,d=0,f=0,b=0]=v?.[i]||[];return[i,+o,+d,+f,c?.[i]?1:0,...(b?[1]:[])]}).filter(a=>a.slice(1).some(Boolean)).map(a=>a.join(':')).join();
 let board='',badL=0,badW=0,sizeSw=0;const takeSetup=s=>{S.board=board;S.co=s.co;S.st=s.st;S.white=s.wh;S.skip=s.sp;S.limit=s.mx;if(S.ft!==s.ft){S.ft=s.ft;T=0;warm=false}{const L=s.sh.split(',').map(Number);S.shape=L.join()===shapeList(SPEC[S.ft]).join()?null:L}useModel();delete S.cal;delete S.cnt;if(s.cal){S.cal=fresh();S.cnt={};for(const v of s.cal.split(',')){const[i,o,d,f,c,b=0]=v.split(':').map(Number);S.cal[i]=[o,d,f,b];if(c)S.cnt[i]=1}}
@@ -1532,7 +1557,7 @@ const ask=async(o,to='/menorah')=>{const a=new AbortController(),t=setTimeout(()
 const send=async()=>{if(!DEV||!dev||busy)return;const w=want(),d={};for(const k in w)if(w[k]!==dev[k])d[k]=w[k];if('dm'in d)d.df=w.df;else delete d.df;if('fx'in d){delete d.sx;delete d.ix;if(S.tune[S.fx]){d.sx=w.sx;d.ix=w.ix}}if(!Object.keys(d).length)return;
   dev=w;busy=true;try{await ask({method:'POST',body:new URLSearchParams(d)})}catch(e){dev=null}raw='';quiet=performance.now()+250;busy=false;send()};
 const take=s=>{const no=n=>FX.find(f=>f.no===n&&!cut.has(f.id)),f=no(s.fx);demo=s.dm?{i:s.dm-1,list:FX.filter(f=>!cut.has(f.id)),fav:!!s.df}:null;
-  if(f){if(S.fx!==f.id){S.fx=f.id;T=0;warm=false}S.tune={[f.id]:[s.sx,s.ix]}}S.on=s.on;S.bri=s.bri;S.night=s.night;S.mode=MODES[s.md];S.delay=s.dl;S.light=s.tl.split(',').map(Number);S.eco=SAVES[s.ec];S.lockR=s.lr;S.lockB=s.lb;
+  if(f){if(S.fx!==f.id){S.fx=f.id;T=0;warm=false}S.tune={[f.id]:[s.sx,s.ix]}}S.on=s.on;S.bri=s.bri;S.night=s.night;S.mode=MODES[s.md];S.delay=s.dl;S.light=s.tl.split(',').map(Number);S.sun=s.sl;S.shunt=s.sr;S.eco=SAVES[s.ec];S.lockR=s.lr;S.lockB=s.lb;
   S.live=s.c.split(',').map(h=>un('#'+h));S.sm=s.sm;const L=s.mine.split(',').map(n=>+n===136?'demo':+n===139?'favs':no(+n)?.id).filter(Boolean);if(L.length)S.mine=L;if(demo?.fav){demo.list=favs();demo.i=Math.max(0,demo.list.indexOf(S.fx))}if(!met)logW=null;takeSetup(s);
   const m=t=>t&&t.c.map(hex).join()===S.live.map(hex).join()&&(t.s||0)===S.sm,A=schemesAll();S.sel=(A.find(t=>t.id===S.sel&&m(t))||A.find(m))?.id||'';if(!S.sel&&(!demo||demo.fav)){byHand();S.sm=s.sm}
   const P=s.pair?s.pair.split(','):[],was=S.pair,came=wait>0&&P.find(a=>!was.includes(a));S.pair=P;
@@ -1540,7 +1565,7 @@ const take=s=>{const no=n=>FX.find(f=>f.no===n&&!cut.has(f.id)),f=no(s.fx);demo=
 /* the menorah numbers every press it hears, from any remote. Fetch the ones this page hasn't seen, with how long ago each was */
 let seen=0,newest=0;const heard=async()=>{const q=JSON.parse(await ask({},'/log?after='+seen));seen=q.n;for(const[ago,code,from,raw]of q.p){const i=CODE.indexOf(code),k=REM[i],who=' · '+_`remote ${from.toUpperCase()}`;
   log('remote',k?`${tr(k[3]||k[0])}, ${tr(k[1])} · ${_`code ${code}`}${who}`:code<0?`${tr('Unknown message')} · ${raw}${who}`:`${tr('Unknown button')} · ${_`code ${code}`}${who}`,newest=Math.max(newest,Date.now()-ago));if(test&&ago<3000){if(code===18||code===19)testAt(test.i+(code===19?1:-1));else if(code===2){test=null;ui()}}}};
-const poll=async()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]')&&performance.now()>quiet){try{const j=JSON.parse(await ask()),lg=j.lg;delete j.lg;board=j.board;if(j.bad!==badL||j.sw!==sizeSw){badL=j.bad;sizeSw=j.sw;setTimeout(ui)}ver=j.ver;homeTake(j.wi,j.wn,j.wa);dateTake(j.ck,j.nw,j.nx,j.nc);autoSoon();for(const k of['wi','wn','wa','ck','nw','nx','nc','ver','board','bad','one','sw'])delete j[k];const t=JSON.stringify(j);miss=0;if(link!==true){link=true;raw='';ask({method:'POST',body:new URLSearchParams({tm:Math.floor(Date.now()/1000),tz:-new Date(new Date().getFullYear(),11,15).getTimezoneOffset()})}).catch(()=>{})} /* the phone sets the menorah's clock */
+const poll=async()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]')&&performance.now()>quiet){try{const j=JSON.parse(await ask()),lg=j.lg;delete j.lg;board=j.board;if(j.bad!==badL||j.sw!==sizeSw){badL=j.bad;sizeSw=j.sw;setTimeout(ui)}ver=j.ver;homeTake(j.wi,j.wn,j.wa);dateTake(j.ck,j.nw,j.nx,j.nc);chipTake({uv:j.uv,lx:j.lx,mv:j.mv,ma:j.ma,mm:j.mm});autoSoon();for(const k of['uv','lx','mv','ma','mm','wi','wn','wa','ck','nw','nx','nc','ver','board','bad','one','sw'])delete j[k];const t=JSON.stringify(j);miss=0;if(link!==true){link=true;raw='';ask({method:'POST',body:new URLSearchParams({tm:Math.floor(Date.now()/1000),tz:-new Date(new Date().getFullYear(),11,15).getTimezoneOffset()})}).catch(()=>{})} /* the phone sets the menorah's clock */
   if(!busy&&performance.now()>quiet&&t!==raw){const same=dev&&raw===''&&Object.entries(JSON.parse(t)).every(([k,v])=>dev[k]===v);raw=t;if(!same)take(j)}if(lg!==seen)await heard()}catch(e){if(++miss>2&&link!==false){link=false;dev=null;ui()}}
   for(const e of document.querySelectorAll('[data-lk]'))e.textContent=tr(link?'Connected to the menorah. Changes from the remote show here too.':"Not connected. Join the menorah's Wi-Fi, then come back to this page.")}setTimeout(poll,400)};
 /* on the controller: tell the menorah what to light, and repeat it every 2 seconds. If this page goes away, the menorah stops by itself after 10 */
@@ -1630,11 +1655,11 @@ const open=to=>{show(to);try{history.pushState({pg:to},'')}catch(e){}},backUp=()
 $('gear').onclick=$('so').onclick=()=>open('set');$('ao').onclick=()=>open('adv');for(const b of document.querySelectorAll('.bk'))b.onclick=backUp;
 addEventListener('popstate',e=>{if(upping){try{history.pushState({pg},'')}catch(e){}return} /* leaving would stop the update */for(const d of document.querySelectorAll('dialog[open]'))d.close();const to=e.state?.pg||'home',o=['home','set','adv'];show(to,o.indexOf(to)<o.indexOf(pg))});try{history.scrollRestoration='manual';if(history.state?.pg)history.replaceState(null,'')}catch(e){}
 /* Advanced: which pin each part is on */
-/* pinout. Parts: 0-7 = nights 1-8, 8 stem, 9 top, 10 sensor, 11-14 buttons, 15-16 button lights (only blue and green have one), 17-18 clock chip, 19 size switch. kind d = needs an output, i = input is enough, a = must be able to measure, on a pin that still works with Wi-Fi on */
-const PARTS=[...[1,2,3,4,5,6,7,8].map(n=>['Night '+n,'d']),['Stem','d'],['Top','d'],['Sunset sensor','a'],['Blue button','i'],['Green button','i'],['Brightness button','i'],['Night button','i'],['Blue light','d'],['Green light','d'],['Clock chip SDA','d'],['Clock chip SCL','d'],['Size switch','i']],
-PGROUP=[['LED data lines',[9,8,0,1,2,3,4,5,6,7]],['Sunset sensor',[10]],['Box buttons',[11,12,13,14]],['Button lights',[15,16]],['Clock chip',[17,18]],['Size switch',[19]]],
+/* pinout. Parts: 0-7 = nights 1-8, 8 stem, 9 top, 10 the MOSFET that cuts the strips' power while the lights are off, 11-14 buttons, 15-16 button lights (only blue and green have one), 17-18 the two wires of the small chips, 19 size switch. kind d = needs an output, i = input is enough, a = must be able to measure, on a pin that still works with Wi-Fi on */
+const PARTS=[...[1,2,3,4,5,6,7,8].map(n=>['Night '+n,'d']),['Stem','d'],['Top','d'],['Power switch (MOSFET)','d'],['Blue button','i'],['Green button','i'],['Brightness button','i'],['Night button','i'],['Blue light','d'],['Green light','d'],['Data (SDA)','d'],['Clock (SCL)','d'],['Size switch','i']],
+PGROUP=[['LED data lines',[9,8,0,1,2,3,4,5,6,7]],['Box buttons',[11,12,13,14]],['Button lights',[15,16]],['Clock chip, UV sensor and power meter',[17,18]],['Size switch',[19]],['Power switch',[10]]],
 BOARDS={nano:{n:'Arduino Nano ESP32',name:{44:'D0',43:'D1',5:'D2',6:'D3',7:'D4',8:'D5',9:'D6',10:'D7',17:'D8',18:'D9',21:'D10',38:'D11',47:'D12',48:'D13',1:'A0',2:'A1',3:'A2',4:'A3',11:'A4',12:'A5',13:'A6',14:'A7'},order:[44,43,5,6,7,8,9,10,17,18,21,38,47,48,1,2,3,4,11,12,13,14],a:[1,2,3,4,5,6,7,8,9,10],i:[],def:[5,6,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,11,12,14]},
-esp32:{n:'Regular ESP32',name:{},order:[2,4,5,13,14,15,16,17,18,19,21,22,23,25,26,27,32,33,34,35,36,39],a:[32,33,34,35,36,39],i:[34,35,36,39],def:[16,17,18,19,23,25,26,27,13,14,36,33,34,35,39,4,5,21,22,32]}};
+esp32:{n:'Regular ESP32',name:{},order:[2,4,5,13,14,15,16,17,18,19,21,22,23,25,26,27,32,33,34,35,36,39],a:[32,33,34,35,36,39],i:[34,35,36,39],def:[16,17,18,19,23,25,26,27,13,14,2,33,34,35,39,4,5,21,22,32]}};
 let pd=[];const pinWas=()=>S.pins[S.board]?.length===PARTS.length?S.pins[S.board]:BOARDS[S.board].def,pinNew=()=>{pd=[...pinWas()];$('pm').hidden=true;pinUi()},pinHas=k=>k!==9||E.G.top>0,
 pinOk=(k,g)=>{const b=BOARDS[S.board],t=PARTS[k][1];return g==null||(t==='a'?b.a.includes(g):t==='i'||!b.i.includes(g))},pinName=g=>{const n=BOARDS[S.board].name[g];return n?`${n} (GPIO ${g})`:'GPIO '+g},partName=k=>k<8?_`Night ${k+1}`:tr(PARTS[k][0]);let pmBad=false;const badSay=()=>{const L=secs().filter(i=>badL>>i&1).map(i=>SEC[i].n);return L.length>1?_`${L.join(', ')} could not start on those pins. Pick another.`:L.length?_`${L[0]} could not start on that pin. Pick another.`:''},pinSay=m=>{pmBad=!m&&!!badSay();m=m||badSay();$('pm').hidden=!m;$('pm').textContent=m};
 function pinUi(){const b=BOARDS[S.board],w=pinWas();for(const x of $('bds').children)x.setAttribute('aria-pressed',x.dataset.b===S.board);
@@ -1670,6 +1695,20 @@ const techPut=(v,bulbs)=>{const had=SEC.map((q,i)=>q.L.length?lenOf(i):0);S.whit
 const techKeep=()=>({shape:S.shape,white:S.white,skip:S.skip,limit:S.limit,cal:S.cal&&S.cal.map(v=>[...v]),cnt:S.cnt&&{...S.cnt}}),techBack=k=>{for(const q in k)if(k[q]===undefined)delete S[q];else S[q]=k[q];useModel();techNew();ui()};
 $('tg').onclick=()=>{const v=techRead();if(techBad(v))return techMark();const was=techKeep(),b={};for(const i of secs())if('b'+i in td)b[i]=td['b'+i];else b[i]=SEC[i].bulb;if(!E.G.top!==!v.top&&!('b4'in td))delete b[4];techPut(v,b);techNew();ui();toast(tr('Technical settings saved'),()=>techBack(was))};
 $('tu').onclick=techNew;$('tp').onclick=()=>{const was=techKeep();S.shape=null;S.white=S.skip=0;S.limit=5000;delete S.cal;delete S.cnt;useModel();techNew();ui();toast(_`Back to the ${MODELS[S.ft].n} preset`,()=>techBack(was))};
+/* Advanced: the three chips that share two wires, and what they measure right now */
+/* sense = from poll() in connection.js: uv = UV, lx = lux, mv, ma, mm = power now and the most so far. -1 = not there. S.sun = below this UV it is night, 0 = not set. S.shunt = the meter's resistor, tenths of a milliohm */
+let sense={uv:-1,lx:-1,mv:-1,ma:0,mm:0};
+const num1=(v,d=1)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const chipUi=()=>{const c=sense,no=DEV?tr('Not found'):tr('Only on the menorah itself'),row=(n,t,ok)=>`<div class="cp"><b class="${ok?'yes':''}"></b><span>${tr(n)}<small>${t}</small></span></div>`;
+  $('nl2').innerHTML=row('Clock chip',!DEV?no:clk.chip===2?tr('Works'):clk.chip?tr('Found, but it lost the time. Check its battery.'):no,DEV&&clk.chip===2)+
+    row('UV sensor',c.uv<0?no:_`UV ${num1(c.uv,0)}, light ${num1(c.lx,0)} lux`,c.uv>=0)+
+    row('Power meter',c.mv<0?no:_`${num1(c.mv/1000)} V, ${num1(c.ma/1000,2)} A, ${num1(c.mv*c.ma/1e6,0)} W. Most so far: ${num1(c.mm/1000,2)} A`,c.mv>=0);
+  for(const[id,v]of[['nv',S.sun],['nr',S.shunt/10]])if($(id)!==document.activeElement)$(id).value=v;$('nw').disabled=c.uv<1;$('nst').textContent=S.sun?(c.uv<0?'':c.uv<S.sun?tr('Now it counts as night.'):tr('Now it counts as day.')):tr("Not set yet, so At sunset and saving power don't do anything.")};
+const chipTake=c=>{const s=JSON.stringify(c);if(s!==JSON.stringify(sense)){sense=c;chipUi()}};
+/* what a field may hold. Wrong = the old number comes back */
+const chipSet=(id,k,max,by)=>$(id).onchange=()=>{const v=Math.round(+String($(id).value).replace(',','.')*by);if($(id).value.trim()!==''&&v>=(k==='sun'?0:1)&&v<=max)S[k]=v;else toast(tr('That number is not possible here'),null);$(id).blur();ui()};
+chipSet('nv','sun',60000,1);chipSet('nr','shunt',1000,10);
+$('nw').onclick=()=>{const was=S.sun;S.sun=Math.min(60000,sense.uv);ui();toast(_`Night starts below UV ${S.sun}`,()=>{S.sun=was;ui()})};
 /* Advanced: the 9-digit code that opens the page */
 /* only to make people think twice. The code is right here for anyone to read, and the menorah itself doesn't ask for it. To change it, change this line */
 const FACTORY_CODE='250836044'; /* 25 Kislev, 8 nights, 36 lights, 44 with the shamash */
@@ -1820,7 +1859,7 @@ addEventListener('pointerdown',e=>{if(!e.target.closest('#lb,#lm'))langMenu(fals
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;let last=0;if(still)T=2.4;
 const frame=n=>{const dt=Math.min(.05,(n-last)/1000||0);last=n;if(!still)T+=dt*rate(tune(S.fx)[0],S.fx);else T=2.4;if(test){test.t+=dt;if(test.t>=STEPS[test.i].s)testAt(test.i+1)}else if(demo&&S.on&&!DEV){demo.t+=dt*rate(tune(S.fx)[0],S.fx);demo.r+=dt;if(demo.t>=E.round(S.fx)){demo.t=0;if(!demo.fav||demo.r>=29.5)demoAt(demo.i+1)}}draw();requestAnimationFrame(frame)};
 const devText=()=>{if(DEV){$('hl').textContent=tr("tonight's number, speed, intensity, colors and brightness")}};
-if(DEV){for(const e of document.querySelectorAll('.pre'))e.hidden=true;$('rv').hidden=true;$('later').hidden=false;$('pn1').hidden=false;$('hw').hidden=$('prt').hidden=true;poll()}
+if(DEV){for(const e of document.querySelectorAll('.pre'))e.hidden=true;$('rv').hidden=true;$('later').hidden=false;$('hw').hidden=$('prt').hidden=true;poll()}
 if(DEV)$('lic').href='/license';
 /* ?demo at the end of the address: for people to play with, on the store. Without our own review tool and what only makes sense on a real menorah */
 if(!DEV&&/[?&]demo\b/.test(location.search)){$('rv').hidden=$('ao').hidden=$('ub').closest('.card').hidden=$('hwt').closest('.card').hidden=true;for(const e of document.querySelectorAll('[data-lk]'))e.hidden=true}

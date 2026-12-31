@@ -69,6 +69,8 @@ Paths start in `usermods/menorah`.
 | The box: presses, holds, button lights | `firmware/buttons.h` |
 | Night bulbs | `firmware/bulbs.h` |
 | Timer, sunset, saving power | `firmware/timer.h`, `sensor.h`, `saving.h` |
+| Clock chip, UV sensor, power meter | `firmware/chips.h`, `clock.h`, `sensor.h`, `power_meter.h` |
+| Cutting the strips' power | `firmware/power_switch.h` |
 | Sizes and measures | `PRESETS` in `firmware/shape.h` and `SPEC` in `page/js/shape.js`, always both |
 | Factory pins, strip types | `firmware/wiring.h`, and `page/js/pins.js`, `strip.js` |
 | The Wi-Fi pop-up | `firmware/portal.h` |
@@ -121,6 +123,7 @@ What a customer needs goes on Settings. Factory and technical things go on Advan
 ```bash
 g++ -std=gnu++17 -I. t.cpp -o /tmp/t && /tmp/t                               # the firmware
 g++ -std=gnu++17 -I. inputs.cpp -o /tmp/inputs && /tmp/inputs                # timer, sensor, box buttons, locks
+python3 power_order.py                                                       # MOSFET and data in the right order
 g++ -std=gnu++17 -O1 -I. match.cpp -o /tmp/match && /tmp/match | node match.js   # every effect, page against firmware
 mkdir -p /tmp/host && g++ -std=gnu++17 -O1 -I. sim.cpp -o /tmp/host/sim && python dev.py   # the real page on the firmware
 ```
@@ -135,10 +138,10 @@ Arduino Nano ESP32. Join its Wi-Fi, `Menorah-` and a number, and open `4.3.2.1`.
 | --- | --- |
 | Nights 1 to 8 | D2 to D9 |
 | Main stem, removable top | D10, D11 |
-| Sunset sensor | A0 |
+| Power switch for the strips (MOSFET) | A0 |
 | Blue, green, brightness and night buttons | A1, A2, A3, A6 |
 | Blue and green button lights | D12, D13 |
-| Clock chip | A4, A5 |
+| Clock chip, UV sensor, power meter (I²C: data, clock) | A4, A5 |
 | Size switch: open 10 ft, closed 6 ft | A7 |
 
 The first LED of each branch is its flame bulb. The main stem of the 10 ft has none, its bulb is on the removable top. Every pin can be changed on the Advanced page.

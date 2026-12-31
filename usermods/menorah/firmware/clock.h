@@ -4,8 +4,8 @@
 /*
  * Times are seconds since 1970, the same everywhere in the world. 0 = not known yet. The chip holds the same time, so no summer time in it either.
  * shared.zone makes local time of it, only calendar.h needs that.
- * The chip is looked for when the menorah starts, and when its pins change. Two families are known, each by its address: DS3231 and DS1307 (0x68),
- * and PCF8563 (0x51). NOT TRIED with a real chip yet. Pins: shared.pins[PIN_CLOCK] = SDA, the next one = SCL.
+ * The chip sits on the two wires in chips.h. Two families are known, each by its address: DS3231 and DS1307 (0x68),
+ * and PCF8563 (0x51). Aharon's is a DS3231. NOT TRIED with a real one yet.
  * Without a chip the time is gone after a power loss, and comes back when a phone opens the homepage.
  */
 enum ClockChip : uint8_t { NO_CHIP, CHIP_LOST_TIME, CHIP_OK }; // lost its time = the battery is empty
@@ -28,16 +28,6 @@ static void dateOf(int32_t day, int& y, int& m, int& d) {
 }
 
 // ---- the chip
-static bool chipSend(uint8_t address, const uint8_t* bytes, int n) {
-  Wire.beginTransmission(address);
-  for (int i = 0; i < n; i++) Wire.write(bytes[i]);
-  return Wire.endTransmission() == 0;
-}
-static bool chipGet(uint8_t reg, uint8_t* to, int n) {
-  if (!chipSend(chipAt, &reg, 1) || Wire.requestFrom((int)chipAt, n) != n) return false;
-  for (int i = 0; i < n; i++) to[i] = Wire.read();
-  return true;
-}
 static int fromBcd(uint8_t v) { return (v >> 4) * 10 + (v & 15); }
 static uint8_t toBcd(int v) { return v / 10 << 4 | v % 10; }
 
@@ -45,7 +35,7 @@ static uint32_t readChip() { // 0 = no chip, or it doesn't know
   if (!chipAt) return 0;
   uint8_t b[7], status = 0;
   const bool ds = chipAt == DS3231;
-  if (!chipGet(ds ? 0 : 2, b, 7) || (ds && !chipGet(0x0F, &status, 1))) return 0;
+  if (!chipGet(chipAt, ds ? 0 : 2, b, 7) || (ds && !chipGet(chipAt, 0x0F, &status, 1))) return 0;
   if ((b[0] | status) & 0x80) { clockChip = CHIP_LOST_TIME; return 0; } // it stood still since it was set
   const int hour = fromBcd(b[2] & 0x3F), day = fromBcd(b[ds ? 4 : 3] & 0x3F), month = fromBcd(b[5] & 0x1F), year = 2000 + fromBcd(b[6]);
   if (year < 2026 || month < 1 || month > 12 || day < 1 || day > 31 || hour > 23) { clockChip = CHIP_LOST_TIME; return 0; }
@@ -62,38 +52,11 @@ static void writeChip(uint32_t time) {
   if (chipAt == DS3231) {
     const uint8_t all[] = {0, s, min, h, (uint8_t)(week + 1), toBcd(d), toBcd(m), toBcd(y - 2000)};
     uint8_t status[2] = {0x0F, 0};
-    if (chipSend(chipAt, all, 8) && chipGet(0x0F, &status[1], 1)) { status[1] &= 0x7F; chipSend(chipAt, status, 2); } // it knows the time again
+    if (chipSend(chipAt, all, 8) && chipGet(chipAt, 0x0F, &status[1], 1)) { status[1] &= 0x7F; chipSend(chipAt, status, 2); } // it knows the time again
   } else {
     const uint8_t all[] = {2, s, min, h, toBcd(d), week, toBcd(m), toBcd(y - 2000)};
     chipSend(chipAt, all, 8);
   }
-}
-
-static void findChip() {
-  static int8_t sda = -1, scl = -1; // ours now
-  static int8_t triedSda = -1, triedScl = -1;
-  const int8_t a = shared.pins[PIN_CLOCK], b = shared.pins[PIN_CLOCK + 1];
-  if (a == triedSda && b == triedScl) return;
-  triedSda = a; triedScl = b;
-  auto letGo = [&]() {
-    if (sda < 0) return;
-    Wire.end();
-    PinManager::deallocatePin(sda, PinOwner::UM_Unspecified);
-    PinManager::deallocatePin(scl, PinOwner::UM_Unspecified);
-    sda = scl = -1;
-  };
-  letGo();
-  chipAt = 0;
-  clockChip = NO_CHIP;
-  if (a < 0 || b < 0 || a == b || i2c_sda >= 0) return; // the last one: WLED itself uses the only connection of this kind
-  if (!PinManager::allocatePin(a, true, PinOwner::UM_Unspecified)) return;
-  if (!PinManager::allocatePin(b, true, PinOwner::UM_Unspecified)) { PinManager::deallocatePin(a, PinOwner::UM_Unspecified); return; }
-  sda = a; scl = b;
-  Wire.begin(a, b);
-  Wire.setTimeOut(20); // ms. With nothing connected it should give up quickly
-  for (uint8_t address : {DS3231, PCF8563}) if (!chipAt && chipSend(address, nullptr, 0)) chipAt = address;
-  if (chipAt) clockChip = CHIP_LOST_TIME; // until it says a time
-  else letGo();
 }
 
 // ---- the time
@@ -107,10 +70,19 @@ static void setClock(uint32_t time) {
   if (time) writeChip(time);
 }
 
-static void startClock() { findChip(); clockTime = readChip(); clockAt = millis(); }
+static bool findClock() {
+  chipAt = 0;
+  clockChip = NO_CHIP;
+  if (chipsOpen) for (uint8_t address : {DS3231, PCF8563}) if (!chipAt && chipSend(address, nullptr, 0)) chipAt = address;
+  if (!chipAt) return false;
+  clockChip = CHIP_LOST_TIME; // until it says a time
+  const uint32_t time = readChip();
+  if (time) { clockTime = time; clockAt = millis(); }
+  else if (clockTime) writeChip(clockNow()); // a phone was here already
+  return true;
+}
 
 static void runClock() {
-  findChip();
   const int zone = phoneZone.exchange(NO_ZONE);
   if (zone != NO_ZONE && zone != shared.zone) { shared.zone = zone; shared.saveAt = millis() + 5000; }
   const uint32_t phone = phoneTime.exchange(0);

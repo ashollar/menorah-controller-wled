@@ -13,7 +13,7 @@ else if(c=="LINES"){std::string o;for(auto&b:BUSES)o+=std::to_string(b.c.pins[0]
 else if(c=="COLORS"){LOOP();strip.s.px.assign(strip.s.px.size(),0);menorah.handleOverlayDraw();std::string o;for(auto&b:BUSES){std::map<uint32_t,int>m;for(int i=0;i<b.c.count;i++)m[strip.s.px[b.c.start+i]&0xFFFFFF]++;m.erase(0);char t[60];o+="[";for(auto&e:m){snprintf(t,60,"%06X*%d ",e.first,e.second);o+=t;}o+="]";}std::cout<<o<<std::endl;}
 else if(c=="WIRE"){busConfigs.clear();busConfigs.emplace_back(22,pin,0,atoi(q.c_str()));strip.finalizeInit();LOOP();std::cout<<"ok"<<std::endl;}
 else if(c=="PASS"){for(int i=atoi(q.c_str())*20;i>0;i--){MS+=50;menorah.loop();}std::cout<<"ok"<<std::endl;}
-else if(c=="CHIP"){Wire=Chip();Wire.at=atoi(q.c_str());const int8_t a=shared.pins[PIN_CLOCK];shared.pins[PIN_CLOCK]=-1;findChip();shared.pins[PIN_CLOCK]=a;LOOP();std::cout<<int(clockChip)<<std::endl;}
+else if(c=="CHIP"){Wire=Chip();{const int v=atoi(q.c_str());Wire.at=v%1000;Wire.uvOn=Wire.meterOn=v>=1000;Wire.uv=850;Wire.light=1500;Wire.volts=9600;Wire.shunt=2720;}const int8_t a=shared.pins[PIN_CLOCK];shared.pins[PIN_CLOCK]=-1;findChips();shared.pins[PIN_CLOCK]=a;LOOP();std::cout<<int(clockChip)<<std::endl;}
 else if(c=="GET"){LOOP();server.m.at("/menorah")(&r);std::cout<<r.r.body<<std::endl;}
 else if(c=="POST"){std::stringstream s(q);std::string kv;while(std::getline(s,kv,'&')){auto e=kv.find('=');r.a[kv.substr(0,e)]=kv.substr(e+1);}server.m.at("POST /menorah")(&r);LOOP();std::cout<<r.r.body<<std::endl;}
 else if(c=="PRESS"){uint8_t m[13]={0x81,uint8_t(seq),uint8_t(seq>>8),0,0,0x20,(uint8_t)atoi(q.c_str()),1,90,1,2,3,4},a[6]={1,2,3,4,5,6};seq++;menorah.onEspNowMessage(a,m,13);LOOP();std::cout<<"ok"<<std::endl;}}}

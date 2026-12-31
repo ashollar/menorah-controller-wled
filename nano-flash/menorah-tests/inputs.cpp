@@ -26,7 +26,7 @@ int main(){
  {configNeedsWrite=false;shared.saveAt=0;post({{"tm",std::to_string(NOW)}});pass(10);assert(!configNeedsWrite);post({{"tm","5"}});assert(clockNow()>1700000000u);} // the time alone saves nothing
  {post({{"md","0"}});clockAt=MS;clockTime=1800000000;for(int i=0;i<2;i++)pass(30*24*HOUR,600000);assert(clockNow()==1800000000u+60*24*3600);puts("clock and power loss ok");} // longer than millis() can count
  // ---- the sunset sensor
- const int P=shared.pins[PIN_SENSOR];auto light=[&](int mv,double min){PINMV[P]=mv;pass(min*60);};shared.night=1;post({{"md","1"}});
+ Wire=Chip();Wire.uvOn=true;shared.pins[PIN_CLOCK]=-1;findChips();shared.pins[PIN_CLOCK]=11;findChips();assert(uvFound&&!meter.at&&clockChip==NO_CHIP);auto light=[&](int uv,double min){Wire.uv=uv;Wire.light=uv*10;pass(min*60);};shared.night=1;post({{"md","1"}});
  light(0,60);assert(!shared.dark&&shared.night==1); // no threshold yet: no sensor
  post({{"sl","100"}});light(0,30);assert(shared.dark&&shared.night==1); // dark when the plug goes in is no sunset
  light(800,30);assert(!shared.dark);light(20,5);light(800,30);assert(!shared.dark&&shared.night==1); // a cloud
@@ -130,17 +130,26 @@ int main(){
   post({{"wn","a\"b\\c"},{"wp","12345678"}});pass(2);assert(wi("\"wn\":\"a\\u0022b\\u005cc\""));
   for(auto&b:std::vector<std::pair<std::string,std::string>>{{"Shop","short"},{std::string(33,'x'),"12345678"},{"Shop",std::string(65,'x')}}){AsyncWebServerRequest r;r.a["wn"]=b.first;r.a["wp"]=b.second;server.m.at("POST /menorah")(&r);assert(r.r.code==400);}pass(2);assert(shared.homeWifi==HOME_ON);
   post({{"reset","1"}});doInitBusses=false;pass(2);assert(shared.homeWifi==HOME_NONE&&saved()=="/");puts("home Wi-Fi ok");}
+ // ---- UV sensor and power meter
+ {const uint8_t was=shared.night;Wire=Chip();Wire.uvOn=Wire.meterOn=true;Wire.at=0x68;shared.pins[PIN_CLOCK]=-1;findChips();assert(!PINUSED[11]&&uvNow==-1);shared.pins[PIN_CLOCK]=11;findChips();assert(uvFound&&meter.at==0x40&&chipAt==0x68&&Wire.setup==0x4727);
+  auto has=[&](const char*t){return get().find(t)!=std::string::npos;};assert(has("\"uv\":-1")&&has("\"mv\":-1"));post({{"sl","0"}});Wire.uv=700123;Wire.light=1500;Wire.volts=9600;Wire.shunt=2720;pass(5);assert(uvNow==700123&&lightNow==300&&has("\"uv\":700123,\"lx\":300,\"mv\":12000,\"ma\":3400,\"mm\":3400"));
+  Wire.shunt=-1600&0xFFFF;pass(3);assert(meter.milliAmps==2000&&meter.most==3400);post({{"sr","50"}});pass(3);assert(meter.milliAmps==800);post({{"sr","0"}});assert(shared.shunt==50);menorah.addToConfig(cfg);powerLoss(0);assert(shared.shunt==50);post({{"sr","20"}});
+  Wire.meterOn=false;Wire.uvOn=false;pass(20);assert(!uvFound&&!meter.at&&has("\"uv\":-1,\"lx\":-1,\"mv\":-1")&&clockChip);Wire.meterOn=Wire.uvOn=true;pass(70);assert(uvFound&&meter.at&&uvNow==700123); // the plug fell out and is back
+  shared.night=was;puts("UV sensor and power meter ok");}
+ // ---- the MOSFET pin goes to WLED's relay
+ {assert(rlyPin==1&&rlyMde&&!rlyOpenDrain&&PINUSED[1]);offMode=false;shared.pins[PIN_POWER]=44;pass(1);assert(rlyPin==44&&!PINUSED[1]&&PINUSED[44]&&PINOUT[44]==HIGH);offMode=true;shared.pins[PIN_POWER]=1;pass(1);assert(rlyPin==1&&PINOUT[1]==LOW);
+  shared.pins[PIN_POWER]=-1;pass(1);assert(rlyPin==-1&&!PINUSED[1]);shared.pins[PIN_POWER]=1;pass(1);assert(rlyPin==1);puts("power switch pin ok");}
  // ---- the clock chip, both kinds
  {assert(dayOf(1970,1,1)==0&&dayOf(2026,12,4)==20791&&FIRST_CANDLE[0]==20791);for(int32_t d=0;d<60000;d+=7){int y,m,n;dateOf(d,y,m,n);assert(dayOf(y,m,n)==d);}{int y,m,n;dateOf(dayOf(2028,2,29),y,m,n);assert(y==2028&&m==2&&n==29);}
-  shared.pins[PIN_CLOCK]=11;shared.pins[PIN_CLOCK+1]=12;assert(clockChip==NO_CHIP&&get().find("\"ck\":0")!=std::string::npos&&!PINUSED[11]); // none connected: the pins are free again
-  auto replug=[&]{shared.pins[PIN_CLOCK]=-1;findChip();shared.pins[PIN_CLOCK]=11;clockTime=0;startClock();};
+  Wire=Chip();shared.pins[PIN_CLOCK]=-1;findChips();shared.pins[PIN_CLOCK]=11;shared.pins[PIN_CLOCK+1]=12;findChips();assert(clockChip==NO_CHIP&&get().find("\"ck\":0")!=std::string::npos&&!PINUSED[11]); // none connected: the pins are free again
+  auto replug=[&]{shared.pins[PIN_CLOCK]=-1;findChips();shared.pins[PIN_CLOCK]=11;clockTime=0;findChips();};
   const uint32_t T=dayOf(2027,12,31)*86400UL+23*3600+59*60+50;
   for(int a:{0x68,0x51}){Wire=Chip();Wire.at=a;Wire.reg[a==0x68?15:2]=0x80;replug();assert(clockChip==CHIP_LOST_TIME&&!clockNow()&&PINUSED[11]&&PINUSED[12]);
    setClock(T);assert(Wire.reg[a==0x68?0:2]==0x50&&Wire.reg[a==0x68?5:7]==0x12&&Wire.reg[a==0x68?6:8]==0x27&&Wire.reg[a==0x68?4:5]==0x31);replug();assert(clockChip==CHIP_OK&&clockNow()==T&&get().find("\"ck\":2")!=std::string::npos);
    clockTime+=100;pass(3601);assert(clockNow()<=T+1);} // once an hour the chip is asked again
   Wire.reg[7]=0x13;replug();assert(clockChip==CHIP_LOST_TIME&&!clockNow());puts("clock chip ok");} // month 13: nonsense
  // ---- by date
- {Wire=Chip();shared.pins[PIN_CLOCK]=-1;findChip();clockTime=0;shared.zone=NO_ZONE;auto at=[&](int y,int m,int d,int h,int min){return dayOf(y,m,d)*86400UL+(h+5)*3600UL+min*60;}; // Detroit
+ {Wire=Chip();shared.pins[PIN_CLOCK]=-1;findChips();clockTime=0;shared.zone=NO_ZONE;auto at=[&](int y,int m,int d,int h,int min){return dayOf(y,m,d)*86400UL+(h+5)*3600UL+min*60;}; // Detroit
   auto phone=[&](uint32_t t){post({{"tm",std::to_string(t)},{"tz","-300"}});pass(1);};
   auto night=[&](int y,int m,int d,int h,int min){return nightByDate(dayOf(y,m,d)*1440+h*60+min);};
   // 2027: first candle Friday December 24. Friday 16:00, Saturday 18:15, others 17:30

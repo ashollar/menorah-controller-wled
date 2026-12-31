@@ -46,7 +46,7 @@ struct Seg{std::vector<uint32_t>px;uint8_t speed=128,intensity=128,palette=0,mod
 typedef Seg Segment;
 static const char WLEDS_RESERVED[]="RSVD";
 #define strncmp_P strncmp
-struct Strip{Seg s;unsigned long now=0;std::map<int,void(*)()>fx;const char*names[223]={"Solid",WLEDS_RESERVED};const char**getModeDataSrc(){return names;}uint8_t getModeCount(){return 223;}uint8_t addEffect(uint8_t i,void(*f)(),const char*n){if(names[i]!=WLEDS_RESERVED)return 255;names[i]=n;fx[i]=f;return i;}unsigned getLengthTotal(){return s.px.size();}void setPixelColor(unsigned i,uint32_t c){s.px[i]=c;}uint32_t getPixelColorNoMap(unsigned i){return s.px[i];}Seg&getMainSegment(){return s;}void finalizeInit();};
+struct Strip{bool quiet=false;void suspend(){quiet=true;}void resume(){quiet=false;}bool needsUpdate(){return false;}int getBrightness();Seg s;unsigned long now=0;std::map<int,void(*)()>fx;const char*names[223]={"Solid",WLEDS_RESERVED};const char**getModeDataSrc(){return names;}uint8_t getModeCount(){return 223;}uint8_t addEffect(uint8_t i,void(*f)(),const char*n){if(names[i]!=WLEDS_RESERVED)return 255;names[i]=n;fx[i]=f;return i;}unsigned getLengthTotal(){return s.px.size();}void setPixelColor(unsigned i,uint32_t c){s.px[i]=c;}uint32_t getPixelColorNoMap(unsigned i){return s.px[i];}Seg&getMainSegment(){return s;}void finalizeInit();};
 extern Strip strip;
 #define OUTPUT_MAX_PINS 5
 struct BusConfig{uint8_t type;uint8_t pins[5];uint16_t start,count;uint8_t colorOrder;bool rev;uint8_t skip,aw;uint16_t freq;uint8_t ma;uint16_t maMax;uint8_t drv;std::string text;BusConfig(uint8_t t,uint8_t*p,uint16_t st,uint16_t n,uint8_t o=0,bool r=false,uint8_t sk=0,uint8_t a=0,uint16_t f=0,uint8_t m=55,uint16_t mm=850,uint8_t d=0,std::string x=""):type(t),start(st),count(n),colorOrder(o),rev(r),skip(sk),aw(a),freq(f),ma(m),maMax(mm),drv(d),text(x){memcpy(pins,p,5);}};
@@ -86,11 +86,13 @@ typedef int WiFiEvent_t;typedef std::string String;typedef int portMUX_TYPE;
 #define portENTER_CRITICAL(x) (void)(x)
 #define portEXIT_CRITICAL(x) (void)(x)
 struct WiFiEventInfo_t{struct{struct{uint32_t addr;}ip;}wifi_ap_staipassigned;struct{uint8_t reason;}wifi_sta_disconnected;};
-static bool showWelcomePage=true,enableESPNow=false,stateChanged=false,configNeedsWrite=false,gammaCorrectCol=true;static float gammaCorrectVal=2.2;static int apBehavior=0;static uint8_t bri=128,briLast=128;static uint32_t MS=1000;static uint32_t millis(){return MS;}
+static bool showWelcomePage=true,enableESPNow=false,stateChanged=false,configNeedsWrite=false,gammaCorrectCol=true;static float gammaCorrectVal=2.2;static int apBehavior=0;static uint8_t bri=128,briLast=128;inline int Strip::getBrightness(){return bri;}static uint32_t MS=1000;static uint32_t millis(){return MS;}
 // pins: what a test puts on them, and what the firmware did with them
 static int PINLOW[49]={0},PINMV[49]={0},PINOUT[49]={0};
-static void delay(int){}static int digitalRead(int p){return PINLOW[p]?LOW:HIGH;}static void analogWrite(int p,int v){PINOUT[p]=v;}static void pinMode(int,int){}
-enum class PinOwner{UM_Unspecified};static bool PINUSED[49]={0};namespace PinManager{inline bool allocatePin(byte p,bool,PinOwner){if(PINUSED[p])return false;PINUSED[p]=true;return true;}inline bool deallocatePin(byte p,PinOwner){PINUSED[p]=false;return true;}}
+static void delay(int){}static void digitalWrite(int p,int v){PINOUT[p]=v;}static int digitalRead(int p){return PINLOW[p]?LOW:HIGH;}static void analogWrite(int p,int v){PINOUT[p]=v;}static void pinMode(int,int){}
+enum class PinOwner{UM_Unspecified,Relay};static int8_t rlyPin=-1;static bool rlyMde=true,rlyOpenDrain=false,offMode=true;static unsigned long lastOnTime=0;
+#define OUTPUT_OPEN_DRAIN 3
+static bool PINUSED[49]={0};namespace PinManager{inline bool allocatePin(byte p,bool,PinOwner){if(PINUSED[p])return false;PINUSED[p]=true;return true;}inline bool deallocatePin(byte p,PinOwner){PINUSED[p]=false;return true;}}
 static int analogReadMilliVolts(int p){return PINMV[p];}
 static void toggleOnOff(){if(bri==0)bri=briLast;else{briLast=bri;bri=0;}}static void stateUpdated(uint8_t){}
 struct AsyncWebServerResponse{int code;std::string type,body;std::map<std::string,std::string>h;void addHeader(const char*a,const char*b){h[a]=b;}};
@@ -116,9 +118,12 @@ struct Addr{std::string toString(){return"192.168.1.50";}};static struct{bool is
 #define SERVERNAME "Beams of Light Menorah"
 #define strncpy_P strncpy
 #define WLED_WIFI_CONFIGURED (HOMEWIFI||multiWiFi[0].clientSSID[0])
-// a clock chip, for clock.h. at = its address, 0 = none
-static struct Chip{uint8_t at=0,reg[20]={0},ptr=0;std::vector<uint8_t>out;int to=0,left=0;bool open=false;void begin(int,int){open=true;}void end(){open=false;}void setTimeOut(int){}void beginTransmission(int a){to=a;out.clear();}void write(uint8_t b){out.push_back(b);}
- int endTransmission(){if(!open||!at||to!=at)return 2;if(out.size()){ptr=out[0];for(size_t i=1;i<out.size();i++)reg[ptr++]=out[i];}return 0;}int requestFrom(int a,int n){return open&&at&&a==at?n:0;}int read(){return reg[ptr++];}}Wire;static int8_t i2c_sda=-1;
+// the chips on the two wires. at + reg = the clock chip and its address, 0 = none. uvOn: LTR390 with uv counts and light counts. meterOn: INA226 with its two raw numbers
+static struct Chip{uint8_t at=0,reg[20]={0},ptr=0,r53[32]={0},p53=0,p40=0;bool uvOn=false,meterOn=false;long uv=0,light=0;int shunt=0,volts=0;uint16_t setup=0;std::vector<uint8_t>out,in;int to=0;bool open=false;void begin(int,int){open=true;}void end(){open=false;}void setTimeOut(int){}void beginTransmission(int a){to=a;out.clear();}void write(uint8_t b){out.push_back(b);}
+ bool there(int a){return open&&((at&&a==at)||(uvOn&&a==0x53)||(meterOn&&a==0x40));}
+ int endTransmission(){if(!there(to))return 2;if(out.empty())return 0;if(to==0x53){p53=out[0];for(size_t i=1;i<out.size();i++)r53[p53++]=out[i];}else if(to==0x40){p40=out[0];if(out.size()==3&&!p40)setup=out[1]<<8|out[2];}else{ptr=out[0];for(size_t i=1;i<out.size();i++)reg[ptr++]=out[i];}return 0;}
+ int requestFrom(int a,int n){in.clear();if(!there(a))return 0;if(a==0x53){r53[6]=0xB2;const bool u=r53[0]==0x0A,l=r53[0]==0x02;r53[7]=u||l?8:0;if(u&&r53[4]==4&&r53[5]==4)for(int i=0;i<3;i++)r53[16+i]=uv>>8*i;if(l&&r53[4]==0x22&&r53[5]==1)for(int i=0;i<3;i++)r53[13+i]=light>>8*i;for(int i=0;i<n;i++)in.push_back(r53[p53+i]);}
+  else if(a==0x40){const int v=p40==0xFE?0x5449:p40==1?shunt:p40==2?volts:setup;in={(uint8_t)(v>>8),(uint8_t)v};}else for(int i=0;i<n;i++)in.push_back(reg[ptr++]);return n;}int read(){if(in.empty())return 255;const int v=in[0];in.erase(in.begin());return v;}}Wire;static int8_t i2c_sda=-1;
 static char serverDescription[33]="WLED",cmDNS[33]="wled-a1b2c3";static bool apActive=false,interfacesInited=false,HOMEWIFI=false;static unsigned long lastReconnectAttempt=0;
 struct Mdns{int begins=0;std::string called;void end(){called="";}bool begin(const char*n){begins++;called=n;return true;}void addService(const char*a,const char*,int){called+=std::string(" ")+a;}void addServiceTxt(const char*,const char*,const char*k,const char*v){called+=std::string(" ")+k+"="+v;}};static Mdns MDNS;
 static char apSSID[33]="Menorah";static std::string escapedMac="f412faa1b2c3";

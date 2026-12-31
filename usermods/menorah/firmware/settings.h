@@ -177,6 +177,7 @@ static void saveSettings(JsonObject& root) {
   top[F("nextNight")] = shared.nightMode == EVERY_24H && clockNow() ? clockNow() + timerLeft() / 1000 : shared.nextNightAt;
   top[F("saving")] = shared.saving;
   top[F("sunLevel")] = shared.sunLevel;
+  top[F("shunt")] = shared.shunt;
   top[F("lockRemotes")] = (bool)shared.lockRemotes;
   top[F("lockBox")] = shared.lockBox;
   top[F("theme")] = colorText(true);
@@ -200,6 +201,7 @@ static bool loadSettings(JsonObject& root) { // false = something was missing, s
   ok &= getJsonValue(top[F("delay")], shared.delay, 0);
   ok &= getJsonValue(top[F("saving")], shared.saving, NO_SAVING);
   ok &= getJsonValue(top[F("sunLevel")], shared.sunLevel, 0);
+  ok &= getJsonValue(top[F("shunt")], shared.shunt, 20);
   bool lock = false;
   ok &= getJsonValue(top[F("lockRemotes")], lock, false);
   shared.lockRemotes = lock;
