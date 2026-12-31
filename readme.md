@@ -47,6 +47,7 @@ flowchart TB
   S --> L2[Bulbs]
   S --> L3[Button lights]
   S --> L4[Phone page]
+  S --> ER[errors.h<br>what is wrong, and how bad] --> L3 & L4
   L1 & L2 --> X[The strips]
   S <--> M[settings.h<br>kept for a power loss]
   P -.-> K[logbook.h<br>the log on the chip]
@@ -59,6 +60,8 @@ flowchart TB
 3. **Everything else looks.** The effects, bulbs, button lights and phone page read `shared.h` all the time and show what it says. Nobody has to tell them.
 
 So the box can change the timer, and the phone and the button light follow without knowing about the box.
+
+**Is it live?** The power meter, the clock and the UV sensor each have one status in `chips.h`: `meterLive`, `clockLive` and `uvLive`. Only the part's own file sets it, and everything that needs the part asks it. When it is false, they do without: no meter never stops the lights.
 
 **The current**, for noticing a branch or a bulb that is gone, and a short. The thick arrows go through `requests.h` too, the thin ones are direct:
 
@@ -116,7 +119,9 @@ flowchart TB
   DARK --> CHIPS
   subgraph SETUP["Every boot: setup() in menorah.cpp"]
     CHIPS[chips.h<br>looks for the clock, UV sensor and power meter]
-    CHIPS --> LOG[logbook.h<br>writes down the start and why, also a crash]
+    CHIPS --> CLK[clock.h<br>a clock chip that doesn't know the time<br>gets a made-up date, so that it runs]
+    CLK --> SC[self_check.h<br>loads the last result]
+    SC --> LOG[logbook.h<br>writes down the start and why, also a crash]
     LOG --> MAP[led_map.h<br>where every LED is]
     MAP --> NET[Wi-Fi name, remotes, pop-up, our pages]
     NET --> FX[Our effects take the place of WLED's]
@@ -133,13 +138,17 @@ flowchart TB
     CHECK -- yes, or no meter --> POWER[power_switch.h<br>MOSFET on, wait for the rush of current, then data]
     POWER --> M{Is there a power meter,<br>and is this start not from<br>a crash or a voltage drop?}
     M -- yes --> CAL[current_calibration.h<br>lights every bulb and branch by itself, once]
+    CAL --> V{Is this the first start<br>of this firmware version?}
+    V -- yes --> SELF[self_check.h<br>lights and measures every pixel<br>uses the lengths that are close to the preset]
   end
-  CAL --> LOOP
+  V -- no --> LOOP
+  SELF --> LOOP
   M -- no --> LOOP([The main loop])
   LOOP -. after an update, or the restart button .-> ON
 ```
 
-- **An update is not a first boot.** The settings stay.
+- **An update is not a first boot.** The settings stay. But every new version does the full self-check once, and so does a new menorah. If it is interrupted, it starts over at the next start, at most 3 times.
+- **The made-up date is never used.** Until the phone or the internet brings the real time, the menorah doesn't know the date. It is only there to notice an empty battery: then the chip has lost it at the next start.
 - **The loop doesn't stand still while it starts.** From the first rounds on, the remote, the page and the box are heard. If the voltage is wrong, everything but the strips goes on.
 - **The size switch** is read at the end of the first full round. If it says another size than the settings, the data lines are made again for that one.
 
@@ -151,15 +160,16 @@ flowchart TB
   LOG --> UP{Is new firmware<br>coming in?}
   UP -- no --> PW[power_switch.h<br>strips' power on or off]
   PW --> RE[Data lines or LED map changed?<br>Then make them again first]
-  RE --> TOOL[tools.h, current_calibration.h<br>counting, lining up, measuring]
+  RE --> TOOL[tools.h, current_calibration.h, self_check.h<br>counting, lining up, measuring]
   TOOL --> IN[The inputs look<br>chips, clock, timer, date, sunset]
   IN --> CUR[The current is judged<br>power_checks.h, overcurrent.h, branch_watch.h]
-  CUR --> DO[apply.h<br>carries out all requests]
+  CUR --> AL[alarm.h, errors.h<br>was a branch taken? What is wrong, and how bad?]
+  AL --> DO[apply.h<br>carries out all requests]
   DO --> BOX[size_switch.h, buttons.h<br>a press waits for the next round]
   BOX --> SAVE[Changed 5 seconds ago?<br>Ask WLED to save it]
   SAVE --> DRAW
   UP -- yes: skip our part --> DRAW
-  DRAW[WLED draws the next picture, if it is time<br>effect, bulbs.h, branch_probe.h, current_monitor.h, then the strips]
+  DRAW[WLED draws the next picture, if it is time<br>effect, bulbs.h, alarm.h, branch_probe.h, current_monitor.h, then the strips]
   DRAW --> W2[WLED: make new data lines, save, restart<br>each only if someone asked for it]
   W2 -- the next round --> W1
   X1[Remote, phone page<br>at any moment] -. leave requests .-> DO
