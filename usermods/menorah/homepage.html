@@ -111,7 +111,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
   <div class="hd"><div aria-live="polite"><b id="now"></b><span class="soft" id="pos"></span></div><h1 class="soft">Beams of Light</h1><button id="dst" class="go" aria-label="Stop demo" hidden>Stop</button></div><div id="rvb" role="group" aria-label="Review effects" hidden><button id="rp" aria-label="Previous effect">←</button><button id="rd">Delete</button><button id="rn" aria-label="Next effect">→</button></div></div>
 <!-- Home: remote, colors, themes, effects -->
 <div class="rest" id="home">
-<section id="nu" hidden><div class="wrap"><div class="warn" style="margin:0"><p role="status"><b id="nut"></b> <span>It takes about a minute. The lights go off for a moment, and your settings stay.</span></p><div class="row"><button class="go" id="nuy">Update now</button><button id="nun">Later</button></div></div></div></section>
+<section id="nu" hidden><div class="wrap"><div class="warn" style="margin:0"><p role="status"><b id="nut"></b> <span>It takes about a minute. The lights go off for a moment, and your settings stay.</span></p><div id="nud" hidden><b>What's new</b><ul id="nul" style="margin:6px 0 0;padding-inline-start:22px;display:grid;gap:4px"></ul></div><div class="row"><button class="go" id="nuy">Update now</button><button id="nun">Later</button></div></div></div></section>
 <section class="ton"><div class="rem" id="rem" role="group" aria-label="Remote"></div></section>
 <section><div class="wrap">
   <div class="sh"><h2>Active theme</h2><button id="cSw">Swap A and B</button></div><p class="soft" id="cu"></p>
@@ -351,6 +351,7 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Update files on GitHub","קובצי העדכון ב-GitHub","GitHub 上的更新文件"],
 ["Version {0} is ready for your menorah.","גרסה {0} מוכנה לחנוכייה שלכם.","烛台的新版本 {0} 已准备好。"],
 ["It takes about a minute. The lights go off for a moment, and your settings stay.","זה לוקח בערך דקה. האורות נכבים לרגע, וההגדרות שלכם נשמרות.","大约需要一分钟。灯会短暂熄灭，您的设置会保留。"],
+["What's new","מה חדש","更新内容"],
 ["Update now","עדכון עכשיו","立即更新"],
 ["Later","אחר כך","以后再说"],
 ["No updates yet","עדיין אין עדכונים","暂无更新"],
@@ -1644,7 +1645,9 @@ let rel,upLook=false,lookAt=0; /* rel: what is there now. null = no internet, {}
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]>y[i];return false};
 /* the notice on the homepage. Later = not again for a week, on this phone, unless there is an even newer one. Never for our own test builds */
 const WEEK=6048e5,isLater=v=>{try{const[a,t]=(localStorage.getItem('bol-later')||'').split('|');return a===v&&Date.now()-t<WEEK}catch(e){return false}};
-const newsUi=v=>{const on=!!v&&!upping&&!isLater(v);$('nu').hidden=!on;if(on)$('nut').textContent=_`Version ${v} is ready for your menorah.`};
+/* what changed since the version on this menorah, newest first. From whats_new.json, the build bot sends it along. Always in English at least */
+const changes=()=>{const L=[];for(const v of Object.keys(rel?.news||{}).filter(v=>/^\d+\.\d+\.\d+$/.test(v)&&newer(v,ver)&&!newer(v,rel.version)).sort((a,b)=>newer(a,b)?-1:1)){const n=rel.news[v],a=n?.[lang]||n?.en;if(Array.isArray(a))L.push(...a)}return L.slice(0,6)};
+const newsUi=v=>{const on=!!v&&!upping&&!isLater(v);$('nu').hidden=!on;if(on)$('nut').textContent=_`Version ${v} is ready for your menorah.`;if(on){const L=changes();$('nud').hidden=!L.length;$('nul').innerHTML=L.map(t=>`<li>${esc(t)}</li>`).join('')}};
 $('nun').onclick=()=>{try{localStorage.setItem('bol-later',rel.version+'|'+Date.now())}catch(e){}$('nu').hidden=true;$('gear').focus({preventScroll:true})};
 $('nuy').onclick=()=>{open('set');$('ua').onclick();$('um').scrollIntoView({block:'center'})};
 const autoUi=()=>{if(!DEV)return;const v=rel?.version,test=ver==='test',go=!!v&&(test||newer(v,ver)),far=rel===null&&home.s===2;$('ua').disabled=!go||upping;newsUi(go&&!test?v:'');

@@ -22,7 +22,9 @@ let rel,upLook=false,lookAt=0; /* rel: what is there now. null = no internet, {}
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]>y[i];return false};
 /* the notice on the homepage. Later = not again for a week, on this phone, unless there is an even newer one. Never for our own test builds */
 const WEEK=6048e5,isLater=v=>{try{const[a,t]=(localStorage.getItem('bol-later')||'').split('|');return a===v&&Date.now()-t<WEEK}catch(e){return false}};
-const newsUi=v=>{const on=!!v&&!upping&&!isLater(v);$('nu').hidden=!on;if(on)$('nut').textContent=_`Version ${v} is ready for your menorah.`};
+/* what changed since the version on this menorah, newest first. From whats_new.json, the build bot sends it along. Always in English at least */
+const changes=()=>{const L=[];for(const v of Object.keys(rel?.news||{}).filter(v=>/^\d+\.\d+\.\d+$/.test(v)&&newer(v,ver)&&!newer(v,rel.version)).sort((a,b)=>newer(a,b)?-1:1)){const n=rel.news[v],a=n?.[lang]||n?.en;if(Array.isArray(a))L.push(...a)}return L.slice(0,6)};
+const newsUi=v=>{const on=!!v&&!upping&&!isLater(v);$('nu').hidden=!on;if(on)$('nut').textContent=_`Version ${v} is ready for your menorah.`;if(on){const L=changes();$('nud').hidden=!L.length;$('nul').innerHTML=L.map(t=>`<li>${esc(t)}</li>`).join('')}};
 $('nun').onclick=()=>{try{localStorage.setItem('bol-later',rel.version+'|'+Date.now())}catch(e){}$('nu').hidden=true;$('gear').focus({preventScroll:true})};
 $('nuy').onclick=()=>{open('set');$('ua').onclick();$('um').scrollIntoView({block:'center'})};
 const autoUi=()=>{if(!DEV)return;const v=rel?.version,test=ver==='test',go=!!v&&(test||newer(v,ver)),far=rel===null&&home.s===2;$('ua').disabled=!go||upping;newsUi(go&&!test?v:'');

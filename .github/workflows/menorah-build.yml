@@ -89,6 +89,11 @@ jobs:
           cp .pio/build/menorah_nano/firmware.bin out/menorah-update.bin
           jq -n --arg version "${VERSION:-test}" --arg commit "$(git rev-parse HEAD)" --arg made "$(date -u +%F)" --arg sha256 "$(sha256sum out/menorah-update.bin | cut -d' ' -f1)" --argjson bytes "$(stat -c %s out/menorah-update.bin)" \
             '{version: $version, file: "menorah-update.bin", board: "Arduino Nano ESP32", bytes: $bytes, sha256: $sha256, made: $made, commit: $commit}' > out/menorah-update.json
+          # what changed, for the message on the homepage. "next" in the file is this version
+          jq -s --arg version "${VERSION:-test}" '.[0] + {news: ((.[1] | del(.next)) + (if .[1].next and (.[1][$version] | not) then {($version): .[1].next} else {} end))}' out/menorah-update.json usermods/menorah/whats_new.json > with-news.json
+          mv with-news.json out/menorah-update.json
+          jq -r --arg version "${VERSION:-test}" '.news[$version].en // [] | map("- " + .) | join("\n")' out/menorah-update.json > whats-new.txt
+          grep -q . whats-new.txt || echo "::warning::whats_new.json says nothing about this version, so the message on the homepage has no list of changes"
           cp LICENSE NOTICE.md out/
           cat out/menorah-update.json | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -102,5 +107,7 @@ jobs:
         if: inputs.version != ''
         run: |
           if [ "$CUSTOMERS" = yes ]; then kind=--latest; else kind=--prerelease; fi
-          gh release create "v$VERSION" out/menorah-update.bin out/menorah-update.json out/LICENSE out/NOTICE.md --target "$(git rev-parse HEAD)" --title "Menorah firmware $VERSION" --notes "To install: download menorah-update.bin, join the menorah's Wi-Fi, open Settings and choose it under Update firmware. Built from $(git rev-parse --short HEAD). Based on WLED, open source under the EUPL 1.2, see NOTICE.md." $kind
+          gh release create "v$VERSION" out/menorah-update.bin out/menorah-update.json out/LICENSE out/NOTICE.md --target "$(git rev-parse HEAD)" --title "Menorah firmware $VERSION" --notes "$(cat whats-new.txt)
+
+          To install: download menorah-update.bin, join the menorah's Wi-Fi, open Settings and choose it under Update firmware. Built from $(git rev-parse --short HEAD). Based on WLED, open source under the EUPL 1.2, see NOTICE.md." $kind
           gh workflow run menorah-page.yml --ref next # every menorah on Wi-Fi offers it a few minutes later
