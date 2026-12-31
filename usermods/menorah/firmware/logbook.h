@@ -12,11 +12,6 @@
  * Anything that could repeat all day has a Budget, so it can't push the rest out.
  * This part only looks: at the shared values, and at what the loop just carried out. Everything here runs in the loop, only sendLogbook is on another task.
  */
-#if defined(CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH) && defined(CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF)
-#include "esp_core_dump.h"
-#define KNOWS_CRASHES
-#endif
-
 static const char LOG_NOW[] = "/menorah-log.txt", LOG_OLD[] = "/menorah-log-old.txt";
 constexpr size_t LOG_FILE = 64 * 1024;
 constexpr uint32_t LOG_MAGIC = 0x4D4C4F47, SAVE_LOG_AFTER = 10000; // ms
@@ -229,19 +224,14 @@ static const char* whyStarted(esp_reset_reason_t why) {
   return "other reason";
 }
 
-static void logCrash() { // where in the code it was. firmware.elf of the same version, next to every release, turns the numbers into lines of code: see HANDOFF.md
-#ifdef KNOWS_CRASHES
-  esp_core_dump_summary_t* s = (esp_core_dump_summary_t*)malloc(sizeof(esp_core_dump_summary_t));
-  if (!s) return;
-  if (esp_core_dump_get_summary(s) == ESP_OK) {
-    String text;
-    char part[12];
-    for (uint32_t i = 0; i < min((uint32_t)s->exc_bt_info.depth, (uint32_t)16); i++) { snprintf(part, sizeof(part), " %08lx", (unsigned long)s->exc_bt_info.bt[i]); text += part; }
-    note("CRASH", "task %.16s, at %08lx, came from%s", s->exc_task, (unsigned long)s->exc_pc, text.c_str());
-    esp_core_dump_image_erase(); // so it is not told again after the next one
-  }
-  free(s);
-#endif
+static void logCrash() { // where in the code it was, see crash.h. firmware.elf of the same version turns the numbers into lines of code: HANDOFF.md
+  if (crash.magic != CRASH_MAGIC || !crash.n || crash.n > CRASH_DEPTH) return;
+  crash.magic = 0; // so it is not told again after the next one
+  crash.reason[sizeof(crash.reason) - 1] = 0;
+  String text;
+  char part[12];
+  for (uint32_t i = 0; i < crash.n; i++) { snprintf(part, sizeof(part), " %08lx", (unsigned long)crash.at[i]); text += part; }
+  note("CRASH", "%s, at%s", crash.reason, text.c_str());
 }
 
 static bool toldSettings = false;

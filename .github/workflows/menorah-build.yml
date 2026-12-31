@@ -96,7 +96,6 @@ jobs:
           grep -q . whats-new.txt || echo "::warning::whats_new.json says nothing about this version, so the message on the homepage has no list of changes"
           cp LICENSE NOTICE.md out/
           gzip -c .pio/build/menorah_nano/firmware.elf > out/firmware.elf.gz # turns the numbers of a crash in the menorah's log into lines of code, see HANDOFF.md
-          grep -aqF 'came from' .pio/build/menorah_nano/firmware.bin || echo "::warning::This build can't tell in its log where a crash was"
           cat out/menorah-update.json | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4

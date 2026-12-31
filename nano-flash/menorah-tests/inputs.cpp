@@ -187,7 +187,7 @@ int main(){
   // a hard reset keeps it, and is in it
   pass(20);const std::string before=book();post({{"reset","1"}});pass(20);assert(book().substr(0,before.size())==before&&has("page          HARD RESET: "));
   // a crash loses nothing, also what was not in the file yet
-  press(B_MOON);assert(unsaved.used);const std::string kept=book();MS+=0;restart(ESP_RST_PANIC);assert(book().substr(0,kept.size())==kept&&has("==== START    CRASH (4). It ran 1:"));
+  press(B_MOON);assert(unsaved.used);const std::string kept=book();crash={CRASH_MAGIC,2,{0x42001234,0x4200ABCD},"LoadProhibited"};restart(ESP_RST_PANIC);assert(has("CRASH         LoadProhibited, at 42001234 4200abcd\n"));restart(ESP_RST_PANIC);assert(count("LoadProhibited")==1);assert(book().substr(0,kept.size())==kept&&has("==== START    CRASH (4). It ran 1:"));
   restart(ESP_RST_BROWNOUT);assert(has("THE VOLTAGE DROPPED TOO LOW (9)"));
   unsaved.text[0]^=1;unsaved.used=9;restart(ESP_RST_POWERON);assert(unsaved.used<300); // nonsense in the memory
   // an update that breaks off

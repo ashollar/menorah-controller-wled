@@ -56,6 +56,7 @@
 #include "firmware/lines.h"
 #include "firmware/tools.h"
 #include "firmware/settings.h"
+#include "firmware/crash.h"     // where a crash was
 #include "firmware/logbook.h"   // the log on the chip
 #include "firmware/web.h"       // input: the page
 #include "firmware/apply.h"     // carries out what the inputs ask for
