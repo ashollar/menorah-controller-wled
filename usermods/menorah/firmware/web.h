@@ -42,9 +42,6 @@ static void receiveChange(AsyncWebServerRequest* request) {
   if (request->hasArg("restart")) { leave(RESTART, BY_PAGE); return sendFresh(request, 200, "text/plain", "ok"); }
   if (request->hasArg("check")) { const int v = numberIn(request, "check", 0, 2); if (v >= 0) leave(v == 2 ? USE_LENGTHS : v ? CHECK_ALL : CHECK_STOP, BY_PAGE); return sendFresh(request, 200, "text/plain", "ok"); }
   Change c;
-  portENTER_CRITICAL(&requestLock);
-  if (changeWaiting) c = change; // the loop hasn't got to the last one yet: add to it
-  portEXIT_CRITICAL(&requestLock);
   int v;
   if ((v = numberIn(request, "on", 0, 1)) >= 0) c.on = v;
   if ((v = numberIn(request, "bri", 0, 5)) >= 0) c.level = v;
@@ -96,10 +93,7 @@ static void receiveChange(AsyncWebServerRequest* request) {
   if (request->hasArg("sh") && readShape(request->arg("sh").c_str(), c.shape)) c.hasShape = true;
   if (request->hasArg("cal")) { readAdjust(request->arg("cal").c_str(), c.adjust); c.hasAdjust = true; }
   if (request->hasArg("pins") && readPins(request->arg("pins").c_str(), c.pins)) c.hasPins = true;
-  portENTER_CRITICAL(&requestLock);
-  change = c;
-  changeWaiting = true;
-  portEXIT_CRITICAL(&requestLock);
+  leaveChange(c);
   sendFresh(request, 200, "text/plain", "ok");
 }
 

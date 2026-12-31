@@ -4,7 +4,7 @@
 
 /*
  * leave(NEXT_NIGHT)   one step, like a button press. For anything that has buttons
- * change              values, like the page sends them. Only the ones that are set
+ * leaveChange(c)      values, like the page sends them. Only the ones that are set
  * Both can be left from any task.
  */
 enum Step : uint8_t { TURN_ON, TURN_OFF, BRIGHTER, DIMMER, NEXT_NIGHT, EFFECT_BACK, EFFECT_NEXT, FASTER, SLOWER, INTENSITY, COLOR_A, COLOR_B,
@@ -97,12 +97,53 @@ struct Change {
   uint16_t seen[MOST_SEEN];
   int8_t   wifi = -1;                 // 1 = join this one, 0 = forget it
   char     wifiName[33] = "", wifiPass[65] = "";
+
+  void add(const Change& c) { // c came later: only what is set in it counts. Every value above needs its line here, the check in rules.py looks
+    if (c.reset) { // whatever was asked before it doesn't matter anymore, but the switch in the box is still where it is
+      const int8_t box = bySwitch ? size : -1;
+      *this = c;
+      if (box >= 0) { size = box; bySwitch = true; }
+      return;
+    }
+    const auto one = [](int8_t& to, int8_t v) { if (v >= 0) to = v; };
+    one(on, c.on); one(level, c.level); one(night, c.night); one(smooth, c.smooth);
+    one(nightMode, c.nightMode); one(delay, c.delay); one(saving, c.saving); one(lockRemotes, c.lockRemotes); one(lockBox, c.lockBox);
+    if (c.hasSchedule) { hasSchedule = true; schedule = c.schedule; }
+    if (c.hasBattery) { hasBattery = true; battery = c.battery; }
+    if (c.sunLevel >= 0) sunLevel = c.sunLevel;
+    if (c.shunt >= 0) shunt = c.shunt;
+    if (c.hasLightAt) { hasLightAt = true; memcpy(lightAt, c.lightAt, sizeof(lightAt)); }
+    if (c.demo >= 0) { demo = c.demo; favorites = c.favorites; }
+    if (c.effect >= 0) effect = c.effect;
+    if (c.speed >= 0) speed = c.speed;
+    if (c.intensity >= 0) intensity = c.intensity;
+    if (c.mineCount) { mineCount = c.mineCount; memcpy(mine, c.mine, sizeof(mine)); }
+    if (c.colorCount) { colorCount = c.colorCount; memcpy(color, c.color, sizeof(color)); }
+    one(pairing, c.pairing);
+    if (c.hasPaired) { hasPaired = true; paired = c.paired; }
+    if (c.bySwitch || !bySwitch) { one(size, c.size); bySwitch |= c.bySwitch; } // the switch decides, not the page
+    one(order, c.order); one(strip, c.strip); one(white, c.white); one(skip, c.skip);
+    if (c.limit >= 0) limit = c.limit;
+    if (c.hasShape) { hasShape = true; shape = c.shape; }
+    if (c.hasAdjust) { hasAdjust = true; for (int i = 0; i < SECTIONS; i++) adjust[i] = c.adjust[i]; }
+    if (c.hasPins) { hasPins = true; memcpy(pins, c.pins, sizeof(pins)); }
+    if (c.hasTunes) { hasTunes = true; memcpy(tune, c.tune, sizeof(tune)); }
+    one(alarm, c.alarm);
+    for (int i = 0; i < c.seenCount && seenCount < MOST_SEEN; i++) seen[seenCount++] = c.seen[i];
+    if (c.wifi >= 0) { wifi = c.wifi; memcpy(wifiName, c.wifiName, sizeof(wifiName)); memcpy(wifiPass, c.wifiPass, sizeof(wifiPass)); }
+  }
 };
 static std::atomic<uint32_t> phoneTime{0}; // from the phone's clock, for clock.h. 0 = nothing new
 static std::atomic<int> phoneZone{NO_ZONE};      // minutes ahead of UTC in December, also from the phone
 static Change change;
 static volatile bool changeWaiting = false;
 
+static void leaveChange(const Change& c) { // on top of one that still waits, so two inputs never undo each other
+  portENTER_CRITICAL(&requestLock);
+  change.add(c);
+  changeWaiting = true;
+  portEXIT_CRITICAL(&requestLock);
+}
 static bool nextChange(Change& c) {
   if (!changeWaiting) return false;
   portENTER_CRITICAL(&requestLock);

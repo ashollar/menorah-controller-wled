@@ -193,8 +193,8 @@ static void logStep(int step) { // right after it was carried out. asked = who w
 }
 
 static void logRequest(const Change& c) { // what the page sent, or the size switch
-  if (c.bySwitch) logChange("size switch", "read");
-  else if (c.reset) logChange("page", "HARD RESET");
+  if (c.reset) logChange("page", "HARD RESET");
+  else if (c.bySwitch) logChange("size switch", "read");
   else pageChanged();
 }
 

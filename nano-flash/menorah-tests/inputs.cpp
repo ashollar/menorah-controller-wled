@@ -139,6 +139,12 @@ int main(){
   int8_t p[PARTS];assert(readPins("5,6,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,11,12",p)&&p[19]==14);assert(readPins("14,6,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,11,12",p)&&p[19]==-1);assert(!readPins("5,6,7",p));
   // the lower part of the 10 ft stem has no bulb and starts at pixel 0. The top has one, and so has the stem of the 6 ft
   const Model a=modelOf(PRESETS[0]),b=modelOf(PRESETS[1]);assert(!a.s[8].bulb&&!a.s[8].tipFirst&&a.s[9].bulb&&b.s[8].bulb&&b.sections==9);puts("size switch ok");}
+ // ---- two changes before the loop comes by: both count, whoever left them
+ {auto send=[](std::map<std::string,std::string>m){AsyncWebServerRequest q;q.a=m;server.m.at("POST /menorah")(&q);}; // without the loop
+  Change c;c.size=1;c.bySwitch=true;leaveChange(c);send({{"night","3"},{"bri","2"}});send({{"ft","10"}});send({{"night","4"},{"seen","203"}});send({{"seen","302"},{"dm","1"},{"df","1"}});
+  Change got;assert(nextChange(got)&&!nextChange(got));assert(got.size==1&&got.bySwitch&&got.night==4&&got.level==2&&got.seenCount==2&&got.seen[0]==203&&got.seen[1]==302&&got.demo==1&&got.favorites&&got.on==-1&&!got.reset);
+  send({{"night","3"},{"wn","Shop"},{"wp","12345678"}});send({{"reset","1"}});send({{"bri","1"}});assert(nextChange(got)&&got.reset&&got.night==-1&&got.wifi==-1&&got.level==1);
+  leaveChange(c);send({{"reset","1"}});assert(nextChange(got)&&got.reset&&got.size==1&&got.bySwitch);puts("changes together ok");}
  // ---- locks. The hard reset on the box still works, and takes them off
  {shared.pins[PIN_SIZE_SWITCH]=-1;post({{"ec","0"},{"md","1"}});shared.night=3;for(int i=0;i<4;i++)PB[i]=shared.pins[PIN_BUTTONS+i];pass(1);
   uint32_t seq=1;auto press=[&](uint8_t code){uint8_t m[13]={0x81,uint8_t(seq++),9,0,0,0x20,code,1,90,1,2,3,4},from[6]={1,2,3,4,5,6};assert(menorah.onEspNowMessage(from,m,13));pass(.1);};
