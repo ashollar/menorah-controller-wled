@@ -4,6 +4,8 @@ The controller for the Beams of Light color menorah, 10 ft and 6 ft. 76 effects 
 
 ![Eight of the effects](images/menorah.png)
 
+**[Firmware releases](https://github.com/ashollar/menorah-controller-wled/releases)**: the update files. Download `menorah-update.bin` from the newest one, then choose it in the menorah's Settings, under Update firmware.
+
 It is built on [WLED](https://github.com/wled/WLED) 16.1.0. WLED drives the LEDs, the Wi-Fi and the settings file. Everything that makes it a menorah is one add-on in [usermods/menorah](../../tree/next/usermods/menorah).
 
 > **Branches:** [next](../../tree/next) is where the work happens. `main` is what is on the board now, and its code is older. All links here open `next`.
