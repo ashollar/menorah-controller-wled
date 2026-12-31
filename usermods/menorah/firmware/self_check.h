@@ -2,7 +2,9 @@
 // The full self-check: lights every pixel alone, in each color, and measures it. Finds dead pixels and colors, and how long every strip really is.
 
 /*
- * Started from Settings (POST /menorah check=1, 0 = cancel), and by itself at the first start of every new firmware version, right after the calibration of the current.
+ * Started from the Advanced page (POST /menorah check=1, 0 = cancel), and by itself once: at the very first start of a new menorah, right after the calibration of the current (Aharon, Dec 31).
+ * Not after updates. shared.checkedVersion is empty only on a menorah that has never been set up: settings.h fills it for one that comes from an older version,
+ * and a saved result counts as done too. A hard reset keeps it, so that doesn't start it again.
  * While it runs it is a tool like Count LEDs (tools.h): the lights, the remote and the box wait, nobody judges the current, and the line that it is on is made longer.
  * For each section: one pixel after the other from the bulb on, red, green, blue, and white if there is one. All dark again every DARK_EVERY pixels, that is what a pixel is compared with.
  * The end of a strip: ENDS_AFTER pixels in a row that take nothing. So it needs no length to begin with.
@@ -10,8 +12,9 @@
  * That is a step, not a dead pixel: a pixel is only compared with others on the same step. The length is that of the longest one.
  * Dead: in some color it takes less than deadBelow percent of what the ones around it do. With two strips, one dead pixel in one of them is half of the current, so it has to be well over 50.
  * One short look at a pixel is lost in the noise of the meter now and then. So whatever looks dead, and an end that isn't clear, is looked at again, AGAIN times as long, and what still does after that, once more, that much longer again. Only the last look counts.
+ * Only a pixel that was looked at again can be dead. The new looks change what its neighbours take, so one that was never looked at again can fall below them at the end (Dec 31: a good LED was called dead that way).
  * The result is saved in a file of its own. Dead pixels are the error E206 until a check finds none. GET /check has all of it.
- * By itself: lengths within 10% of the preset are used from then on, the others only show in the app and the log. It isn't done after a crash or a voltage drop, see startedBadly().
+ * By itself: lengths within 10% of the preset are used from then on, the others only show in the app and the log. It isn't done after a crash or a voltage drop, see startedBadly(), but at the next start.
  * Interrupted: nothing changes, and it starts over at the next start, at most MOST_TRIES times.
  * NOT TRIED on a real strip. One pixel takes a few mA and the meter counts in steps of 1.25 mA, only the average of many readings can see that.
  */
@@ -21,6 +24,7 @@ constexpr int ENDS_AFTER = 5, DARK_EVERY = 16, MOST_DEAD = 60, MOST_TRIES = 3, S
 constexpr float LEAST_PIXEL = 2, LIT = 0.3f;   // mA, and as a part of a usual one, all colors together: less is nothing. One strip of two is still half
 constexpr float LEAST_LOSS = 1.2f;             // mA. Less than that missing is noise
 constexpr float SAME_STEP = 0.8f;              // less than this part of it until the end: a shorter strip ended
+constexpr float DIM_END = 0.15f;               // the first ones after the end take more than this part of a usual pixel: maybe the end of a longer strip, look again
 static const char CHECK_FILE[] = "/menorah-check.bin";
 constexpr uint32_t CHECK_MAGIC = 0x43484B31;
 
@@ -40,19 +44,20 @@ static CheckResult checked = {};         // the last one that was finished. magi
 static uint32_t checksDone = 0;
 
 struct SelfCheck {
-  bool on = false, byItself = false, ready = false, marked = false;
+  bool on = false, byItself = false, ready = false, marked = false, settled = false; // settled = the first all dark of this section was thrown away
   uint32_t since = 0, drawnAt = 0;       // drawnAt = when this step was really lit, 0 = not yet
   int  place = 0;                        // in RIGHT_TO_LEFT
   int  pixel = 0, color = -1;            // color -1 = all dark
   int  dark = 0, fails = 0;              // dark = pixels in a row that took nothing
   int  behind = 0, all = 1;              // pixels, for the progress
-  float darkTakes = 0;
+  float darkTakes = 0, darkSum = 0, darkWeight = 0; // all dark: the average of the last ones in this section
   float usual[COLORS] = {0};             // what a pixel takes, the average so far
   uint32_t many = 0;
   MeterTotal mark;
   float now[COLORS] = {0};               // of this pixel, mA
   std::vector<float> took[COLORS];       // of this section, mA
   std::vector<uint16_t> again;           // pixels to look at once more. pixel is again[againAt] then
+  std::vector<uint8_t> looked;           // of this section: how often each pixel was looked at again
   size_t againAt = 0;
   int looks = 0;                         // how often the unclear ones were looked at again
   CheckResult result = {};
@@ -147,6 +152,7 @@ static void judgeSection(int section, int length, std::vector<uint16_t>* unsure)
     }
     if (!dead) continue;
     if (unsure) { unsure->push_back(i); continue; }
+    if (self.looks && (i >= (int)self.looked.size() || !self.looked[i])) continue; // it didn't look dead before, the others moved
     if (r.deadCount < MOST_DEAD) r.dead[r.deadCount] = {(uint8_t)section, dead, (uint16_t)(i + 1)};
     r.deadCount++;
   }
@@ -159,8 +165,11 @@ static bool nextSection(bool first = false) { // false = that was the last one
   if (self.place >= SECTIONS) return false;
   self.pixel = self.dark = 0;
   self.color = -1;
+  self.darkSum = self.darkWeight = 0;
+  self.settled = false;
   for (auto& t : self.took) t.clear();
   self.again.clear();
+  self.looked.clear();
   self.looks = 0;
   aimCheck();
   return true;
@@ -190,7 +199,7 @@ static bool startSelfCheck(bool byItself) {
   startTool(SELF_CHECK);
   nextSection(true);
   askForFrame();
-  leaveNote(NOTE_CHECK, byItself ? "self-check: starts, for the new version" : "self-check: starts");
+  leaveNote(NOTE_CHECK, byItself ? "self-check: starts, the first start of this menorah" : "self-check: starts");
   return true;
 }
 
@@ -202,7 +211,7 @@ static void stopSelfCheck(const char* why) { // nothing changes
   leaveNote(NOTE_CHECK, why);
 }
 
-static void cancelSelfCheck() { if (!self.byItself) stopSelfCheck("self-check: cancelled"); } // the owner can't stop the one of a new version
+static void cancelSelfCheck() { if (!self.byItself) stopSelfCheck("self-check: cancelled"); } // the owner can't stop the one of the first start
 
 static bool fitsPreset(const CheckResult& r, int k) { return r.found[k] > 0 && abs(r.found[k] - r.preset[k]) <= max(1, r.preset[k] / 10); }
 // The lengths it found, as the calibration of each section. matching = only those within 10% of the preset. false = nothing is different
@@ -258,6 +267,13 @@ static void endSection() { // everything that it needs is measured
   if (length && self.looks < LOOKS - 1) {
     self.again.clear();
     judgeSection(k, length, &self.again);
+    float usual = 0; // the end isn't clear when the next ones take a part of a pixel. With one strip of two, the last ones take half
+    for (int q = 0; q < colors; q++) usual += self.usual[q];
+    for (int i = min((int)self.took[0].size(), length + 2) - 1; i >= length; i--) {
+      float sum = 0;
+      for (int q = 0; q < colors; q++) sum += self.took[q][i];
+      if (sum > DIM_END * usual) self.again.insert(self.again.begin(), (uint16_t)i);
+    }
     if (self.again.size() > MOST_AGAIN) self.again.resize(MOST_AGAIN);
     if (!self.again.empty()) { self.looks++; self.againAt = 0; self.pixel = self.again[0]; self.color = -1; return; }
   }
@@ -267,7 +283,16 @@ static void endSection() { // everything that it needs is measured
 }
 
 static void keepPixel(float mA) { // one step is measured
-  if (self.color < 0) { self.darkTakes = mA; self.color = 0; return; }
+  if (self.color < 0 && !self.settled) { self.settled = true; return; } // the line was just made longer: the first look at all dark can still see the one before
+  if (self.color < 0) { // all dark doesn't change within a section, but one look at it is off by a mA now and then, and that would move all pixels until the next one
+    const float weight = self.looks > 1 ? AGAIN : 1;
+    if (self.darkWeight > 4 * AGAIN) { self.darkSum *= 4 * AGAIN / self.darkWeight; self.darkWeight = 4 * AGAIN; } // the older ones count less, in case it moves after all
+    self.darkSum += mA * weight;
+    self.darkWeight += weight;
+    self.darkTakes = self.darkSum / self.darkWeight;
+    self.color = 0;
+    return;
+  }
   const int colors = hasWhite() ? 4 : 3;
   float v = max(0.0f, mA - self.darkTakes);
   if (self.color == 3) { // some settings can't light the white LED alone, so the three others are on with it
@@ -280,6 +305,8 @@ static void keepPixel(float mA) { // one step is measured
   self.color = 0;
   if (!self.again.empty()) { // the second look
     for (int q = 0; q < colors; q++) self.took[q][self.pixel] = self.now[q];
+    if (self.looked.size() <= (size_t)self.pixel) self.looked.resize(self.pixel + 1, 0);
+    self.looked[self.pixel]++;
     if (++self.againAt >= self.again.size()) return endSection();
     self.pixel = self.again[self.againAt];
     if (self.againAt % 4 == 0) self.color = -1;
@@ -300,11 +327,12 @@ static void stepSelfCheck() {
   if (!shared.started || !startDone) return;
   if (!decided && !calibrating() && !toolOn() && !shared.rebuild && stripsOn() && !shared.powerSettles) {
     decided = true;
-    if (strcmp(shared.checkedVersion, MENORAH_VERSION)) {
-      if (!meterLive) leaveNote(NOTE_CHECK, "self-check for the new version: skipped, there is no power meter");
-      else if (shared.oneStrip) leaveNote(NOTE_CHECK, "self-check for the new version: skipped, this is one test strip");
-      else if (startedBadly()) leaveNote(NOTE_CHECK, "self-check for the new version: skipped, because of how it started");
-      else if (shared.checkTries >= MOST_TRIES) { leaveNote(NOTE_CHECK, "self-check for the new version: GAVE UP, it was interrupted every time"); strlcpy(shared.checkedVersion, MENORAH_VERSION, sizeof(shared.checkedVersion)); shared.checkTries = 0; saveSoon(); }
+    if (!shared.checkedVersion[0] && checked.magic == CHECK_MAGIC) { strlcpy(shared.checkedVersion, checked.version, sizeof(shared.checkedVersion)); saveSoon(); } // it was checked before, the settings were lost
+    else if (!shared.checkedVersion[0]) { // the very first start of this menorah
+      if (!meterLive) leaveNote(NOTE_CHECK, "self-check of the first start: skipped, there is no power meter");
+      else if (shared.oneStrip) leaveNote(NOTE_CHECK, "self-check of the first start: skipped, this is one test strip");
+      else if (startedBadly()) leaveNote(NOTE_CHECK, "self-check of the first start: not now, because of how it started");
+      else if (shared.checkTries >= MOST_TRIES) { leaveNote(NOTE_CHECK, "self-check of the first start: GAVE UP, it was interrupted every time"); strlcpy(shared.checkedVersion, MENORAH_VERSION, sizeof(shared.checkedVersion)); shared.checkTries = 0; saveSoon(); }
       else if (canSelfCheck()) { shared.checkTries++; saveSoon(0); counted = true; }
     }
   }

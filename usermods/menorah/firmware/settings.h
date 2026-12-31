@@ -307,7 +307,8 @@ static bool loadSettings(JsonObject& root) { // false = something was missing, s
   String text;
   if (!getJsonValue(top[F("schedule")], text) || !readSchedule(text.c_str(), shared.schedule)) ok = false;
   if (!getJsonValue(top[F("battery")], text) || !readBattery(text.c_str(), shared.battery)) ok = false;
-  if (getJsonValue(top[F("checked")], text)) strlcpy(shared.checkedVersion, text.c_str(), sizeof(shared.checkedVersion)); else ok = false;
+  if (getJsonValue(top[F("checked")], text)) strlcpy(shared.checkedVersion, text.c_str(), sizeof(shared.checkedVersion));
+  else { ok = false; if (!top.isNull()) strlcpy(shared.checkedVersion, "older", sizeof(shared.checkedVersion)); } // a menorah in use that gets this by update: not a first start
   if (getJsonValue(top[F("seen")], text)) readSeen(text.c_str()); else ok = false;
   if (!getJsonValue(top[F("lightAt")], text) || !readLightAt(text.c_str(), shared.lightAt)) ok = false;
   ok &= getJsonValue(top[F("zone")], shared.zone, NO_ZONE);

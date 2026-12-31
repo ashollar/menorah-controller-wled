@@ -1,11 +1,9 @@
 /* Settings: update firmware. From the internet, or from a file. Either way it goes to WLED's own /update, which refuses anything that isn't made for this menorah, and then it starts again */
 /* test builds don't have a number: test = made on the laptop, beta-1a2b3c4d = by the build bot, from that commit */
 const isTest=v=>!/^\d+\.\d+\.\d+$/.test(v);
-/* the first start of a new version, see firmware/self_check.h. Only with a power meter */
-const CHECKS='After that the menorah checks every LED, one by one. It is nearly dark for some minutes. Leave it plugged in.';
 let ver='',upping=false,upAuto=false,upCut=false;
 /* the update screen covers everything until it's done. m = the message, done = it worked */
-const upSay=(m,done)=>{$('um').textContent=m;$('udt').textContent=tr(done?'Your menorah is updated':upping?'Updating your menorah':'Not updated');$('uw').hidden=!upping;$('upn').hidden=$('ug').hidden=$('upl').hidden=!upping&&!done;$('udx').hidden=upping||!!done;$('udr').hidden=upping||!!done||!upAuto;$('udd').hidden=!done;$('uc').hidden=!(upping||done)||sense.mv<0;if(!$('ud').open)$('ud').showModal()};
+const upSay=(m,done)=>{$('um').textContent=m;$('udt').textContent=tr(done?'Your menorah is updated':upping?'Updating your menorah':'Not updated');$('uw').hidden=!upping;$('upn').hidden=$('ug').hidden=$('upl').hidden=!upping&&!done;$('udx').hidden=upping||!!done;$('udr').hidden=upping||!!done||!upAuto;$('udd').hidden=!done;if(!$('ud').open)$('ud').showModal()};
 /* one bar for all of it. Step 0 = download, 1 = send it to the menorah, 2 = the menorah starts again, 3 = done. part = how far this step is, 0-1. It never goes back */
 let upAt=0;const upStep=(n,part=0)=>{const E=upAuto?[0,15,80,100]:[0,0,75,100];upAt=Math.max(upAt,n>2?100:Math.min(99,E[n]+(E[n+1]-E[n])*cl(part)));$('ug').value=upAt;$('upn').textContent=n>2?'✓':Math.floor(upAt)+'%';
   $('upl').innerHTML=[upAuto&&tr('Getting the update'),tr('Sending it to the menorah'),tr('The menorah starts again')].map((t,i)=>t?`<li class="${i<n?'ok':i===n?'on':''}"><b>${i<n?'✓':i+(upAuto?1:0)}</b><span>${t}</span></li>`:'').join('')};
@@ -41,7 +39,7 @@ const WEEK=6048e5,isLater=v=>{try{const[a,t]=(localStorage.getItem('bol-later')|
 /* what changed since the version on this menorah, newest first. From whats_new.json, the build bot sends it along. Always in English at least */
 const changes=()=>{const L=[];for(const v of Object.keys(rel?.news||{}).filter(v=>/^\d+\.\d+\.\d+$/.test(v)&&newer(v,ver)&&!newer(v,rel.version)).sort((a,b)=>newer(a,b)?-1:1)){const n=rel.news[v],a=n?.[lang]||n?.en;if(Array.isArray(a))L.push(...a)}return L.slice(0,6)};
 const newsUi=v=>{const on=!!v&&!upping&&(upCut||!isLater(v));popSet('update',on?{rank:upCut?80:30,key:v+(upCut?'!':''),title:upCut?tr("The update didn't finish."):_`Version ${v} is ready for your menorah.`,
-  text:upCut?_`The page was closed or the connection broke. The menorah still has version ${ver}. Press Update now, and stay on the page until it's done.`:tr("It takes about a minute. Stay on this page until it's done. The lights go off for a moment, and your settings stay.")+(sense.mv<0?'':' '+tr(CHECKS)),list:[tr("What's new"),changes()],
+  text:upCut?_`The page was closed or the connection broke. The menorah still has version ${ver}. Press Update now, and stay on the page until it's done.`:tr("It takes about a minute. Stay on this page until it's done. The lights go off for a moment, and your settings stay."),list:[tr("What's new"),changes()],
   buttons:[[tr('Update now'),()=>$('ua').onclick(),1],[tr('Later'),newsLater]],shut:newsLater}:null)};
 const newsLater=()=>{try{localStorage.setItem('bol-later',rel.version+'|'+Date.now())}catch(e){}upCut=false};
 const autoUi=()=>{if(!DEV)return;const v=rel?.version,test=isTest(ver),go=!!v&&(test||newer(v,ver)),far=rel===null&&home.s===2;$('ua').disabled=!go||upping;newsUi(go&&!test?v:'');

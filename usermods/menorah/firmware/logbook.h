@@ -328,6 +328,11 @@ static void logParts() { // what comes and goes by itself
     else if (!what.length()) what = "normal again";
     note("current", "%s. It takes %ld mA, it should be %ld", what.c_str(), lroundf(lastReading.live), lroundf(lastReading.predicted));
   }
+  static bool leakAll = false;
+  if (leakAll != shared.branches.leakAll) {
+    leakAll = shared.branches.leakAll;
+    note("current", leakAll ? "E208 A LEAK: much too much current for a long time, and no branch is it. It takes %ld mA, it should be %ld" : "E208 the leak is over. It takes %ld mA, it should be %ld", lroundf(lastReading.live), lroundf(lastReading.predicted));
+  }
   static uint16_t flags = 0;
   if (flags != shared.flags) {
     static const char* const FLAG[] = {"E105 nearly no current", "E104 nearly no voltage", "looks like a battery", "E102 hard short", "E101 WRONG VOLTAGE, the strips get no power", "E301 THE POWER METER DOESN'T ANSWER", "E205 measured, but NO BRANCH TAKES ANY CURRENT: nothing is plugged in, or the meter is wired wrong", "E106 THE MOSFET IS STUCK ON, current flows while it is off"};
@@ -351,6 +356,7 @@ static void logParts() { // what comes and goes by itself
   if (shared.hotPlug & ~hot) note("power", "%s", placesText(shared.hotPlug & ~hot, "E207 BRANCH", "PLUGGED IN WHILE THE MENORAH WAS ON").c_str());
   hot = shared.hotPlug;
   if (const char* checkNote = nextNote(NOTE_CHECK)) note("check", "%s", checkNote);
+  if (const char* powerNote = nextNote(NOTE_POWER)) note("power", "%s", powerNote);
   static uint32_t checks = 0;
   if (checks != checksDone) {
     checks = checksDone;

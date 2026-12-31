@@ -168,8 +168,6 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
     <p id="hwe" role="alert"></p><button id="hws" style="justify-self:start"></button><button id="hwd" style="justify-self:start">Forget this Wi-Fi</button><p class="soft">Only 2.4 GHz Wi-Fi works. The menorah's own Wi-Fi always stays on too.</p></div>
   <div class="card"><h3>Update firmware</h3><p id="uv"></p><button id="ua" class="go" disabled>Connect to Wi-Fi to update automatically</button><p class="soft" id="uh" hidden></p><p>Or by hand: download the update file from Beams of Light while you have internet. Then join the menorah's Wi-Fi, come back here and choose it. Keep the menorah plugged in until it restarts.</p><p class="soft">Your settings, effects and themes are kept.</p><input type="file" id="uf" accept=".bin" hidden><div class="row"><a class="ln" href="https://github.com/ashollar/menorah-controller-wled/releases" target="_blank" rel="noopener">Update files on GitHub</a><button id="ub">Choose update file</button></div></div>
   <p class="soft" id="later" hidden>Locking this app with a password comes in a later update.</p>
-  <div class="card"><h3>Self-check</h3><p>Lights every LED alone, in every color, and measures it. It finds dead LEDs, and how long every strip is. The menorah is nearly dark while it runs, some minutes.</p>
-    <p id="fk1" role="status"></p><progress id="fk2" max="100" value="0" aria-label="Self-check" hidden></progress><div class="row"><button id="fk3" class="go">Start the self-check</button><button id="fk4" hidden>Cancel</button></div><div id="fk5"></div><button id="fk6" style="justify-self:start" hidden>Use these lengths</button></div>
   <div class="card"><h3>Alarm</h3><p>If someone takes a branch off while the menorah is lit, the other branches flash yellow stripes. It stops by itself after 2 minutes, or when the branch is back.</p><p class="soft" id="va1"></p><button id="va2" style="justify-self:start"></button></div>
   <button id="hlo" class="nav"><span>Troubleshooting<small>What is wrong, what is locked, files for support, hard reset</small></span></button>
   <div class="card" id="ab"><h3>About the software</h3><p class="soft">Made by Beams of Light from WLED 16.1.0, by Christian Schwinne and the WLED contributors, and changed since December 2026. It is open source, under the license EUPL 1.2, and comes with no warranty of its own.</p><p class="soft">Source code: github.com/ashollar/menorah-controller-wled</p><a id="lic" href="https://github.com/ashollar/menorah-controller-wled/blob/main/LICENSE" target="_blank" rel="noopener">Read the license</a></div>
@@ -210,6 +208,8 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
     <label class="cq"><span>Resistor on the power meter, milliohms. R002 = 2</span><input id="nr" type="text" inputmode="decimal" autocomplete="off"></label></div>
   <div class="card"><h3>Current check</h3><p>The menorah compares the current it takes with what the picture it shows should take. That is how it notices a branch or a bulb that is gone. After a short it tries the power once more, then it stays off.</p><p id="cu1" class="soft" role="status"></p><button id="cu5" style="justify-self:start" hidden>Start again</button><div id="cu2" hidden></div>
     <details><summary>Numbers it works with</summary><p class="soft">Guesses, until they are tried on a real menorah.</p><div id="cu3"></div><button id="cu4">Factory numbers</button></details></div>
+  <div class="card"><h3>Self-check</h3><p>Lights every LED alone, in every color, and measures it. It finds dead LEDs, and how long every strip is. The menorah is nearly dark while it runs, some minutes.</p><p class="soft">A new menorah does it once by itself, at its very first start.</p>
+    <p id="fk1" role="status"></p><progress id="fk2" max="100" value="0" aria-label="Self-check" hidden></progress><div class="row"><button id="fk3" class="go">Start the self-check</button><button id="fk4" hidden>Cancel</button></div><div id="fk5"></div><button id="fk6" style="justify-self:start" hidden>Use these lengths</button></div>
   <div class="card"><h3>Pinout</h3><p>Which pin on the controller each part is wired to. Pick a pin that's already taken and the two parts swap.</p>
     <div class="row pre" id="bds" role="group" aria-label="Controller board"></div>
     <p class="soft" id="pn1">The clock chip, the UV sensor and the power meter share the same two pins.</p><div id="pl"></div><p class="soft" id="pf"></p><p id="pm" role="status" hidden></p>
@@ -252,7 +252,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
 <dialog id="bad" aria-labelledby="bat"><form id="baf"><div class="dh"><h2 id="bat">Which battery?</h2><button type="button" id="bax">Cancel</button><button class="go">Save</button></div><div class="cf" style="padding-bottom:40svh"><p>Both are printed on the battery. Only 12 volt batteries.</p>
   <label class="cq"><span>Battery type</span><select id="ba9" class="sel"></select></label><label class="cq"><span>Capacity in amp hours (Ah)</span><input id="bah" type="text" inputmode="decimal" autocomplete="off"></label><p id="bae" role="alert"></p></div></form></dialog>
 <dialog id="hd" aria-labelledby="ht"><div class="dh"><h2 id="ht">Hard reset?</h2><button id="hx">Cancel</button></div><div class="cf"><p><b>This can't be undone.</b> It erases:</p><ul style="margin:0;padding-inline-start:22px;display:grid;gap:6px"><li>your color themes and My effects list</li><li id="hl">tonight's number, timer, delay, battery and power save</li><li id="hw">speed, intensity, colors, brightness, paired remotes and the Wi-Fi password</li><li>the Wi-Fi you connected it to</li><li>calibration and pinout, back to the factory setup</li></ul><p class="soft">The menorah size and firmware version stay the same, and every remote still works. Set tonight's number again afterwards.</p><button class="go" id="hg">Erase everything</button></div></dialog>
-<dialog id="ud" aria-labelledby="udt"><div class="upb"><h2 id="udt"></h2><div id="upn" aria-hidden="true"></div><progress id="ug" max="100" value="0" aria-label="Update firmware"></progress><ol id="upl"></ol><p id="um" role="status"></p><p class="soft" id="uc" hidden>After that the menorah checks every LED, one by one. It is nearly dark for some minutes. Leave it plugged in.</p>
+<dialog id="ud" aria-labelledby="udt"><div class="upb"><h2 id="udt"></h2><div id="upn" aria-hidden="true"></div><progress id="ug" max="100" value="0" aria-label="Update firmware"></progress><ol id="upl"></ol><p id="um" role="status"></p>
   <p class="warn" id="uw" style="margin:0"><span><b>Stay on this page until it says it's done.</b> Keep the screen on and stay near the menorah. If you leave, the update stops and the menorah keeps its old version.</span></p>
   <div class="row" style="justify-content:center"><button class="go" id="udr">Try again</button><button id="udx">Close</button><button class="go" id="udd">Done</button></div></div></dialog>
 <div id="toast" role="status" hidden><span id="tm"></span><button id="un">Undo</button></div>
@@ -971,10 +971,13 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Some LEDs are dead, or miss a color. The menorah works without them. LED 1 is the first one after the bulb.","יש נורות LED שרופות, או שחסר להן צבע. החנוכייה עובדת גם בלעדיהן. LED 1 הוא הראשון אחרי הנורה.","有些 LED 已损坏或缺少某种颜色。没有它们烛台也能工作。LED 1 是灯泡后的第一颗。"],
 ["Dead LEDs","נורות LED שרופות","损坏的 LED"],
 ["Plugged in while on","חובר כשהחנוכייה דולקת","通电时插入"],
+["A new menorah checks itself at its first start.","חנוכייה חדשה בודקת את עצמה בהפעלה הראשונה שלה.","新烛台会在首次启动时自检。"],
+["A new menorah does it once by itself, at its very first start.","חנוכייה חדשה עושה את זה פעם אחת לבד, בהפעלה הראשונה שלה.","新烛台会在首次启动时自动执行一次。"],
+["A leak","דליפת זרם","漏电"],
+["The menorah takes much more current than it should, and no branch is it. Water in a plug, or a damaged cable. Unplug the branches one at a time, until this stops.","החנוכייה צורכת הרבה יותר זרם ממה שהיא צריכה, ואף קנה אינו הסיבה. מים בתקע, או כבל פגום. נתקו את הקנים אחד אחד, עד שזה נפסק.","烛台耗电远超正常值，且不是某个灯臂的问题。可能是插头进水或线缆损坏。请逐个拔下灯臂，直到此提示消失。"],
 ["Please assemble the menorah unplugged to reduce the risk of damaging its components.","נא להרכיב את החנוכייה כשהיא מנותקת מהחשמל, כדי להקטין את הסיכון לנזק לרכיבים שלה.","请在断电状态下组装烛台，以降低损坏部件的风险。"],
 ["Self-check","בדיקה עצמית","自检"],
 ["{0}% done","הושלמו {0}%","已完成 {0}%"],
-["After that the menorah checks every LED, one by one. It is nearly dark for some minutes. Leave it plugged in.","אחר כך החנוכייה בודקת כל LED בנפרד. היא כמעט חשוכה למשך כמה דקות. השאירו אותה מחוברת לחשמל.","之后烛台会逐一检查每颗 LED，约几分钟内几乎不亮。请保持通电。"],
 ["Lights every LED alone, in every color, and measures it. It finds dead LEDs, and how long every strip is. The menorah is nearly dark while it runs, some minutes.","מדליק כל LED לבד, בכל צבע, ומודד אותו. כך מתגלות נורות LED שרופות, ומה האורך של כל פס. החנוכייה כמעט חשוכה בזמן הבדיקה, כמה דקות.","逐一以每种颜色点亮每颗 LED 并测量，可找出损坏的 LED 和每条灯带的长度。检查需几分钟，期间烛台几乎不亮。"],
 ["Start the self-check","התחלת הבדיקה העצמית","开始自检"],
 ["Use these lengths","שימוש באורכים האלה","使用这些长度"],
@@ -993,7 +996,6 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Only the log","רק היומן","仅日志"],
 ["Without this app: hold the green and blue buttons on the box together for 10 seconds, until all the lights flash.","בלי האפליקציה: לחצו יחד על הכפתור הירוק והכחול בקופסה למשך 10 שניות, עד שכל האורות מהבהבים.","不用此应用：同时按住控制盒上的绿色和蓝色按钮 10 秒，直到所有灯闪烁。"],
 ["And {0} more.","ועוד {0}.","还有 {0} 颗。"],
-["The menorah checks itself after the update.","החנוכייה בודקת את עצמה אחרי העדכון.","更新后烛台正在自检。"],
 ["It needs the power meter in the box, and there is none.","זה דורש את מד החשמל שבקופסה, ואין כזה.","需要控制盒中的功率计，但未找到。"],
 ["Last self-check: {0}.","הבדיקה העצמית האחרונה: {0}.","上次自检：{0}。"],
 ["The last self-check:","הבדיקה העצמית האחרונה:","上次自检："],
@@ -1892,6 +1894,7 @@ const ERR={101:()=>['Wrong voltage',_`The voltage is wrong, so the lights stay o
   104:()=>['No voltage at the power meter',tr('The power meter sees no voltage. Its V+ wire is missing.')],105:()=>['Nothing gets power',tr('The lights are on, but nothing gets power. Check the plugs of the branches.')],301:()=>['Power meter not found',tr('The power meter in the box does not answer. The menorah still lights, but it can not notice a missing branch or a short.')],
   302:()=>['Clock chip not found',tr('The clock chip in the box does not answer. The menorah still lights, but it forgets the date when the plug comes out.')],303:()=>["The clock's battery is empty",tr('The menorah forgets the time when the plug comes out. Change the small round battery in the box (CR2032).')],
   206:()=>['Dead LEDs',tr('Some LEDs are dead, or miss a color. The menorah works without them. LED 1 is the first one after the bulb.')],207:()=>['Plugged in while on',tr('Please assemble the menorah unplugged to reduce the risk of damaging its components.')],
+  208:()=>['A leak',tr('The menorah takes much more current than it should, and no branch is it. Water in a plug, or a damaged cable. Unplug the branches one at a time, until this stops.')],
   305:b=>['A data line could not start',_`${names(b)}: pick another pin, in Advanced.`]};
 const errText=e=>ERR[e[0]]?.(e[3])||['',''];
 const curUi=()=>{const c=cur,L=c.es.filter(e=>ERR[e[0]]),now=L.find(e=>e[0]<300),bad=!!now;$('cu5').hidden=!L.some(e=>e[0]===102);helpUi();$('cu1').className=bad?'warn':'soft';$('cu1').textContent=!DEV?tr('Only on the menorah itself'):sense.mv<0?tr('No power meter found, so nothing is measured. The button still lights everything one by one.'):!c.cv&&!bad?tr('There is no measurement that fits this menorah yet. Press 1. Measure the current, above.'):
@@ -2058,11 +2061,9 @@ const codeLock=()=>{$('fc').hidden=false;$('fs').hidden=true;$('fi').value='';co
 /* Settings: update firmware. From the internet, or from a file. Either way it goes to WLED's own /update, which refuses anything that isn't made for this menorah, and then it starts again */
 /* test builds don't have a number: test = made on the laptop, beta-1a2b3c4d = by the build bot, from that commit */
 const isTest=v=>!/^\d+\.\d+\.\d+$/.test(v);
-/* the first start of a new version, see firmware/self_check.h. Only with a power meter */
-const CHECKS='After that the menorah checks every LED, one by one. It is nearly dark for some minutes. Leave it plugged in.';
 let ver='',upping=false,upAuto=false,upCut=false;
 /* the update screen covers everything until it's done. m = the message, done = it worked */
-const upSay=(m,done)=>{$('um').textContent=m;$('udt').textContent=tr(done?'Your menorah is updated':upping?'Updating your menorah':'Not updated');$('uw').hidden=!upping;$('upn').hidden=$('ug').hidden=$('upl').hidden=!upping&&!done;$('udx').hidden=upping||!!done;$('udr').hidden=upping||!!done||!upAuto;$('udd').hidden=!done;$('uc').hidden=!(upping||done)||sense.mv<0;if(!$('ud').open)$('ud').showModal()};
+const upSay=(m,done)=>{$('um').textContent=m;$('udt').textContent=tr(done?'Your menorah is updated':upping?'Updating your menorah':'Not updated');$('uw').hidden=!upping;$('upn').hidden=$('ug').hidden=$('upl').hidden=!upping&&!done;$('udx').hidden=upping||!!done;$('udr').hidden=upping||!!done||!upAuto;$('udd').hidden=!done;if(!$('ud').open)$('ud').showModal()};
 /* one bar for all of it. Step 0 = download, 1 = send it to the menorah, 2 = the menorah starts again, 3 = done. part = how far this step is, 0-1. It never goes back */
 let upAt=0;const upStep=(n,part=0)=>{const E=upAuto?[0,15,80,100]:[0,0,75,100];upAt=Math.max(upAt,n>2?100:Math.min(99,E[n]+(E[n+1]-E[n])*cl(part)));$('ug').value=upAt;$('upn').textContent=n>2?'✓':Math.floor(upAt)+'%';
   $('upl').innerHTML=[upAuto&&tr('Getting the update'),tr('Sending it to the menorah'),tr('The menorah starts again')].map((t,i)=>t?`<li class="${i<n?'ok':i===n?'on':''}"><b>${i<n?'✓':i+(upAuto?1:0)}</b><span>${t}</span></li>`:'').join('')};
@@ -2098,7 +2099,7 @@ const WEEK=6048e5,isLater=v=>{try{const[a,t]=(localStorage.getItem('bol-later')|
 /* what changed since the version on this menorah, newest first. From whats_new.json, the build bot sends it along. Always in English at least */
 const changes=()=>{const L=[];for(const v of Object.keys(rel?.news||{}).filter(v=>/^\d+\.\d+\.\d+$/.test(v)&&newer(v,ver)&&!newer(v,rel.version)).sort((a,b)=>newer(a,b)?-1:1)){const n=rel.news[v],a=n?.[lang]||n?.en;if(Array.isArray(a))L.push(...a)}return L.slice(0,6)};
 const newsUi=v=>{const on=!!v&&!upping&&(upCut||!isLater(v));popSet('update',on?{rank:upCut?80:30,key:v+(upCut?'!':''),title:upCut?tr("The update didn't finish."):_`Version ${v} is ready for your menorah.`,
-  text:upCut?_`The page was closed or the connection broke. The menorah still has version ${ver}. Press Update now, and stay on the page until it's done.`:tr("It takes about a minute. Stay on this page until it's done. The lights go off for a moment, and your settings stay.")+(sense.mv<0?'':' '+tr(CHECKS)),list:[tr("What's new"),changes()],
+  text:upCut?_`The page was closed or the connection broke. The menorah still has version ${ver}. Press Update now, and stay on the page until it's done.`:tr("It takes about a minute. Stay on this page until it's done. The lights go off for a moment, and your settings stay."),list:[tr("What's new"),changes()],
   buttons:[[tr('Update now'),()=>$('ua').onclick(),1],[tr('Later'),newsLater]],shut:newsLater}:null)};
 const newsLater=()=>{try{localStorage.setItem('bol-later',rel.version+'|'+Date.now())}catch(e){}upCut=false};
 const autoUi=()=>{if(!DEV)return;const v=rel?.version,test=isTest(ver),go=!!v&&(test||newer(v,ver)),far=rel===null&&home.s===2;$('ua').disabled=!go||upping;newsUi(go&&!test?v:'');
@@ -2148,8 +2149,8 @@ let missAt=0;const errorsUi=()=>{if(!DEV||!link)return;const c=cur,L=c.es.filter
     popSet('e'+code,{rank:(lv===3?100:lv===2?60:50)-i/100,key:e[3]+(lv===3?':'+c.ac:''),code:'E'+code,title:tr(title),text,...(e[0]===206?{list:[tr('Dead LEDs'),deadList()]}:{}),bad:1,buttons:[...(e[0]===102?[[tr('Start again'),startAgain,1],[tr('Close')]]:lv===3?[[tr('OK'),null,1]]:lv===2||e[0]===207?[[tr('Got it'),()=>seenIt([e[0]]),1]]:[[tr('OK'),null,1],[tr("Don't show this again"),()=>seenIt([e[0]])]]),...([102,206,207,305].includes(e[0])?[]:[[tr('Get the log'),goLog]])]})}
   popSet('battery',c.fl&4&&S.bt[0]!=='1'&&!S.noBat?{rank:20,key:1,title:tr('Does this menorah run on a battery?'),text:tr('It looks like it. Tell it which one, and the app shows how long it lasts.'),buttons:[[tr('Yes, set it up'),()=>document.querySelector('[data-src="1"]').click(),1],[tr('No, a power supply'),()=>{S.noBat=1;ui()}]]}:null)};
 setInterval(errorsUi,1000);
-/* Settings: the full self-check, and the alarm when a branch is taken. The menorah does both by itself, see firmware/self_check.h and alarm.h */
-/* chk: at = percent, -1 = it doesn't run. auto = the first start of a new version: then nobody can stop it. of = which result is on the menorah. res = that result, from /check */
+/* Advanced: the full self-check. Settings: the alarm when a branch is taken. The menorah does both by itself, see firmware/self_check.h and alarm.h */
+/* chk: at = percent, -1 = it doesn't run. auto = the very first start of a new menorah: then nobody can stop it. of = which result is on the menorah. res = that result, from /check */
 let chk={at:-1,auto:0,of:0},res=null,resOf=0;
 const checkTake=(at,auto,of)=>{if(of!==resOf){resOf=of;res=null;if(of)ask({},'/check').then(t=>{res=JSON.parse(t);ui()}).catch(()=>{resOf=0})}
   const was=chk;chk={at,auto,of};if(was.at!==at||was.auto!==auto||was.of!==of)setTimeout(ui)};
@@ -2158,7 +2159,7 @@ const checkSay=v=>{if(!DEV)return toast(tr('Only on the menorah itself'),null);r
 const deadList=()=>{if(!res?.ok)return[];const all=res.dead.some(d=>d[2]&8)?15:7,by_={};for(const[s,p,c]of res.dead)(by_[s]??=[]).push(p+(c===all?'':` (${['red','green','blue','white'].filter((q,i)=>c>>i&1).map(q=>tr(q)).join(', ')})`));
   const L=Object.keys(by_).map(s=>`${SEC[s]?.n}: ${by_[s].join(', ')}`);if(res.n>res.dead.length)L.push(_`And ${res.n-res.dead.length} more.`);return L};
 const checkUi=()=>{const on=chk.at>=0,no=DEV&&sense.mv<0,T=res?.ok?res:null,dead=deadList();
-  $('fk1').hidden=!on&&!no;$('fk1').textContent=on?(chk.auto?tr('The menorah checks itself after the update.')+' ':'')+_`${chk.at}% done`:no?tr('It needs the power meter in the box, and there is none.'):'';
+  $('fk1').hidden=!on&&!no;$('fk1').textContent=on?(chk.auto?tr('A new menorah checks itself at its first start.')+' ':'')+_`${chk.at}% done`:no?tr('It needs the power meter in the box, and there is none.'):'';
   $('fk2').hidden=!on;$('fk2').value=Math.max(0,chk.at);$('fk3').hidden=on;$('fk3').disabled=no;$('fk4').hidden=!on||!!chk.auto;$('fk5').hidden=on||!T;
   const L=T?T.rows.filter(r=>SEC[r[0]]):[];$('fk6').hidden=on||!L.some(r=>r[1]>0&&r[1]!==lenOf(r[0]));if(on||!T)return;
   $('fk5').innerHTML=`<p>${T.at?_`Last self-check: ${when(T.at,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}.`:tr('The last self-check:')} ${dead.length?'':tr('No dead LEDs.')}</p>${dead.length?`<b>${tr('Dead LEDs')}</b><ul>${dead.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}

@@ -13,6 +13,9 @@
  * What the calibration found missing needs no test, that was one.
  * More than it should, and it lasts: a branch is damaged, like water in it or a bad LED. All of them go dark in turn, for two frames. The one whose current doesn't go down by what it should
  * (it doesn't listen, or it takes more than its picture) is the damaged one. If all of them do what they should, it is -1. It is normal again when the current is.
+ * Much more, LEAK_MOST mA over what it should, for LEAK_FOR ms, and the flashing found no branch: a leak that doesn't follow the picture, like water in a connector across the wires.
+ * Dark LEDs don't stop that, so no test can find the branch. It becomes the severe E208, and the lights stay on (Aharon, Dec 31): the person unplugs one branch after the other until it stops.
+ * It is over when the current is normal again.
  * A bulb: when a little less is taken than a moment ago, just what one bulb takes, the bulb that fits best is tested once. If that isn't it, nothing is said, and it isn't tested again for this.
  * All bulbs take about the same, so it often picks the wrong one. The calibration at the start measures each of them, that finds a dead one for sure.
  * All thresholds are here. They are GUESSES, only tried on the made-up menorah in nano-flash/menorah-tests/current.cpp.
@@ -21,6 +24,8 @@ static Tune watchLeast = {10, 5000, 60};        // mA: a smaller difference is n
 static Tune watchPercent = {0, 50, 3};          // or this much of the whole current, whichever is more
 static Tune watchSteady = {50, 10000, 600};     // ms: how long something has to be off
 static Tune watchAgain = {2000, 60000, 30000};  // ms: when nothing was found, how long until it looks again
+constexpr float LEAK_MOST = 3000;               // mA more than it should, steady: E208 when no branch is it. Guesses, not on the Advanced page yet
+constexpr uint32_t LEAK_FOR = 60000;            // ms that has to last
 constexpr float ROUGH = 0.3f;                   // how far off a suspect may be, as a part of what it should take
 constexpr uint32_t STILL_GONE = 2000;           // ms
 constexpr int BEFORE = 4, MOST_READINGS = 24, MOST_TESTS = 3;
@@ -34,6 +39,8 @@ struct BranchWatch {
   uint32_t at = 0, since = 0;             // the last reading, and the first one after a pause
   uint32_t oddAt = 0, foundAt = 0;        // when it was last off, and since when. 0 = it isn't
   uint32_t lookedAt = 0, checkedAt = 0;   // the last time it looked for a suspect, and tested one that is gone
+  uint32_t leakSince = 0;                 // since when it takes LEAK_MOST more than it should, 0 = it doesn't
+  float excess = 0;                       // mA more than it should, over a few seconds. The tests don't start this over, so the minute goes on through them
   bool wide = false;                      // the likely ones were not it: test all that could be
   bool high = false;                      // these tests look for one that takes too much
   bool lookedWide = false;                // it tested all of them already for this, once is enough
@@ -245,7 +252,7 @@ static void runBranchWatch() {
   const bool pause = !w.at || r.at - w.at > 500;
   const float dt = pause ? 0 : r.at - w.at;
   w.at = max(1UL, (unsigned long)r.at);
-  if (pause) { w.testing = -1; startOver(r.at); return; }
+  if (pause) { w.testing = -1; w.leakSince = 0; w.excess = 0; startOver(r.at); return; }
   if (w.testing >= 0) {
     const int how = r.at - w.testAt > 2000 || sceneNow() != w.testScene ? -2 : answer(r);
     if (how != -1) useAnswer(how, r);
@@ -268,7 +275,7 @@ static void runBranchWatch() {
     w.foundAt = 0;
     w.wide = w.lookedWide = w.failed = false;
     w.lookedAt = 0;
-    if (found.strange || found.leaks) { found.strange = false; found.leaks = 0; sayIt(); }
+    if (found.strange || found.leaks || found.leakAll) { found.strange = false; found.leaks = 0; found.leakAll = false; sayIt(); }
   }
   if (w.foundAt) {
     const float seen = min((float)(w.at - w.foundAt), 3000.0f);
@@ -277,6 +284,10 @@ static void runBranchWatch() {
   }
 
   const bool lasts = odd && w.at - w.foundAt >= (uint32_t)watchSteady;
+  w.excess += (-off - w.excess) * dt / (3000 + dt);
+  if (w.excess < LEAK_MOST) w.leakSince = 0;
+  else if (!w.leakSince) w.leakSince = w.at;
+  else if (w.at - w.leakSince >= LEAK_FOR && !found.leaks && !found.gone && !found.leakAll) { found.leakAll = true; sayIt(); }
   if (found.leaks) return; // until it is normal again. Next to that nothing else can be told
   if (lasts && !found.gone && w.missing < -limit) { // with one gone, it is that one coming back
     if (w.lookedAt && w.at - w.lookedAt < (uint32_t)watchAgain) return;
