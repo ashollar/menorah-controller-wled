@@ -457,7 +457,7 @@ Two codes on the box and in the manual. 1: joins the menorah's Wi-Fi, no typing.
 
 **Decided** · In firmware, but not the clock chip · Waits on: Next flash, clock chip
 
-Opening the homepage sets the menorah's clock to the phone's date and time. Automatic, nothing to press, no internet needed. That part is written Dec 30. The clock chip would keep the time while unplugged.
+Every time the homepage connects, it sets the menorah's clock to the phone's date and time. Automatic, nothing to press, no internet needed. On a Wi-Fi with internet the menorah also gets the time from there, twice a day (Aharon, Dec 31). For a day after that the phone only brings its time zone, because the internet is right more often. That part is written Dec 30. The clock chip would keep the time while unplugged.
 
 **Right when:** Set by a phone, unplugged overnight, still within 1 minute. Works on iPhone and Android.
 

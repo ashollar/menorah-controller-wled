@@ -79,6 +79,7 @@ public:
     if (strcmp_P(serverDescription, PSTR("WLED")) == 0) strncpy_P(serverDescription, PSTR(SERVERNAME), sizeof(serverDescription) - 1); // the name in WLED's phone apps, also when settings were kept
     apBehavior = AP_BEHAVIOR_ALWAYS; // the menorah's own Wi-Fi never turns off
     enableESPNow = true;             // listen for remotes
+    ntpEnabled = true;               // the time from the internet, when there is Wi-Fi. See clock.h
     setupHomeWifi();
     setupPortal();                   // runs before WLED adds its own pages, so ours answer first
     server.on("/remote", HTTP_GET, sendRemotePage);

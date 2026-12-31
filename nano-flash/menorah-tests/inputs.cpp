@@ -163,6 +163,11 @@ int main(){
   post({{"dl","3"}});assert(!shared.delay);pass(9);menorah.addToConfig(cfg);powerLoss(0);assert(shared.nightMode==BY_DATE&&shared.night==3&&shared.zone==-300&&shared.lightAt[2]==1095);turnLights(false);phone(at(2027,12,30,12,0));assert(shared.night==6&&!bri); // catches up, and that alone doesn't turn the lights on
   phone(at(2028,1,3,12,0));assert(shared.night==8);phone(at(2028,3,3,12,0));assert(shared.night==0);{int n=5;assert(!nextLighting(dayOf(2125,12,30)*1440,n)&&!n);}phone(at(2099,12,20,12,0));
   post({{"md","0"}});pass(1);shared.night=4;phone(at(2027,12,24,20,0));assert(shared.night==4);puts("by date ok");}
+ // ---- the time from the internet
+ {const uint32_t T=1829700000;Wire=Chip();Wire.at=0x68;shared.pins[PIN_CLOCK]=-1;findChips();shared.pins[PIN_CLOCK]=11;findChips();assert(ntpEnabled);auto phone=[&](uint32_t t){AsyncWebServerRequest q;q.a={{"tm",std::to_string(t)},{"tz","-300"}};server.m.at("POST /menorah")(&q);pass(1);};
+  phone(T);assert(clockNow()/10==T/10&&clockChip);toki={T+500,MS,TOKI_TS_NTP};ntpLastSyncTime=MS;pass(1);assert(clockNow()/10==(T+500)/10&&readChip()/10==(T+500)/10); // the chip has it too
+  phone(T+9000);assert(clockNow()<T+600);pass(25*HOUR,60000);phone(T+200000);assert(clockNow()/10==(T+200000)/10); // the phone counts again after a day
+  toki.t=T+900000;toki.at=MS;ntpLastSyncTime=MS-300000;pass(1);assert(clockNow()<T+200100);toki.s=0;ntpLastSyncTime=MS;pass(1);assert(clockNow()<T+200100);puts("internet time ok");} // the server wasn't found
  // ---- the log on the chip
  {auto book=[]{AsyncWebServerRequest r;server.m.at("/logbook")(&r);assert(r.r.h["Cache-Control"]=="no-store");return r.r.body;};
   auto has=[&](const char*t){const bool y=book().find(t)!=std::string::npos;if(!y)fprintf(stderr,"not in the log: %s\n%s\n",t,book().c_str());return y;};

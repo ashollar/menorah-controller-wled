@@ -1,5 +1,5 @@
 #pragma once
-// What time it is. The phone sets it each time the homepage opens. The clock chip keeps it while the plug is out.
+// What time it is. The phone sets it each time the homepage connects, and the internet when the menorah is on Wi-Fi. The clock chip keeps it while the plug is out.
 
 /*
  * Times are seconds since 1970, the same everywhere in the world. 0 = not known yet. The chip holds the same time, so no summer time in it either.
@@ -82,11 +82,27 @@ static bool findClock() {
   return true;
 }
 
+// WLED asks a time server on the internet by itself, twice a day, when ntpEnabled is on and there is Wi-Fi with internet. It counts in the same seconds
+static uint32_t internetAt = 0; // ms. When the internet last said the time, 0 = never
+static void takeInternetTime() {
+  static unsigned long seen = NTP_NEVER;
+  if (ntpLastSyncTime == seen) return;
+  seen = ntpLastSyncTime;
+  if (millis() - seen > 5000 || toki.getTimeSource() != TOKI_TS_NTP) return; // WLED moves that number too when the server can't be found
+  const uint32_t time = toki.second();
+  if (time < 1700000000) return;
+  if (!clockTime && shared.nightMode == EVERY_24H) shared.saveAt = millis() + 5000;
+  setClock(time);
+  internetAt = max(1UL, (unsigned long)millis());
+}
+
 static void runClock() {
+  takeInternetTime();
   const int zone = phoneZone.exchange(NO_ZONE);
   if (zone != NO_ZONE && zone != shared.zone) { shared.zone = zone; shared.saveAt = millis() + 5000; }
   const uint32_t phone = phoneTime.exchange(0);
-  if (phone > 1700000000) { // later than 2023, so it is a real time
+  if (internetAt && millis() - internetAt > 86400000) internetAt = 0;
+  if (phone > 1700000000 && !internetAt) { // later than 2023, so it is a real time. The internet is right more often than a phone, so for a day after it the phone only brings the time zone
     if (!clockTime && shared.nightMode == EVERY_24H) shared.saveAt = millis() + 5000; // from now on the next night can be saved with its time
     setClock(phone);
   }

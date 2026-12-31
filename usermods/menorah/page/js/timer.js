@@ -13,7 +13,7 @@ const when=(t,o)=>new Date(t*1000).toLocaleString(lang==='he'?'he-IL':lang==='zh
 const dateUi=()=>{const on=S.mode==='date';$('bd').hidden=DEV&&!clk.chip&&!on;$('dd').hidden=!on;if(!on)return;
   $('dn').textContent=clk.next?_`Next: candle ${clk.candle}, ${when(clk.next,{weekday:'long',month:'long',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})}`:DEV&&!clk.now?tr("The menorah doesn't know the date yet."):'';
   for(const e of document.querySelectorAll('[data-at]'))if(e!==document.activeElement){const v=S.light[e.dataset.at];e.value=String(v/60|0).padStart(2,'0')+':'+String(v%60).padStart(2,'0')}
-  $('dc').textContent=(clk.now?_`The menorah's clock: ${when(clk.now,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}. This phone sets it each time you open this page.`:'')+(DEV&&!clk.chip?' '+tr("No clock chip found. The date is gone when the plug comes out."):'')};
+  $('dc').textContent=(clk.now?_`The menorah's clock: ${when(clk.now,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}. The phone sets it each time this page connects, and the internet when the menorah is on Wi-Fi.`:'')+(DEV&&!clk.chip?' '+tr("No clock chip found. The date is gone when the plug comes out."):'')};
 const dateTake=(chip,now,next,candle)=>{const m=t=>Math.floor(t/60),new_=chip!==clk.chip||m(now)!==m(clk.now)||next!==clk.next;clk={chip,now,next,candle};if(new_)dateUi()};
 for(const e of document.querySelectorAll('[data-at]'))e.onchange=()=>{const v=e.value.split(':').map(Number);if(v.length<2||v.some(isNaN))return dateUi();S.light=S.light.map((x,i)=>i===+e.dataset.at?v[0]*60+v[1]:x);if(!DEV)clkSay();ui()};
 /* the preview has no menorah to ask, so it looks in this device's own Jewish calendar */

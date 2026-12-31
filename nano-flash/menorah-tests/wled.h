@@ -145,3 +145,7 @@ enum esp_reset_reason_t{ESP_RST_UNKNOWN,ESP_RST_POWERON,ESP_RST_EXT,ESP_RST_SW,E
 static byte errorFlag=0;
 #define ERR_SYS_BROWNOUT 91
 static struct{uint32_t getFreeHeap(){return 150000;}uint32_t getMinFreeHeap(){return 120000;}uint32_t getMaxAllocHeap(){return 90000;}}ESP;inline float temperatureRead(){return 45;}
+// the time from the internet
+#define NTP_NEVER 999000000L
+#define TOKI_TS_NTP 150
+static bool ntpEnabled=false;static unsigned long ntpLastSyncTime=NTP_NEVER;static struct Tk{uint32_t t=0,at=0;uint8_t s=0;uint8_t getTimeSource(){return s;}uint32_t second(){return t+(millis()-at)/1000;}}toki;
