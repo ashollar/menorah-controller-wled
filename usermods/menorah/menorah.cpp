@@ -16,6 +16,7 @@
  */
 
 #include "wled.h"
+#include <Update.h>
 #include "menorah_page.h" // the homepage, made from page/ by make_page.py
 #include <algorithm>
 #include <atomic>
@@ -71,6 +72,7 @@ public:
     server.on("/log", HTTP_GET, sendLog);
     server.on("/tool", HTTP_POST, receiveTool);
     server.on("/menorah", HTTP_GET, sendState);
+    server.on("/updating", HTTP_GET, sendUpdating);
     server.on("/license", HTTP_GET, sendLicense);
     server.on("/menorah", HTTP_POST, receiveChange);
     server.on("/", HTTP_GET, sendHomepage).setFilter([](AsyncWebServerRequest* request) { return !request->hasParam("wled"); });

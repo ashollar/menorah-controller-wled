@@ -11,6 +11,7 @@
  *                          dm = 1 starts the demo, 0 stops it. In GET it is which effect of the round is on, 0 = no demo. fx is always the effect that shows
  *                          wn = join this Wi-Fi, wp = its password. wn empty = forget it. In GET: see home_wifi.h, the password never comes back
  *                          pairing 1 = add the next remote that presses ON, 0 = stop waiting
+ * GET  /updating           how much of an update the menorah has written, 0-100. -1 = none is coming in
  * GET  /log?after=N        remote presses after number N. "lg" in /menorah is the newest number
  * POST /tool               self-test, Count LEDs and Line up the lights, see above
  * The Advanced page's own settings go through /menorah too: ft 6 or 10, sh = the shape, cal, pins, reset=1,
@@ -71,6 +72,13 @@ static void receiveChange(AsyncWebServerRequest* request) {
   changeWaiting = true;
   portEXIT_CRITICAL(&requestLock);
   sendFresh(request, 200, "text/plain", "ok");
+}
+
+// The phone can't tell: it hands the whole file to its own network at once, long before the menorah has it
+static void sendUpdating(AsyncWebServerRequest* request) {
+  char text[16];
+  snprintf(text, sizeof(text), "{\"p\":%d}", Update.isRunning() && Update.size() ? (int)(Update.progress() * 100ULL / Update.size()) : -1);
+  sendFresh(request, 200, "application/json", text);
 }
 
 static void receiveTool(AsyncWebServerRequest* request) {

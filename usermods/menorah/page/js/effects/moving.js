@@ -115,33 +115,32 @@ DRAW.worm=(p,t,s)=>{const k=Math.floor(t*30/1100),{U,R,legs,apples}=crawl(k),hea
   for(const g of apples)if(head>=g[2])c=mix(c,[255,40,10],.8*gs(head-b-g[2],1.6*U)*cl((head-g[2])/(3*U))); /* the apple it swallowed */
   return mix(o,c,cl(b/(.8*U)+.5)*cl((len-b)/(.8*U)+.5)*cl((R-head)/(25*U)))};
 
-/* the marbles of round k: when each starts, how it swings in its V, when it drops and when it lands on the pile. Everything is known from the start, so nothing has to be simulated.
+/* the marbles of round k, one at a time: the next one starts when the last one lies on the pile. When each starts, how it swings in its V, when it drops and when it lands. Everything is known from the start, so nothing has to be simulated.
    V = two branches from the same joint, seen as one track: 0 is the joint, minus is left, plus is right. Half the size of a marble is R, they lie D apart.
-   Rounds overlap: the next marbles are already swinging when the gate opens. gate = when it opens, P = from one round to the next, early = how far into the first round the effect starts */
+   Every round takes equally long, so the time left over goes into the pauses. gate = when it opens, P = the whole round */
 const RUN={list:{}};
 function marbles(k,z){
   if(RUN.z!==z||RUN.g!==LED)Object.assign(RUN,{z,g:LED,t:-1,list:{}});if(RUN.list[k])return RUN.list[k];
-  const U=G.H/120,R=Math.max(2.4*U,2.5*39.37/G.density*G.per),D=2*R+.5*U,roll=100*U,fall=130*U,J=[0,1,2,3].map(a=>ARMS[a].y0-ARMS[4].y0),n=Math.min(20,Math.max(2,Math.floor(J[0]/D+.4))); /* the pile ends at the first joint, and every marble lands below it */
-  const swing=(v,keep,off)=>{const L=[];let d=ARMS[v].len-R-off,at=0;for(let i=0;i<8&&(!i||d>1.5*R);i++,d*=keep){const T=Math.sqrt(2*d/roll);L.push([at,T,d]);at+=i?2*T:T}return{L,T:at}};
-  const down=(v,i)=>Math.sqrt(2*(J[v]-(i+.5)*D)/fall),lead=swing(0,.6,0).T+.2+down(0,0),every=strength({z},2.4,1.15,.55),gate=lead+n*every+.9,P=n*every+1.6,L=[];
-  let last=-1,twin=null,color=-1,sum=0;const r=(i,j)=>hash(k*37+i*11+j*3.7+1);
-  for(let i=0;i<n;i++){let v=Math.floor(r(i,1)*4),side=r(i,3)<.5?-1:1,keep=.42+.18*r(i,4),two=0;
-    if(twin){({v,side,keep}=twin);side=-side;two=2;twin=null}else{if(v===last)v=(v+1+Math.floor(r(i,2)*3))%4;if(i<n-1&&r(i,5)<.3){two=1;twin={v,side,keep}}}
-    last=v;const w=two===2?.05:.3+r(i,6);sum+=w;L.push({i,v,side,two,w,c:r(i,7),hj:J[v],y:(i+.5)*D,...swing(v,keep,two?R:0)})}
-  let at=lead;for(const m of L){at+=.35+m.w/sum*n*(every-.35);m.land=at;m.drop=at-down(m.v,m.i);const f=m.two===2?L[m.i-1]:m;m.start=f===m?m.drop-.2-m.T:f.start}
-  if(Object.keys(RUN.list).length>8)RUN.list={};return RUN.list[k]={R,P,gate,early:Math.min(...L.map(m=>m.start)),roll,fall,L}}
+  const U=G.H/120,R=Math.max(2.4*U*strength({z},.8,1,1.7),2.5*39.37/G.density*G.per),D=2*R+.5*U,roll=100*U,fall=130*U,J=[0,1,2,3].map(a=>ARMS[a].y0-ARMS[4].y0),n=Math.min(20,Math.max(2,Math.floor(J[0]/D+.4))); /* the pile ends at the first joint, and every marble lands below it */
+  const swing=(v,keep)=>{const L=[];let d=ARMS[v].len-R,at=0;for(let i=0;i<8&&(!i||d>1.5*R);i++,d*=keep){const T=Math.sqrt(2*d/roll);L.push([at,T,d]);at+=i?2*T:T}return{L,T:at}};
+  const down=(v,i)=>Math.sqrt(2*(J[v]-(i+.5)*D)/fall),r=(i,j)=>hash(k*37+i*11+j*3.7+1),L=[];
+  let W=0,sum=0,last=-1,o;for(let i=0;i<n;i++)W+=swing(i%4,.54).T+.45+down(3,i);
+  for(let i=0;i<n;i++){if(i%4===0){o=[0,1,2,3];for(let q=3;q>0;q--){const j=Math.floor(r(i+q,1)*(q+1));[o[q],o[j]]=[o[j],o[q]]}if(o[0]===last)[o[0],o[1]]=[o[1],o[0]]} /* all four V's take a turn, in a new order each time */
+    const v=last=o[i%4],m={i,v,side:r(i,3)<.5?-1:1,c:r(i,7),hj:J[v],y:(i+.5)*D,...swing(v,.42+.12*r(i,4))};m.fly=down(v,i);sum+=m.T+.2+m.fly;L.push(m)}
+  let at=0;for(const m of L){m.start=at;m.drop=at+m.T+.2;m.land=m.drop+m.fly;at=m.land+(W-sum)/n}
+  const gate=W+.3;if(Object.keys(RUN.list).length>8)RUN.list={};return RUN.list[k]={R,P:gate+n*.045+Math.sqrt(2*J[0]/fall)+.3,gate,roll,fall,L}}
 /* where one marble is after c seconds: {s: place in its V} or {h: height in the stem}, null = not there. hit = how long ago it hit something */
 function marbleAt(m,c,Q){
   if(c<m.start)return null;const{R,gate,roll,fall}=Q;let e=c-m.start,hit=9;
-  if(e<m.T){let j=m.L.length-1;while(e<m.L[j][0])j--;const[at,T,d]=m.L[j];e-=at;const x=j?roll*T*e-roll*e*e/2:d-roll*e*e/2;if(m.two&&j)hit=e;return m.two?{s:m.side*(R+x),hit}:{s:m.side*(j&1?-x:x),hit,grow:cl((c-m.start)/.25)}}
-  if(c<m.drop)return{s:m.two?m.side*R*(1-sm(1-(m.drop-c)/.2)):0,hit};
+  if(e<m.T){let j=m.L.length-1;while(e<m.L[j][0])j--;const[at,T,d]=m.L[j];e-=at;const x=j?roll*T*e-roll*e*e/2:d-roll*e*e/2;return{s:m.side*(j&1?-x:x),hit,grow:cl((c-m.start)/.25)}}
+  if(c<m.drop)return{s:0,hit};
   if(c<m.land){e=c-m.drop;return{h:m.hj-fall*e*e/2,hit}}
   e=c-m.land;const v=.22*Math.sqrt(2*fall*(m.hj-m.y));let h=m.y+Math.max(0,v*e-fall*e*e/2);hit=e;
   const out=c-gate-m.i*.045;if(out>0)h-=fall*out*out/2;return h<-R?null:{h,hit}}
 
 /* 137 Marbles */
 DRAW.marbles=(p,t,s)=>{
-  if(RUN.t!==t||RUN.z!==s.z||RUN.g!==LED){const Q=marbles(0,s.z),e=t+Q.early,see=[];for(let k=Math.max(0,Math.floor((e-Q.gate-2)/Q.P));k<=e/Q.P;k++)for(const m of marbles(k,s.z).L){const w=marbleAt(m,e-k*Q.P,Q);if(w)see.push({...w,m})}Object.assign(RUN,{t,see,R:Q.R})}
+  if(RUN.t!==t||RUN.z!==s.z||RUN.g!==LED){const Q=marbles(0,s.z),k=Math.floor(t/Q.P),see=[];for(const m of marbles(k,s.z).L){const w=marbleAt(m,t-k*Q.P,Q);if(w)see.push({...w,m})}Object.assign(RUN,{t,see,R:Q.R})}
   const B=rgb(s.B)+'',C=(S.pal?.c||[s.A]).filter(c=>c+''!==B),cols=C.length?C:[s.A],h=p.u*ARMS[p.a].len,j=p.a===4?0:ARMS[p.a].y0-ARMS[4].y0,R=RUN.R;let o=s.B;
   for(const{s:x,h:y,hit,grow=1,m}of RUN.see){const d=y!==undefined?(p.a===4?Math.abs(h-y):Math.abs(j-y)+h):p.a===4?Math.abs(x)+Math.abs(h-m.hj):Math.min(p.a,8-p.a)===m.v?Math.abs((p.a<4?-h:h)-x):1e9;if(d>R*1.5)continue;
     /* a dark rim, so it stands out from the background and from its neighbors */

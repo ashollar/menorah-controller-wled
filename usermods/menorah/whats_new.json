@@ -1,8 +1,8 @@
 {
   "next": {
-    "en": ["Fixed: after an update that broke off, the lights stayed on Solid until the menorah was unplugged"],
-    "he": ["תוקן: אחרי עדכון שנקטע, האורות נשארו באפקט אחיד עד שניתקו את החנוכייה מהחשמל"],
-    "zh": ["已修复：更新中断后，灯光一直停在纯色，直到重新插电"]
+    "en": ["Fixed: after an update that broke off, the lights stayed on Solid until the menorah was unplugged", "A clear screen while it updates, that says to stay and shows how far it is", "Marbles: one at a time, and intensity makes them bigger"],
+    "he": ["תוקן: אחרי עדכון שנקטע, האורות נשארו באפקט אחיד עד שניתקו את החנוכייה מהחשמל", "מסך ברור בזמן עדכון, שאומר להישאר ומראה כמה התקדם", "גולות: אחת בכל פעם, והעוצמה מגדילה אותן"],
+    "zh": ["已修复：更新中断后，灯光一直停在纯色，直到重新插电", "更新时显示清晰的进度画面，并提示请勿离开", "弹珠：一次一颗，强度可调大小"]
   },
   "0.5.2": {
     "en": ["A message on the homepage when a new version is out, with what changed"],

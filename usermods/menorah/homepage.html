@@ -76,6 +76,10 @@ summary{min-height:44px;display:flex;align-items:center;gap:10px;cursor:pointer;
 dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0;padding:0;width:min(100%,var(--dw,100%));height:auto;max-width:none;max-height:none;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:#0a1836;color:var(--ink)}dialog::backdrop{background:#0000}
 .dh{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;background:#0a1836;padding:10px 16px;border-bottom:1px solid var(--line)}.dh h2{flex:1;font-size:20px}.dh i{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);flex:none}
 .cf{padding:14px 16px 24px;display:grid;gap:14px}#cb{height:34px;border-radius:10px}#cs{display:flex;flex-wrap:wrap;gap:8px}#cs div{display:grid;grid-template-columns:44px 44px;gap:4px;background:var(--key);padding:4px;border-radius:12px}#cs button{padding:0;background:#2a4379}#cs .cw{grid-column:1/-1;height:46px;border:1px solid var(--line);background:var(--c)}
+/* the update screen covers everything */
+#ud{inset:0;width:100%;height:100%;background:#03050b}.upb{min-height:100%;box-sizing:border-box;max-width:460px;margin:auto;padding:28px 20px;display:grid;gap:20px;align-content:center;text-align:center}.upb h2{font-size:26px}
+#upn{font-size:64px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}#ug{appearance:none;-webkit-appearance:none;width:100%;height:18px;border:0;border-radius:9px;overflow:hidden;background:var(--key)}#ug::-webkit-progress-bar{background:var(--key)}#ug::-webkit-progress-value{background:var(--sun);transition:width .4s linear}#ug::-moz-progress-bar{background:var(--sun)}
+#upl{list-style:none;margin:0;padding:0;display:grid;gap:12px;text-align:start}#upl li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:center;color:var(--soft)}#upl b{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:14px}#upl .on{color:var(--ink);font-weight:700}#upl .on b{border-color:var(--sun)}#upl .ok{color:var(--ink)}#upl .ok b{background:var(--sun);border-color:var(--sun);color:#03050b}
 #toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:#03050b;border-radius:14px;padding-block:6px;padding-inline:16px 6px;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100% - 32px);z-index:9}#toast[hidden]{display:none}#toast button{background:#d5def3;font-weight:700}
 /* Settings, Advanced, the language button and right to left */
 .card{display:grid;gap:12px;border:1px solid var(--line);border-radius:16px;padding:16px;overflow-wrap:anywhere}
@@ -111,7 +115,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
   <div class="hd"><div aria-live="polite"><b id="now"></b><span class="soft" id="pos"></span></div><h1 class="soft">Beams of Light</h1><button id="dst" class="go" aria-label="Stop demo" hidden>Stop</button></div><div id="rvb" role="group" aria-label="Review effects" hidden><button id="rp" aria-label="Previous effect">←</button><button id="rd">Delete</button><button id="rn" aria-label="Next effect">→</button></div></div>
 <!-- Home: remote, colors, themes, effects -->
 <div class="rest" id="home">
-<section id="nu" hidden><div class="wrap"><div class="warn" style="margin:0"><p role="status"><b id="nut"></b> <span>It takes about a minute. The lights go off for a moment, and your settings stay.</span></p><div id="nud" hidden><b>What's new</b><ul id="nul" style="margin:6px 0 0;padding-inline-start:22px;display:grid;gap:4px"></ul></div><div class="row"><button class="go" id="nuy">Update now</button><button id="nun">Later</button></div></div></div></section>
+<section id="nu" hidden><div class="wrap"><div class="warn" style="margin:0"><p role="status"><b id="nut"></b> <span id="nuw">It takes about a minute. Stay on this page until it's done. The lights go off for a moment, and your settings stay.</span></p><div id="nud" hidden><b>What's new</b><ul id="nul" style="margin:6px 0 0;padding-inline-start:22px;display:grid;gap:4px"></ul></div><div class="row"><button class="go" id="nuy">Update now</button><button id="nun">Later</button></div></div></div></section>
 <section class="ton"><div class="rem" id="rem" role="group" aria-label="Remote"></div></section>
 <section><div class="wrap">
   <div class="sh"><h2>Active theme</h2><button id="cSw">Swap A and B</button></div><p class="soft" id="cu"></p>
@@ -146,7 +150,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
   <div class="card"><h3>Connect to Wi-Fi</h3><p id="hwt" role="status"></p><p id="hwn" role="status" hidden>Looking for Wi-Fi, a few seconds.</p><div id="hwl" hidden></div>
     <form id="hwf" hidden><label for="hwi" id="hwp"></label><input id="hwi" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64"><div class="row"><button class="go">Connect</button><button type="button" id="hwv" aria-pressed="false">Show password</button><button type="button" id="hwx">Cancel</button></div></form>
     <p id="hwe" role="alert"></p><button id="hws" style="justify-self:start"></button><button id="hwd" style="justify-self:start">Forget this Wi-Fi</button><p class="soft">Only 2.4 GHz Wi-Fi works. The menorah's own Wi-Fi always stays on too.</p></div>
-  <div class="card"><h3>Update firmware</h3><p id="uv"></p><button id="ua" class="go" disabled>Connect to Wi-Fi to update automatically</button><p class="soft" id="uh" hidden></p><p>Or by hand: download the update file from Beams of Light while you have internet. Then join the menorah's Wi-Fi, come back here and choose it. Keep the menorah plugged in until it restarts.</p><p class="soft">Your settings, effects and themes are kept.</p><input type="file" id="uf" accept=".bin" hidden><div class="row"><a class="ln" href="https://github.com/ashollar/menorah-controller-wled/releases" target="_blank" rel="noopener">Update files on GitHub</a><button id="ub">Choose update file</button></div><progress id="ug" max="1" value="0" style="width:100%" aria-label="Update firmware" hidden></progress><p id="um" role="status" hidden></p></div>
+  <div class="card"><h3>Update firmware</h3><p id="uv"></p><button id="ua" class="go" disabled>Connect to Wi-Fi to update automatically</button><p class="soft" id="uh" hidden></p><p>Or by hand: download the update file from Beams of Light while you have internet. Then join the menorah's Wi-Fi, come back here and choose it. Keep the menorah plugged in until it restarts.</p><p class="soft">Your settings, effects and themes are kept.</p><input type="file" id="uf" accept=".bin" hidden><div class="row"><a class="ln" href="https://github.com/ashollar/menorah-controller-wled/releases" target="_blank" rel="noopener">Update files on GitHub</a><button id="ub">Choose update file</button></div></div>
   <p class="soft" id="later" hidden>Locking this app with a password comes in a later update.</p>
   <div class="card" id="ab"><h3>About the software</h3><p class="soft">Made by Beams of Light from WLED 16.1.0, by Christian Schwinne and the WLED contributors, and changed since December 2026. It is open source, under the license EUPL 1.2, and comes with no warranty of its own.</p><p class="soft">Source code: github.com/ashollar/menorah-controller-wled</p><a id="lic" href="https://github.com/ashollar/menorah-controller-wled/blob/main/LICENSE" target="_blank" rel="noopener">Read the license</a></div>
   <button id="ao" class="nav"><span>Advanced<small id="as">Log, calibration, size, pins and reset</small></span></button>
@@ -211,6 +215,9 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
   <p><b>Write it down.</b> If you lose it, the only way back in is a hard reset: hold the green and blue buttons on the box together for 10 seconds. That also erases all your settings.</p>
   <p class="soft">After you save, every phone has to join the menorah's Wi-Fi again with the new password. The QR code on the box won't join by itself anymore, so pick the menorah in your phone's Wi-Fi list. The remote keeps working.</p></div></form></dialog>
 <dialog id="hd" aria-labelledby="ht"><div class="dh"><h2 id="ht">Hard reset?</h2><button id="hx">Cancel</button></div><div class="cf"><p><b>This can't be undone.</b> It erases:</p><ul style="margin:0;padding-inline-start:22px;display:grid;gap:6px"><li>your color themes and My effects list</li><li id="hl">tonight's number, timer, delay and power saving</li><li id="hw">speed, intensity, colors, brightness, paired remotes and the Wi-Fi password</li><li>the Wi-Fi you connected it to</li><li>calibration and pinout, back to the factory setup</li></ul><p class="soft">The menorah size and firmware version stay the same, and every remote still works. Set tonight's number again afterwards.</p><button class="go" id="hg">Erase everything</button></div></dialog>
+<dialog id="ud" aria-labelledby="udt"><div class="upb"><h2 id="udt"></h2><div id="upn" aria-hidden="true"></div><progress id="ug" max="100" value="0" aria-label="Update firmware"></progress><ol id="upl"></ol><p id="um" role="status"></p>
+  <p class="warn" id="uw" style="margin:0"><span><b>Stay on this page until it says it's done.</b> Keep the screen on and stay near the menorah. If you leave, the update stops and the menorah keeps its old version.</span></p>
+  <div class="row" style="justify-content:center"><button class="go" id="udr">Try again</button><button id="udx">Close</button><button class="go" id="udd">Done</button></div></div></dialog>
 <div id="toast" role="status" hidden><span id="tm"></span><button id="un">Undo</button></div>
 
 <script>
@@ -350,25 +357,38 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["You have the newest version","הגרסה שלכם היא החדשה ביותר","已是最新版本"],
 ["Update files on GitHub","קובצי העדכון ב-GitHub","GitHub 上的更新文件"],
 ["Version {0} is ready for your menorah.","גרסה {0} מוכנה לחנוכייה שלכם.","烛台的新版本 {0} 已准备好。"],
-["It takes about a minute. The lights go off for a moment, and your settings stay.","זה לוקח בערך דקה. האורות נכבים לרגע, וההגדרות שלכם נשמרות.","大约需要一分钟。灯会短暂熄灭，您的设置会保留。"],
 ["What's new","מה חדש","更新内容"],
+["Your menorah is updated","החנוכייה שלכם עודכנה","您的烛台已更新"],
+["Updating your menorah","מעדכן את החנוכייה","正在更新您的烛台"],
+["Not updated","לא עודכן","未更新"],
+["Stay on this page until it says it's done.","הישארו בדף הזה עד שיהיה כתוב שהעדכון הסתיים.","请停留在此页面，直到显示完成。"],
+["Keep the screen on and stay near the menorah. If you leave, the update stops and the menorah keeps its old version.","השאירו את המסך דולק והישארו ליד החנוכייה. אם תצאו, העדכון ייעצר והחנוכייה תישאר עם הגרסה הישנה.","请保持屏幕亮起并留在烛台附近。如果离开，更新会停止，烛台将保留旧版本。"],
+["Getting the update","מוריד את העדכון","正在获取更新"],
+["Sending it to the menorah","שולח לחנוכייה","正在发送到烛台"],
+["Don't unplug the menorah.","אל תנתקו את החנוכייה מהחשמל.","请勿拔下烛台电源。"],
+["Updated. The menorah now has version {0}","עודכן. בחנוכייה יש עכשיו גרסה {0}","已更新。烛台现在的版本为 {0}"],
+["Try again","לנסות שוב","重试"],
+["Close","סגירה","关闭"],
+["The update didn't finish.","העדכון לא הסתיים.","更新未完成。"],
+["The page was closed or the connection broke. The menorah still has version {0}. Press Update now, and stay on the page until it's done.","הדף נסגר או שהחיבור נותק. בחנוכייה עדיין יש גרסה {0}. לחצו על עדכון עכשיו, והישארו בדף עד הסוף.","页面被关闭或连接中断。烛台仍是版本 {0}。请点击“立即更新”，并停留在页面直到完成。"],
+["It takes about a minute. Stay on this page until it's done. The lights go off for a moment, and your settings stay.","זה לוקח בערך דקה. הישארו בדף הזה עד הסוף. האורות נכבים לרגע, וההגדרות שלכם נשמרות.","大约需要一分钟。请停留在此页面直到完成。灯会短暂熄灭，您的设置会保留。"],
+["The menorah starts again","החנוכייה מופעלת מחדש","烛台重新启动"],
+["The lights go off for a moment. That is normal.","האורות נכבים לרגע. זה תקין.","灯会短暂熄灭，这是正常的。"],
+["It works again, with a test version.","היא פועלת שוב, עם גרסת ניסיון.","已恢复运行，当前为测试版本。"],
+["It now has version {0}.","יש בה עכשיו גרסה {0}.","当前版本为 {0}。"],
 ["Update now","עדכון עכשיו","立即更新"],
 ["Later","אחר כך","以后再说"],
 ["No updates yet","עדיין אין עדכונים","暂无更新"],
 ["The menorah is on {0}. To update automatically, put this phone on {1} too and open {2}","החנוכייה מחוברת אל {0}. כדי לעדכן אוטומטית, חברו גם את הטלפון אל {1} ופתחו את {2}","烛台已连接 {0}。要自动更新，请将手机也连接到 {1}，然后打开 {2}"],
-["Downloading the update.","מוריד את העדכון.","正在下载更新。"],
 ["The download didn't work. Nothing was changed. Try again.","ההורדה לא הצליחה. שום דבר לא השתנה. נסו שוב.","下载失败，未做任何更改。请重试。"],
 ["Your settings, effects and themes are kept.","ההגדרות, האפקטים וערכות הצבעים נשמרים.","您的设置、效果和配色都会保留。"],
 ["Choose update file","בחירת קובץ עדכון","选择更新文件"],
 ["Installed: a test version.","מותקן: גרסת ניסיון.","已安装：测试版本。"],
 ["Installed: version {0}.","מותקן: גרסה {0}.","已安装：版本 {0}。"],
 ["Updated from {0} to {1}","עודכן מ-{0} ל-{1}","已从 {0} 更新到 {1}"],
-["Done. The menorah is updated.","בוצע. החנוכייה עודכנה.","完成。烛台已更新。"],
 ["The menorah didn't come back yet. Join its Wi-Fi again and open this page. If the lights stay off, unplug it and plug it back in.","החנוכייה עוד לא חזרה. התחברו שוב ל-Wi-Fi שלה ופתחו את הדף הזה. אם האורות נשארים כבויים, נתקו אותה מהחשמל וחברו שוב.","烛台尚未恢复。请重新连接它的 Wi-Fi 并打开此页面。如果灯仍不亮，请拔下电源再插上。"],
 ["{0} isn't an update file. Nothing was changed.","{0} אינו קובץ עדכון. שום דבר לא השתנה.","{0} 不是更新文件。未做任何更改。"],
 ["Preview only: updates install from the menorah itself.","תצוגה בלבד: עדכונים מותקנים מהחנוכייה עצמה.","仅为预览：更新需从烛台本身安装。"],
-["Installing. Don't unplug the menorah.","מתקין. אל תנתקו את החנוכייה מהחשמל.","正在安装。请勿拔下烛台电源。"],
-["Installed. The menorah is starting again, about 20 seconds.","הותקן. החנוכייה מופעלת מחדש, כ-20 שניות.","已安装。烛台正在重新启动，约 20 秒。"],
 ["This file isn't for this menorah. Nothing was changed.","הקובץ הזה אינו מתאים לחנוכייה הזאת. שום דבר לא השתנה.","此文件不适用于本烛台。未做任何更改。"],
 ["The update didn't install. The menorah keeps its old version. Stay close to it and try again.","העדכון לא הותקן. החנוכייה נשארת עם הגרסה הישנה. הישארו קרוב אליה ונסו שוב.","更新未安装。烛台保留旧版本。请靠近烛台后重试。"],
 ["Buttons on the box","הכפתורים שעל הקופסה","控制盒按钮"],
@@ -1029,33 +1049,32 @@ DRAW.worm=(p,t,s)=>{const k=Math.floor(t*30/1100),{U,R,legs,apples}=crawl(k),hea
   for(const g of apples)if(head>=g[2])c=mix(c,[255,40,10],.8*gs(head-b-g[2],1.6*U)*cl((head-g[2])/(3*U))); /* the apple it swallowed */
   return mix(o,c,cl(b/(.8*U)+.5)*cl((len-b)/(.8*U)+.5)*cl((R-head)/(25*U)))};
 
-/* the marbles of round k: when each starts, how it swings in its V, when it drops and when it lands on the pile. Everything is known from the start, so nothing has to be simulated.
+/* the marbles of round k, one at a time: the next one starts when the last one lies on the pile. When each starts, how it swings in its V, when it drops and when it lands. Everything is known from the start, so nothing has to be simulated.
    V = two branches from the same joint, seen as one track: 0 is the joint, minus is left, plus is right. Half the size of a marble is R, they lie D apart.
-   Rounds overlap: the next marbles are already swinging when the gate opens. gate = when it opens, P = from one round to the next, early = how far into the first round the effect starts */
+   Every round takes equally long, so the time left over goes into the pauses. gate = when it opens, P = the whole round */
 const RUN={list:{}};
 function marbles(k,z){
   if(RUN.z!==z||RUN.g!==LED)Object.assign(RUN,{z,g:LED,t:-1,list:{}});if(RUN.list[k])return RUN.list[k];
-  const U=G.H/120,R=Math.max(2.4*U,2.5*39.37/G.density*G.per),D=2*R+.5*U,roll=100*U,fall=130*U,J=[0,1,2,3].map(a=>ARMS[a].y0-ARMS[4].y0),n=Math.min(20,Math.max(2,Math.floor(J[0]/D+.4))); /* the pile ends at the first joint, and every marble lands below it */
-  const swing=(v,keep,off)=>{const L=[];let d=ARMS[v].len-R-off,at=0;for(let i=0;i<8&&(!i||d>1.5*R);i++,d*=keep){const T=Math.sqrt(2*d/roll);L.push([at,T,d]);at+=i?2*T:T}return{L,T:at}};
-  const down=(v,i)=>Math.sqrt(2*(J[v]-(i+.5)*D)/fall),lead=swing(0,.6,0).T+.2+down(0,0),every=strength({z},2.4,1.15,.55),gate=lead+n*every+.9,P=n*every+1.6,L=[];
-  let last=-1,twin=null,color=-1,sum=0;const r=(i,j)=>hash(k*37+i*11+j*3.7+1);
-  for(let i=0;i<n;i++){let v=Math.floor(r(i,1)*4),side=r(i,3)<.5?-1:1,keep=.42+.18*r(i,4),two=0;
-    if(twin){({v,side,keep}=twin);side=-side;two=2;twin=null}else{if(v===last)v=(v+1+Math.floor(r(i,2)*3))%4;if(i<n-1&&r(i,5)<.3){two=1;twin={v,side,keep}}}
-    last=v;const w=two===2?.05:.3+r(i,6);sum+=w;L.push({i,v,side,two,w,c:r(i,7),hj:J[v],y:(i+.5)*D,...swing(v,keep,two?R:0)})}
-  let at=lead;for(const m of L){at+=.35+m.w/sum*n*(every-.35);m.land=at;m.drop=at-down(m.v,m.i);const f=m.two===2?L[m.i-1]:m;m.start=f===m?m.drop-.2-m.T:f.start}
-  if(Object.keys(RUN.list).length>8)RUN.list={};return RUN.list[k]={R,P,gate,early:Math.min(...L.map(m=>m.start)),roll,fall,L}}
+  const U=G.H/120,R=Math.max(2.4*U*strength({z},.8,1,1.7),2.5*39.37/G.density*G.per),D=2*R+.5*U,roll=100*U,fall=130*U,J=[0,1,2,3].map(a=>ARMS[a].y0-ARMS[4].y0),n=Math.min(20,Math.max(2,Math.floor(J[0]/D+.4))); /* the pile ends at the first joint, and every marble lands below it */
+  const swing=(v,keep)=>{const L=[];let d=ARMS[v].len-R,at=0;for(let i=0;i<8&&(!i||d>1.5*R);i++,d*=keep){const T=Math.sqrt(2*d/roll);L.push([at,T,d]);at+=i?2*T:T}return{L,T:at}};
+  const down=(v,i)=>Math.sqrt(2*(J[v]-(i+.5)*D)/fall),r=(i,j)=>hash(k*37+i*11+j*3.7+1),L=[];
+  let W=0,sum=0,last=-1,o;for(let i=0;i<n;i++)W+=swing(i%4,.54).T+.45+down(3,i);
+  for(let i=0;i<n;i++){if(i%4===0){o=[0,1,2,3];for(let q=3;q>0;q--){const j=Math.floor(r(i+q,1)*(q+1));[o[q],o[j]]=[o[j],o[q]]}if(o[0]===last)[o[0],o[1]]=[o[1],o[0]]} /* all four V's take a turn, in a new order each time */
+    const v=last=o[i%4],m={i,v,side:r(i,3)<.5?-1:1,c:r(i,7),hj:J[v],y:(i+.5)*D,...swing(v,.42+.12*r(i,4))};m.fly=down(v,i);sum+=m.T+.2+m.fly;L.push(m)}
+  let at=0;for(const m of L){m.start=at;m.drop=at+m.T+.2;m.land=m.drop+m.fly;at=m.land+(W-sum)/n}
+  const gate=W+.3;if(Object.keys(RUN.list).length>8)RUN.list={};return RUN.list[k]={R,P:gate+n*.045+Math.sqrt(2*J[0]/fall)+.3,gate,roll,fall,L}}
 /* where one marble is after c seconds: {s: place in its V} or {h: height in the stem}, null = not there. hit = how long ago it hit something */
 function marbleAt(m,c,Q){
   if(c<m.start)return null;const{R,gate,roll,fall}=Q;let e=c-m.start,hit=9;
-  if(e<m.T){let j=m.L.length-1;while(e<m.L[j][0])j--;const[at,T,d]=m.L[j];e-=at;const x=j?roll*T*e-roll*e*e/2:d-roll*e*e/2;if(m.two&&j)hit=e;return m.two?{s:m.side*(R+x),hit}:{s:m.side*(j&1?-x:x),hit,grow:cl((c-m.start)/.25)}}
-  if(c<m.drop)return{s:m.two?m.side*R*(1-sm(1-(m.drop-c)/.2)):0,hit};
+  if(e<m.T){let j=m.L.length-1;while(e<m.L[j][0])j--;const[at,T,d]=m.L[j];e-=at;const x=j?roll*T*e-roll*e*e/2:d-roll*e*e/2;return{s:m.side*(j&1?-x:x),hit,grow:cl((c-m.start)/.25)}}
+  if(c<m.drop)return{s:0,hit};
   if(c<m.land){e=c-m.drop;return{h:m.hj-fall*e*e/2,hit}}
   e=c-m.land;const v=.22*Math.sqrt(2*fall*(m.hj-m.y));let h=m.y+Math.max(0,v*e-fall*e*e/2);hit=e;
   const out=c-gate-m.i*.045;if(out>0)h-=fall*out*out/2;return h<-R?null:{h,hit}}
 
 /* 137 Marbles */
 DRAW.marbles=(p,t,s)=>{
-  if(RUN.t!==t||RUN.z!==s.z||RUN.g!==LED){const Q=marbles(0,s.z),e=t+Q.early,see=[];for(let k=Math.max(0,Math.floor((e-Q.gate-2)/Q.P));k<=e/Q.P;k++)for(const m of marbles(k,s.z).L){const w=marbleAt(m,e-k*Q.P,Q);if(w)see.push({...w,m})}Object.assign(RUN,{t,see,R:Q.R})}
+  if(RUN.t!==t||RUN.z!==s.z||RUN.g!==LED){const Q=marbles(0,s.z),k=Math.floor(t/Q.P),see=[];for(const m of marbles(k,s.z).L){const w=marbleAt(m,t-k*Q.P,Q);if(w)see.push({...w,m})}Object.assign(RUN,{t,see,R:Q.R})}
   const B=rgb(s.B)+'',C=(S.pal?.c||[s.A]).filter(c=>c+''!==B),cols=C.length?C:[s.A],h=p.u*ARMS[p.a].len,j=p.a===4?0:ARMS[p.a].y0-ARMS[4].y0,R=RUN.R;let o=s.B;
   for(const{s:x,h:y,hit,grow=1,m}of RUN.see){const d=y!==undefined?(p.a===4?Math.abs(h-y):Math.abs(j-y)+h):p.a===4?Math.abs(x)+Math.abs(h-m.hj):Math.min(p.a,8-p.a)===m.v?Math.abs((p.a<4?-h:h)-x):1e9;if(d>R*1.5)continue;
     /* a dark rim, so it stands out from the background and from its neighbors */
@@ -1247,7 +1266,7 @@ const LIST=[{"no":18,"id":"rise","en":"Rise to the flames","he":"עולה אל �
 {"no":7,"id":"pendulum","en":"Swinging pendulum","he":"מטוטלת","zh":"摆锤","about":"A long stick of A hangs from the top, lies on the stem when it is straight down, and swings across the branches over B. Intensity makes it thicker.","style":"playful","color":"two","speed":true,"intensity":true,"start":[50,50],"top":4,"demo":"fun","picture":14},
 {"no":8,"id":"stack","en":"Falling blocks","he":"קוביות נופלות","zh":"下落方块","about":"Blocks drop down the stem and stack up over a background of color B. When the stack reaches a branch, blocks fall from both tips too, until it is full. Intensity makes smaller blocks.","style":"playful","color":"full","speed":true,"intensity":true,"start":[50,50],"top":4,"demo":"fun","picture":11.5},
 {"no":135,"id":"worm","en":"Caterpillar","he":"זחל","zh":"毛毛虫","about":"A caterpillar in the colors of the theme crawls around on light green, eats apples and gets longer. At a tip it comes out on the other side. Intensity makes it grow faster.","style":"playful","color":"full","speed":true,"intensity":true,"start":[50,50],"top":4,"demo":"fun","picture":21},
-{"no":137,"id":"marbles","en":"Marbles","he":"גולות","zh":"弹珠","about":"Marbles roll down from the flames and swing back and forth between two branches until they drop into the stem. When the pile reaches the first branch, a gate opens and they pour out. B is the background, every marble takes one of the other colors. Intensity makes more marbles at once.","style":"playful","color":"full","speed":true,"intensity":true,"start":[50,50],"top":4,"demo":"fun","picture":14},
+{"no":137,"id":"marbles","en":"Marbles","he":"גולות","zh":"弹珠","about":"One marble at a time rolls down from a flame and swings back and forth between two branches until it drops into the stem. When the pile reaches the first branch, a gate opens and they pour out. B is the background, every marble takes one of the other colors. Intensity makes the marbles bigger.","style":"playful","color":"full","speed":true,"intensity":true,"start":[50,50],"top":4,"demo":"fun","picture":14},
 {"no":138,"id":"paints","en":"Mixing paint","he":"צבעים מתערבבים","zh":"混合颜料","about":"Strips of thick paint run down over white, each with its own length and color. Where two meet they mix, like real paint, and the mix runs on down the stem and mixes again. Intensity brings more strips.","style":"playful","color":"full","speed":true,"intensity":true,"start":[50,50],"top":4,"demo":"themed","picture":16},
 {"no":35,"id":"comets","en":"Comets","he":"כוכבי שביט","zh":"彗星","about":"Each arm launches its own shooting light","style":"playful","color":"two","speed":true,"intensity":true,"start":[50,50],"top":4,"demo":"fun","picture":3.05},
 {"no":50,"id":"orbit","en":"Orbiting lights","he":"אורות במסלול","zh":"环绕之光","about":"Two lights chase each other in a figure eight","style":"playful","color":"two","speed":true,"intensity":true,"start":[50,50],"top":6,"demo":"fun","picture":5.5},
@@ -1572,7 +1591,7 @@ const PG={home:'home',set:'setp',adv:'advp'},UP={set:'home',adv:'set'};let pg='h
 const show=(to,back)=>{if(to===pg)return;pairEnd();const from=pg;if(from==='adv'&&!$('pg').disabled)toast(tr('Pin changes were not saved'),null);else if(from==='adv'&&techDirty())toast(tr('Technical settings were not saved'),null);if(!back)pgY[from]=scrollY;pg=to;for(const k in PG)$(PG[k]).hidden=k!==to;$('gear').hidden=to!=='home';if(from==='adv')codeLock();editing=false;if(to==='set'&&!back)autoLook();if(to==='adv'){pinNew();techNew();logUi()}ui();if(back)size();scrollTo(0,back?pgY[to]:0);(back?$(from==='adv'&&to==='set'?'ao':'so'):$(to==='adv'?'ah':'sh')).focus({preventScroll:true})};
 const open=to=>{show(to);try{history.pushState({pg:to},'')}catch(e){}},backUp=()=>{let h=0;try{h=history.state?.pg}catch(e){}show(UP[pg]||'home',true);if(h)try{history.back()}catch(e){}};
 $('gear').onclick=$('so').onclick=()=>open('set');$('ao').onclick=()=>open('adv');for(const b of document.querySelectorAll('.bk'))b.onclick=backUp;
-addEventListener('popstate',e=>{for(const d of document.querySelectorAll('dialog[open]'))d.close();const to=e.state?.pg||'home',o=['home','set','adv'];show(to,o.indexOf(to)<o.indexOf(pg))});try{history.scrollRestoration='manual';if(history.state?.pg)history.replaceState(null,'')}catch(e){}
+addEventListener('popstate',e=>{if(upping){try{history.pushState({pg},'')}catch(e){}return} /* leaving would stop the update */for(const d of document.querySelectorAll('dialog[open]'))d.close();const to=e.state?.pg||'home',o=['home','set','adv'];show(to,o.indexOf(to)<o.indexOf(pg))});try{history.scrollRestoration='manual';if(history.state?.pg)history.replaceState(null,'')}catch(e){}
 /* Advanced: which pin each part is on */
 /* pinout. Parts: 0-7 = nights 1-8, 8 stem, 9 top, 10 sensor, 11-14 buttons, 15-16 button lights (only blue and green have one), 17-18 clock chip, 19 size switch. kind d = needs an output, i = input is enough, a = must be able to measure, on a pin that still works with Wi-Fi on */
 const PARTS=[...[1,2,3,4,5,6,7,8].map(n=>['Night '+n,'d']),['Stem','d'],['Top','d'],['Sunset sensor','a'],['Blue button','i'],['Green button','i'],['Brightness button','i'],['Night button','i'],['Blue light','d'],['Green light','d'],['Clock chip SDA','d'],['Clock chip SCL','d'],['Size switch','i']],
@@ -1622,22 +1641,34 @@ $('fc').onsubmit=e=>{e.preventDefault();const v=$('fi').value.replace(/\D/g,'');
 /* leaving Advanced locks them again */
 const codeLock=()=>{$('fc').hidden=false;$('fs').hidden=true;$('fi').value='';codeSay('')};
 /* Settings: update firmware. From the internet, or from a file. Either way it goes to WLED's own /update, which refuses anything that isn't made for this menorah, and then it starts again */
-let ver='',upping=false;const upSay=m=>{$('um').hidden=!m;$('um').textContent=m};
+let ver='',upping=false,upAuto=false,upCut=false;
+/* the update screen covers everything until it's done. m = the message, done = it worked */
+const upSay=(m,done)=>{$('um').textContent=m;$('udt').textContent=tr(done?'Your menorah is updated':upping?'Updating your menorah':'Not updated');$('uw').hidden=!upping;$('upn').hidden=$('ug').hidden=$('upl').hidden=!upping&&!done;$('udx').hidden=upping||!!done;$('udr').hidden=upping||!!done||!upAuto;$('udd').hidden=!done;if(!$('ud').open)$('ud').showModal()};
+/* one bar for all of it. Step 0 = download, 1 = send it to the menorah, 2 = the menorah starts again, 3 = done. part = how far this step is, 0-1. It never goes back */
+let upAt=0;const upStep=(n,part=0)=>{const E=upAuto?[0,15,80,100]:[0,0,75,100];upAt=Math.max(upAt,n>2?100:Math.min(99,E[n]+(E[n+1]-E[n])*cl(part)));$('ug').value=upAt;$('upn').textContent=n>2?'✓':Math.floor(upAt)+'%';
+  $('upl').innerHTML=[upAuto&&tr('Getting the update'),tr('Sending it to the menorah'),tr('The menorah starts again')].map((t,i)=>t?`<li class="${i<n?'ok':i===n?'on':''}"><b>${i<n?'✓':i+(upAuto?1:0)}</b><span>${t}</span></li>`:'').join('')};
+$('udx').onclick=()=>$('ud').close();$('udr').onclick=()=>$('ua').onclick();$('udd').onclick=()=>location.reload();$('ud').oncancel=e=>{if(upping)e.preventDefault()};$('ud').onclose=()=>{if(upping)$('ud').showModal()};
+/* the menorah says how much it has written. The phone's own count is of no use: it is at 100% right away */
+const upWatch=async()=>{while(upSending){try{const p=JSON.parse(await ask({},'/updating')).p;if(upSending&&p>=0)upStep(1,p/100)}catch(e){}await new Promise(r=>setTimeout(r,500))}};let upSending=false;
+/* remembered on this phone while an update runs, so the page can say afterward how it went: the version before it */
+const upMark=v=>{try{v?localStorage.setItem('bol-up',v):localStorage.removeItem('bol-up')}catch(e){}};
+let upSeen=false;const upLast=()=>{if(upSeen||!ver||upping)return;upSeen=true;let was='';try{was=localStorage.getItem('bol-up')||''}catch(e){}if(!was)return;upMark('');if(was!==ver)toast(_`Updated. The menorah now has version ${ver}`,null);else if(ver!=='test')upCut=true};
 const verUi=()=>{$('uv').hidden=!ver;$('uv').textContent=ver==='test'?tr('Installed: a test version.'):_`Installed: version ${ver}.`};
-const upBusy=on=>{upping=busy=on;$('ub').disabled=on;autoUi();$('ug').hidden=!on;$('ug').value=0;(on?addEventListener:removeEventListener)('beforeunload',upStay)},upStay=e=>e.preventDefault();
-/* wait until it answers again, then load the page fresh: the new firmware can bring a new page */
-const upBack=async(old,n=0)=>{await new Promise(r=>setTimeout(r,n?2000:6000));try{const v=JSON.parse(await ask()).ver;upBusy(false);log('system',_`Updated from ${old} to ${v}`);upSay(tr('Done. The menorah is updated.'));setTimeout(()=>location.reload(),2500)}catch(e){if(n<60)return upBack(old,n+1);upBusy(false);upSay(tr("The menorah didn't come back yet. Join its Wi-Fi again and open this page. If the lights stay off, unplug it and plug it back in."))}};
+const upBusy=on=>{upping=busy=on;$('ub').disabled=on;autoUi();(on?addEventListener:removeEventListener)('beforeunload',upStay)},upStay=e=>e.preventDefault();
+/* wait until it answers again. It takes about 15 seconds, so the bar goes by the clock until then. The new firmware can bring a new page, so Done loads it fresh */
+const upBack=async old=>{const t0=Date.now(),tick=setInterval(()=>upStep(2,1-Math.exp(-(Date.now()-t0)/12000)),300);let v='';upStep(2);upSay(tr('The lights go off for a moment. That is normal.'));await new Promise(r=>setTimeout(r,5000));
+  while(!v&&Date.now()-t0<15e4){try{v=JSON.parse(await ask()).ver}catch(e){await new Promise(r=>setTimeout(r,1000))}}
+  clearInterval(tick);upMark('');upBusy(false);if(!v)return upSay(tr("The menorah didn't come back yet. Join its Wi-Fi again and open this page. If the lights stay off, unplug it and plug it back in."));log('system',_`Updated from ${old} to ${v}`);upStep(3);upSay(v==='test'?tr('It works again, with a test version.'):_`It now has version ${v}.`,true)};
 $('ub').onclick=()=>$('uf').click();
 const install=async f=>{
   const first=new Uint8Array(await f.slice(0,1).arrayBuffer())[0];
   if(!/\.bin$/i.test(f.name)||first!==0xE9||f.size<3e5)return upSay(_`${f.name} isn't an update file. Nothing was changed.`);
   if(!DEV)return upSay(tr('Preview only: updates install from the menorah itself.'));
-  test=null;demoStop();ui();upBusy(true);upSay(tr("Installing. Don't unplug the menorah."));
+  test=null;demoStop();ui();upBusy(true);upCut=false;upMark(ver);if(!upAuto)upAt=0;upStep(1);upSay(tr("Don't unplug the menorah."));
   const q=new XMLHttpRequest,d=new FormData,old=ver;d.append('update',f,'menorah-update.bin');q.open('POST','/update');
-  q.upload.onprogress=e=>{if(e.lengthComputable)$('ug').value=e.loaded/e.total;if(e.loaded===e.total)upSay(tr('Installed. The menorah is starting again, about 20 seconds.'))};
-  const fail=()=>{upBusy(false);upSay(/release|compatib|metadata|hardware/i.test(q.responseText)?tr("This file isn't for this menorah. Nothing was changed."):tr("The update didn't install. The menorah keeps its old version. Stay close to it and try again."))};
-  q.onload=()=>q.status===200?upBack(old):fail();q.onerror=fail;q.send(d)};
-$('uf').onchange=()=>{const f=$('uf').files[0];$('uf').value='';if(f&&!upping)install(f)};
+  const fail=()=>{upSending=false;upBusy(false);upMark('');upSay(/release|compatib|metadata|hardware/i.test(q.responseText)?tr("This file isn't for this menorah. Nothing was changed."):tr("The update didn't install. The menorah keeps its old version. Stay close to it and try again."))};
+  q.onload=()=>{upSending=false;q.status===200?upBack(old):fail()};q.onerror=fail;upSending=true;q.send(d);upWatch()};
+$('uf').onchange=()=>{const f=$('uf').files[0];$('uf').value='';if(f&&!upping){upAuto=false;install(f)}};
 /* From the internet: this phone or computer gets the file and hands it to the menorah, so it has to be on a Wi-Fi with internet, together with the menorah.
    The build bot puts the newest release here, because GitHub's own release files can't be read by a web page. Menorahs that are sold look at this address: never move it */
 const SOURCE='https://ashollar.github.io/menorah-controller-wled/update/';
@@ -1647,20 +1678,20 @@ const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);
 const WEEK=6048e5,isLater=v=>{try{const[a,t]=(localStorage.getItem('bol-later')||'').split('|');return a===v&&Date.now()-t<WEEK}catch(e){return false}};
 /* what changed since the version on this menorah, newest first. From whats_new.json, the build bot sends it along. Always in English at least */
 const changes=()=>{const L=[];for(const v of Object.keys(rel?.news||{}).filter(v=>/^\d+\.\d+\.\d+$/.test(v)&&newer(v,ver)&&!newer(v,rel.version)).sort((a,b)=>newer(a,b)?-1:1)){const n=rel.news[v],a=n?.[lang]||n?.en;if(Array.isArray(a))L.push(...a)}return L.slice(0,6)};
-const newsUi=v=>{const on=!!v&&!upping&&!isLater(v);$('nu').hidden=!on;if(on)$('nut').textContent=_`Version ${v} is ready for your menorah.`;if(on){const L=changes();$('nud').hidden=!L.length;$('nul').innerHTML=L.map(t=>`<li>${esc(t)}</li>`).join('')}};
-$('nun').onclick=()=>{try{localStorage.setItem('bol-later',rel.version+'|'+Date.now())}catch(e){}$('nu').hidden=true;$('gear').focus({preventScroll:true})};
-$('nuy').onclick=()=>{open('set');$('ua').onclick();$('um').scrollIntoView({block:'center'})};
+const newsUi=v=>{const on=!!v&&!upping&&(upCut||!isLater(v));$('nu').hidden=!on;if(on){$('nut').textContent=upCut?tr("The update didn't finish."):_`Version ${v} is ready for your menorah.`;$('nuw').textContent=upCut?_`The page was closed or the connection broke. The menorah still has version ${ver}. Press Update now, and stay on the page until it's done.`:tr("It takes about a minute. Stay on this page until it's done. The lights go off for a moment, and your settings stay.");const L=changes();$('nud').hidden=!L.length;$('nul').innerHTML=L.map(t=>`<li>${esc(t)}</li>`).join('')}};
+$('nun').onclick=()=>{try{localStorage.setItem('bol-later',rel.version+'|'+Date.now())}catch(e){}upCut=false;$('nu').hidden=true;$('gear').focus({preventScroll:true})};
+$('nuy').onclick=()=>$('ua').onclick();
 const autoUi=()=>{if(!DEV)return;const v=rel?.version,test=ver==='test',go=!!v&&(test||newer(v,ver)),far=rel===null&&home.s===2;$('ua').disabled=!go||upping;newsUi(go&&!test?v:'');
   $('ua').textContent=upLook&&!rel?tr('Looking for an update'):!rel?tr('Connect to Wi-Fi to update automatically'):go?(test?_`Install version ${v}`:_`Update to version ${v}`):v?tr('You have the newest version'):tr('No updates yet');
   $('uh').hidden=!far;$('uh').textContent=far?_`The menorah is on ${home.n}. To update automatically, put this phone on ${home.n} too and open ${home.a}`:''};
 const autoLook=async()=>{if(!DEV||upLook||upping)return;upLook=true;lookAt=Date.now();autoUi();const a=new AbortController(),t=setTimeout(()=>a.abort(),6000);
   try{const q=await fetch(SOURCE+'menorah-update.json',{cache:'no-cache',signal:a.signal});if(q.status===404)rel={};else{if(!q.ok)throw 0;const j=await q.json();rel=/^\d+\.\d+\.\d+$/.test(j.version)&&j.bytes>0?j:{}}}catch(e){rel=null}clearTimeout(t);upLook=false;autoUi()};
 /* when the page opens, and every 6 hours if it stays open. From poll() in connection.js */
-const autoSoon=()=>{if(ver&&Date.now()-lookAt>216e5)autoLook()};
-$('ua').onclick=async()=>{if(!DEV||upping||!rel?.version)return;const{version,bytes}=rel;upBusy(true);autoUi();upSay(tr('Downloading the update.'));let b=null;
+const autoSoon=()=>{upLast();if(ver&&Date.now()-lookAt>216e5)autoLook()};
+$('ua').onclick=async()=>{if(!DEV||upping||!rel?.version)return;const{version,bytes}=rel;upAuto=true;upCut=false;upBusy(true);upMark(ver);upAt=0;upStep(0);upSay(tr("Don't unplug the menorah."));let b=null;
   const a=new AbortController();let t;const alive=()=>{clearTimeout(t);t=setTimeout(()=>a.abort(),20000)};alive();
-  try{const q=await fetch(SOURCE+'menorah-update.bin?v='+version,{signal:a.signal});if(!q.ok)throw 0;const r=q.body.getReader(),L=[];let n=0;for(;;){const{done,value}=await r.read();if(done)break;alive();L.push(value);n+=value.length;$('ug').value=Math.min(1,n/bytes)}if(n===bytes)b=new File(L,'menorah-update.bin')}catch(e){}
-  clearTimeout(t);upBusy(false);if(!b){upSay(tr("The download didn't work. Nothing was changed. Try again."));return autoUi()}await install(b);autoUi()};
+  try{const q=await fetch(SOURCE+'menorah-update.bin?v='+version,{signal:a.signal});if(!q.ok)throw 0;const r=q.body.getReader(),L=[];let n=0;for(;;){const{done,value}=await r.read();if(done)break;alive();L.push(value);n+=value.length;upStep(0,Math.min(1,n/bytes))}if(n===bytes)b=new File(L,'menorah-update.bin')}catch(e){}
+  clearTimeout(t);upBusy(false);if(!b){upMark('');upSay(tr("The download didn't work. Nothing was changed. Try again."));return autoUi()}await install(b);autoUi()};
 /* Settings: put the menorah on the customer's Wi-Fi. Its own Wi-Fi always stays on next to it */
 /* how it stands, from the menorah: the state (HomeWifi in shared.h), the Wi-Fi's name, and the menorah's address there */
 let home={s:0,n:'',a:''},nets=[],net=null,looking=false,lookN=0;

@@ -1,6 +1,6 @@
 import subprocess,threading,json,re,time,http.server,urllib.parse
 from playwright.sync_api import sync_playwright
-P=subprocess.Popen(['/tmp/host/sim'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True);K=threading.Lock();down=False;posts=[];times=[];counts=[];uploads=[];scans=[]
+P=subprocess.Popen(['/tmp/host/sim'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True);K=threading.Lock();down=False;posts=[];times=[];counts=[];uploads=[];scans=[];wrote=[-1]
 def do(l):
     with K: P.stdin.write(l+'\n');P.stdin.flush();return P.stdout.readline().strip()
 h=open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'../../usermods/menorah/menorah_page.h')).read();page=bytes(map(int,re.search(r'\{(.*)\}',h,re.S)[1].strip().strip(',').split(',')))
@@ -14,6 +14,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if down:s.connection.close();return
         
         if s.path=='/':s.out(page,'text/html','gzip')
+        elif s.path=='/updating':s.out(json.dumps({'p':wrote[0]}).encode(),'application/json')
         elif s.path=='/json/net':scans.append(1);s.out(json.dumps({'networks':[] if len(scans)<3 else [{'ssid':'Shop','rssi':-60,'enc':3},{'ssid':'Shop','rssi':-80,'enc':3},{'ssid':'<b>Free','rssi':-85,'enc':0},{'ssid':'Company','rssi':-40,'enc':5},{'ssid':'Menorah-aabbcc','rssi':-30,'enc':0}]}).encode(),'application/json')
         elif s.path.startswith('/log?after='):s.out(do('LOG '+s.path[11:]).encode(),'application/json')
         else:s.out(do('GET').encode(),'application/json')
@@ -94,14 +95,14 @@ with sync_playwright() as p:
     g.click('#hwd');w(1000);chk('wifi: forgotten','works fine without' in ht() and st()['wi']==0,ht())
     # update
     open('/tmp/bad.txt','w').write('x');open('/tmp/other.bin','wb').write(b'\xe9OTHER'+b'0'*400000);open('/tmp/small.bin','wb').write(b'\xe9');open('/tmp/good.bin','wb').write(b'\xe9'+b'0'*400000)
-    um=lambda:g.inner_text('#um');chk('installed version',g.inner_text('#uv')=='Installed: a test version.',g.inner_text('#uv'))
-    for q in('/tmp/bad.txt','/tmp/small.bin'):g.set_input_files('#uf',q);w(300);chk('not an update file',"isn't an update file" in um() and not uploads,um())
-    g.set_input_files('#uf','/tmp/other.bin');w(1500);chk('made for something else',"isn't for this menorah" in um() and g.is_enabled('#ub'),um());g.set_input_files('#uf','/tmp/good.bin');w(1500);chk('installing','starting again' in um() and g.is_disabled('#ub'),um());w(6500);chk('done','Done' in um(),um());w(4500);chk('fresh page after that',g.is_visible('#gear') and len(uploads)==2)
+    um=lambda:g.inner_text('#um');at=lambda x=None:(x or g).locator('#upl .on').inner_text().replace(chr(10),' ');chk('installed version',g.inner_text('#uv')=='Installed: a test version.',g.inner_text('#uv'))
+    for q in('/tmp/bad.txt','/tmp/small.bin'):g.set_input_files('#uf',q);w(300);chk('not an update file',"isn't an update file" in um() and not uploads and not g.is_visible('#udr'),um());g.click('#udx');w(200)
+    g.set_input_files('#uf','/tmp/other.bin');w(1500);chk('made for something else',"isn't for this menorah" in um() and g.is_enabled('#ub'),um());g.click('#udx');w(200);g.set_input_files('#uf','/tmp/good.bin');w(1500);chk('installing','starts again' in at() and g.is_disabled('#ub') and g.is_visible('#uw') and not g.is_visible('#udx') and g.locator('#upl li').count()==2,at());w(6500);chk('done','It works again' in um() and g.inner_text('#upn')=='✓',um());g.click('#udd');w(1200);chk('fresh page after that',g.is_visible('#gear') and len(uploads)==2)
     # update from the internet
     ua=lambda:(g.inner_text('#ua'),g.is_enabled('#ua'));openSet=lambda:(g.click('#gear'),w(900))
     openSet();chk('auto: no internet',ua()==('Connect to Wi-Fi to update automatically',False) and not g.is_visible('#uh'),ua());do('POST wn=Shop&wp=Abcd-1234');do('GET');do('GET');w();chk('auto: menorah on Wi-Fi, phone not','put this phone on Shop' in g.inner_text('#uh') and '192.168.1.50' in g.inner_text('#uh'),g.inner_text('#uh'))
     back=lambda:(g.locator('#setp .bk').click(),w(300));back();net['v']='';openSet();chk('auto: no release yet',ua()==('No updates yet',False) and not g.is_visible('#uh'),ua());back();net['v']='0.5.0';openSet();chk('auto: a test build can take it',ua()==('Install version 0.5.0',True),ua())
-    n=len(uploads);net['cut']=True;g.click('#ua');w(1500);chk('auto: broken download',"didn't work" in um() and len(uploads)==n and ua()[1],um());net['cut']=False;g.click('#ua');w(1500);chk('auto: installing','starting again' in um() and len(uploads)==n+1 and not ua()[1],um(),ua());w(11500);chk('auto: fresh page after that',g.is_visible('#gear'));do('POST wn=');w()
+    n=len(uploads);net['cut']=True;g.click('#ua');w(1500);chk('auto: broken download',"didn't work" in um() and len(uploads)==n and ua()[1] and g.is_visible('#udr'),um());net['cut']=False;g.click('#udr');w(1500);chk('auto: try again installs','starts again' in at() and len(uploads)==n+1 and not ua()[1],at(),ua());w(6500);g.click('#udd');w(1200);chk('auto: fresh page after that',g.is_visible('#gear'));do('POST wn=');w()
     # the notice on the homepage, on a menorah that says it has 0.5.0
     c3=b.new_context(viewport={'width':390,'height':844});c3.route('https://**/*',web);mine={'v':'0.5.0'};NEWS={'0.5.0':{'en':['old']},'0.5.1':{'en':['one','two']},'0.5.3':{'en':['<b>new']},'0.6.0':{'en':['later']},'x':{'en':['bad']}}
     def old(r):
@@ -110,7 +111,12 @@ with sync_playwright() as p:
     c3.route('**/menorah',old);seen=lambda x:x.is_visible('#nu')
     net['v']='0.5.0';g3=new(c3);chk('notice: not when it is the same',not seen(g3));g3.close();net['v']=None;g3=new(c3);chk('notice: not without internet',not seen(g3));g3.close();net['v']='0.5.2';chk('notice: not on a test build',not seen(g))
     g3=new(c3);chk('notice: there',seen(g3) and 'Version 0.5.2' in g3.inner_text('#nut'),g3.inner_text('#nu'));g3.screenshot(path='/tmp/dev_news.png');g3.click('#nun');g3.wait_for_timeout(200);chk('notice: later',not seen(g3));g3.close();g3=new(c3);chk('notice: still later',not seen(g3));g3.close();net['v']='0.5.3';g3=new(c3);chk('notice: an even newer one, no list',seen(g3) and not g3.is_visible('#nud'));g3.close();net['news']=NEWS;g3=new(c3);L=g3.locator('#nul li').all_inner_texts();chk('notice: what changed since 0.5.0, newest first',L==['<b>new','one','two'],L);g3.screenshot(path='/tmp/dev_news3.png')
-    n=len(uploads);g3.click('#nuy');g3.wait_for_timeout(1500);chk('notice: update now',len(uploads)==n+1 and g3.is_visible('#um') and 'starting again' in g3.inner_text('#um'),g3.inner_text('#um'));chk('notice: the progress is on the screen',g3.evaluate("document.querySelector('#um').getBoundingClientRect().bottom<innerHeight"));g3.screenshot(path='/tmp/dev_news2.png');mine['v']='0.5.3';g3.wait_for_timeout(11500);chk('notice: gone after that',not seen(g3) and g3.is_visible('#gear'));c3.close();net['v']=None
+    # someone leaves in the middle
+    n=len(uploads);held=[];hang=lambda r:held.append(r);c3.route('**/update',hang);g3.click('#nuy');g3.wait_for_timeout(1500);p=lambda:int(g3.inner_text('#upn').rstrip('%'));a=p();wrote[0]=50;g3.wait_for_timeout(900);q=p();wrote[0]=90;g3.wait_for_timeout(900);chk('update screen: the bar is what the menorah wrote',(a,q,p())==(15,47,73),a,q,p());wrote[0]=-1;chk('update screen: says to stay',g3.is_visible('#uw') and not g3.is_visible('#udx') and g3.inner_text('#udt')=='Updating your menorah',at(g3));g3.screenshot(path='/tmp/dev_up1.png')
+    for _ in range(3):g3.keyboard.press('Escape');g3.wait_for_timeout(150)
+    chk('update screen: Escape does not close it',g3.is_visible('#uw'));g3.evaluate("history.pushState({},'');history.back()");g3.wait_for_timeout(400);chk('update screen: nor does back',g3.is_visible('#uw'))
+    chk('update screen: one upload',len(held)==1,len(held));g3.close(run_before_unload=False);c3.unroute('**/update');w(500);n=len(uploads);g3=new(c3);chk('left in the middle: the page says so',seen(g3) and "didn't finish" in g3.inner_text('#nut') and 'version 0.5.0' in g3.inner_text('#nuw'),g3.inner_text('#nu'));g3.screenshot(path='/tmp/dev_up2.png')
+    g3.click('#nuy');g3.wait_for_timeout(1500);chk('notice: update now',len(uploads)==n+1 and 'starts again' in at(g3),at(g3),len(uploads)-n);chk('notice: the progress is on the screen',g3.evaluate("document.querySelector('#um').getBoundingClientRect().bottom<innerHeight"));g3.screenshot(path='/tmp/dev_news2.png');a=p();mine['v']='0.5.3';g3.wait_for_timeout(2500);chk('update screen: the bar moves while it starts again',80<=a<p()<100,a,p());g3.wait_for_timeout(4000);chk('update screen: done, with the version','now has version 0.5.3' in g3.inner_text('#um') and g3.is_visible('#udd') and not g3.is_visible('#uw'),g3.inner_text('#um'));g3.screenshot(path='/tmp/dev_up3.png');g3.click('#udd');g3.wait_for_timeout(1200);chk('notice: gone after that',not seen(g3) and g3.is_visible('#gear'));g3.evaluate("localStorage.setItem('bol-up','0.5.0')");g3.close();g3=new(c3);chk('left while it started again: says it worked','now has version 0.5.3' in g3.inner_text('#toast'));c3.close();net['v']=None
     g.click('#gear');w(500);do('POST ec=0');w(700);g.go_back();w(400)
     # theme, rainbow
     g.locator('#pals [data-use]').nth(6).click();w();print('  theme',st()['c'],st()['sm'],T('pos'))

@@ -103,6 +103,8 @@ int main(){
  {pass(1);post({{"fx","60"},{"c","102030,405060,708090"}});pass(1);menorah.onUpdateBegin(true);strip.s.mode=0;strip.s.colors[0]=0;pass(20);assert(strip.s.mode==0);menorah.onUpdateBegin(false);pass(2);assert(shared.started&&!shared.updating&&strip.s.mode==60&&strip.s.colors[0]==0x102030);post({{"fx","18"}});pass(1);assert(strip.s.mode==18);
   menorah.onUpdateBegin(false);pass(1);assert(strip.s.mode==18); // twice doesn't matter
   menorah.onUpdateBegin(true);strip.s.mode=0;strip.s.colors[0]=0;post({{"fx","1"}});pass(3);assert(strip.s.mode==0);menorah.onUpdateBegin(false);pass(2);assert(strip.s.mode==1&&strip.s.colors[0]==0x102030);puts("broken update ok");}
+ // ---- how far an update is
+ {auto up=[]{AsyncWebServerRequest r;server.m.at("/updating")(&r);return r.r.body;};assert(up()=="{\"p\":-1}");Update.on=true;assert(up()=="{\"p\":-1}");Update.all=1375776;assert(up()=="{\"p\":0}");Update.got=688000;assert(up()=="{\"p\":50}");Update.got=Update.all;assert(up()=="{\"p\":100}");Update.on=false;puts("update progress ok");}
  // ---- WLED's phone apps find it
  {assert(std::string(serverDescription)=="Beams of Light Menorah"&&!MDNS.begins);apActive=true;pass(5);assert(MDNS.begins==1&&MDNS.called=="wled-a1b2c3 http wled mac=f412faa1b2c3");
   MDNS.end();lastReconnectAttempt=9;pass(5);assert(MDNS.begins==2);HOMEWIFI=true;pass(5);interfacesInited=true;pass(5);assert(MDNS.begins==2);interfacesInited=HOMEWIFI=false;pass(5);assert(MDNS.begins==3);puts("phone apps ok");}
