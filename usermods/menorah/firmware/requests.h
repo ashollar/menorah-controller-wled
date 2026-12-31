@@ -136,6 +136,7 @@ struct Change {
 };
 static std::atomic<uint32_t> phoneTime{0}; // from the phone's clock, for clock.h. 0 = nothing new
 static std::atomic<int> phoneZone{NO_ZONE};      // minutes ahead of UTC in December, also from the phone
+static void leaveTime(uint32_t time, int zone) { if (zone >= -720 && zone <= 840) phoneZone = zone; phoneTime = time; }
 static Change change;
 static volatile bool changeWaiting = false;
 
@@ -162,6 +163,35 @@ static bool timeToSave() { // for menorah.cpp, true once
   shared.saveAt = 0;
   return true;
 }
+
+// ---- the tools on the Advanced page, from the page every 2 seconds. It stays until another one comes, or until the page goes quiet
+constexpr uint32_t TOOL_TIMEOUT = 10000;
+enum ToolKind : uint8_t { NO_TOOL, COUNT, LINE_UP, SELF_CHECK }; // the last one is never asked for here, see self_check.h
+struct Tool { uint8_t kind = NO_TOOL; int8_t section = 0; uint16_t n = 0; uint32_t at = 0; };
+static Tool toolAsked;
+static Adjust triedAsked[SECTIONS];     // for LINE_UP
+static bool triedNew = false;
+static void leaveTool(const Tool& t, const Adjust* tried = nullptr) {
+  portENTER_CRITICAL(&requestLock);
+  toolAsked = t;
+  if (tried) { for (int i = 0; i < SECTIONS; i++) triedAsked[i] = tried[i]; triedNew = true; }
+  portEXIT_CRITICAL(&requestLock);
+}
+static Tool toolWanted(Adjust* tried, bool& fresh) { // fresh = give me what is being tried, also if it isn't new. Afterwards: it is in tried
+  portENTER_CRITICAL(&requestLock);
+  if (toolAsked.kind && millis() - toolAsked.at > TOOL_TIMEOUT) toolAsked = Tool(); // the page is gone
+  const Tool t = toolAsked;
+  fresh = t.kind == LINE_UP && (triedNew || fresh);
+  if (fresh) { triedNew = false; for (int i = 0; i < SECTIONS; i++) tried[i] = triedAsked[i]; }
+  portEXIT_CRITICAL(&requestLock);
+  return t;
+}
+
+// ---- one line for the log, from parts that come before logbook.h
+enum NoteFrom : uint8_t { NOTE_ALARM, NOTE_CHECK, NOTES };
+static const char* notesLeft[NOTES] = {nullptr};
+static void leaveNote(NoteFrom from, const char* text) { notesLeft[from] = text; }
+static const char* nextNote(NoteFrom from) { const char* text = notesLeft[from]; notesLeft[from] = nullptr; return text; }
 
 // ---- a new part of the day begins, from saving.h. Only the newest counts
 static SaveRow rowLeft;
@@ -240,6 +270,8 @@ static void leaveProbeChange(float mA) { probeChange = mA; }
 
 // ---- branches that came back while the strips had power, from branch_watch.h. One bit for each section
 static std::atomic<uint16_t> hotPlugged{0};
+static void leaveHotPlug(int section) { hotPlugged |= 1 << section; }
+static uint16_t nextHotPlug() { return hotPlugged.exchange(0); }
 
 // ---- a chip that was there doesn't answer, from power_checks.h: chips.h starts the wires over and looks for all of them
 static std::atomic<bool> lookAgain{false};

@@ -56,6 +56,7 @@
 #include "firmware/lines.h"
 #include "firmware/tools.h"
 #include "firmware/current_calibration.h" // what every bulb and branch takes, measured at the start
+#include "firmware/on_off.h"
 #include "firmware/power_checks.h"        // input: is the power all right
 #include "firmware/power_switch.h"        // the MOSFET
 #include "firmware/current_monitor.h"     // input: the current, every frame
@@ -114,12 +115,7 @@ public:
       return;
     }
     if (!shared.started) return;
-    const Segment& seg = strip.getMainSegment();
-    shared.effect = nowOn();
-    if (shared.demo && !shared.favorites) { shared.themeSize = shared.before.size; shared.themeSmooth = shared.before.smooth; memcpy(shared.savedColor, shared.before.color, sizeof(shared.savedColor)); }
-    else for (int i = 0; i < shared.themeSize; i++) shared.savedColor[i] = i < 2 ? seg.colors[i] & 0xFFFFFF : shared.moreColors[i - 2];
-    shared.demo = 0;
-    shared.favorites = false;
+    keepLook();
     shared.updating = true;
     shared.started = false;
   }
@@ -163,7 +159,7 @@ public:
     leaveAlert();
     runOvercurrent();
     runBranchWatch();
-    if (const uint16_t back = hotPlugged.exchange(0)) applyHotPlug(back);
+    if (const uint16_t back = nextHotPlug()) applyHotPlug(back);
     runAlarm();
     uint16_t flags;
     if (nextFlags(flags)) applyFlags(flags);

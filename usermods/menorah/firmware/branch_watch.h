@@ -167,7 +167,7 @@ static void useAnswer(int how, const CurrentReading& r) {
     return;
   }
   if (check) {
-    if (how == 0) { found.gone &= ~(1 << k); found.damaged &= ~(1 << k); found.taken &= ~(1 << k); hotPlugged |= 1 << k; found.strange = w.wide = w.lookedWide = false; w.lookedAt = 0; sayIt(); }
+    if (how == 0) { found.gone &= ~(1 << k); found.damaged &= ~(1 << k); found.taken &= ~(1 << k); leaveHotPlug(k); found.strange = w.wide = w.lookedWide = false; w.lookedAt = 0; sayIt(); }
     return endTests(r.at);
   }
   if (how == 1) {

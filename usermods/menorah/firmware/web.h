@@ -37,7 +37,7 @@ static int numberIn(AsyncWebServerRequest* request, const char* name, int low, i
 }
 
 static void receiveChange(AsyncWebServerRequest* request) {
-  if (request->hasArg("tm")) { const int zone = request->hasArg("tz") ? atoi(request->arg("tz").c_str()) : (int)NO_ZONE; if (zone >= -720 && zone <= 840) phoneZone = zone; phoneTime = strtoul(request->arg("tm").c_str(), nullptr, 10); return sendFresh(request, 200, "text/plain", "ok"); } // always sent by itself
+  if (request->hasArg("tm")) { const int zone = request->hasArg("tz") ? atoi(request->arg("tz").c_str()) : (int)NO_ZONE; leaveTime(strtoul(request->arg("tm").c_str(), nullptr, 10), zone); return sendFresh(request, 200, "text/plain", "ok"); } // always sent by itself
   if (request->hasArg("measure")) { leave(MEASURE, BY_PAGE); return sendFresh(request, 200, "text/plain", "ok"); } // always sent by itself too
   if (request->hasArg("restart")) { leave(RESTART, BY_PAGE); return sendFresh(request, 200, "text/plain", "ok"); }
   if (request->hasArg("check")) { const int v = numberIn(request, "check", 0, 2); if (v >= 0) leave(v == 2 ? USE_LENGTHS : v ? CHECK_ALL : CHECK_STOP, BY_PAGE); return sendFresh(request, 200, "text/plain", "ok"); }
@@ -115,10 +115,7 @@ static void receiveTool(AsyncWebServerRequest* request) {
     if (t.kind == LINE_UP) readAdjust(request->arg("v").c_str(), tried);
   }
   t.at = millis();
-  portENTER_CRITICAL(&requestLock);
-  toolAsked = t;
-  if (t.kind == LINE_UP) { for (int i = 0; i < SECTIONS; i++) triedAsked[i] = tried[i]; triedNew = true; }
-  portEXIT_CRITICAL(&requestLock);
+  leaveTool(t, t.kind == LINE_UP ? tried : nullptr);
   char text[24];
   snprintf(text, sizeof(text), "{\"one\":%d,\"bulb\":%d}", shared.oneStrip, shared.bulbFirst); // so the page can say where counting starts
   sendFresh(request, 200, "application/json", text);
@@ -146,7 +143,7 @@ static void sendState(AsyncWebServerRequest* request) {
   const Segment& seg = strip.getMainSegment();
   char part[260];
   snprintf(part, sizeof(part), "{\"on\":%d,\"bri\":%u,\"night\":%u,\"fx\":%u,\"dm\":%u,\"sx\":%u,\"ix\":%u,\"sm\":%d,\"md\":%u,\"dl\":%u,\"ec\":%u,\"lr\":%d,\"lb\":%d,\"lg\":%lu,\"c\":\"",
-           lightsOn(), shared.level, shared.night, toNumber(seg.mode), shared.demo, seg.speed, seg.intensity, shared.themeSmooth, shared.nightMode, shared.delay, shared.saving, shared.lockRemotes, shared.lockBox, (unsigned long)pressCount);
+           lightsOn(), shared.level, shared.night, toNumber(seg.mode), shared.demo, seg.speed, seg.intensity, shared.themeSmooth, shared.nightMode, shared.delay, shared.saving, shared.lockRemotes, shared.lockBox, (unsigned long)pressesSoFar());
   String text = part;
   text += colorText();
   text += shared.demo && shared.favorites ? "\",\"df\":1" : "\",\"df\":0";
@@ -176,14 +173,14 @@ static void sendState(AsyncWebServerRequest* request) {
   text += part;
   snprintf(part, sizeof(part), ",\"sl\":%u,\"sr\":%u,\"uv\":%ld,\"lx\":%ld,\"mv\":%ld,\"ma\":%ld,\"mm\":%ld", shared.sunLevel, shared.shunt, (long)uvNow, (long)lightNow, (long)meter.milliVolts, (long)meter.milliAmps, (long)meter.most);
   text += part;
-  const CalStep now = calibrating() && calibration.ready ? calibration.steps[calibration.step] : CalStep{PASS_IDLE, 0};
+  const uint16_t step = stepShown;
   const bool fresh = lastReading.at && millis() - lastReading.at < 2000;
   snprintf(part, sizeof(part), ",\"an\":%d,\"ak\":%u,\"ac\":%lu,\"li\":%ld,\"pr\":%ld,\"cm\":%lu,\"cv\":%d,\"gb\":%u,\"bb\":%u,\"fl\":%u,\"cl\":\"", shared.anomaly, shared.anomalyKind, (unsigned long)shared.anomalyCount, fresh ? lroundf(lastReading.live) : -1L, fresh ? lroundf(lastReading.predicted) : -1L, (unsigned long)currentsMade, currentsFit(), shared.branches.gone | shared.branches.leaks, shared.branches.deadBulbs, shared.flags);
   text += part;
-  if (calibrating()) { snprintf(part, sizeof(part), "%u:%u", now.pass, now.section); text += part; }
+  if (calibrating()) { snprintf(part, sizeof(part), "%u:%u", step >> 8, step & 255); text += part; }
   text += "\",\"es\":\"";
   text += errorsText();
-  snprintf(part, sizeof(part), "\",\"va\":%d,\"ag\":%d,\"fc\":%d,\"fa\":%d,\"fn\":%lu,\"tu\":\"", shared.alarmOn, shared.alarm.on, selfCheckPercent(), self.on && self.byItself, checked.magic == CHECK_MAGIC ? (unsigned long)checked.check : 0UL);
+  snprintf(part, sizeof(part), "\",\"va\":%d,\"ag\":%d,\"fc\":%d,\"fa\":%d,\"fn\":%lu,\"tu\":\"", shared.alarmOn, shared.alarm.on, selfCheckPercent(), selfCheckAlone(), (unsigned long)checkNumber());
   text += part;
   text += tunesText();
   text += "\"";

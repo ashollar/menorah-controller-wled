@@ -99,16 +99,16 @@ struct Calibration {
 };
 static Calibration calibration;
 static bool calibrating() { return calibration.on; }
-static bool lightsOn() { return toolOn() ? !wasOff : calibrating() ? !calibration.offAfter : bri > 0; } // as the owner set them
+// The step that is lit, for the page, that is another task: the list of steps can go away any moment. pass * 256 + section
+static std::atomic<uint16_t> stepShown{0};
+static bool calibrationLeavesOn() { return !calibration.offAfter; }
 
 static void askForFrame() { stateChanged = true; stateUpdated(CALL_MODE_BUTTON); strip.trigger(); }
 
 static void startCalibration() {
   if (calibrating()) return;
   if (toolOn()) { // a page that was closed in the middle of it. One that is still open starts it again, and ends this
-    portENTER_CRITICAL(&requestLock);
-    toolAsked = Tool();
-    portEXIT_CRITICAL(&requestLock);
+    leaveTool(Tool());
     endTool();
   }
   calibration = Calibration();
@@ -132,11 +132,10 @@ static void restartCalibration() { // the menorah was set up differently in the 
   calibration.since = millis();
 }
 
-// On or off, from anyone. Off ends the sequence at once, on lets it finish and stays on after it. While a tool is on: for afterwards
-static void wantLights(bool on) {
-  if (toolOn()) { wasOff = !on; return; }
-  if (calibrating()) { calibration.offAfter = false; if (!on) endCalibration(); }
-  turnLights(on);
+static void calibrationLeaves(bool on) { // someone pressed on or off in the middle of it. Off ends it at once, on lets it finish
+  if (!calibrating()) return;
+  calibration.offAfter = false;
+  if (!on) endCalibration();
 }
 
 static void makeSteps() {
@@ -263,7 +262,9 @@ static void finishCalibration() {
   leaveFlag(NOBODY_THERE, noTable == NOBODY);
   if (noTable == TABLE_MADE) {
     t.check = checkOf(t);
+    portENTER_CRITICAL(&requestLock); // the page may be reading it
     currents = t;
+    portEXIT_CRITICAL(&requestLock);
     currentsMade++;
     leaveMissing(t.missing, t.deadBulbs);
     if (File file = WLED_FS.open(CURRENTS_FILE, "w")) { file.write((const uint8_t*)&t, sizeof(t)); file.close(); }
@@ -278,7 +279,7 @@ static bool startedBadly() {
 }
 
 static bool startDone = false; // it decided whether to measure at the start. Before that nothing should turn the lights off
-static void runCalibration() {
+static void stepCalibration() {
   if (!shared.started || !shared.laidOut || shared.rebuild || doInitBusses) return;
   if (!startDone) {
     startDone = true;
@@ -312,7 +313,16 @@ static void runCalibration() {
   if (++c.step >= c.steps.size()) finishCalibration(); else strip.trigger();
 }
 
+static void runCalibration() {
+  stepCalibration();
+  const CalStep now = calibration.ready ? calibration.steps[calibration.step] : CalStep{PASS_IDLE, 0};
+  stepShown = now.pass << 8 | now.section;
+}
+
 static String currentsText() { // GET /currents. missing and dead (bulbs) = one bit for each section, their numbers are from before. rows: section, bulb, red, green, blue, white
+  portENTER_CRITICAL(&requestLock);
+  const CurrentTable currents = ::currents;
+  portEXIT_CRITICAL(&requestLock);
   char part[150];
   snprintf(part, sizeof(part), "{\"ok\":%d,\"at\":%lu,\"white\":%d,\"idle\":%ld,\"missing\":%lu,\"dead\":%lu,\"rows\":[", currentsFit(), (unsigned long)currents.madeAt, hasWhite(), lroundf(currents.idle), (unsigned long)currents.missing, (unsigned long)currents.deadBulbs);
   String text = part;

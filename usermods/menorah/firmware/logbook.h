@@ -202,15 +202,9 @@ static void logRequest(const Change& c) { // what the page sent, or the size swi
 static void logIgnored() {
   static uint32_t heard = 0;
   static Budget budget;
-  portENTER_CRITICAL(&pressLock);
-  const uint32_t n = pressCount;
-  portEXIT_CRITICAL(&pressLock);
-  if (heard > n || n - heard > KEEP) heard = n > KEEP ? n - KEEP : 0;
-  while (heard < n) {
-    portENTER_CRITICAL(&pressLock);
-    const Press p = presses[heard++ % KEEP];
-    const bool stranger = paired.count && !paired.has(p.from + 3);
-    portEXIT_CRITICAL(&pressLock);
+  Press p;
+  bool stranger;
+  while (nextPress(heard, p, stranger)) {
     const char* why = !p.known ? "a message that isn't from a remote we know" : stranger ? "not paired" : shared.lockRemotes ? "remotes are locked" : stepOf(p.code) < 0 ? "a button we don't know" : toolOn() ? "a tool is on" : nullptr;
     if (!why || !budget.allows()) continue;
     char who[16];
@@ -231,9 +225,8 @@ static const char* whyStarted(esp_reset_reason_t why) {
 }
 
 static void logCrash() { // where in the code it was, see crash.h. firmware.elf of the same version turns the numbers into lines of code: HANDOFF.md
-  if (crash.magic != CRASH_MAGIC || !crash.n || crash.n > CRASH_DEPTH) return;
-  crash.magic = 0; // so it is not told again after the next one
-  crash.reason[sizeof(crash.reason) - 1] = 0;
+  Crash crash;
+  if (!nextCrash(crash)) return;
   String text;
   char part[12];
   for (uint32_t i = 0; i < crash.n; i++) { snprintf(part, sizeof(part), " %08lx", (unsigned long)crash.at[i]); text += part; }
@@ -353,11 +346,11 @@ static void logParts() { // what comes and goes by itself
     if (currents.deadBulbs) note("current", "%s, says the calibration", placesText(currents.deadBulbs, "THE BULB OF BRANCH", "DEAD").c_str());
     note("current", "measured, mA. [section,bulb,red,green,blue,white]: %s", currentsText().c_str());
   }
-  if (alarmNote) { note("ALARM", "%s. %s", alarmNote, shared.branches.gone ? placesText(shared.branches.gone, "BRANCH", "GONE").c_str() : "All branches are there"); alarmNote = nullptr; }
+  if (const char* alarmNote = nextNote(NOTE_ALARM)) { note("ALARM", "%s. %s", alarmNote, shared.branches.gone ? placesText(shared.branches.gone, "BRANCH", "GONE").c_str() : "All branches are there"); }
   static uint16_t hot = 0;
   if (shared.hotPlug & ~hot) note("power", "%s", placesText(shared.hotPlug & ~hot, "E207 BRANCH", "PLUGGED IN WHILE THE MENORAH WAS ON").c_str());
   hot = shared.hotPlug;
-  if (checkNote) { note("check", "%s", checkNote); checkNote = nullptr; }
+  if (const char* checkNote = nextNote(NOTE_CHECK)) note("check", "%s", checkNote);
   static uint32_t checks = 0;
   if (checks != checksDone) {
     checks = checksDone;

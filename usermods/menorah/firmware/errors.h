@@ -71,6 +71,7 @@ static bool justStarted = true;         // the 3 minutes after the plug went in
 
 static int seenAt(uint16_t code) { for (int i = 0; i < shared.seenCount; i++) if (shared.seen[i].code == code) return i; return -1; }
 static ErrorLevel levelOf(uint16_t code) { for (const ErrorKind& e : ERRORS) if (e.code == code) return e.level; return NO_ERRORS; }
+static void forgetAllSeen() { shared.seenCount = 0; }
 static void forgetSeen(int i) { shared.seen[i] = shared.seen[--shared.seenCount]; }
 
 static void findErrors() {
@@ -113,7 +114,6 @@ static void useSeen(uint16_t code) { // someone pressed "Got it"
   for (int i = 0; i < errorCount; i++) {
     const ErrorNow& e = errorsNow[i];
     if (e.code != code || e.level == SEVERE_ERROR) continue;
-    if (code == 207) { shared.hotPlug = 0; continue; } // it is about a moment, so that ends it
     int k = seenAt(code);
     if (k < 0) { if (shared.seenCount >= MOST_SEEN) forgetSeen(0); k = shared.seenCount++; }
     shared.seen[k].code = code;

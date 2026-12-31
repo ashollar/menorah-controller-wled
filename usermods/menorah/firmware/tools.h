@@ -9,13 +9,6 @@
  * The page repeats this every 2 seconds. If it goes quiet, the menorah goes back to normal by itself.
  * While counting or lining up, the section's line is made longer than its set length, so a longer strip works too. That is never saved.
  */
-constexpr uint32_t TOOL_TIMEOUT = 10000;
-enum ToolKind : uint8_t { NO_TOOL, COUNT, LINE_UP, SELF_CHECK }; // the last one is not from here, see self_check.h
-struct Tool { uint8_t kind = NO_TOOL; int8_t section = 0; uint16_t n = 0; uint32_t at = 0; };
-static Tool toolAsked;                  // set by the request, carried out by the loop
-static Adjust triedAsked[SECTIONS];     // for LINE_UP
-static volatile bool triedNew = false;
-
 static Tool tool;                       // what is lit now
 static std::vector<Pixel> tried;        // LINE_UP: the map with the settings being tried
 static int16_t  triedFirst[SECTIONS];
@@ -49,8 +42,15 @@ static void stretch(int line, int more = COUNT_MAX + 1) {
 }
 
 static unsigned busLength(int line) { return lines[line].count + (line == countLine ? longerBy : 0); }
+// For self_check.h: the line that is longer now, how many LEDs it has, and the first LED after it
+static unsigned longLength() { return busLength(countLine); }
+static unsigned longEnds() { return lines[countLine].start + longLength(); }
+// What changes in the meantime, for when the tool ends
+static void toolLeaves(bool on) { wasOff = !on; }
+static void toolLeavesOrder(uint8_t order) { for (BusConfig& line : lines) line.colorOrder = order; }
+static bool toolLeavesOn() { return !wasOff; }
 
-static void startTool() {
+static void startTool(ToolKind kind) {
   lines.clear();
   for (size_t i = 0; i < BusManager::getNumBusses(); i++) {
     const Bus* bus = BusManager::getBus(i);
@@ -61,6 +61,7 @@ static void startTool() {
                        bus->isReversed(), bus->skippedLeds(), bus->getAutoWhiteMode(), bus->getFrequency(), bus->getLEDCurrent(),
                        bus->getMaxCurrent(), bus->getDriverType(), bus->getCustomText());
   }
+  tool.kind = kind;
   wasOff = bri == 0;
   turnLights(true);
 }
@@ -87,19 +88,14 @@ static void endTool() {
 
 static void runTool() {
   if (tool.kind == SELF_CHECK) return;
-  Tool t;
   Adjust now[SECTIONS];
-  bool fresh = false;
-  portENTER_CRITICAL(&requestLock);
-  if (toolAsked.kind && millis() - toolAsked.at > TOOL_TIMEOUT) toolAsked = Tool(); // the page is gone
-  t = toolAsked;
-  if (t.kind == LINE_UP && (triedNew || tool.kind != LINE_UP)) { fresh = true; triedNew = false; for (int i = 0; i < SECTIONS; i++) now[i] = triedAsked[i]; }
-  portEXIT_CRITICAL(&requestLock);
+  bool fresh = tool.kind != LINE_UP;
+  const Tool t = toolWanted(now, fresh);
   if (fresh) buildMap(0, now, tried, triedFirst);
   if (t.kind == tool.kind && t.section == tool.section) { tool.n = t.n; return; }
   if (!t.kind) endTool();
   else {
-    if (!toolOn()) startTool();
+    if (!toolOn()) startTool((ToolKind)t.kind);
     aim(t.section);
     tool = t;
   }
