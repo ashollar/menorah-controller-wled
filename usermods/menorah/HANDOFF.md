@@ -136,7 +136,7 @@ Aharon's prototype will tell most of these.
 - Which end of each strip gets data. Assumed: the flame end for branches and top, the bottom for the 10 ft main stem.
 - What is printed on the resistor of the INA226 board (R002 is assumed), the supply voltage and the most amps.
 - Should the protection level turn everything off when it is reached? Now it only counts for how long the battery lasts.
-- ALERT of the power meter has to pull the MOSFET's gate low by itself. The hardware requirements only have it as an optional input of the ESP32.
+- ALERT of the power meter has to pull the input of the driver transistor low by itself, never the MOSFET's gate: FET 2 is P-channel, a low gate turns it on. The parts spreadsheet has it right (rows 4, 7 and 33).
 - The sunset threshold from the logger. Without it, sunset does nothing, and power save by day and night neither, unless the 24-hour timer or By date is on.
 - Are the box button lights on when the pin is high? Assumed yes.
 - Does the remote send anything while a button is held? Hold the moon for 5 seconds and look in the log.

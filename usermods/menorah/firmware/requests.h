@@ -190,7 +190,7 @@ static Tool toolWanted(Adjust* tried, bool& fresh) { // fresh = give me what is 
 }
 
 // ---- one line for the log, from parts that come before logbook.h
-enum NoteFrom : uint8_t { NOTE_ALARM, NOTE_CHECK, NOTES };
+enum NoteFrom : uint8_t { NOTE_ALARM, NOTE_CHECK, NOTE_POWER, NOTES };
 static const char* notesLeft[NOTES] = {nullptr};
 static void leaveNote(NoteFrom from, const char* text) { notesLeft[from] = text; }
 static const char* nextNote(NoteFrom from) { const char* text = notesLeft[from]; notesLeft[from] = nullptr; return text; }
@@ -284,6 +284,11 @@ static bool nextLookAgain() { return lookAgain.exchange(false); }
 static std::atomic<bool> tooMuchLeft{false};
 static void leaveTooMuch() { tooMuchLeft = true; }
 static bool nextTooMuch() { return tooMuchLeft.exchange(false); }
+
+// ---- the voltage went wrong while the lights were on, from power_checks.h. power_switch.h turns the MOSFET off, and its checks keep it off until the voltage is right again
+static std::atomic<bool> voltsWrongLeft{false};
+static void leaveVoltsWrong() { voltsWrongLeft = true; }
+static bool nextVoltsWrong() { return voltsWrongLeft.exchange(false); }
 
 // ---- the flags in shared.flags, from power_checks.h and overcurrent.h. Only leaves something when it changes
 static uint16_t flagsLeft = 0;

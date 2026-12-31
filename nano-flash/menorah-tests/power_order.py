@@ -20,6 +20,7 @@ enum PowerState : uint8_t { STRIPS_OFF, STRIPS_CHECK, STRIPS_RISE, STRIPS_ON };
 static struct { bool powerCut = false; PowerState strips = STRIPS_OFF; uint32_t stripsSince = 0; } shared;
 static bool stripsOn() { return shared.strips == STRIPS_ON; }
 static bool mayTurnOn(), roseWell();
+static bool voltsWrong = false; static bool nextVoltsWrong() { const bool w = voltsWrong; voltsWrong = false; return w; }
 static int inrushWait = 60;
 static unsigned long looked = 0; static bool good = true;
 static bool TM1814 = false; // a strip that wants data all the time
@@ -44,6 +45,9 @@ int main() { void handleOnOff(bool); powerPin = 1; handleOnOff(true); assert(!po
     cutPower(); assert(!power); for (int i = 0; i < 200; i++) { if (i == at) { strip.b = on ? 255 : 0; strip.asked = true; strip.resume(); } if (i == at + 5) strip.b = 255 * on; loop(); assert(!power && !sending); }
     restorePower(); const unsigned long back = T; for (int i = 0; i < 300; i++) { loop(); if (sending) assert(T - back >= 90); } assert(power == on && sending == (on == 1)); strip.b = 0; for (int i = 0; i < 300; i++) loop(); assert(!power); }
   good = false; strip.b = 255; for (int i = 0; i < 400; i++) { loop(); assert(!power && !sending); } good = true; for (int i = 0; i < 100; i++) loop(); assert(power && sending); strip.b = 0; for (int i = 0; i < 300; i++) loop(); assert(!power); // the checks say no
+  for (int at = 0; at < 3; at++) { strip.b = 255; for (int i = 0; i < 100; i++) loop(); assert(power && sending); // the voltage goes wrong while it is on: off, data with it, until the checks say yes
+    good = false; voltsWrong = true; loop(); assert(!power && !sending); for (int i = 0; i < 200; i++) { loop(); assert(!power && !sending); } good = true; const unsigned long back = T; for (int i = 0; i < 100; i++) { loop(); if (sending) assert(T - back >= 60); } assert(power && sending); strip.b = 0; for (int i = 0; i < 300; i++) loop(); assert(!power); }
+  voltsWrong = true; for (int i = 0; i < 100; i++) loop(); strip.b = 255; for (int i = 0; i < 100; i++) loop(); assert(power && sending); strip.b = 0; for (int i = 0; i < 300; i++) loop(); // one that came while it was off is forgotten
   TM1814 = true; for (int i = 0; i < 100; i++) loop(); assert(!sending);
   puts("POWER ORDER OK"); }
 ''' % (wait, f, hold, rule)

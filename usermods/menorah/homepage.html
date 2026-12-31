@@ -971,6 +971,8 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Some LEDs are dead, or miss a color. The menorah works without them. LED 1 is the first one after the bulb.","יש נורות LED שרופות, או שחסר להן צבע. החנוכייה עובדת גם בלעדיהן. LED 1 הוא הראשון אחרי הנורה.","有些 LED 已损坏或缺少某种颜色。没有它们烛台也能工作。LED 1 是灯泡后的第一颗。"],
 ["Dead LEDs","נורות LED שרופות","损坏的 LED"],
 ["Plugged in while on","חובר כשהחנוכייה דולקת","通电时插入"],
+["A leak","דליפת זרם","漏电"],
+["The menorah takes much more current than it should, and no branch is it. Water in a plug, or a damaged cable. Unplug the branches one at a time, until this stops.","החנוכייה צורכת הרבה יותר זרם ממה שהיא צריכה, ואף קנה אינו הסיבה. מים בתקע, או כבל פגום. נתקו את הקנים אחד אחד, עד שזה נפסק.","烛台耗电远超正常值，且不是某个灯臂的问题。可能是插头进水或线缆损坏。请逐个拔下灯臂，直到此提示消失。"],
 ["Please assemble the menorah unplugged to reduce the risk of damaging its components.","נא להרכיב את החנוכייה כשהיא מנותקת מהחשמל, כדי להקטין את הסיכון לנזק לרכיבים שלה.","请在断电状态下组装烛台，以降低损坏部件的风险。"],
 ["Self-check","בדיקה עצמית","自检"],
 ["{0}% done","הושלמו {0}%","已完成 {0}%"],
@@ -1892,6 +1894,7 @@ const ERR={101:()=>['Wrong voltage',_`The voltage is wrong, so the lights stay o
   104:()=>['No voltage at the power meter',tr('The power meter sees no voltage. Its V+ wire is missing.')],105:()=>['Nothing gets power',tr('The lights are on, but nothing gets power. Check the plugs of the branches.')],301:()=>['Power meter not found',tr('The power meter in the box does not answer. The menorah still lights, but it can not notice a missing branch or a short.')],
   302:()=>['Clock chip not found',tr('The clock chip in the box does not answer. The menorah still lights, but it forgets the date when the plug comes out.')],303:()=>["The clock's battery is empty",tr('The menorah forgets the time when the plug comes out. Change the small round battery in the box (CR2032).')],
   206:()=>['Dead LEDs',tr('Some LEDs are dead, or miss a color. The menorah works without them. LED 1 is the first one after the bulb.')],207:()=>['Plugged in while on',tr('Please assemble the menorah unplugged to reduce the risk of damaging its components.')],
+  208:()=>['A leak',tr('The menorah takes much more current than it should, and no branch is it. Water in a plug, or a damaged cable. Unplug the branches one at a time, until this stops.')],
   305:b=>['A data line could not start',_`${names(b)}: pick another pin, in Advanced.`]};
 const errText=e=>ERR[e[0]]?.(e[3])||['',''];
 const curUi=()=>{const c=cur,L=c.es.filter(e=>ERR[e[0]]),now=L.find(e=>e[0]<300),bad=!!now;$('cu5').hidden=!L.some(e=>e[0]===102);helpUi();$('cu1').className=bad?'warn':'soft';$('cu1').textContent=!DEV?tr('Only on the menorah itself'):sense.mv<0?tr('No power meter found, so nothing is measured. The button still lights everything one by one.'):!c.cv&&!bad?tr('There is no measurement that fits this menorah yet. Press 1. Measure the current, above.'):

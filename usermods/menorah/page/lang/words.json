@@ -702,6 +702,8 @@
 ["Some LEDs are dead, or miss a color. The menorah works without them. LED 1 is the first one after the bulb.", "יש נורות LED שרופות, או שחסר להן צבע. החנוכייה עובדת גם בלעדיהן. LED 1 הוא הראשון אחרי הנורה.", "有些 LED 已损坏或缺少某种颜色。没有它们烛台也能工作。LED 1 是灯泡后的第一颗。"],
 ["Dead LEDs", "נורות LED שרופות", "损坏的 LED"],
 ["Plugged in while on", "חובר כשהחנוכייה דולקת", "通电时插入"],
+["A leak", "דליפת זרם", "漏电"],
+["The menorah takes much more current than it should, and no branch is it. Water in a plug, or a damaged cable. Unplug the branches one at a time, until this stops.", "החנוכייה צורכת הרבה יותר זרם ממה שהיא צריכה, ואף קנה אינו הסיבה. מים בתקע, או כבל פגום. נתקו את הקנים אחד אחד, עד שזה נפסק.", "烛台耗电远超正常值，且不是某个灯臂的问题。可能是插头进水或线缆损坏。请逐个拔下灯臂，直到此提示消失。"],
 ["Please assemble the menorah unplugged to reduce the risk of damaging its components.", "נא להרכיב את החנוכייה כשהיא מנותקת מהחשמל, כדי להקטין את הסיכון לנזק לרכיבים שלה.", "请在断电状态下组装烛台，以降低损坏部件的风险。"],
 ["Self-check", "בדיקה עצמית", "自检"],
 ["{0}% done", "הושלמו {0}%", "已完成 {0}%"],

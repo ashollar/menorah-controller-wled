@@ -18,6 +18,20 @@ int main(int argc,char**argv){setvbuf(stdout,0,_IONBF,0);const int size=argc>1?a
  auto get=[](const char*path="/menorah"){AsyncWebServerRequest q;server.m.at(path)(&q);return q.r.body;};auto has=[&](const char*t){return get().find(t)!=std::string::npos;};
  // ---- what was said about the meter and the voltage doesn't stay when that changes
  {post({{"on","0"}});run(2);Wire.volts=19200;post({{"on","1"}});run(2);assert(shared.flags==WRONG_VOLTAGE&&!stripsOn());Wire.meterOn=false;run(5);assert(stripsOn()&&!(shared.flags&WRONG_VOLTAGE)&&errorsText().find("301.2")==0);Wire.volts=9600;Wire.meterOn=true;Wire.mask=0;run(62);assert(meter.at&&!shared.flags&&errorsText().find("301")==std::string::npos&&stripsOn());run(5);assert(!shared.anomaly);puts("the meter comes and goes ok");}
+ // ---- the three protections while the lights are on (Dec 31)
+ {post({{"fx","9"},{"c","ffffff,0028ff"},{"night","8"},{"bri","2"},{"seen","301,302,303,306"}});run(3);assert(stripsOn()&&!shared.flags&&!shared.anomaly);
+  // a wrong voltage while lit: off after 3 seconds, on again after 30 good ones. A car's starter is shorter than that
+  Wire.volts=6400;run(1.5);Wire.volts=9600;run(3);assert(stripsOn()&&!shared.flags);
+  Wire.volts=14400;run(2);assert(stripsOn()&&!shared.flags);run(2.5);assert(!stripsOn()&&!PINOUT[1]&&shared.flags==WRONG_VOLTAGE&&has("101.3")&&shared.boxFlashes);
+  Wire.volts=9600;run(10);assert(!stripsOn()&&shared.flags==WRONG_VOLTAGE);run(25);assert(stripsOn()&&PINOUT[1]&&!shared.flags&&!has("101."));run(5);assert(!shared.anomaly);
+  // the meter starts over by itself: its setup and the 16 A limit come back. Then only the limit and its alert are gone, the setup looks right
+  Wire.setup=0x4127;Wire.limit=0;Wire.mask=0;run(7);assert(Wire.setup==0x4327&&Wire.limit==12800&&Wire.mask==0x8001);
+  Wire.limit=0;Wire.mask=0;run(7);assert(Wire.limit==12800&&Wire.mask==0x8001&&stripsOn()&&!shared.flags);
+  // a steady leak that no branch explains: severe after a minute, the lights stay on. Less than 3 A stays "something is off"
+  extra=1500;run(75);assert(shared.anomaly==-1&&!shared.branches.leakAll&&!has("208."));extra=0;run(5);assert(!shared.anomaly);
+  extra=3500;run(30);assert(shared.anomaly==-1&&!shared.branches.leakAll);run(40);assert(shared.branches.leakAll&&has("208.3")&&shared.boxFlashes&&stripsOn()&&PINOUT[1]);
+  extra=0;run(5);assert(!shared.branches.leakAll&&!has("208.")&&!shared.anomaly&&stripsOn());
+  puts("the three protections ok");}
  // ---- a branch is plugged in while it is on
  {post({{"fx","9"},{"c","ffffff,0028ff"},{"night","8"},{"bri","5"},{"seen","301,302,303,306"}});run(3);assert(!shared.hotPlug&&!shared.boxFlashes);gone[7]=true;run(6);assert(shared.anomaly==2&&!shared.boxFlashes);gone[7]=false;run(5);assert(shared.hotPlug==1<<7&&has("207.1.0.128")&&!shared.boxFlashes);JsonObject c;menorah.addToConfig(c);assert(CFG["hotPlug"]==128);run(180);assert(!shared.boxFlashes&&shared.hotPlug);post({{"seen","207"}});run(1);assert(!shared.hotPlug&&!has("207."));puts("plugged in while on ok");}
  // ---- the vandal alarm

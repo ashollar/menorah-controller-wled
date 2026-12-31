@@ -7,8 +7,10 @@
  * Off:  the lights go dark, the data stops after 0.5 seconds and its pins stay low, 0.1 seconds later MOSFET off.
  *       A strip without power would feed itself through its data wire, so there is never data without power.
  * Held: overcurrent.h cut the power, or a check says no. Then nothing turns it on, whatever anyone presses.
+ * Wrong voltage while it is on (power_checks.h leaves it): MOSFET off, and back to the checks, which keep it off until the voltage is right.
  * No pin: the strips always have power, and all of this only passes the data through.
- * The board needs a resistor from the gate to ground, so it stays off until the menorah has started.
+ * FET 2 is a P-channel MOSFET, driven by a transistor: this pin drives the transistor's input, which needs a resistor to ground, so the MOSFET stays off until the menorah has started.
+ * The ALERT pin of the power meter pulls that same input low, never the MOSFET's gate: on a P-channel gate, low turns it ON.
  * nano-flash/menorah-tests/power_order.py checks the order with WLED's own code. NOT TRIED with a real MOSFET yet.
  */
 static Tune inrushWait = {20, 1000, 60}; // ms from MOSFET on until the data starts
@@ -29,7 +31,9 @@ static void restorePower() { shared.powerCut = false; }
 static void runPower() {
   static bool held = false;
   const uint32_t t = millis() - shared.stripsSince;
+  const bool voltsWrong = nextVoltsWrong(); // always taken, so an old one can't cut it later
   if (offMode || shared.powerCut) { if (shared.strips != STRIPS_OFF) { setPower(false); powerGoesTo(STRIPS_OFF); } }
+  else if (voltsWrong && shared.strips != STRIPS_CHECK) { setPower(false); powerGoesTo(STRIPS_CHECK); }
   else if (shared.strips == STRIPS_OFF) powerGoesTo(STRIPS_CHECK);
   else if (shared.strips == STRIPS_CHECK) { if (mayTurnOn()) { setPower(true); powerGoesTo(STRIPS_RISE); } }
   else if (shared.strips == STRIPS_RISE && (powerPin < 0 || t >= (uint32_t)(int)inrushWait)) { if (roseWell()) powerGoesTo(STRIPS_ON); }

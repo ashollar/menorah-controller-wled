@@ -53,6 +53,7 @@ struct Branches {
   uint16_t deadBulbs = 0;
   uint16_t taken = 0;                 // of the ones that are gone: came off while it was lit, not by a short. For the alarm
   bool     strange = false;           // something is off that no test explained
+  bool     leakAll = false;           // much more than it should for a long time, and no branch is it: a leak across the wires, like water in a plug (E208)
 };
 
 struct Until { // on for some time, then off by itself
