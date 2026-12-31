@@ -83,6 +83,7 @@ Technical numbers are settings, not code. The page part is js/technical.js.
 ## On the board now: release 0.5.1, commit aca80711 (Dec 30, about 9 PM)
 Aharon installed it himself through the page, with the file from GitHub: Settings, Choose update file. So the board starts, Connect to Wi-Fi works and updating without a cable works. main has it. Not confirmed yet: everything in the list below.
 What changed goes in usermods/menorah/whats_new.json under "next", in plain words for customers, in three languages, as part of every change they can see. The build bot turns it into that version, for the message on the homepage and the text of the release. After a release, rename "next" to its number and start a new one.
+Release 0.5.2 (Dec 30, from 5d1e2901) is out and waits for Aharon's phone. Claude can start the build bot too since Dec 30, only when Aharon asks: gh workflow run menorah-build.yml --ref next -f version=0.5.3.
 From now on: build bot from next with a higher version, then the button in Settings. The cable is only for when it doesn't start anymore.
 Before that it was the tag flashed-dec-29, with 18 effects and the old remote layout. Aharon tested that kind of version with a strip: mostly works, some colors off. Color order or strip type is the likely reason, not confirmed.
 

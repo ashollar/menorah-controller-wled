@@ -1,5 +1,5 @@
 {
-  "next": {
+  "0.5.2": {
     "en": ["A message on the homepage when a new version is out, with what changed"],
     "he": ["הודעה בדף הבית כשיוצאת גרסה חדשה, עם רשימת השינויים"],
     "zh": ["有新版本时，主页会显示提示和更新内容"]
