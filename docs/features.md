@@ -199,15 +199,15 @@ A missing power meter or clock chip is minor. No UV sensor is no error: At sunse
 
 **Decided** · Written, not on the board yet · Waits on: A try on real strips
 
-Aharon, Dec 31. Started from Settings. It lights every LED alone, in every color, and measures it. So it finds dead LEDs and colors, and how long each strip really is: it goes on until 5 LEDs in a row don't light. Dead LEDs are a minor error until a check finds none.
+Aharon, Dec 31. Started from the Advanced page (it was in Settings until Dec 31). It lights every LED alone, in every color, and measures it. So it finds dead LEDs and colors, and how long each strip really is: it goes on until 5 LEDs in a row don't light. Dead LEDs are a minor error until a check finds none.
 
 A branch has two strips on one data line, and one can be longer. That isn't a dead LED: an LED is only compared with its neighbours on the same stretch. The length is that of the longer one.
 
-One LED takes a few mA, and one short look is lost in the noise of the meter now and then. So what looks dead is looked at up to two more times, 4 and 16 times as long. Dead is less than 70% of what the neighbours take, `deadBelow` in Tune. It was 40% at first, but with two strips an LED that is dead in one of them still takes 50%.
+One LED takes a few mA, and one short look is lost in the noise of the meter now and then. So what looks dead is looked at up to two more times, 4 and 16 times as long. Dead is less than 70% of what the neighbours take, `deadBelow` in Tune. It was 40% at first, but with two strips an LED that is dead in one of them still takes 50%. Only an LED that was looked at again can be dead: on Dec 31 a good one was called dead because the new looks moved its neighbours. All dark is the average of the last looks of a branch, so one bad look at it doesn't move 16 LEDs. On the made-up menorah no good LED is called dead in 120 tries, but one color that is dead in only one of the two strips is missed about 1 time in 17.
 
 It takes 4 to 10 minutes on the made-up menorah, by size and by whether there is a white LED. Lengths are only used when someone presses Use these lengths.
 
-At the first start of a new version it runs by itself. Then a length within 10% of the preset is used, the others are only shown. It is skipped without a power meter and after a crash or a voltage drop. Interrupted: again at the next start, 3 times at most in all.
+It runs by itself only once: at the very first start of a new menorah (Aharon, Dec 31), not after updates. A menorah in use that gets this version by update doesn't count as new, and neither does one after a hard reset. Then a length within 10% of the preset is used, the others are only shown. It is skipped without a power meter, and waits for the next start after a crash or a voltage drop. Interrupted: again at the next start, 3 times at most in all.
 
 **In the code:** `firmware/self_check.h`.
 

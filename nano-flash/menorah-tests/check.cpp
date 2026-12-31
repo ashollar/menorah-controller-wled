@@ -6,11 +6,11 @@ static void plugIn(int size,bool rgbw){shared.size=size;useShape(PRESETS[size]);
  Wire.at=0x68; Wire.meterOn=true;Wire.volts=9600;shared.pins[PIN_SIZE_SWITCH]=-1;menorah.setup();assert(meter.at);run(9);assert(currentsMade==1&&!calibrating());}
 int main(int argc,char**argv){setvbuf(stdout,0,_IONBF,0);const int size=argc>1?atoi(argv[1]):0;const bool rgbw=argc>2&&atoi(argv[2]);if(argc>3)dice.seed(atoi(argv[3]));
  for(auto&r:TRUE_){const double f=.94+.12*rnd();for(int q=0;q<3;q++)r[q]=(q==2?5.5:q==1?6.3:7)*f*(.98+.04*rnd());r[3]=9*f;r[4]=25*f;}
- const int how=argc>4?atoi(argv[4]):0; // 1 = a new version, 2 = a new version after a crash, 3 = one that was interrupted 3 times
+ const int how=argc>4?atoi(argv[4]):0; // the start of a new menorah: 1 = the very first, 2 = after a crash, 3 = it was interrupted 3 times. 4 = one in use that gets this by update, 5 = its settings were lost, but its result is there
  if(!how)strlcpy(shared.checkedVersion,MENORAH_VERSION,24);if(how==2){RESET=ESP_RST_PANIC;}if(how==3)shared.checkTries=3;
- if(how){strcpy(shared.checkedVersion,how==1?"":"0.1.0");if(how==2){currents.magic=0;}Wire.meterOn=true;}
+ if(how){strcpy(shared.checkedVersion,how==4?"older":"");if(how==2){currents.magic=0;}if(how==5){checked.magic=CHECK_MAGIC;strcpy(checked.version,"0.5.6");}Wire.meterOn=true;}
  if(how){shared.size=size;useShape(PRESETS[size]);uint8_t pin[5]={5,255,255,255,255};unsigned at=0;const Model M=modelOf(PRESETS[size]);for(auto&q:M.s)if(q.count){busConfigs.emplace_back(rgbw?30:22,pin,at,q.count+q.bulb);at+=q.count+q.bulb;}strip.finalizeInit();for(auto&b:BUSES){b.c.maMax=LINE_MILLIAMPS;b.c.ma=rgbw?55:255;}Wire.volts=9600;shared.pins[PIN_SIZE_SWITCH]=-1;menorah.setup();run(12);
-  if(how==1){assert(selfChecking()&&self.byItself&&shared.checkTries==1&&currentsMade==1);}else assert(!selfChecking()&&!toolOn());if(how==2)assert(!strcmp(shared.checkedVersion,"0.1.0"));if(how==3)assert(!strcmp(shared.checkedVersion,MENORAH_VERSION)&&!shared.checkTries);printf("a start of kind %d ok\n",how);puts("CHECK ALL OK");return 0;}
+  if(how==1){assert(selfChecking()&&self.byItself&&shared.checkTries==1&&currentsMade==1);}else assert(!selfChecking()&&!toolOn());if(how==2)assert(!shared.checkedVersion[0]&&!shared.checkTries);if(how==3)assert(!strcmp(shared.checkedVersion,MENORAH_VERSION)&&!shared.checkTries);if(how==4)assert(!strcmp(shared.checkedVersion,"older"));if(how==5)assert(!strcmp(shared.checkedVersion,"0.5.6"));printf("a start of kind %d ok\n",how);puts("CHECK ALL OK");return 0;}
  plugIn(size,rgbw);
  // ---- the MOSFET lets current through while it is off: severe, also when that is so from the start
  {post({{"on","0"}});run(2);assert(!PINOUT[1]&&!shared.flags);leaky=700;run(.4);assert(!(shared.flags&STUCK_ON));run(.6);assert(shared.flags==STUCK_ON&&errorsText().find("106.3.0.0")!=std::string::npos&&shared.boxFlashes);leaky=150;run(1);assert(!shared.flags);
@@ -57,9 +57,9 @@ int main(int argc,char**argv){setvbuf(stdout,0,_IONBF,0);const int size=argc>1?a
   assert(checked.deadCount==3);for(int i=0;i<3;i++){const DeadPixel&d=checked.dead[i];const int all=rgbw?15:7;assert((d.section==0&&d.pixel==5&&d.colors==all)||(d.section==0&&d.pixel==9&&d.colors==4)||(d.section==1&&d.pixel==20&&d.colors==all));}
   run(1);assert(has("206.2.0."));post({{"seen","206"}});run(1);assert(has("206.2.1."));{const CheckResult r=checked;checked={};loadCheck();assert(!memcmp(&r,&checked,sizeof r));}assert(adjustText()==before); // nothing is used without asking
   post({{"check","2"}});run(12);assert(ledsOf(8)==had8+6&&ledsOf(7)==had7+70&&shared.adjust[8].counted&&currentsFit()&&!shared.anomaly);
-  // by itself, at the first start of a new version: only what is close to the preset. Interrupted: again, 3 times at most
+  // by itself, at the first start of a new menorah: only what is close to the preset. Interrupted: again, 3 times at most
   realLen[8][0]=realLen[8][1]=had8+2;chips.clear();auto start=[&](const char*was,esp_reset_reason_t why=ESP_RST_POWERON){strlcpy(shared.checkedVersion,was,24);RESET=why;startDone=false;menorah.loop();};(void)start;
-  strcpy(shared.checkedVersion,"0.0.1");shared.checkTries=0;assert(startSelfCheck(true));shared.checkTries=1;post({{"check","0"}});run(1);assert(selfChecking()&&has("\"fa\":1"));Wire.meterOn=false;run(3);assert(!selfChecking()&&!strcmp(shared.checkedVersion,"0.0.1"));Wire.meterOn=true;Wire.mask=0;run(62);assert(meter.at);
+  strcpy(shared.checkedVersion,"");shared.checkTries=0;assert(startSelfCheck(true));shared.checkTries=1;post({{"check","0"}});run(1);assert(selfChecking()&&has("\"fa\":1"));Wire.meterOn=false;run(3);assert(!selfChecking()&&!shared.checkedVersion[0]);Wire.meterOn=true;Wire.mask=0;run(62);assert(meter.at);
   assert(startSelfCheck(true));check(700);run(14);assert(!strcmp(shared.checkedVersion,MENORAH_VERSION)&&!shared.checkTries&&ledsOf(8)==had8+2&&ledsOf(7)==had7+70&&currentsFit()&&!checked.deadCount&&!has("206.")&&!shared.anomaly);
   // a branch that isn't there: 0 LEDs, and its length stays
   gone[2]=true;run(6);const int had2=ledsOf(2);post({{"check","1"}});check(700);assert(!checked.found[2]&&!lengthsFound(shared.adjust,false)&&ledsOf(2)==had2);gone[2]=false;puts("the self-check ok");}

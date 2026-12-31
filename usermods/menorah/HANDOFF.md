@@ -75,7 +75,7 @@ Technical numbers are settings, not code. The page part is js/technical.js.
 - inputs.cpp: timer, clock, sensor, power saving and box buttons, with made-up time, pins and chips. Built like t.cpp.
 - rules.py: do the parts keep to their own things, see "How they work together". A second. After every change of the firmware.
 - power_order.py: the order of MOSFET and data, with WLED's own code.
-- check.cpp: a MOSFET that is stuck on, the meter coming and going, a branch plugged in while on, the alarm and the full self-check, on the made-up menorah of current.cpp. Built the same way, some seconds. The numbers: 6 ft, white LEDs, seed.
+- check.cpp: a MOSFET that is stuck on, the meter coming and going, the three protections while lit (voltage, the 16 A limit, a leak), a branch plugged in while on, the alarm and the full self-check, on the made-up menorah of current.cpp. Built the same way, some seconds. The numbers: 6 ft, white LEDs, seed, and a fourth for the start kinds 1 to 5.
 - current.cpp: a made-up menorah with a power meter: calibration, every fault, shorts, the checks before the power goes on, the average of every effect. g++ -std=gnu++17 -O1 -I. current.cpp -o /tmp/current && /tmp/current 0 0 7. The numbers: 6 ft, white LEDs, seed. 1 to 3 minutes. Take a few seeds. A wrong branch can come up about once in 700 times, a wrong damaged one about once in 140.
 - sim.cpp + dev.py: the real page against the firmware. g++ -std=gnu++17 -O1 -I. sim.cpp -o /tmp/host/sim, then python dev.py. Run it alone, it depends on timing.
 - match.cpp + match.js: every firmware effect against the page's own drawing code, LED by LED. g++ -std=gnu++17 -O1 -I. match.cpp -o /tmp/match && /tmp/match | node match.js. It gives the page's code the board's random numbers, so random effects match too.
@@ -112,7 +112,7 @@ See features.md. To try on a real one: the full self-check first, whether one LE
 
 Settled with Aharon, Dec 31:
 - The level is in GET /menorah (es). Done, see errors.h.
-- Some minutes (2.5 was the first guess, it is 4 to 10) for the self-check on the 10 ft is ok, also at the first start after an update.
+- Some minutes (2.5 was the first guess, it is 4 to 10) for the self-check on the 10 ft is ok. By itself it runs only at the very first start of a new menorah, not after updates, and the button is on the Advanced page (Aharon, Dec 31).
 - The end of a strip: it goes on until a few pixels in a row don't light. No limit from the preset.
 - The strips of a branch show the same from one data line, and one can be longer than the other. That is not a dead pixel.
 - A length matches the preset within 10%.
@@ -151,6 +151,7 @@ Aharon's prototype will tell most of these.
 - Power save, the battery, and the checks before the power goes on (Dec 31): all of it only with made-up chips. First on the board: does it start at all with the meter connected, is the voltage on the Advanced page right, and is the rush of current over after 60 ms.
 - Shorts and dead bulbs: overcurrent.h only ran against a made-up chip. Check first that ALERT really turns the MOSFET off and that the pin of the Nano can't win against it, and whether 16 A is right for the supply and the MOSFET.
 - Any version on the Advanced page: every run of the build bot on next without a version number replaces the release "beta" and calls itself beta- and the commit. The homepage bot puts it and the 25 newest releases in update/all/, the list is update/all.json. The menorahs look there: don't move it.
+- Versions (Aharon, Dec 31): a test build gets a regular number, like 0.5.6, and is a GitHub pre-release under Any version. The menorahs only offer the one in usermods/menorah/ready.txt, now 0.5.5. When Aharon says a build is ready, its number goes in that file on next, and the homepage bot puts it in update/. A fixed one is the next number.
 - The log on the chip: that it survives a power loss, and what it says after a real crash.
 - Everything in the firmware on next. It is on the board, nothing of it is confirmed yet.
 - After Connect to Wi-Fi: does the remote still work, since the menorah's own Wi-Fi moves to the router's channel then, and does it connect again by itself after unplugging?

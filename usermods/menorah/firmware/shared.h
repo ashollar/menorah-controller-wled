@@ -159,7 +159,7 @@ struct Shared {
   Until    freshTrip;                 // it is just over. A branch that is gone now has tripped its own fuse
 
   // the full self-check, self_check.h
-  char     checkedVersion[24] = "";   // the last firmware version that did it by itself
+  char     checkedVersion[24] = "";   // the firmware version that did it by itself at the first start. Empty = never set up yet, "older" = updated from a version without it
   uint8_t  checkTries = 0;            // how often this version started it and didn't finish
 
   // the vandal alarm, alarm.h

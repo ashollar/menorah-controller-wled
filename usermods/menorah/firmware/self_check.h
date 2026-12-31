@@ -2,7 +2,9 @@
 // The full self-check: lights every pixel alone, in each color, and measures it. Finds dead pixels and colors, and how long every strip really is.
 
 /*
- * Started from Settings (POST /menorah check=1, 0 = cancel), and by itself at the first start of every new firmware version, right after the calibration of the current.
+ * Started from the Advanced page (POST /menorah check=1, 0 = cancel), and by itself once: at the very first start of a new menorah, right after the calibration of the current (Aharon, Dec 31).
+ * Not after updates. shared.checkedVersion is empty only on a menorah that has never been set up: settings.h fills it for one that comes from an older version,
+ * and a saved result counts as done too. A hard reset keeps it, so that doesn't start it again.
  * While it runs it is a tool like Count LEDs (tools.h): the lights, the remote and the box wait, nobody judges the current, and the line that it is on is made longer.
  * For each section: one pixel after the other from the bulb on, red, green, blue, and white if there is one. All dark again every DARK_EVERY pixels, that is what a pixel is compared with.
  * The end of a strip: ENDS_AFTER pixels in a row that take nothing. So it needs no length to begin with.
@@ -12,7 +14,7 @@
  * One short look at a pixel is lost in the noise of the meter now and then. So whatever looks dead, and an end that isn't clear, is looked at again, AGAIN times as long, and what still does after that, once more, that much longer again. Only the last look counts.
  * Only a pixel that was looked at again can be dead. The new looks change what its neighbours take, so one that was never looked at again can fall below them at the end (Dec 31: a good LED was called dead that way).
  * The result is saved in a file of its own. Dead pixels are the error E206 until a check finds none. GET /check has all of it.
- * By itself: lengths within 10% of the preset are used from then on, the others only show in the app and the log. It isn't done after a crash or a voltage drop, see startedBadly().
+ * By itself: lengths within 10% of the preset are used from then on, the others only show in the app and the log. It isn't done after a crash or a voltage drop, see startedBadly(), but at the next start.
  * Interrupted: nothing changes, and it starts over at the next start, at most MOST_TRIES times.
  * NOT TRIED on a real strip. One pixel takes a few mA and the meter counts in steps of 1.25 mA, only the average of many readings can see that.
  */
@@ -197,7 +199,7 @@ static bool startSelfCheck(bool byItself) {
   startTool(SELF_CHECK);
   nextSection(true);
   askForFrame();
-  leaveNote(NOTE_CHECK, byItself ? "self-check: starts, for the new version" : "self-check: starts");
+  leaveNote(NOTE_CHECK, byItself ? "self-check: starts, the first start of this menorah" : "self-check: starts");
   return true;
 }
 
@@ -209,7 +211,7 @@ static void stopSelfCheck(const char* why) { // nothing changes
   leaveNote(NOTE_CHECK, why);
 }
 
-static void cancelSelfCheck() { if (!self.byItself) stopSelfCheck("self-check: cancelled"); } // the owner can't stop the one of a new version
+static void cancelSelfCheck() { if (!self.byItself) stopSelfCheck("self-check: cancelled"); } // the owner can't stop the one of the first start
 
 static bool fitsPreset(const CheckResult& r, int k) { return r.found[k] > 0 && abs(r.found[k] - r.preset[k]) <= max(1, r.preset[k] / 10); }
 // The lengths it found, as the calibration of each section. matching = only those within 10% of the preset. false = nothing is different
@@ -325,11 +327,12 @@ static void stepSelfCheck() {
   if (!shared.started || !startDone) return;
   if (!decided && !calibrating() && !toolOn() && !shared.rebuild && stripsOn() && !shared.powerSettles) {
     decided = true;
-    if (strcmp(shared.checkedVersion, MENORAH_VERSION)) {
-      if (!meterLive) leaveNote(NOTE_CHECK, "self-check for the new version: skipped, there is no power meter");
-      else if (shared.oneStrip) leaveNote(NOTE_CHECK, "self-check for the new version: skipped, this is one test strip");
-      else if (startedBadly()) leaveNote(NOTE_CHECK, "self-check for the new version: skipped, because of how it started");
-      else if (shared.checkTries >= MOST_TRIES) { leaveNote(NOTE_CHECK, "self-check for the new version: GAVE UP, it was interrupted every time"); strlcpy(shared.checkedVersion, MENORAH_VERSION, sizeof(shared.checkedVersion)); shared.checkTries = 0; saveSoon(); }
+    if (!shared.checkedVersion[0] && checked.magic == CHECK_MAGIC) { strlcpy(shared.checkedVersion, checked.version, sizeof(shared.checkedVersion)); saveSoon(); } // it was checked before, the settings were lost
+    else if (!shared.checkedVersion[0]) { // the very first start of this menorah
+      if (!meterLive) leaveNote(NOTE_CHECK, "self-check of the first start: skipped, there is no power meter");
+      else if (shared.oneStrip) leaveNote(NOTE_CHECK, "self-check of the first start: skipped, this is one test strip");
+      else if (startedBadly()) leaveNote(NOTE_CHECK, "self-check of the first start: not now, because of how it started");
+      else if (shared.checkTries >= MOST_TRIES) { leaveNote(NOTE_CHECK, "self-check of the first start: GAVE UP, it was interrupted every time"); strlcpy(shared.checkedVersion, MENORAH_VERSION, sizeof(shared.checkedVersion)); shared.checkTries = 0; saveSoon(); }
       else if (canSelfCheck()) { shared.checkTries++; saveSoon(0); counted = true; }
     }
   }
