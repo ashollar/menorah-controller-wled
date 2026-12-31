@@ -585,9 +585,9 @@ LED counts, strip type and strip color order can be changed on the Advanced page
 
 ### Update firmware
 
-**Decided** · In firmware · Waits on: Next flash
+**Decided** · In firmware, works on the board (0.5.1, Dec 30)
 
-On the regular Settings page since Dec 30, no longer under Advanced. It shows the installed version. The customer downloads the file while they have internet, then joins the menorah's Wi-Fi and picks it. A bar shows the progress, the menorah starts again and the page comes back by itself. WLED's own update files are refused. Written, not tried on a board yet. The board that is flashed now needs one more flash by cable first.
+On the regular Settings page since Dec 30, no longer under Advanced. It shows the installed version. The customer downloads the file while they have internet, then joins the menorah's Wi-Fi and picks it. A bar shows the progress, the menorah starts again and the page comes back by itself. WLED's own update files are refused.
 
 **Right when:** Our file installs and keeps all settings. A standard WLED file is refused. Pull the plug halfway through: it still starts.
 
@@ -595,7 +595,7 @@ On the regular Settings page since Dec 30, no longer under Advanced. It shows th
 
 ### Connect to Wi-Fi
 
-**Decided** · In firmware · Waits on: Trying it on the board
+**Decided** · In firmware, works on the board (Dec 30) · Waits on: Trying the remote with it, and unplugging
 
 A card on the Settings page (Aharon, Dec 30). It lists the Wi-Fi networks nearby, asks for the password and says what happened: connected and at which address, wrong password, not found, or out of reach. The menorah's own Wi-Fi always stays on next to it. Forget this Wi-Fi takes it off, and so does a hard reset (Aharon said yes, Dec 30). Only 2.4 GHz. Company networks that ask for a user name are left out. The menorah doesn't need it for anything except the automatic update and opening the page from the customer's own Wi-Fi.
 
@@ -605,7 +605,7 @@ A card on the Settings page (Aharon, Dec 30). It lists the Wi-Fi networks nearby
 
 ### Automatic update
 
-**Decided** · In firmware on next · Waits on: Next flash, and the first release
+**Decided** · In firmware, on the board since 0.5.1 · Waits on: The next release, to try the button
 
 A button under Update firmware in Settings that installs the newest release with one press (Aharon, Dec 30). It says Update to version, or that this is the newest one. Without internet it is gray and says Connect to Wi-Fi to update automatically. The phone gets the file and hands it to the menorah, so the phone has to be on the customer's Wi-Fi together with the menorah. If only the menorah is on it, the card says which address to open. Choosing a file by hand stays, with a link to the update files on GitHub next to it.
 

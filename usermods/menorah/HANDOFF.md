@@ -80,8 +80,9 @@ Technical numbers are settings, not code. The page part is js/technical.js.
 
 - Over Wi-Fi (air, or UPDATE OVER WIFI.bat by hand): for the prototype, where the board is not at the computer. The menorah has to be on the same Wi-Fi as the laptop, set at 4.3.2.1/settings/wifi until our page can do it. It looks at the address in nano-flash/menorah-address.txt, then wled-d3bd08.local, then 4.3.2.1, and sends the file to WLED's own /update. The log ends with AIR OK, AIR NOT FOUND or AIR FAILED. Written Dec 30, never tried on Windows or on the board.
 
-## On the board now: commit fe7ae876 (Dec 30, about 7:40 PM)
-Flashed by cable with REMOTE FLASH.bat, "keep", so the settings from before are still on it. esptool checked every part it wrote. RAM 18.7%, Flash 43.6%. New since the flash of 6:31 PM (39e52feb, that is what main has): Marbles, Mixing paint, blue sky behind Growing tree, and Connect to Wi-Fi in Settings. Not confirmed yet: that it starts, and everything in the list below.
+## On the board now: release 0.5.1, commit aca80711 (Dec 30, about 9 PM)
+Aharon installed it himself through the page, with the file from GitHub: Settings, Choose update file. So the board starts, Connect to Wi-Fi works and updating without a cable works. main has it. Not confirmed yet: everything in the list below.
+From now on: build bot from next with a higher version, then the button in Settings. The cable is only for when it doesn't start anymore.
 Before that it was the tag flashed-dec-29, with 18 effects and the old remote layout. Aharon tested that kind of version with a strip: mostly works, some colors off. Color order or strip type is the likely reason, not confirmed.
 
 ## Still open
@@ -110,12 +111,12 @@ Aharon's prototype will tell most of these.
 - Effects as files, QR codes, the update page and the homepage on the store.
 ### Written, never tried on a menorah
 - Everything in the firmware on next. It is on the board, nothing of it is confirmed yet.
-- Connect to Wi-Fi works on the board (Aharon, Dec 30, 8:43 PM). Still to see: does the remote work after it, since the menorah's own Wi-Fi moves to the router's channel then, and does it connect again by itself after unplugging.
-- Automatic update: written after the last flash, so not on the board yet. Release 0.5.0 (Dec 30, from 758680c4) is without the button too, 0.5.1 will be the first with it. Until main has the new build bot, pick "next" under "Use workflow from", or the release does not reach the menorahs until the next push to the homepage.
+- After Connect to Wi-Fi: does the remote still work, since the menorah's own Wi-Fi moves to the router's channel then, and does it connect again by itself after unplugging?
+- The automatic update button. It is on the board since 0.5.1, the first release after that will show it.
 - Flashing over Wi-Fi (air).
 - How many pictures a second the board makes. Fireworks first, then Growing tree.
 - More than one data line at a time. 6 of the 10 use the parallel method (LCD).
-- Update through the page, flashing with REMOTE FLASH.bat and erasing (flash), both GitHub bots.
+- Flashing with REMOTE FLASH.bat and erasing (flash), both GitHub bots.
 - The Wi-Fi pop-up on iPhone and Android, and WLED's phone apps.
 ### Before selling
 - Hebrew and Chinese wording checked by native speakers.
