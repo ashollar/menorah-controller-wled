@@ -85,7 +85,7 @@ static bool findClock() {
   if (time) knowTime(time);
   else if (clockTime || clockChip == CHIP_LOST_TIME) writeChip(clockTime ? clockNow() : MADE_UP); // clockTime: a phone was here already
   if (clockChip == CHIP_LOST_TIME && !shared.clockWasSet) clockChip = CHIP_NO_DATE; // it never ran before
-  if (!shared.clockWasSet) { shared.clockWasSet = true; shared.saveAt = max(1UL, (unsigned long)millis() + 5000); }
+  if (!shared.clockWasSet) { shared.clockWasSet = true; saveSoon(); }
   return true;
 }
 
@@ -98,7 +98,7 @@ static void takeInternetTime() {
   if (millis() - seen > 5000 || toki.getTimeSource() != TOKI_TS_NTP) return; // WLED moves that number too when the server can't be found
   const uint32_t time = toki.second();
   if (time < 1700000000) return;
-  if (!clockTime && shared.nightMode == EVERY_24H) shared.saveAt = millis() + 5000;
+  if (!clockTime && shared.nightMode == EVERY_24H) saveSoon();
   setClock(time);
   internetAt = max(1UL, (unsigned long)millis());
 }
@@ -118,11 +118,11 @@ static void runClock() {
   watchChip();
   takeInternetTime();
   const int zone = phoneZone.exchange(NO_ZONE);
-  if (zone != NO_ZONE && zone != shared.zone) { shared.zone = zone; shared.saveAt = millis() + 5000; }
+  if (zone != NO_ZONE && zone != shared.zone) { shared.zone = zone; saveSoon(); }
   const uint32_t phone = phoneTime.exchange(0);
   if (internetAt && millis() - internetAt > 86400000) internetAt = 0;
   if (phone > 1700000000 && !internetAt) { // later than 2023, so it is a real time. The internet is right more often than a phone, so for a day after it the phone only brings the time zone
-    if (!clockTime && shared.nightMode == EVERY_24H) shared.saveAt = millis() + 5000; // from now on the next night can be saved with its time
+    if (!clockTime && shared.nightMode == EVERY_24H) saveSoon(); // from now on the next night can be saved with its time
     setClock(phone);
   }
   // millis() starts over after 49 days, so don't count from too long ago

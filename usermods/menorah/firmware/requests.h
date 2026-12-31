@@ -4,8 +4,9 @@
 
 /*
  * leave(NEXT_NIGHT)   one step, like a button press. For anything that has buttons
+ * saveSoon()          the settings have to be saved
  * leaveChange(c)      values, like the page sends them. Only the ones that are set
- * Both can be left from any task.
+ * The first two can be left from any task.
  */
 enum Step : uint8_t { TURN_ON, TURN_OFF, BRIGHTER, DIMMER, NEXT_NIGHT, EFFECT_BACK, EFFECT_NEXT, FASTER, SLOWER, INTENSITY, COLOR_A, COLOR_B,
   DIMMER_ROUND, NIGHT_BY_HAND, NIGHT_AT_SUNSET, NIGHT_EVERY_24H, NEXT_DELAY, SAVING_OFF, SAVING_ECO, HARD_RESET, // the box
@@ -151,6 +152,14 @@ static bool nextChange(Change& c) {
   change = Change();
   changeWaiting = false;
   portEXIT_CRITICAL(&requestLock);
+  return true;
+}
+
+// ---- saving. Nobody tells WLED to save by itself: while a tool is on, one of the lines is longer than its setting, and that would be saved with it
+static void saveSoon(uint32_t wait = 5000) { shared.saveAt = max(1UL, (unsigned long)(millis() + wait)); } // it waits until the pressing stops, to spare the memory chip
+static bool timeToSave() { // for menorah.cpp, true once
+  if (!shared.saveAt || (int32_t)(millis() - shared.saveAt) < 0) return false;
+  shared.saveAt = 0;
   return true;
 }
 

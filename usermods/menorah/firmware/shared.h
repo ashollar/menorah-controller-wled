@@ -156,7 +156,7 @@ struct Shared {
   bool     laidOut = false;           // the data lines were checked after the start
   volatile bool updating = false;     // new firmware is coming in: leave everything alone
   volatile bool rebuild = false;      // the LED map has to be made again
-  uint32_t saveAt = 0;                // 0 = nothing to save
+  uint32_t saveAt = 0;                // 0 = nothing to save. Only saveSoon() in requests.h sets it
 
   Shared() { memcpy(pins, FACTORY_PINS, sizeof(pins)); }
 };

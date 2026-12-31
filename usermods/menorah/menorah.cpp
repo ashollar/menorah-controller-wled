@@ -181,7 +181,7 @@ public:
     if (newlyPaired()) { changed(); logChange("remote", "paired"); }
     runSizeSwitch();
     runButtons(); // after the requests: when pins change, the buttons let go of theirs before the data lines start again
-    if (shared.saveAt && !toolOn() && (int32_t)(millis() - shared.saveAt) >= 0) { shared.saveAt = 0; configNeedsWrite = true; }
+    if (!toolOn() && timeToSave()) configNeedsWrite = true;
   }
 
   bool onEspNowMessage(uint8_t* sender, uint8_t* payload, uint8_t len) override { return remoteMessage(sender, payload, len); }

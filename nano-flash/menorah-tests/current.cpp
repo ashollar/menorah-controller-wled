@@ -22,7 +22,7 @@ static void run(double seconds){static uint32_t nextFrame=0,showAt=0;static std:
     if(MS==showAt){shown=next;fresh_=true;}
     if(shown.size()==strip.s.px.size()&&MS%3==0){static double now=0;if(fresh_||MS%30==0){now=takes(shown);fresh_=false;}
       const bool power=PINOUT[1]&&!Wire.latched;static bool was=false;static uint32_t onAt=0;if(power&&!was){powered++;onAt=MS;}was=power;if(!power){std::fill(shown.begin(),shown.end(),0);fresh_=true;}add+=!power?own+leaky:shorted?38000:now+(MS-onAt<25?9000:0)+soft;if(++ticks==3){chip=add/3*(1+.004*jitter*(rnd()-.5))+6*jitter*(rnd()-.5);add=0;ticks=0;{const int raw=(int)lround(chip/1.25);Wire.shunt=raw&0xFFFF;if(Wire.mask&0x8000&&raw>(int16_t)Wire.limit)Wire.latched=true;}}}
-    WLED_POWER();menorah.loop();if(doInitBusses){doInitBusses=false;strip.finalizeInit();}
+    WLED_POWER();menorah.loop();if(configNeedsWrite){assert(!toolOn());configNeedsWrite=false;}if(doInitBusses){doInitBusses=false;strip.finalizeInit();}
     if(shared.anomalyCount!=counted_){counted_=shared.anomalyCount;events.push_back({MS,shared.anomaly});}}}
 static void post(std::map<std::string,std::string>m){AsyncWebServerRequest q;q.a=m;server.m.at("POST /menorah")(&q);menorah.loop();}
 int main(int argc,char**argv){setvbuf(stdout,0,_IONBF,0);

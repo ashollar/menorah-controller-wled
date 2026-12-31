@@ -10,8 +10,7 @@ static void lightsChanged() {
 
 static void changed() {
   lightsChanged();
-  shared.saveAt = millis() + 5000; // saves once the pressing stops, to spare the memory chip
-  if (!shared.saveAt) shared.saveAt = 1;
+  saveSoon();
 }
 
 static void useColors(const uint32_t* color, uint8_t n) {
@@ -213,7 +212,7 @@ static void applyFlags(uint16_t flags) { shared.flags = flags; }
 static void applyHotPlug(uint16_t sections) {
   shared.hotPlug |= sections;
   shared.hotFlash.start(MINOR_FLASHES);
-  shared.saveAt = max(1UL, (unsigned long)millis() + 5000);
+  saveSoon();
 }
 
 static void applyAnomaly(int8_t anomaly, AnomalyKind kind) {

@@ -66,7 +66,7 @@ static void runHomeWifi() {
     multiWiFi[0] = WiFiConfig(joining.name, joining.pass);
     selectedWiFi = 0;
     lastReconnectAttempt = millis();
-    configNeedsWrite = true;
+    saveSoon(0);
     return stopJoining(HOME_ON);
   }
   const uint8_t why = whyNot;

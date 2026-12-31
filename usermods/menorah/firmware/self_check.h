@@ -161,8 +161,10 @@ static bool nextSection(bool first = false) { // false = that was the last one
 }
 static void nextStep_() { self.drawnAt = 0; self.marked = false; strip.trigger(); }
 
+static bool canSelfCheck() { return !self.on && !toolOn() && !calibrating() && meterLive && !shared.oneStrip && !shared.rebuild && !shared.powerCut; }
+
 static bool startSelfCheck(bool byItself) {
-  if (self.on || toolOn() || calibrating() || !meterLive || shared.oneStrip || shared.rebuild || shared.powerCut) return false;
+  if (!canSelfCheck()) return false;
   self = SelfCheck();
   self.on = true;
   self.byItself = byItself;
@@ -228,7 +230,7 @@ static void finishSelfCheck() {
   if (!byItself) return;
   strlcpy(shared.checkedVersion, MENORAH_VERSION, sizeof(shared.checkedVersion));
   shared.checkTries = 0;
-  shared.saveAt = max(1UL, (unsigned long)millis() + 1000);
+  saveSoon(1000);
   leave(USE_MATCHING);
 }
 
@@ -287,7 +289,7 @@ static void keepPixel(float mA) { // one step is measured
 }
 
 static void runSelfCheck() {
-  static bool decided = false; // whether this start needs one
+  static bool decided = false, counted = false; // decided = whether this start needs one, counted = it does, and starts in a moment
   if (!shared.started || !startDone) return;
   if (!decided && !calibrating() && !toolOn() && !shared.rebuild && stripsOn() && !shared.powerSettles) {
     decided = true;
@@ -295,10 +297,11 @@ static void runSelfCheck() {
       if (!meterLive) checkNote = "self-check for the new version: skipped, there is no power meter";
       else if (shared.oneStrip) checkNote = "self-check for the new version: skipped, this is one test strip";
       else if (startedBadly()) checkNote = "self-check for the new version: skipped, because of how it started";
-      else if (shared.checkTries >= MOST_TRIES) { checkNote = "self-check for the new version: GAVE UP, it was interrupted every time"; strlcpy(shared.checkedVersion, MENORAH_VERSION, sizeof(shared.checkedVersion)); shared.checkTries = 0; configNeedsWrite = true; }
-      else if (startSelfCheck(true)) { shared.checkTries++; configNeedsWrite = true; } // now, or a power loss would forget it
+      else if (shared.checkTries >= MOST_TRIES) { checkNote = "self-check for the new version: GAVE UP, it was interrupted every time"; strlcpy(shared.checkedVersion, MENORAH_VERSION, sizeof(shared.checkedVersion)); shared.checkTries = 0; saveSoon(); }
+      else if (canSelfCheck()) { shared.checkTries++; saveSoon(0); counted = true; }
     }
   }
+  if (counted && !shared.saveAt && !configNeedsWrite) { counted = false; startSelfCheck(true); } // only once it is saved: a power loss would forget it, and later the lines are longer than their settings
   SelfCheck& c = self;
   if (!c.on) return;
   const uint32_t now = millis();

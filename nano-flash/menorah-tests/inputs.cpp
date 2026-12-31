@@ -172,6 +172,7 @@ int main(){
   assert(wi("\"wi\":0,\"wn\":\"\",\"wa\":\"\"}"));configNeedsWrite=false;WiFi.scan=WIFI_SCAN_RUNNING;post({{"wn","Shop"},{"wp","wrong1234"}});pass(2);assert(!WiFi.begins&&wi("\"wi\":1,\"wn\":\"Shop\""));WiFi.scan=3;pass(5);assert(WiFi.begins==1&&shared.homeWifi==HOME_JOINING);
   pass(7);assert(wi("\"wi\":4,\"wn\":\"Shop\",\"wa\":\"\"")&&saved()=="/"&&!joining.pass[0]);
   post({{"wn","Gone"},{"wp","12345678"}});pass(14);assert(shared.homeWifi==HOME_NOT_FOUND&&saved()=="/");DEAD=true;post({{"wn","Shop"},{"wp","12345678"}});pass(20);assert(shared.homeWifi==HOME_JOINING);pass(7);assert(shared.homeWifi==HOME_FAILED&&saved()=="/");DEAD=false;
+  {AsyncWebServerRequest q;q.a={{"s","0"},{"n","1"}};configNeedsWrite=false;shared.saveAt=0;post({{"wn","Shop"},{"wp","12345678"}});for(int i=0;i<5;i++){server.m.at("POST /tool")(&q);pass(2);assert(toolOn()&&!configNeedsWrite);}assert(shared.homeWifi==HOME_ON);pass(12);assert(!toolOn()&&configNeedsWrite);post({{"wn",""}});pass(8);} // joined while a tool has a longer line: saved after it
   configNeedsWrite=false;post({{"wn","Shop"},{"wp","12345678"}});pass(2);assert(wi("\"wi\":2,\"wn\":\"Shop\",\"wa\":\"192.168.1.50\"}")&&saved()=="Shop/12345678"&&configNeedsWrite&&!joining.pass[0]&&!wi("12345678"));
   WiFi.on="";pass(2);assert(wi("\"wi\":3,\"wn\":\"Shop\""));WiFi.on="Shop";pass(2);assert(shared.homeWifi==HOME_ON);
   post({{"wn","Free"},{"wp",""}});pass(2);assert(saved()=="Free/"&&WiFi.on=="Free");post({{"wn",""}});pass(2);assert(shared.homeWifi==HOME_NONE&&saved()=="/"&&WiFi.on.empty());

@@ -92,7 +92,7 @@ static void findErrors() {
   for (int i = shared.seenCount - 1; i >= 0; i--) { // over for a while
     if (levelOf(shared.seen[i].code) == APP_ONLY || millis() - shared.seen[i].at < SEEN_KEEPS) continue;
     forgetSeen(i);
-    shared.saveAt = max(1UL, (unsigned long)millis() + 5000);
+    saveSoon();
   }
   portENTER_CRITICAL(&requestLock);
   memcpy(errorsNow, found, sizeof(found[0]) * n);
