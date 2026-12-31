@@ -4,7 +4,7 @@
 import re, subprocess, os, tempfile
 W = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../wled00/')
 f = re.search(r'void handleOnOff\(bool forceOff\)\n\{.*?\n\}\n', open(W + 'button.cpp').read(), re.S)[0]
-hold = re.search(r'static void holdData\(\) \{.*?\n\}\n', open(W + '../usermods/menorah/firmware/power_switch.h').read(), re.S)[0]
+hold = re.search(r'static uint32_t powerBackAt.*?(?=static void usePowerSwitch)', open(W + '../usermods/menorah/firmware/power_switch.h').read(), re.S)[0]
 rule = re.search(r'if \((!offMode \|\| .*?)\)\n\s*strip\.service\(\);', open(W + 'wled.cpp').read())[1]
 wait = re.search(r'#define RELAY_DELAY (\d+)', open(W + 'const.h').read())[1]
 src = r'''
@@ -14,6 +14,9 @@ src = r'''
 #define OUTPUT 1
 #define OUTPUT_OPEN_DRAIN 2
 #define RELAY_DELAY %s
+#define LOW 0
+#define HIGH 1
+static struct { bool powerCut = false, dataWaits = false; } shared; // cutPower() and restorePower() are for after a short
 static bool TM1814 = false; // a strip that wants data all the time
 static unsigned long T = 0, lastOnTime = 0, powerAt = 0, dataAt = 0; static int level = 0, power = 0; static bool offMode = false, rlyMde = true, rlyOpenDrain = false; static int8_t rlyPin = 1;
 static struct { int b = 0; int getBrightness() { return b; } bool quiet = false, asked = false; bool needsUpdate() { return asked; } bool isOffRefreshRequired() { return TM1814; } void suspend() { quiet = true; } void resume() { quiet = false; } } strip;
@@ -30,6 +33,9 @@ int main() { void handleOnOff(bool); handleOnOff(true); assert(!power);
     strip.b = 0; puts("lights off"); const unsigned long off = T; for (int i = 0; i < 300; i++) loop(); assert(!power && !sending && powerAt - dataAt >= 90 && powerAt - off >= 600);
     strip.asked = true; strip.resume(); for (int i = 0; i < 100; i++) loop(); assert(!power && !sending); } // something changes while it is off: still no data
   for (int at = 0; at < 160; at++) { strip.b = 255; for (int i = 0; i < 30; i++) loop(); strip.b = 0; for (int i = 0; i < 300; i++) { if (i == at) { strip.asked = true; strip.resume(); } loop(); } assert(!power && !sending && powerAt - dataAt >= 90); } // or at any moment on the way
+  for (int at = 0; at < 200; at++) for (int on = 0; on < 2; on++) { strip.b = 255; for (int i = 0; i < 40; i++) loop(); assert(power && sending); // a short: the power is held off, whatever anyone does in that time
+    cutPower(); assert(!power); for (int i = 0; i < 200; i++) { if (i == at) { strip.b = on ? 255 : 0; strip.asked = true; strip.resume(); } if (i == at + 5) strip.b = 255 * on; loop(); assert(!power && !sending); }
+    restorePower(); const unsigned long back = T; for (int i = 0; i < 300; i++) { loop(); if (sending) assert(T - back >= 50); } assert(power == on && sending == (on == 1)); strip.b = 0; for (int i = 0; i < 300; i++) loop(); assert(!power); }
   TM1814 = true; for (int i = 0; i < 100; i++) loop(); assert(!sending);
   puts("POWER ORDER OK"); }
 ''' % (wait, f, hold, rule)
