@@ -38,15 +38,19 @@ def board():
 def starts():
     n = lambda e, i, has: (e['start'][i] * 51 + 10) // 20 if e[has] else 0
     suits = {'classy': 'CLASSY', 'fun': 'FUN', 'themed': 'FULL', 'Two colors': 'TWO_COLORS', 'Fire and ice': 'FIRE_ICE'}
-    rows = [f"  {{{e['no']}, {float(e['top'])}f, {n(e, 0, 'speed')}, {n(e, 1, 'intensity')}, {'ITS_OWN' if e['color'] == 'fixed' else suits[e['demo']]}}}, // {e['en']}\n" for e in sorted(effects, key=lambda e: e['no'])]
+    cycles = {'random': 'RANDOM', 'round': 'ITS_ROUND', 'stripes': 'ITS_STRIPES'}
+    rows = [f"  {{{e['no']}, {float(e['top'])}f, {n(e, 0, 'speed')}, {n(e, 1, 'intensity')}, {'ITS_OWN' if e['color'] == 'fixed' else suits[e['demo']]}, {cycles.get(e['cycle']) or str(float(e['cycle'])) + 'f'}}}, // {e['en']}\n" for e in sorted(effects, key=lambda e: e['no'])]
     for e in effects:
         if any(p % 10 or not 10 <= p <= 100 for p in e['start']) or not 1 <= e['top'] <= 10: sys.exit(f"{e['en']}: start has to be 10, 20 ... 100, top 1 to 10")
+        if e['cycle'] not in cycles and not 0.5 <= float(e['cycle']) <= 60: sys.exit(f"{e['en']}: cycle has to be seconds, random, round or stripes")
     return '''#pragma once
 // Made by make_page.py from page/effects.json. Do not edit.
 // How each effect starts, every time it is turned on: speed and intensity as WLED has them (128 = 50%), 0 = it has no such setting.
 // top = how many times faster than normal it is at 100%. suits = which themes the demo shows it in, see demo.h
+// cycle = seconds at normal speed until the picture starts over, for effect_draw.h. Or the round of the demo, or as long as its stripes take, or it never does: random
 enum Suits : uint8_t { ITS_OWN, CLASSY, FUN, FULL, TWO_COLORS, FIRE_ICE };
-struct Start { uint8_t id; float top; uint8_t speed, intensity; Suits suits; };
+constexpr float RANDOM = 0, ITS_ROUND = -1, ITS_STRIPES = -2;
+struct Start { uint8_t id; float top; uint8_t speed, intensity; Suits suits; float cycle; };
 static const Start STARTS[] = {
 ''' + ''.join(rows) + '};\n'
 

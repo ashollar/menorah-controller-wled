@@ -11,6 +11,7 @@
 constexpr uint32_t SURE_AFTER = 10 * 60000UL;
 constexpr uint8_t LTR390 = 0x53;
 static bool uvFound = false;
+static bool sunKnown = false; // it is sure whether it is day or night
 static int32_t uvNow = -1, lightNow = -1; // -1 = not measured. lightNow is in lux
 
 static bool measure(bool uv) { // it does one of the two at a time. UV: as sensitive as it goes, 0.4 seconds long. Light: made for daylight, 0.1 seconds
@@ -45,9 +46,9 @@ static void readUv() {
 static void runSensor() {
   static uint32_t readAt = 0, since = 0;
   static float level = -1;      // smoothed. -1 = nothing read yet
-  static bool known = false, darkNow = false;
+  static bool darkNow = false;
   readUv();
-  if (!shared.sunLevel || uvNow < 0) { level = -1; known = false; return; }
+  if (!shared.sunLevel || uvNow < 0) { level = -1; sunKnown = false; return; }
   if (millis() - readAt < 1000) return;
   readAt = millis();
   const float now = uvNow;
@@ -56,6 +57,6 @@ static void runSensor() {
   const bool dark = level < shared.sunLevel * (darkNow ? 1.2f : 1.0f); // a little more light to become day than to stay day
   if (dark != darkNow) { darkNow = dark; since = millis(); }
   if (millis() - since < SURE_AFTER) return;
-  if (!known) { known = true; if (darkNow != shared.dark) leave(darkNow ? STARTS_DARK : SUNRISE); } // just plugged in: that is no sunset
+  if (!sunKnown) { if (darkNow == shared.dark) sunKnown = true; else leave(darkNow ? STARTS_DARK : SUNRISE); } // just plugged in: that is no sunset. Known once apply.h has it, so nobody takes it for day in between
   else if (darkNow != shared.dark) leave(darkNow ? SUNSET : SUNRISE);
 }

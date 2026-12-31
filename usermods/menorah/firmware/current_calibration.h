@@ -259,8 +259,8 @@ static bool startedBadly() {
   return why == ESP_RST_BROWNOUT || errorFlag == ERR_SYS_BROWNOUT || why == ESP_RST_PANIC || why == ESP_RST_INT_WDT || why == ESP_RST_TASK_WDT || why == ESP_RST_WDT;
 }
 
+static bool startDone = false; // it decided whether to measure at the start. Before that nothing should turn the lights off
 static void runCalibration() {
-  static bool startDone = false;
   if (!shared.started || !shared.laidOut || shared.rebuild || doInitBusses) return;
   if (!startDone) {
     startDone = true;
@@ -271,7 +271,7 @@ static void runCalibration() {
   if (!c.on) return;
   if (toolOn()) { c.offAfter = false; endCalibration(); return; }
   const uint32_t now = millis();
-  if (shared.powerCut || shared.powerSettles) { c.ready = false; c.since = now; return; } // see overcurrent.h
+  if (shared.powerCut || shared.powerSettles || !stripsOn()) { c.ready = false; c.since = now; return; } // see overcurrent.h
   if (!c.ready) {
     if (strip.getBrightness() < bri && now - c.since < 3000) return; // still fading in
     makeSteps();

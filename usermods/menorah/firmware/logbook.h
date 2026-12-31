@@ -95,9 +95,9 @@ struct Budget { // 10 lines, and one more every 5 minutes
 };
 
 // ---- how everything is set, as words. "-" = it changes by itself now
-enum { S_LIGHTS, S_LEVEL, S_NIGHT, S_EFFECT, S_SPEED, S_INTENSITY, S_COLORS, S_BLEND, S_MODE, S_DELAY, S_TIMES, S_SAVING, S_LOCK_REMOTES, S_LOCK_BOX, S_SUN, S_SHUNT, S_TUNES,
+enum { S_LIGHTS, S_LEVEL, S_NIGHT, S_EFFECT, S_SPEED, S_INTENSITY, S_COLORS, S_BLEND, S_MODE, S_DELAY, S_TIMES, S_SAVING, S_SCHEDULE, S_BATTERY, S_LOCK_REMOTES, S_LOCK_BOX, S_SUN, S_SHUNT, S_TUNES,
   S_MINE, S_PAIRED, S_SIZE, S_SHAPE, S_CALIBRATION, S_PINS, S_STRIP, S_ORDER, S_WHITE, S_SKIP, S_LIMIT, LOGGED };
-static const char* const SETTING[LOGGED] = {"lights", "brightness", "night", "effect", "speed", "intensity", "colors", "blend", "night moves", "delay", "by date at", "saving power", "remotes", "box buttons", "UV level", "meter resistor", "current check",
+static const char* const SETTING[LOGGED] = {"lights", "brightness", "night", "effect", "speed", "intensity", "colors", "blend", "night moves", "delay", "by date at", "power save", "schedule", "battery", "remotes", "box buttons", "UV level", "meter resistor", "current check",
   "my effects", "paired remotes", "size", "shape", "calibration", "pins", "strip type", "color order", "white LEDs", "LEDs to skip", "mA a line"};
 static String setTo[LOGGED];    // as the log knows it
 static bool knowsSettings = false;
@@ -114,7 +114,7 @@ static String effectText(uint8_t number) {
 
 static void readSettings(String* s) {
   static const char* const MODES[] = {"by hand", "at sunset", "every 24 hours", "by date"};
-  static const char* const SAVINGS[] = {"off", "eco"};
+  static const char* const SAVINGS[] = {"off", "on"};
   static const char* const SIZES[] = {"10 ft", "6 ft", "one branch"};
   const Segment& seg = strip.getMainSegment();
   const bool plays = shared.demo, own = plays && !shared.favorites;
@@ -131,6 +131,8 @@ static void readSettings(String* s) {
   s[S_DELAY] = number(shared.delay);
   s[S_TIMES] = lightAtText().c_str();
   s[S_SAVING] = SAVINGS[shared.saving == ECO];
+  s[S_SCHEDULE] = scheduleText().c_str();
+  s[S_BATTERY] = batteryText().c_str();
   s[S_LOCK_REMOTES] = shared.lockRemotes ? "locked" : "open";
   s[S_LOCK_BOX] = shared.lockBox ? "locked" : "open";
   s[S_SUN] = number(shared.sunLevel);
@@ -316,13 +318,20 @@ static void logParts() { // what comes and goes by itself
   static Budget currentBudget;
   if (anomalies != shared.anomalyCount && currentBudget.allows()) {
     anomalies = shared.anomalyCount;
-    String what = shared.anomalyKind == HARD_SHORT ? "HARD SHORT, the strips stay without power" : shared.anomalyKind == OVERCURRENT ? "OVERCURRENT, the hardware cut the strips' power" : "";
-    if (!what.length() && watching.damaged) what = placesText(watching.damaged, "BRANCH", "DAMAGED, a short");
+    String what = shared.anomalyKind == OVERCURRENT && shared.flags & HARD_SHORT ? "HARD SHORT, the strips stay without power" : shared.anomalyKind == OVERCURRENT ? "OVERCURRENT, the hardware cut the strips' power" : "";
+    if (!what.length() && watching.leaks) what = placesText(watching.leaks, "BRANCH", "DAMAGED, it takes too much");
+    else if (!what.length() && watching.damaged) what = placesText(watching.damaged, "BRANCH", "DAMAGED, a short");
     else if (!what.length() && watching.gone) what = placesText(watching.gone, "BRANCH", "GONE");
     else if (!what.length() && shared.anomalyKind == SOMETHING_OFF) what = "SOMETHING IS OFF, but no branch is gone";
     else if (!what.length() && watching.deadBulbs) what = placesText(watching.deadBulbs, "THE BULB OF BRANCH", "DEAD");
     else if (!what.length()) what = "normal again";
     note("current", "%s. It takes %ld mA, it should be %ld", what.c_str(), lroundf(lastReading.live), lroundf(lastReading.predicted));
+  }
+  static uint16_t flags = 0;
+  if (flags != shared.flags) {
+    static const char* const FLAG[] = {"nearly no current", "nearly no voltage", "looks like a battery", "hard short", "WRONG VOLTAGE, the strips get no power", "THE POWER METER DOESN'T ANSWER"};
+    for (int i = 0; i < 6; i++) if ((flags ^ shared.flags) >> i & 1) note("power", "%s%s. %ld mV, %ld mA", FLAG[i], shared.flags >> i & 1 ? "" : ": over", (long)meter.milliVolts, (long)meter.milliAmps);
+    flags = shared.flags;
   }
   if (tables != currentsMade) {
     tables = currentsMade;

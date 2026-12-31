@@ -37,7 +37,7 @@ flowchart TB
   D[Sunset sensor] --> R
   E[24-hour timer] --> R
   G[By date] --> R
-  H[Eco, demo] --> R
+  H[Power save, demo] --> R
   F[Size switch] --> R
   R[requests.h<br>what the inputs ask for] --> P[apply.h<br>carries it out]
   P --> S[(shared.h<br>how everything is set)]
@@ -48,7 +48,7 @@ flowchart TB
   S <--> M[settings.h<br>kept for a power loss]
   P -.-> K[logbook.h<br>the log on the chip]
   S -.-> K
-  W[Branch watch, below] -- a branch is gone --> R
+  W[The current, below] -- what is wrong --> R
 ```
 
 1. **An input only asks.** A press on the remote leaves a note like "next night". It changes nothing by itself.
@@ -72,17 +72,22 @@ flowchart TB
   N -- every frame, only the newest is kept --> W
   C -- which branches and bulbs are missing --> W
   W -- test this one --> PR
-  W -- the anomaly, only when it changes --> P[apply.h] --> S[(shared.h<br>anomaly, anomalyKind, anomalyCount)]
+  W -- the anomaly, only when it changes --> P[apply.h] --> S[(shared.h<br>anomaly, anomalyKind, anomalyCount, flags)]
   PM --> O[overcurrent.h<br>the hardware cut the power: what now?]
   O -- there was a trip --> W
-  O -- hold the power, give it back once --> SW[power_switch.h<br>MOSFET, data]
+  O -- hold the power, give it back once --> SW[power_switch.h<br>MOSFET, then data]
+  PM --> CH[power_checks.h<br>voltage, rush of current, battery?]
+  CH -- may it go on? --> SW
+  CH -- too much at the start --> O
+  CH -- flags --> P
+  N --> D[effect_draw.h<br>average of the effect] --> A
   S --> A[Phone page, log]
 ```
 
 - **Measuring decides nothing, deciding measures nothing.** `branch_watch.h` has no pins and lights nothing. It only sees readings.
 - **No frame ever waits.** The meter has a task of its own on the other core. If the loop is late, it gets the newest reading and the older ones are gone.
 - **No meter, no table, or the lights are off:** all of this stands still, and the lights don't notice.
-- **It only tells, except for a short.** The hardware cuts the power by itself. `overcurrent.h` gives it back once, and leaves it off if it trips again. Nothing else in here can turn the lights off, and none of it changes what the owner set. A test is two frames long, and is painted over the picture, not into the settings.
+- **It only tells, except for a short.** The hardware cuts the power by itself. `overcurrent.h` gives it back once, and leaves it off if it trips again. `power_checks.h` doesn't let it on with the wrong voltage. Nothing else in here can turn the lights off, and none of it changes what the owner set. A test is two frames long, and is painted over the picture, not into the settings.
 
 **The shape.** There is no grid. From the real measures (height, width, arm angle, LED counts) the firmware works out where every LED is: how high, how far to the side, on which arm, and how far light travels to reach it. An effect is a formula that gets this place and the time, and answers with a color. Places are fractions, so the same effect fits both sizes.
 
@@ -100,12 +105,13 @@ Paths start in `usermods/menorah`.
 | What a button on the remote does | `firmware/remote.h`, and `page/js/remote.js` for the one on the page |
 | The box: presses, holds, button lights | `firmware/buttons.h` |
 | Night bulbs | `firmware/bulbs.h` |
-| Timer, sunset, saving power | `firmware/timer.h`, `sensor.h`, `saving.h` |
+| Timer, sunset | `firmware/timer.h`, `sensor.h` |
+| Power save and the battery | `firmware/saving.h`, `effect_draw.h`, `page/js/battery.js` |
 | What happens after a short | `firmware/overcurrent.h` |
 | Measuring the current, and noticing a missing branch or bulb | `firmware/current_calibration.h`, `current_monitor.h`, `branch_probe.h`, `branch_watch.h`, and `page/js/current.js` |
 | The log on the chip | `firmware/logbook.h` |
 | Clock chip, UV sensor, power meter | `firmware/chips.h`, `clock.h`, `sensor.h`, `power_meter.h` |
-| Cutting the strips' power | `firmware/power_switch.h` |
+| Cutting the strips' power, and the checks before it goes on | `firmware/power_switch.h`, `power_checks.h` |
 | Sizes and measures | `PRESETS` in `firmware/shape.h` and `SPEC` in `page/js/shape.js`, always both |
 | Factory pins, strip types | `firmware/wiring.h`, and `page/js/pins.js`, `strip.js` |
 | The Wi-Fi pop-up | `firmware/portal.h` |
@@ -122,7 +128,7 @@ The effects are in three files, grouped by how they work:
 **An effect**
 
 1. Draw it in one of the files in `page/js/effects/`. `_shared.js` explains what an effect gets.
-2. Add its line to `page/effects.json`, with the next free number. Numbers are never used twice.
+2. Add its line to `page/effects.json`, with the next free number. `cycle` = after how many seconds at normal speed the picture starts over, or `random` if it never does. Numbers are never used twice.
 3. Run `python make_page.py` and open `homepage.html`. Change it until it looks right. No board needed.
 4. Write the same effect in `firmware/effects/`, and add it to `firmware/effect_table.h`. Raise `MAX_NUMBER` there.
 5. Run `python make_page.py board`, then the `match` test. It compares both versions, LED by LED.

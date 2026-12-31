@@ -7,13 +7,36 @@
 enum NightMode : uint8_t { BY_HAND, AT_SUNSET, EVERY_24H, BY_DATE };
 constexpr int16_t NO_ZONE = 32000;
 constexpr uint16_t LIGHT_AT[3] = {17 * 60 + 30, 16 * 60, 18 * 60 + 15}; // to start with
-enum Saving : uint8_t { NO_SAVING, ECO };
+enum Saving : uint8_t { NO_SAVING, ECO }; // ECO = power save is on, whatever its schedule is
+
+// Power save: what the lights do in one part of the day. at = when it begins, minutes after midnight, only for the clock times
+struct SaveRow { bool on = true; uint8_t level = 5; bool bulbs = true; uint16_t at = 0; };
+enum DayPart : uint8_t { ROW_DAY, ROW_NIGHT, ROW_LATE, DAY_PARTS };
+constexpr uint8_t MOST_TIMES = 6;
+struct Schedule {
+  bool    timed = false;              // by clock times, not by day and night
+  uint8_t nightHours = 5;             // Night lasts this long after nightfall, then it is Late night
+  SaveRow part[DAY_PARTS] = {{false, 5, true, 0}, {}, {}};
+  uint8_t times = 3;
+  SaveRow time[MOST_TIMES] = {{false, 5, true, 6 * 60}, {true, 5, true, 17 * 60}, {true, 2, true, 22 * 60}}; // in order
+};
+
+// The battery it runs on. Only for telling how long it lasts, nothing turns off by it yet
+enum Chemistry : uint8_t { LIFEPO4, LITHIUM_ION, LEAD_ACID, CHEMISTRIES };
+struct Battery {
+  bool     used = false;              // false = a power supply
+  uint8_t  chemistry = LIFEPO4;
+  uint16_t capacity = 0;              // in tenths of an amp hour. 0 = not known
+  uint8_t  protection = 1;            // 0 low, 1 medium, 2 high: how much stays in it
+};
 
 // the customer's Wi-Fi. The page shows these, see js/home_wifi.js
 enum HomeWifi : uint8_t { HOME_NONE, HOME_JOINING, HOME_ON, HOME_AWAY, HOME_WRONG_PASSWORD, HOME_NOT_FOUND, HOME_FAILED };
 
 // What is wrong with the current
-enum AnomalyKind : uint8_t { ALL_NORMAL, BRANCH_GONE, BRANCH_DAMAGED, BULB_DEAD, SOMETHING_OFF, OVERCURRENT, HARD_SHORT };
+enum AnomalyKind : uint8_t { ALL_NORMAL, BRANCH_GONE, BRANCH_DAMAGED, BULB_DEAD, OVERCURRENT, SOMETHING_OFF };
+// More about it, one bit each. NO_ = nearly zero while the lights are on. LIKELY_BATTERY is no problem, only a hint
+enum PowerFlag : uint16_t { NO_CURRENT = 1, NO_VOLTAGE = 2, LIKELY_BATTERY = 4, HARD_SHORT = 8, WRONG_VOLTAGE = 16, NO_ANSWER = 32 };
 
 struct Until { // on for some time, then off by itself
   uint32_t end = 0;
@@ -48,6 +71,10 @@ struct Shared {
   Until    askDelay;                  // the box is asking for the delay: the bulbs flash it
   Until    flash;                     // all the lights flash 5 times: a hard reset from the box
   uint8_t  saving = NO_SAVING;
+  Schedule schedule;                  // for power save, see saving.h
+  uint8_t  levelBefore = 5;           // the brightness from before power save was turned on
+  uint32_t nightfallAt = 0;           // the time of the last sunset, for after a power loss. 0 = not known
+  Battery  battery;
   bool     dark = false;              // it is night outside, says the sensor
   uint16_t sunLevel = 0;              // below this much UV it is night. 0 = not set
   uint16_t shunt = 20;                // the resistor on the power meter, in tenths of a milliohm
@@ -89,11 +116,12 @@ struct Shared {
   int8_t   anomaly = 0;               // 0 = normal, 1-9 = that branch, from right to left, the shamash is 5. -1 = something is off, or more than one
   AnomalyKind anomalyKind = ALL_NORMAL; // what is wrong with it
   uint32_t anomalyCount = 0;
+  uint16_t flags = 0;                 // PowerFlag
+  bool severe() const { return anomalyKind == OVERCURRENT || anomalyKind == BRANCH_DAMAGED || flags & (HARD_SHORT | WRONG_VOLTAGE); } // the box shows it, buttons.h
 
   // overcurrent.h: the hardware cut the strips' power, or it is just back. Nothing may judge the current or the voltage then
   bool     powerCut = false;          // the strips' power is held off, and the data too
   bool     powerSettles = false;      // from the trip until it is sure that all is well again
-  bool     dataWaits = false;         // the strips have power again, but it has to be steady before the data starts
 
   volatile HomeWifi homeWifi = HOME_NONE; // home_wifi.h keeps it. The name and password are WLED's own settings
 

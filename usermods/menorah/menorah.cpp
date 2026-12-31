@@ -39,7 +39,7 @@
 #include "firmware/calendar.h"  // input: by date
 #include "firmware/timer.h"     // input: every 24 hours
 #include "firmware/sensor.h"    // input: sunset
-#include "firmware/saving.h"    // eco
+#include "firmware/saving.h"    // input: power save
 #include "firmware/led_map.h"
 #include "firmware/effect_starts.h" // each effect's own speed and intensity
 #include "firmware/effects/_shared.h"
@@ -57,8 +57,10 @@
 #include "firmware/lines.h"
 #include "firmware/tools.h"
 #include "firmware/current_calibration.h" // what every bulb and branch takes, measured at the start
+#include "firmware/power_checks.h"        // input: is the power all right
 #include "firmware/current_monitor.h"     // input: the current, every frame
 #include "firmware/branch_probe.h"        // tests one branch
+#include "firmware/effect_draw.h"         // what the effect that is on takes, on average
 #include "firmware/overcurrent.h"         // decides what happens after the hardware cut the power
 #include "firmware/branch_watch.h"        // decides whether a branch is gone
 #include "firmware/settings.h"
@@ -119,8 +121,8 @@ public:
   void loop() override {
     runLog();
     if (shared.updating) return;
-    usePowerSwitch();
-    holdData();
+    usePowerSwitch(true);
+    runPower();
     runHomeWifi();
     callOut();
     showWelcomePage = false; // skip WLED's first-start page
@@ -148,12 +150,19 @@ public:
     runCalendar();
     runSensor();
     runMeter();
+    keepDraws();
+    watchPower();
+    leaveAlert();
     runOvercurrent();
     runBranchWatch();
+    uint16_t flags;
+    if (nextFlags(flags)) applyFlags(flags);
     int8_t anomaly;
     AnomalyKind kind;
     if (nextAnomaly(anomaly, kind)) applyAnomaly(anomaly, kind);
-    if (!toolOn()) runSaving();
+    if (!toolOn() && !calibrating() && startDone) runSaving();
+    SaveRow row;
+    if (nextRow(row)) applyRow(row);
     if (!toolOn()) runDemo();
     for (int step; (step = nextStep()) >= 0;) if (!toolOn() || byItself(step) || step == MEASURE) { settlePage(); carryOut(step); logStep(step); } // while counting, presses only show in the log
     Change c;
@@ -169,13 +178,13 @@ public:
   void handleOverlayDraw() override {
     if (toolOn()) drawTool();
     else if (calibrating()) drawCalibration();
-    else { drawBulbs(); drawProbe(); monitorFrame(); }
+    else { drawBulbs(); drawProbe(); monitorFrame(); collectDraw(); }
   }
 
   void addToConfig(JsonObject& root) override { saveSettings(root); }
   bool readFromConfig(JsonObject& root) override {
     const bool ok = loadSettings(root);
-    usePowerSwitch(); // now, so that it is WLED's before the strips start
+    usePowerSwitch(false); // now, so that it is off before the strips start
     return ok;
   }
 };

@@ -61,9 +61,9 @@ Everything stays on. It stays on night 8, all the bulbs and branches lit, until 
 
 **Decided** · In firmware · Waits on: Next flash
 
-Lights stay on by day, unless eco mode is on.
+Lights stay on by day, unless power save is on and says off.
 
-**Right when:** Stays lit for 2 days with eco off.
+**Right when:** Stays lit for 2 days with power save off.
 
 ### Remember after power loss
 
@@ -151,13 +151,35 @@ On the Advanced page. Color menorah only for now: 10 ft and 6 ft. Same firmware 
 
 **Right when:** Effects look right on both sizes. Switching size on one controller works with no new code.
 
-### Eco mode
+### Power save
 
-**Decided** · In firmware · Waits on: UV sensor
+**Decided** · Written, not on the board yet · Waits on: UV sensor or clock chip
 
-Turns on at sunset, then off after 5 hours, every night. Does nothing until the sunset sensor works.
+In Settings, in the Battery section, for a power supply too (Aharon, Dec 31). It takes the place of the old eco, off after 5 hours. A schedule of rows, and each row says: power on or off, brightness, bulbs on or off. Power off cuts the strips' power, so they take 0 A.
+- Day / night: Day, Night (so many hours after nightfall, 5 to start with), Late night. What night is comes from "When the night moves on": at sunset or by hand = the UV sensor, every 24 hours = each round of the timer begins at nightfall, by date = when the candles are lit. The last two count a night as 15 hours, on the Advanced page.
+- Clock times: up to 6, each lasts until the next.
 
-**Right when:** Right for 3 nights.
+Eco on the box (green) turns the same thing on: day / night, off by day. The other rows stay as they were set. A change by hand, also on or off, stays until the next row begins. Turned off, the brightness from before comes back. If it can't know the time of day, it does nothing, and the page says why.
+
+**How much it takes.** Every row shows its amps: what the effect that is on takes on average, times the row's brightness, plus tonight's bulbs, plus what the dark LEDs take. The average is collected while the effect plays, from the pictures and the measured table, over exactly one cycle. Every effect says how long its cycle is ("cycle" in effects.json): seconds, "round", "stripes", or "random". Random ones count until the average moves less than 2% in a second, 30 seconds at most. After that it goes on and gets better, because slow ones like Aurora stop moving too early (28% off on the made-up menorah, 2% after a minute). Nothing is calculated without playing it: an effect that never played says so (Aharon, Dec 31). The controller's own current is not counted while the lights are off.
+
+**How long a battery lasts:** what the protection level leaves of the capacity, divided by the average. With the sensor by whole days of 15 hours night and 9 hours day, with a timer or times counted from now.
+
+**In the code:** `firmware/saving.h` (the schedule), `firmware/effect_draw.h` (the average), `page/js/battery.js` (the rest).
+
+**Right when:** Right for 3 nights. A battery lasts as long as it said, give or take a fifth.
+
+### Battery
+
+**Decided** · Written, not on the board yet · Waits on: Power meter
+
+Power supply or Battery, always set by hand. Battery asks for the type and the capacity right away. Only 12 V. Protection level: how much stays in it. Low, medium, high = 10, 20, 30% for LiFePO4 and lithium-ion, 50, 60, 70% for lead-acid (chosen by Claude, Aharon left it open). It only counts for how long it lasts: turning everything off at that point is not written yet.
+
+If it looks like a battery, the homepage asks once: at the start the voltage isn't the one of a 12 V supply (over 12.4 or under 11.7 V), and later it goes down by 0.08 V, slowly and only down. It never sets anything by itself.
+
+**In the code:** `lookForBattery()` in `firmware/power_checks.h`, `page/js/battery.js`.
+
+**Right when:** It asks within a few hours on a real battery, and never on the supply.
 
 ### Removable top section
 
@@ -335,7 +357,7 @@ Corrected Dec 30: only blue and green have a backlight. Night and brightness are
 
 **Decided** · In firmware · Waits on: Buttons
 
-Blue, with light: sunset or 24-hour. Green, with light: eco, and sets the delay. Holding green does nothing: dimmer at night is dropped (Aharon, Dec 31). Brightness, no light: steps 100 to 0%. Night, no light: steps the night.
+Blue, with light: sunset or 24-hour. Green, with light: eco, which is power save by day and night, off by day, and sets the delay. Something really wrong (a short, a damaged branch, the wrong voltage): both lights flash, the same as with an empty clock battery, and the app says what it is (Aharon, Dec 31). Holding green does nothing: dimmer at night is dropped (Aharon, Dec 31). Brightness, no light: steps 100 to 0%. Night, no light: steps the night.
 
 **Right when:** Someone new works it without help.
 
@@ -433,7 +455,7 @@ App only, and separate from effects. One sideways row: Add custom, yours, then 1
 
 **Decided** · In firmware · Waits on: Next flash
 
-In Setup: sunset, 24-hour or by hand, delay 0-8, and eco. Same rules as the box.
+In Settings: sunset, 24-hour, by date or by hand, delay 0-8, and power save. Same rules as the box.
 
 **Right when:** Box and page always show the same settings.
 
@@ -495,9 +517,13 @@ Tried on a made-up menorah with uneven strips, noise and a late meter (`nano-fla
 
 **A bulb** (Aharon, Dec 31): when the current drops by what one bulb takes, and stays there for 2.5 seconds, the bulb that fits best goes dark for two frames, once. If the current doesn't follow, that bulb is dead or missing. If it does, nothing is said and it isn't tested again for this. The weak point: all bulbs take about the same, so the size of the drop hardly says which one it is. On the made-up menorah with bulbs that are nearly equal and normal noise it named none of 9, and no wrong one. With bulbs that differ and a quiet meter 9 of 9. The calibration at the start measures every bulb alone, so there a dead one is found for sure: less than a quarter of what the others take.
 
-**A short** (Aharon, Dec 31): the power meter cuts the strips' power by itself when they take more than 16 A (a guess, on the Advanced page), through its ALERT pin, and keeps it off. The menorah notices that nothing goes through, holds the MOSFET off itself, and only then asks the chip, because asking clears the alert. It says "too much current", waits 2 seconds, and gives the power back once. If it trips again within a second: a hard short, the power stays off until the menorah is restarted, by the plug or the button Start again on the Advanced page. If not, and a branch is gone within 15 seconds after that, its own fuse went: "damaged, it has a short" and not "gone". Until all of that is over nobody judges the current. Needs ALERT wired to the MOSFET's gate, so that it can pull it low.
+**A branch that takes too much** (Aharon, Dec 31): more than the picture should take, for 0.6 seconds. Then every branch goes dark in turn for two frames. The one whose current doesn't go down by what it should, or goes down by much more, is damaged. It has to fail that three times. If all of them do what they should, it is "something is off". On the made-up menorah about three out of four are named and none wrong, the others say something is off.
 
-**In the code:** `firmware/overcurrent.h` is what comes after a short, `firmware/current_monitor.h` measures, `firmware/branch_watch.h` decides, `firmware/branch_probe.h` does the test, `firmware/power_meter.h` reads the chip.
+**A short** (Aharon, Dec 31): the power meter cuts the strips' power by itself when they take more than 16 A (a guess, on the Advanced page), through its ALERT pin, and keeps it off. The menorah notices that nothing goes through, holds the MOSFET off itself, and only then asks the chip, because asking clears the alert. It says "too much current", waits 2 seconds, and gives the power back once. If it trips again within a second: a hard short, the power stays off until the menorah is restarted, by the plug or the button Start again in the app. If not, and a branch is gone within 15 seconds after that, its own fuse went: "damaged" and not "gone". Until all of that is over nobody judges the current or the voltage. **The board needs ALERT wired so that it pulls the MOSFET's gate low.** The hardware requirements have ALERT only as an optional input of the ESP32: then nothing cuts a short but the fuses.
+
+**What it can say:** normal, branch gone, branch damaged, bulb dead or missing, too much current, something is off, each with the branch if it is one. Next to that there are flags: nearly no current, nearly no voltage, looks like a battery, hard short, wrong voltage, the power meter doesn't answer.
+
+**In the code:** `firmware/power_checks.h` looks at the power, `firmware/overcurrent.h` is what comes after a short, `firmware/current_monitor.h` measures, `firmware/branch_watch.h` decides, `firmware/branch_probe.h` does the test, `firmware/power_meter.h` reads the chip.
 
 **Right when:** Take off each branch once while the demo runs: it names the right one. A whole evening without a false alarm. A short on one branch: the others come back, and that one is named.
 
@@ -701,11 +727,11 @@ The clock chip, the UV sensor and the power meter share two pins, A4 (SDA) and A
 
 **Decided** · In firmware on next · Waits on: The MOSFET on the prototype
 
-A MOSFET cuts the strips' power while the lights are off (Aharon, Dec 31). Power up: MOSFET on, 50 ms, then the data. Power down: the data stops first, 0.1 seconds later the MOSFET goes off. High = on. Pin A0, which was the sunset sensor's. The gate needs a resistor to ground, so it stays off until the menorah has started.
+A MOSFET cuts the strips' power while the lights are off (Aharon, Dec 31). Power up, every time the lights go on and at the start (Aharon, Dec 31): does the power meter answer, is the voltage between 9 and 15.5 V, then MOSFET on, 60 ms, is there no more than 2.5 A over the dark current, then the data. The wrong voltage: the strips get no power until it is right, so a 24 V supply can't burn them. Too much current: the same as a short. A power meter that doesn't answer never keeps the lights off. Power down: the data stops first, 0.1 seconds later the MOSFET goes off. High = on. Pin A0, which was the sunset sensor's. The gate needs a resistor to ground, so it stays off until the menorah has started.
 
 **Right when:** No flash when it goes on or off, and the strips draw nothing while off.
 
-**In the code:** `firmware/power_switch.h`. WLED's own relay does the switching, we make sure that the data is quiet before it. `power_order.py` checks the order.
+**In the code:** `firmware/power_switch.h`, and the checks in `firmware/power_checks.h`. WLED says whether the lights are on, the switching is ours. `power_order.py` checks the order.
 
 ### Editable pinout
 

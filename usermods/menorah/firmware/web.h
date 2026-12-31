@@ -5,14 +5,16 @@
  * http://4.3.2.1/          our homepage. http://4.3.2.1/?wled is WLED's own page, for testing
  * GET  /menorah            how everything is set now. The page asks for it a few times a second
  * POST /menorah            changes, only the ones that are sent: on, bri 0-5, night 0-8, fx, sx, ix, mine, c, sm, pair (the paired remotes, empty = any),
- *                          md = when the night moves on, 0 by hand 1 at sunset 2 every 24 hours 3 by date, tl = by date: when it lights, minutes after midnight: most evenings,Friday,Saturday night, dl = delay 0-8, ec = saving power, 0 no 1 eco,
+ *                          md = when the night moves on, 0 by hand 1 at sunset 2 every 24 hours 3 by date, tl = by date: when it lights, minutes after midnight: most evenings,Friday,Saturday night, dl = delay 0-8, ec = 1 power save is on, ps = its schedule, bt = the battery, both as in settings.h,
  *                          lr = 1 locks the remotes, lb = 1 locks the buttons on the box,
  *                          tm = the time on the phone, seconds since 1970, tz = minutes ahead of UTC there in December. sl = below this much UV it is night, 0 = not set, sr = the power meter's resistor in tenths of a milliohm.
+ *                          Only in GET: sn = minutes since nightfall, -1 = it is day, -2 = not known. nf = minutes until the next nightfall, -1 = only the sensor will see. lm = the clock where the menorah is, minutes after midnight, -1 = not known.
+ *                          ed = what the strips take in the effect that is on, at 100%, on average, mA, -1 = not known. er = 1 if that is from how it looks now. eb = tonight's bulbs, ei = all dark, mA
  *                          Only in GET: uv and lx = UV and lux, -1 = no sensor, mv and ma = the power meter, mv -1 = none, mm = the most mA since it was plugged in
  *                          dm = 1 starts the demo, 0 stops it. In GET it is which effect of the round is on, 0 = no demo. df = 1 with it: Favorites, only My effects. fx is always the effect that shows
  *                          wn = join this Wi-Fi, wp = its password. wn empty = forget it. In GET: see home_wifi.h, the password never comes back
  *                          measure = 1 runs the calibration of the current, restart = 1 starts the menorah again, the way out of a hard short, tu = its numbers, in the order of settings.h
- *                          Only in GET: cl = the step of it that is lit, pass:section, empty = it doesn't run. an = the anomaly, ak = its kind, ac = how many there were, see shared.h.
+ *                          Only in GET: cl = the step of it that is lit, pass:section, empty = it doesn't run. an = the anomaly, ak = its kind, fl = the flags, ac = how many there were, see shared.h.
  *                          li and pr = what the lights take and what they should, mA, -1 = not known. cm = counts the calibrations, cv = 1 if the last one still fits, gb = the branches that are gone, bb = the dead bulbs, one bit for each section
  *                          pairing 1 = add the next remote that presses ON, 0 = stop waiting
  * GET  /updating           how much of an update the menorah has written, 0-100. -1 = none is coming in
@@ -47,6 +49,8 @@ static void receiveChange(AsyncWebServerRequest* request) {
   if ((v = numberIn(request, "dl", 0, 8)) >= 0) c.delay = v;
   if (request->hasArg("tl") && readLightAt(request->arg("tl").c_str(), c.lightAt)) c.hasLightAt = true;
   if ((v = numberIn(request, "ec", 0, 1)) >= 0) c.saving = v;
+  if (request->hasArg("ps") && readSchedule(request->arg("ps").c_str(), c.schedule)) c.hasSchedule = true;
+  if (request->hasArg("bt") && readBattery(request->arg("bt").c_str(), c.battery)) c.hasBattery = true;
   if ((v = numberIn(request, "lr", 0, 1)) >= 0) c.lockRemotes = v;
   if ((v = numberIn(request, "lb", 0, 1)) >= 0) c.lockBox = v;
   if ((v = numberIn(request, "sl", 0, 60000)) >= 0) c.sunLevel = v;
@@ -148,6 +152,14 @@ static void sendState(AsyncWebServerRequest* request) {
   text += pinsText();
   snprintf(part, sizeof(part), "\",\"ft\":%d,\"co\":%u,\"st\":%d,\"wh\":%u,\"sp\":%u,\"mx\":%u,\"board\":\"%s\",\"bad\":%u,\"one\":%d,\"sw\":%d,\"ver\":\"%s\"", shared.size == 1 ? 6 : 10, shared.order, shared.stripType, shared.white, shared.skip, shared.limit, BOARD, shared.badLines, shared.oneStrip, shared.sizeSwitch, MENORAH_VERSION);
   text += part;
+  text += ",\"ps\":\"";
+  text += scheduleText();
+  text += "\",\"bt\":\"";
+  text += batteryText();
+  const uint8_t shows = toNumber(seg.mode);
+  const uint16_t takes = currentsFit() && shows <= MAX_NUMBER ? draws.mA[shows] : 0;
+  snprintf(part, sizeof(part), "\",\"sn\":%d,\"nf\":%d,\"lm\":%d,\"ed\":%d,\"er\":%d,\"eb\":%ld,\"ei\":%ld", (int)sinceNow, untilNightfall(), knowsDate() ? (int)(localMinutes() % 1440) : -1, takes ? (int)takes : -1, drawReady, currentsFit() ? bulbsTake() : -1L, currentsFit() ? lroundf(currents.idle) : -1L);
+  text += part;
   int candle = 0;
   const int32_t next = knowsDate() ? nextLighting(localMinutes(), candle) : 0; // ck = clock chip, 0 none 1 lost its time 2 ok, nw = the time, nx = when it lights the next candle by date, nc = which
   snprintf(part, sizeof(part), ",\"tl\":\"%s\",\"ck\":%u,\"nw\":%lu,\"nx\":%lu,\"nc\":%d", lightAtText().c_str(), clockChip, (unsigned long)clockNow(), next ? (unsigned long)(next - shared.zone) * 60 : 0UL, candle);
@@ -156,7 +168,7 @@ static void sendState(AsyncWebServerRequest* request) {
   text += part;
   const CalStep now = calibrating() && calibration.ready ? calibration.steps[calibration.step] : CalStep{PASS_IDLE, 0};
   const bool fresh = lastReading.at && millis() - lastReading.at < 2000;
-  snprintf(part, sizeof(part), ",\"an\":%d,\"ak\":%u,\"ac\":%lu,\"li\":%ld,\"pr\":%ld,\"cm\":%lu,\"cv\":%d,\"gb\":%u,\"bb\":%u,\"cl\":\"", shared.anomaly, shared.anomalyKind, (unsigned long)shared.anomalyCount, fresh ? lroundf(lastReading.live) : -1L, fresh ? lroundf(lastReading.predicted) : -1L, (unsigned long)currentsMade, currentsFit(), watching.gone, watching.deadBulbs);
+  snprintf(part, sizeof(part), ",\"an\":%d,\"ak\":%u,\"ac\":%lu,\"li\":%ld,\"pr\":%ld,\"cm\":%lu,\"cv\":%d,\"gb\":%u,\"bb\":%u,\"fl\":%u,\"cl\":\"", shared.anomaly, shared.anomalyKind, (unsigned long)shared.anomalyCount, fresh ? lroundf(lastReading.live) : -1L, fresh ? lroundf(lastReading.predicted) : -1L, (unsigned long)currentsMade, currentsFit(), watching.gone | watching.leaks, watching.deadBulbs, shared.flags);
   text += part;
   if (calibrating()) { snprintf(part, sizeof(part), "%u:%u", now.pass, now.section); text += part; }
   text += "\",\"tu\":\"";

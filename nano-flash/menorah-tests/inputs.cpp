@@ -3,7 +3,7 @@
 #include <cassert>
 Strip strip;Srv server;Wf WiFi;
 static JsonObject cfg;static uint32_t NOW=1798660000;
-static void pass(double seconds,uint32_t step=1000){for(uint32_t left=seconds*1000;left;){const uint32_t d=min(left,step);MS+=d;left-=d;menorah.loop();}}
+static void pass(double seconds,uint32_t step=1000){for(uint32_t left=seconds*1000;left;){const uint32_t d=min(left,step);MS+=d;left-=d;WLED_POWER();menorah.loop();}}
 static void post(std::map<std::string,std::string>m){AsyncWebServerRequest q;q.a=m;server.m.at("POST /menorah")(&q);menorah.loop();}
 static std::string get(){AsyncWebServerRequest q;server.m.at("/menorah")(&q);return q.r.body;}
 // the plug goes out and in again after some time. Saved settings stay, everything else is new
@@ -35,9 +35,38 @@ int main(){
  post({{"dl","2"}});for(int want:{3,3,4,5}){light(20,30);assert(shared.night==want);light(800,30);}assert(!shared.delay);
  post({{"md","0"}});light(20,30);assert(shared.night==5&&shared.dark);light(800,30);shared.night=8;post({{"md","1"}});light(20,30);light(800,30);light(20,30);assert(shared.night==8&&shared.nightMode==AT_SUNSET);light(800,30);puts("sunset sensor ok");
  // ---- saving power
- bri=255;post({{"ec","1"}});light(20,30);assert(bri==255);light(20,4.4*60);assert(bri==255);light(20,30);assert(bri==0);light(20,60);light(800,120);assert(bri==0);light(20,15);assert(bri==255); // on at sunset, off after 5 hours, dark all day
- post({{"ec","0"}});light(20,8*60);assert(bri==255);post({{"ec","1"}});light(20,60);assert(bri==255);light(800,30);
- post({{"ec","0"}});post({{"ec","2"}});assert(!shared.saving);puts("eco ok"); // 2 was dimmer at night
+ {auto row=[&](bool on,int level,bool bulbs){return (bri>0)==on&&(!on||(shared.level==level&&shared.bulbs==bulbs));};auto has=[&](const char*t){return get().find(t)!=std::string::npos;};
+  bri=255;shared.level=4;post({{"ec","1"}});assert(bri==255);pass(2);assert(bri==0&&rowNow==ROW_DAY&&has("\"sn\":-1"));light(20,15);assert(row(true,5,true)&&rowNow==ROW_NIGHT);light(20,4.7*60);assert(rowNow==ROW_NIGHT);light(20,20);assert(rowNow==ROW_LATE&&bri);light(800,30);assert(bri==0);
+  post({{"ec","0"}});assert(bri==255&&shared.level==4&&shared.bulbs); // off: back to how it was
+  // its own rows
+  post({{"ps","0,2;1.1.0;1.3.1;1.2.0;600.1.5.1"},{"ec","1"}});pass(1);assert(row(true,1,false)&&has("\"ps\":\"0,2;1.1.0;1.3.1;1.2.0;600.1.5.1\"")&&has("\"ec\":1"));light(20,15);assert(row(true,3,true));light(20,100);assert(row(true,3,true));light(20,30);assert(row(true,2,false));
+  // someone changes something: that stays until the next row. Changing the row itself counts at once, changing another one doesn't touch it
+  post({{"bri","5"}});pass(60);assert(shared.level==5);leave(TURN_OFF);pass(60);assert(!bri);leave(TURN_ON);pass(5);assert(bri);post({{"ps","0,2;1.1.0;1.4.1;1.2.0;600.1.5.1"}});pass(5);assert(shared.level==5);post({{"ps","0,2;1.1.0;1.4.1;1.0.1;600.1.5.1"}});pass(5);assert(row(true,0,true));
+  post({{"ps","0,2;1.1.0;1.4.1;1.0.0;600.1.5.1"}});pass(5);assert(!shared.bulbs);leave(NEXT_NIGHT);pass(1);assert(shared.bulbs); // the moon shows the night
+  // wrong ones are refused
+  for(const char*bad:{"","0","2,5;1.1.1;1.1.1;1.1.1;0.1.1.1","0,0;1.1.1;1.1.1;1.1.1;0.1.1.1","0,5;1.6.1;1.1.1;1.1.1;0.1.1.1","0,5;1.1.1;1.1.1;1.1.1","0,5;1.1.1;1.1.1;1.1.1;1440.1.1.1","0,5;1.1.1;1.1.1;1.1.1;9.1.1.1;9.1.1.1","0,5;1.1.1;1.1.1;1.1.1;9.1.1.1x","0,5;1.1.1;1.1.1;1.1.1;0.1.1.1;1.1.1.1;2.1.1.1;3.1.1.1;4.1.1.1;5.1.1.1;6.1.1.1"}){const String was=scheduleText();post({{"ps",bad}});assert(scheduleText()==was);}
+  for(const char*bad:{"","1,0,0,1","1,3,100,1","1,0,100,3","1,0,20001,1","1,0,100,1x"}){post({{"bt",bad}});assert(batteryText()=="0,0,0,1");}post({{"bt","1,2,1005,0"}});assert(batteryText()=="1,2,1005,0"&&has("\"bt\":\"1,2,1005,0\""));
+  light(800,30);assert(row(true,1,false));post({{"ec","0"}});
+  // eco from the button: the same power save, by day and night, off by day. The rest of the rows stay
+  post({{"ps","1,2;1.1.0;1.4.1;1.2.0;600.1.5.1"}});leave(SAVING_ECO);pass(2);assert(shared.saving==ECO&&!shared.schedule.timed&&!bri&&scheduleText()=="0,2;0.1.0;1.4.1;1.2.0;600.1.5.1");leave(SAVING_OFF);pass(1);assert(bri&&!shared.saving);
+  // no sensor: it does nothing, and says so
+  Wire.uvOn=false;pass(30);assert(uvNow<0);post({{"ec","1"}});pass(60);assert(bri&&has("\"sn\":-2"));post({{"ec","0"}});Wire.uvOn=true;pass(120);light(800,30);
+  // a power loss late at night: it knows since when it is dark
+  post({{"tm",std::to_string(NOW)},{"tz","-300"}});clockTime=0;{AsyncWebServerRequest q;q.a={{"tm","1800000000"},{"tz","-300"}};server.m.at("POST /menorah")(&q);pass(3);}assert(clockNow());
+  post({{"ps","0,5;0.5.1;1.5.1;1.2.0;600.1.5.1"},{"ec","1"}});light(20,60);assert(rowNow==ROW_NIGHT);const uint32_t fell=shared.nightfallAt,at=clockNow();assert(fell&&at-fell<3600);
+  auto again=[&](double hours){Wire.uvOn=false;pass(30);powerLoss(0);Wire.uvOn=true;findChips();evening=Evening();rowNow=-1;sinceNow=-2;AsyncWebServerRequest q;q.a={{"tm",std::to_string(at+(uint32_t)(hours*3600))},{"tz","-300"}};server.m.at("POST /menorah")(&q);bri=255;pass(3);};
+  again(2);assert(shared.saving==ECO&&shared.nightfallAt==fell);light(20,15);assert(rowNow==ROW_NIGHT);again(6);light(20,15);assert(rowNow==ROW_LATE&&shared.level==2&&!shared.bulbs);again(40);light(20,15);assert(rowNow==ROW_NIGHT);light(800,30);post({{"ec","0"}});
+  // every 24 hours: each round begins at nightfall, the night is 15 hours. With a delay it is still day until then
+  post({{"md","2"},{"ps","0,5;0.5.1;1.5.1;1.3.1;600.1.5.1"},{"ec","1"}});pass(5);assert(rowNow==ROW_NIGHT);pass(4.9*HOUR,60000);assert(rowNow==ROW_NIGHT);pass(.2*HOUR,60000);assert(rowNow==ROW_LATE&&shared.level==3);pass(9.8*HOUR,60000);assert(bri);pass(.2*HOUR,60000);assert(!bri&&rowNow==ROW_DAY);pass(8.8*HOUR,60000);assert(!bri);pass(.2*HOUR,60000);assert(bri&&rowNow==ROW_NIGHT);
+  post({{"dl","3"},{"md","1"}});post({{"md","2"},{"dl","3"}});pass(5);assert(!bri);pass(2.9*HOUR,60000);assert(!bri);pass(.2*HOUR,60000);assert(bri);
+  // by date: nightfall is when the candles are lit. December 24, 2027 is a Friday
+  auto clock=[&](uint32_t t){AsyncWebServerRequest q;q.a={{"tm",std::to_string(t)},{"tz","-300"}};server.m.at("POST /menorah")(&q);pass(3);};
+  post({{"md","3"},{"tl","1050,960,1095"}});clock(1829682000-120);assert(rowNow==ROW_DAY&&!bri);clock(1829682000+60);assert(rowNow==ROW_NIGHT&&bri);clock(1829682000+6*3600);assert(rowNow==ROW_LATE);clock(1829682000+16*3600);assert(rowNow==ROW_DAY);
+  // clock times, over midnight
+  post({{"ps","1,5;0.5.1;1.5.1;1.3.1;360.0.5.1;1020.1.5.1;1320.1.2.0"}});clock(1829682000);assert(!bri&&has("\"lm\":960"));clock(1829682000+3600);assert(bri&&row(true,5,true));clock(1829682000+6*3600);assert(row(true,2,false));clock(1829682000+10*3600);assert(row(true,2,false));clock(1829682000+14*3600+60);assert(!bri);
+  post({{"ec","0"}});assert(bri&&shared.level==4&&shared.bulbs);
+  post({{"ec","1"}});pass(1);assert(!bri);post({{"reset","1"}});if(doInitBusses)doInitBusses=false;pass(1);assert(bri&&!shared.saving&&scheduleText()=="0,5;0.5.1;1.5.1;1.5.1;360.0.5.1;1020.1.5.1;1320.1.2.1"&&!shared.battery.used);
+  clockTime=0;shared.level=5;post({{"md","1"},{"sl","100"}});light(800,30);puts("power save ok");}
  // ---- while a tool is on, nothing gets lost
  {post({{"md","2"},{"ec","0"}});shared.night=3;pass(23.99*HOUR,60000);AsyncWebServerRequest q;for(int i=0;i<100;i++){q.a={{"s","0"},{"n","1"}};server.m.at("POST /tool")(&q);pass(1);}assert(toolOn()&&shared.night==4);pass(12);assert(!toolOn()&&shared.night==4);}
  post({{"md","2"},{"dl","5"},{"ec","1"}});powerLoss(0);assert(shared.nightMode==EVERY_24H&&shared.delay==5&&shared.saving==ECO&&shared.sunLevel==100);
@@ -79,6 +108,7 @@ int main(){
  // the delay, right after that
  shared.night=5;assert(bulbs()=="0");for(int n=1;n<=8;n++){hold({BOX_GREEN},.2);assert(shared.delay==n&&bulbs()==std::string("012345678").substr(0,n+1));}hold({BOX_GREEN},.2);assert(!shared.delay&&!shared.saving);hold({BOX_GREEN},.2);hold({BOX_GREEN},.2);assert(shared.delay==2);
  pass(9,100);assert(shared.askDelay.running());pass(2,100);assert(!shared.askDelay.running()&&bulbs()=="012345");hold({BOX_GREEN},.2);assert(shared.delay==2&&shared.saving==ECO&&lamp(1,1)==SOLID);
+ {shared.anomalyKind=OVERCURRENT;const auto p=lamp(0,2),q=lamp(1,2);assert(p.first==0&&p.second==255&&q.first==0&&q.second==255);shared.anomalyKind=BRANCH_GONE;assert(lamp(1,1)==SOLID);shared.anomalyKind=ALL_NORMAL;}
  hold({BOX_GREEN},3.5);assert(shared.saving==ECO&&lamp(1,1)==SOLID);hold({BOX_GREEN},.2);assert(!shared.saving&&lamp(1,1)==OFF);hold({BOX_BLUE},.2);assert(!shared.delay&&shared.nightMode==BY_HAND);
  shared.level=5;std::string lv;for(int i=0;i<7;i++){hold({BOX_BRIGHTNESS},.1);lv+=std::to_string(shared.level);}assert(lv=="4321054");shared.night=7;hold({BOX_NIGHT},.1);assert(shared.night==8);hold({BOX_NIGHT},5);assert(shared.night==0);
  for(int i=0;i<4;i++){PINLOW[PB[BOX_NIGHT]]=i&1;pass(.01,10);}PINLOW[PB[BOX_NIGHT]]=0;pass(.2,10);assert(shared.night==0); // a bouncing contact
@@ -136,9 +166,9 @@ int main(){
   Wire.shunt=-1600&0xFFFF;pass(3);assert(meter.milliAmps==2000&&meter.most==3400);post({{"sr","50"}});pass(3);assert(meter.milliAmps==800);post({{"sr","0"}});assert(shared.shunt==50);menorah.addToConfig(cfg);powerLoss(0);assert(shared.shunt==50);post({{"sr","20"}});
   Wire.meterOn=false;Wire.uvOn=false;pass(20);assert(!uvFound&&!meter.at&&has("\"uv\":-1,\"lx\":-1,\"mv\":-1")&&clockChip);Wire.meterOn=Wire.uvOn=true;pass(70);assert(uvFound&&meter.at&&uvNow==700123); // the plug fell out and is back
   shared.night=was;puts("UV sensor and power meter ok");}
- // ---- the MOSFET pin goes to WLED's relay
- {assert(rlyPin==1&&rlyMde&&!rlyOpenDrain&&PINUSED[1]);offMode=false;shared.pins[PIN_POWER]=44;pass(1);assert(rlyPin==44&&!PINUSED[1]&&PINUSED[44]&&PINOUT[44]==HIGH);offMode=true;shared.pins[PIN_POWER]=1;pass(1);assert(rlyPin==1&&PINOUT[1]==LOW);
-  shared.pins[PIN_POWER]=-1;pass(1);assert(rlyPin==-1&&!PINUSED[1]);shared.pins[PIN_POWER]=1;pass(1);assert(rlyPin==1);puts("power switch pin ok");}
+ // ---- the MOSFET pin is ours, WLED never has it once the loop runs
+ {bri=255;pass(2,20);assert(rlyPin==-1&&powerPin==1&&PINUSED[1]&&PINOUT[1]==HIGH&&stripsOn());shared.pins[PIN_POWER]=44;pass(1,20);assert(powerPin==44&&!PINUSED[1]&&PINUSED[44]&&PINOUT[44]==HIGH);bri=0;pass(1,20);assert(PINOUT[44]==LOW&&strip.quiet&&!stripsOn());shared.pins[PIN_POWER]=1;pass(1,20);assert(powerPin==1&&PINOUT[1]==LOW);
+  shared.pins[PIN_POWER]=-1;bri=255;pass(1,20);assert(powerPin==-1&&!PINUSED[1]&&stripsOn()&&!strip.quiet);shared.pins[PIN_POWER]=1;pass(1,20);assert(powerPin==1&&rlyPin==-1&&PINOUT[1]==HIGH);puts("power switch pin ok");}
  // ---- the clock chip, both kinds
  {assert(dayOf(1970,1,1)==0&&dayOf(2026,12,4)==20791&&FIRST_CANDLE[0]==20791);for(int32_t d=0;d<60000;d+=7){int y,m,n;dateOf(d,y,m,n);assert(dayOf(y,m,n)==d);}{int y,m,n;dateOf(dayOf(2028,2,29),y,m,n);assert(y==2028&&m==2&&n==29);}
   Wire=Chip();shared.pins[PIN_CLOCK]=-1;findChips();shared.pins[PIN_CLOCK]=11;shared.pins[PIN_CLOCK+1]=12;findChips();assert(clockChip==NO_CHIP&&get().find("\"ck\":0")!=std::string::npos&&!PINUSED[11]); // none connected: the pins are free again

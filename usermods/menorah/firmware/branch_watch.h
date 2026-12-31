@@ -11,6 +11,8 @@
  * 4. One is gone: its number. None is: -1, and it tries again after watchAgain ms, if it is still off by then. More than one is gone: -1 too, the log says which.
  * A branch that is gone is tested again every 2 seconds, nobody sees that. Once it answers, all is normal.
  * What the calibration found missing needs no test, that was one.
+ * More than it should, and it lasts: a branch is damaged, like water in it or a bad LED. All of them go dark in turn, for two frames. The one whose current doesn't go down by what it should
+ * (it doesn't listen, or it takes more than its picture) is the damaged one. If all of them do what they should, it is -1. It is normal again when the current is.
  * A bulb: when a little less is taken than a moment ago, just what one bulb takes, the bulb that fits best is tested once. If that isn't it, nothing is said, and it isn't tested again for this.
  * All bulbs take about the same, so it often picks the wrong one. The calibration at the start measures each of them, that finds a dead one for sure.
  * All thresholds are here. They are GUESSES, only tried on the made-up menorah in nano-flash/menorah-tests/current.cpp.
@@ -26,6 +28,7 @@ constexpr int BEFORE = 4, MOST_READINGS = 24, MOST_TESTS = 3;
 struct BranchWatch {
   uint16_t gone = 0;                      // one bit for each section
   uint16_t damaged = 0;                   // which of those have tripped their own fuse
+  uint16_t leaks = 0;                     // one that takes too much, and doesn't follow its picture
   uint16_t deadBulbs = 0;
   bool strange = false;                   // something is off that no test explained
   int8_t said = 0;                        // the last anomaly it left, and its kind
@@ -37,6 +40,7 @@ struct BranchWatch {
   uint32_t oddAt = 0, foundAt = 0;        // when it was last off, and since when. 0 = it isn't
   uint32_t lookedAt = 0, checkedAt = 0;   // the last time it looked for a suspect, and tested one that is gone
   bool wide = false;                      // the likely ones were not it: test all that could be
+  bool high = false;                      // these tests look for one that takes too much
   bool lookedWide = false;                // it tested all of them already for this, once is enough
   bool failed = false;                    // the tests found nothing. If it is still off a moment later, that is strange
   // for the bulbs: what is missing now, and what was missing before, as long as nothing changes. mA
@@ -45,8 +49,8 @@ struct BranchWatch {
   uint32_t scene = 0;                     // another effect or night starts all of that over
   // the test that runs
   int8_t suspects[SECTIONS + 1], count = 0, testing = -1; // testing = the place in suspects, -1 = no test
-  uint8_t tries = 0;
-  uint32_t testAt = 0;
+  uint8_t tries = 0, sure = 0;
+  uint32_t testAt = 0, testScene = 0;     // another effect in the middle of a test looks like a drop, so that one doesn't count
   float z[MOST_READINGS], x[MOST_READINGS]; // of the readings around the test: what is missing, and what the test took away
   int n = 0, after = 0;
 };
@@ -74,9 +78,8 @@ static void sayIt() { // the worst first
   int8_t place = 0;
   AnomalyKind kind = ALL_NORMAL;
   auto one = [&](uint16_t sections, AnomalyKind what) { kind = what; place = 0; for (int k = 0; k < SECTIONS; k++) if (sections >> k & 1) place = place ? -1 : placeOf(k); };
-  if (trip.state == SHORTED) { place = -1; kind = HARD_SHORT; }
-  else if (trip.state != POWER_OK) { place = -1; kind = OVERCURRENT; }
-  else if (w.damaged) one(w.damaged, BRANCH_DAMAGED);
+  if (trip.state != POWER_OK) { place = -1; kind = OVERCURRENT; } // a hard short has a flag too
+  else if (w.damaged | w.leaks) one(w.damaged | w.leaks, BRANCH_DAMAGED);
   else if (w.gone) one(w.gone, BRANCH_GONE);
   else if (w.strange) { place = -1; kind = SOMETHING_OFF; }
   else if (w.deadBulbs) one(w.deadBulbs, BULB_DEAD);
@@ -88,12 +91,14 @@ static void sayIt() { // the worst first
 }
 static void startOver(uint32_t at) { BranchWatch& w = watching; w.now = 0; w.oddAt = w.since = at; w.foundAt = 0; w.missing = 0; }
 
+static uint32_t sceneNow() { return strip.getMainSegment().mode * 1000 + shared.night * 100 + shared.level * 10 + shared.bulbs; }
 static void startTest(uint32_t at) {
   BranchWatch& w = watching;
+  w.testScene = sceneNow();
   w.testAt = at;
   w.n = w.after = 0;
 }
-static void endTests(uint32_t at) { BranchWatch& w = watching; w.testing = -1; w.count = 0; w.calmSince = w.dropSince = 0; startOver(at); }
+static void endTests(uint32_t at) { BranchWatch& w = watching; w.testing = -1; w.count = 0; w.high = false; w.calmSince = w.dropSince = 0; startOver(at); }
 
 // One reading during a test. The first BEFORE ones are from before it, then the branch blinks, then as many after it. 1 = it is gone, 0 = it is there, -1 = not known yet, -2 = can't tell
 static int answer(const CurrentReading& r) {
@@ -106,10 +111,17 @@ static int answer(const CurrentReading& r) {
   if (w.after < BEFORE) return w.n >= MOST_READINGS ? -2 : -1;
   float usual = 0, xx = 0, xz = 0;
   int calm = 0;
-  for (int i = 0; i < w.n; i++) if (fabsf(w.x[i]) <= 1) { usual += w.z[i]; calm++; }
-  usual /= max(1, calm);
+  float quiet[MOST_READINGS];
+  for (int i = 0; i < w.n; i++) if (fabsf(w.x[i]) <= 1) quiet[calm++] = w.z[i];
+  if (calm < BEFORE) return -2;
+  std::sort(quiet, quiet + calm);
+  usual = quiet[calm / 2]; // the middle one, so one jump of the picture doesn't count
   for (int i = 0; i < w.n; i++) { xx += w.x[i] * w.x[i]; xz += w.x[i] * (usual - w.z[i]); } // it is gone: the prediction followed the test, the current didn't
   const float share = xx > 0 ? xz / xx : 0.5f;
+  if (w.high) { // how much more or less it went down than it should, as a part of what is too much
+    const float change = sqrtf(xx / max(1, w.n - calm)), wrong = fabsf(share) * change, much = min(0.5f * -w.missing, 0.65f * change);
+    return wrong > much ? 1 : wrong < 0.55f * much ? 0 : -2;
+  }
   if (w.suspects[w.testing] >= BULB_OF) { // so little that the picture alone could look like it
     float noise = 0;
     for (int i = 0; i < w.n; i++) if (fabsf(w.x[i]) <= 1) noise += squared(w.z[i] - usual);
@@ -143,7 +155,7 @@ static void findSuspects(const CurrentReading& r) {
 
 static void nextTest(uint32_t at) { // or it was the last one
   BranchWatch& w = watching;
-  w.tries = 0;
+  w.tries = w.sure = 0;
   if (++w.testing < w.count) return startTest(at);
   endTests(at);
 }
@@ -157,6 +169,17 @@ static void useAnswer(int how, const CurrentReading& r) {
   const int k = w.suspects[w.testing];
   const bool check = isGone(k); // it was gone already: is it back?
   if (how == -2 && ++w.tries < MOST_TESTS) return startTest(r.at);
+  if (w.high) {
+    if (how == 1 && ++w.sure < 3) return startTest(r.at); // three times, a picture that jumps can look like it once
+    if (how == 1) w.leaks |= 1 << k;
+    else if (w.testing + 1 < w.count) return nextTest(r.at);
+    else w.strange = true;
+    sayIt();
+    const uint32_t since = w.foundAt;
+    endTests(r.at);
+    w.foundAt = since; // it is still too much, and that is known now
+    return;
+  }
   if (check) {
     if (how == 0) { w.gone &= ~(1 << k); w.damaged &= ~(1 << k); w.strange = w.wide = w.lookedWide = false; w.lookedAt = 0; sayIt(); }
     return endTests(r.at);
@@ -188,7 +211,7 @@ static int bulbThatFits(const CurrentReading& r, float drop) { // the best one, 
 
 static void watchBulbs(const CurrentReading& r, float off, float ms) { // one reading, while all is normal
   BranchWatch& w = watching;
-  const uint32_t scene = nowOn() * 1000 + shared.night * 100 + shared.level * 10 + shared.bulbs;
+  const uint32_t scene = sceneNow();
   if (scene != w.scene || !w.calmSince) { w.scene = scene; w.calmSince = w.at; w.dropSince = 0; w.lately = w.before = off; }
   const uint32_t calm = w.at - w.calmSince;
   w.lately += (off - w.lately) * ms / (300 + ms);
@@ -229,13 +252,13 @@ static void runBranchWatch() {
     sayIt();
   }
   CurrentReading r;
-  if (!nextReading(r)) return;
+  if (!nextReading(r) || r.alert) return;
   const bool pause = !w.at || r.at - w.at > 500;
   const float dt = pause ? 0 : r.at - w.at;
   w.at = max(1UL, (unsigned long)r.at);
   if (pause) { w.testing = -1; startOver(r.at); return; }
   if (w.testing >= 0) {
-    const int how = r.at - w.testAt > 2000 ? -2 : answer(r);
+    const int how = r.at - w.testAt > 2000 || sceneNow() != w.testScene ? -2 : answer(r);
     if (how != -1) useAnswer(how, r);
     return;
   }
@@ -256,7 +279,7 @@ static void runBranchWatch() {
     w.foundAt = 0;
     w.wide = w.lookedWide = w.failed = false;
     w.lookedAt = 0;
-    if (w.strange) { w.strange = false; sayIt(); }
+    if (w.strange || w.leaks) { w.strange = false; w.leaks = 0; sayIt(); }
   }
   if (w.foundAt) {
     const float seen = min((float)(w.at - w.foundAt), 3000.0f);
@@ -265,6 +288,17 @@ static void runBranchWatch() {
   }
 
   const bool lasts = odd && w.at - w.foundAt >= (uint32_t)watchSteady;
+  if (w.leaks) return; // until it is normal again. Next to that nothing else can be told
+  if (lasts && !w.gone && w.missing < -limit) { // with one gone, it is that one coming back
+    if (w.lookedAt && w.at - w.lookedAt < (uint32_t)watchAgain) return;
+    w.lookedAt = w.at;
+    w.count = 0;
+    for (int k = 0; k < SECTIONS; k++) if (canGo(k) && !isGone(k)) w.suspects[w.count++] = k;
+    w.high = w.count > 0;
+    w.testing = -1;
+    if (w.high) nextTest(r.at);
+    return;
+  }
   if (lasts && w.failed) { w.failed = false; w.strange = true; sayIt(); }
   if (lasts && (!w.lookedAt || w.at - w.lookedAt >= (uint32_t)watchAgain)) {
     w.lookedAt = w.at;

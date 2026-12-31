@@ -9,7 +9,8 @@
  *             Light: on = eco.
  * Brightness  100, 80 ... 0%, then 100% again.   Night  the next night.   These two have no light.
  * Blue and green together for 10 seconds: hard reset. All the lights flash 5 times. This one also works while the box is locked on the page.
- * Empty clock battery: blue and green flash for 3 minutes after the plug goes in.
+ * Something is really wrong (shared.severe(): a short, a damaged branch, the wrong voltage): blue and green flash as long as it lasts. What it is, is on the page.
+ * Empty clock battery: they flash the same way, for 3 minutes after the plug goes in.
  *
  * Each button connects its pin to ground when pressed. The pin of a light is high when the light is on. NOT TESTED with real buttons.
  */
@@ -84,12 +85,12 @@ static void runButtonLights() {
   static int shown[2] = {-1, -1};
   const uint32_t now = millis();
   const float wave = 0.5f - 0.5f * cosf(now % 3000 * (float)TWO_PI / 3000);
-  const bool batteryEmpty = clockChip == CHIP_LOST_TIME && now < 180000;
+  const bool alarm = shared.severe() || (clockChip == CHIP_LOST_TIME && now < 180000);
   const uint8_t mode[2] = {shared.nightMode, shared.saving}; // both: 0 = off, 1 = solid, 2 = breathing, 3 = blinks
   for (int i = 0; i < 2; i++) {
     const int8_t before = pin[i];
     if (!havePin(pin[i], shared.pins[PIN_BUTTON_LIGHTS + i], true)) continue;
-    const int light = batteryEmpty ? (now % 1000 < 500 ? 255 : 0) : mode[i] == 1 ? 255 : mode[i] == 2 ? (int)(5 + 250 * wave * wave) : mode[i] == 3 && now % 3000 < 600 && now % 300 < 150 ? 255 : 0;
+    const int light = alarm ? (now % 1000 < 500 ? 255 : 0) : mode[i] == 1 ? 255 : mode[i] == 2 ? (int)(5 + 250 * wave * wave) : mode[i] == 3 && now % 3000 < 600 && now % 300 < 150 ? 255 : 0;
     if (pin[i] == before && light == shown[i]) continue;
     analogWrite(pin[i], light);
     shown[i] = light;

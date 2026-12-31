@@ -47,7 +47,7 @@ static float takesNow(int k, float* bulbAlone = nullptr) {
   if (bulbAlone) *bulbAlone = itsBulb * dimmed;
   return mA * dimmed;
 }
-static bool canPredict() { return meter.at && !shared.powerCut && !shared.powerSettles && !shared.oneStrip && !shared.rebuild && currentsFit(); }
+static bool canPredict() { return meter.at && stripsOn() && !shared.powerSettles && !shared.oneStrip && !shared.rebuild && currentsFit(); }
 
 static float probeChange = 0; // branch_probe.h changed this frame by so many mA
 
@@ -58,16 +58,27 @@ static void predict(Predicted& p) {
   for (int k = 0; k < SECTIONS; k++) p.total += p.part[k] = takesNow(k, &p.bulb[k]);
 }
 
+static void leaveAlert() { // from the loop, while the power is cut or just back: no pictures go out then. Asking the chip for its flag would clear it, so this is what overcurrent.h knows
+  static uint32_t at = 0;
+  if (!meter.at || !(shared.powerCut || shared.powerSettles) || millis() - at < 100) return;
+  CurrentReading r;
+  r.at = at = millis();
+  r.live = meter.milliAmps;
+  r.milliVolts = meter.milliVolts;
+  r.alert = true;
+  leaveReading(lastReading = r);
+}
+
 static void monitorFrame() { // right before the frame goes out
   static MeterTotal before;
-  static float live = 0;
+  static float live = 0, volts = 0;
   if (!canPredict()) { framesSeen = 0; return; }
   if (framesSeen && millis() - framesBack[(framesSeen - 1) & 3].at > 200) framesSeen = 0; // there was a pause: the lights were off, or the calibration ran
   predict(framesBack[framesSeen & 3]);
   const MeterTotal now = meterTotal();
   if (!framesSeen) before = now;
   const float mA = milliAmpsBetween(before, now);
-  if (mA >= 0) { live = mA; before = now; }
+  if (mA >= 0) { live = mA; volts = milliVoltsBetween(before, now); before = now; }
   if (++framesSeen <= 4) return; // the first ones after a pause
   // the readings are from the time between the last two frames, but meterLag earlier. Every frame counts for as long as it was lit in that time
   CurrentReading r;
@@ -90,6 +101,7 @@ static void monitorFrame() { // right before the frame goes out
   r.frame = framesSeen;
   r.at = millis();
   r.live = live;
+  r.milliVolts = volts;
   lastReading = r;
   leaveReading(r);
 }

@@ -45,10 +45,13 @@ struct Paired {
   bool add(const uint8_t* end) { if (count >= MAX_PAIRED || has(end)) return false; memcpy(id[count++], end, 3); return true; }
 };
 
-constexpr int TUNES = 16;             // numbers for the current check on the Advanced page
+constexpr int TUNES = 22;             // numbers for the current check on the Advanced page
 struct Change {
   int8_t   on = -1, level = -1, night = -1, smooth = -1; // -1 = leave it as it is
   int8_t   nightMode = -1, delay = -1, saving = -1, lockRemotes = -1, lockBox = -1;
+  bool     hasSchedule = false, hasBattery = false;
+  Schedule schedule;
+  Battery  battery;
   int32_t  sunLevel = -1;
   int32_t  shunt = -1;
   bool     hasLightAt = false;
@@ -90,10 +93,30 @@ static bool nextChange(Change& c) {
   return true;
 }
 
+// ---- a new part of the day begins, from saving.h. Only the newest counts
+static SaveRow rowLeft;
+static volatile bool rowWaiting = false;
+static void leaveRow(const SaveRow& row) {
+  portENTER_CRITICAL(&requestLock);
+  rowLeft = row;
+  rowWaiting = true;
+  portEXIT_CRITICAL(&requestLock);
+}
+static bool nextRow(SaveRow& row) {
+  if (!rowWaiting) return false;
+  portENTER_CRITICAL(&requestLock);
+  row = rowLeft;
+  rowWaiting = false;
+  portEXIT_CRITICAL(&requestLock);
+  return true;
+}
+
 // ---- the current, from current_monitor.h, every frame. Not a row: a new one takes the place of the one before, so whoever is late only gets the newest
 struct CurrentReading {
   uint32_t frame = 0, at = 0;           // at = ms
   float live = 0, predicted = 0;        // mA, both for the same frame
+  float milliVolts = 0;
+  bool  alert = false;                  // the power meter cut the power, and it isn't over yet. Then predicted is 0, and the current and the voltage mean nothing
   float swing = 0;                      // mA between the frames around this one. A lot = the picture jumps, and a few ms make a big difference
   float probe = 0;                      // of predicted: how much a test changed it, mA. Less than 0 = it made a branch dark
   float part[SECTIONS] = {0};           // of predicted: what every section takes on top of idle
@@ -142,6 +165,24 @@ constexpr int8_t BULB_OF = 16;         // + the section: only its bulb
 static volatile int8_t probeAsked = -1; // the section, or BULB_OF + the section, -1 = none
 static void leaveProbe(int8_t section) { probeAsked = section; }
 static int8_t nextProbe() { const int8_t section = probeAsked; probeAsked = -1; return section; }
+
+// ---- the flags in shared.flags, from power_checks.h and overcurrent.h. Only leaves something when it changes
+static uint16_t flagsLeft = 0;
+static volatile bool flagsWaiting = false;
+static void leaveFlag(PowerFlag flag, bool on) {
+  portENTER_CRITICAL(&requestLock);
+  const uint16_t now = on ? flagsLeft | flag : flagsLeft & ~flag;
+  if (now != flagsLeft) { flagsLeft = now; flagsWaiting = true; }
+  portEXIT_CRITICAL(&requestLock);
+}
+static bool nextFlags(uint16_t& flags) {
+  if (!flagsWaiting) return false;
+  portENTER_CRITICAL(&requestLock);
+  flags = flagsLeft;
+  flagsWaiting = false;
+  portEXIT_CRITICAL(&requestLock);
+  return true;
+}
 
 // ---- what branch_watch.h and overcurrent.h make of it, only when that changes. apply.h puts it in shared.anomaly and counts it, for everyone
 static int8_t anomalyLeft = 0;

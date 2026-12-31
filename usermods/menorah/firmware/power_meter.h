@@ -13,11 +13,12 @@ constexpr uint32_t LOOK_AGAIN = 60000; // ms. For a chip that stopped answering
 static Tune readEvery = {5, 200, 10}; // ms
 struct PowerMeter {
   volatile uint8_t at = 0;                      // its address, 0 = none
+  volatile uint8_t found = 0;                   // counts how often it was found: it forgot its limit then
   volatile int32_t milliVolts = -1, milliAmps = 0, most = 0; // for people: the average of the last second, and the most since it was plugged in
 };
 static PowerMeter meter;
 
-struct MeterTotal { int64_t sum = 0; uint32_t n = 0; }; // all readings so far, in the chip's own steps
+struct MeterTotal { int64_t sum = 0, volts = 0; uint32_t n = 0; }; // all readings so far, in the chip's own steps
 static MeterTotal meterAll;                      // only inside meterLock
 static portMUX_TYPE meterLock = portMUX_INITIALIZER_UNLOCKED;
 
@@ -31,6 +32,8 @@ static float milliAmpsBetween(const MeterTotal& a, const MeterTotal& b) { // -1 
   if (a.n == b.n) return -1;
   return fabsf((float)((double)(b.sum - a.sum) / (uint32_t)(b.n - a.n))) * 25 / max(1, (int)shared.shunt); // steps of 2.5 uV. No minus: the wires may go in either way around
 }
+
+static float milliVoltsBetween(const MeterTotal& a, const MeterTotal& b) { return a.n == b.n ? -1 : (float)((double)(b.volts - a.volts) / (uint32_t)(b.n - a.n)) * 1.25f; }
 
 static bool meterGet(uint8_t reg, uint16_t& value) { // big end first
   uint8_t b[2];
@@ -49,7 +52,7 @@ static bool findMeter() {
     meter.at = address;
     if (chipSend(address, nullptr, 0) && meterGet(0xFE, maker) && maker == 0x5449) { // "TI"
       const uint8_t setup[] = {0, 0x43, 0x27}; // the average of 4, 1.1 ms each, current and volts, all the time
-      if (chipSend(address, setup, 3)) return true;
+      if (chipSend(address, setup, 3)) { meter.found = meter.found + 1; return true; }
     }
   }
   meter.at = 0;
@@ -63,13 +66,13 @@ static void readMeter() { // once. Returns how it went only through "meter"
   if (!chipsOpen) return;
   if (!meter.at) { if (millis() - lookedAt >= LOOK_AGAIN) { lookedAt = millis(); fails = 0; findMeter(); } return; }
   uint16_t shunt = 0, volts = 0;
-  bool ok = meterGet(1, shunt);
+  const bool ok = meterGet(1, shunt) && meterGet(2, volts);
   const bool second = millis() - secondAt >= 1000 || meter.milliVolts < 0;
-  if (ok && second) ok = meterGet(2, volts);
   if (!ok) { if (++fails >= MOST_FAILS) { fails = 0; lookedAt = millis(); meter.at = 0; meter.milliVolts = -1; } return; }
   fails = 0;
   portENTER_CRITICAL(&meterLock);
   meterAll.sum += (int16_t)shunt;
+  meterAll.volts += volts;
   meterAll.n++;
   const MeterTotal now = meterAll;
   portEXIT_CRITICAL(&meterLock);

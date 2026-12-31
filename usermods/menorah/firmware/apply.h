@@ -130,6 +130,16 @@ static void useNightMode(uint8_t mode) {
 // A sunset went by, or 24 hours. After night 8 everything stays on, until someone sets another night
 static void nightPassed() { if (shared.night < 8) shared.night++; }
 
+// Power save on or off. Off brings back what was before it
+static void useSaving(bool on) {
+  if (on == (shared.saving == ECO)) return;
+  shared.saving = on ? ECO : NO_SAVING;
+  if (on) { shared.levelBefore = shared.level; rowNow = -1; return; }
+  shared.level = shared.levelBefore;
+  shared.bulbs = true;
+  if (rowNow >= 0 && !rowAsked.on) wantLights(true);
+}
+
 static void startMine() {
   shared.mineCount = 0;
   for (uint8_t number : START_MINE) if (isEffect(number)) shared.mine[shared.mineCount++] = number;
@@ -168,6 +178,10 @@ static void resetAll() {
   shared.delay = 0;
   memcpy(shared.lightAt, LIGHT_AT, sizeof(shared.lightAt));
   shared.saving = NO_SAVING;
+  shared.schedule = Schedule();
+  shared.battery = Battery();
+  shared.levelBefore = 5;
+  shared.bulbs = true;
   useTunes(nullptr);
   shared.lockRemotes = shared.lockBox = false;
   startMine();
@@ -182,7 +196,17 @@ static void resetAll() {
   wantLights(true);
 }
 
+// Another part of the day begins, see saving.h
+static void applyRow(const SaveRow& row) {
+  if (row.on) { shared.level = row.level; shared.bulbs = row.bulbs; }
+  wantLights(row.on);
+  changed();
+}
+
 // Something is different about the current, or normal again. Not saved, a start begins with 0
+// More about the power, see PowerFlag. Not saved either
+static void applyFlags(uint16_t flags) { shared.flags = flags; }
+
 static void applyAnomaly(int8_t anomaly, AnomalyKind kind) {
   shared.anomaly = anomaly;
   shared.anomalyKind = kind;
@@ -197,7 +221,7 @@ static void carryOut(int step) {
     case TURN_OFF:    wantLights(false); break;
     case BRIGHTER:    if (shared.level < 5) shared.level++; break;
     case DIMMER:      if (shared.level > 0) shared.level--; break;
-    case NEXT_NIGHT:  shared.night = (shared.night + 1) % 9; shared.showNight.start(2000); break;
+    case NEXT_NIGHT:  shared.night = (shared.night + 1) % 9; shared.bulbs = true; shared.showNight.start(2000); break;
     case EFFECT_BACK: stepEffect(-1); break;
     case EFFECT_NEXT: stepEffect(1); break;
     case FASTER:      stepTune(0, 1); break;
@@ -210,8 +234,8 @@ static void carryOut(int step) {
     case NIGHT_AT_SUNSET: useNightMode(AT_SUNSET); shared.askDelay.start(10000); break;
     case NIGHT_EVERY_24H: useNightMode(EVERY_24H); shared.askDelay.start(10000); break;
     case NEXT_DELAY:      shared.delay = (shared.delay + 1) % 9; shared.askDelay.start(10000); break;
-    case SAVING_OFF:      shared.saving = NO_SAVING; break;
-    case SAVING_ECO:      shared.saving = ECO; break;
+    case SAVING_OFF:      useSaving(false); break;
+    case SAVING_ECO:      shared.schedule.timed = false; shared.schedule.part[ROW_DAY].on = false; useSaving(true); break; // eco = by day and night, off by day
     case HARD_RESET: { Change c; c.reset = true; apply(c); shared.flash.start(5000); return; } // the same as on the Advanced page
     case MEASURE:         startCalibration(); return;
     case RESTART:         doReboot = true; return;
@@ -224,6 +248,7 @@ static void carryOut(int step) {
       break;
     case SUNSET:
       shared.dark = true;
+      shared.nightfallAt = clockNow();
       if (shared.nightMode != AT_SUNSET) return;
       if (shared.delay) shared.delay--; else nightPassed();
       break;
@@ -271,11 +296,13 @@ static void apply(const Change& c) {
   if (c.hasPaired) setPaired(c.paired);
   if (c.pairing >= 0) setPairing(c.pairing);
   if (c.level >= 0) shared.level = c.level;
-  if (c.night >= 0) { shared.night = c.night; shared.showNight.start(2000); }
+  if (c.night >= 0) { shared.night = c.night; shared.bulbs = true; shared.showNight.start(2000); }
   if (c.nightMode >= 0) useNightMode(c.nightMode);
   if (c.hasLightAt) memcpy(shared.lightAt, c.lightAt, sizeof(shared.lightAt));
   if (c.delay >= 0 && (shared.nightMode == AT_SUNSET || shared.nightMode == EVERY_24H)) shared.delay = c.delay;
-  if (c.saving >= 0) shared.saving = c.saving;
+  if (c.hasSchedule) shared.schedule = c.schedule;
+  if (c.hasBattery) shared.battery = c.battery;
+  if (c.saving >= 0) useSaving(c.saving > 0);
   if (c.lockRemotes >= 0) shared.lockRemotes = c.lockRemotes;
   if (c.lockBox >= 0) shared.lockBox = c.lockBox;
   if (c.sunLevel >= 0) shared.sunLevel = c.sunLevel;

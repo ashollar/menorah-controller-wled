@@ -7,6 +7,7 @@
  * They are looked for when the menorah starts, and when the pins change. If none answers, the two pins are free again.
  */
 static bool chipsOpen = false;
+static volatile bool lookAgain = false; // power_checks.h: a chip that was there doesn't answer. Start the wires over and look for all of them
 static bool findClock(), findUv(), findMeter();
 
 // The power meter is read by a task of its own, so only one at a time may use the wires. Nobody holds them for longer than one question, about half a millisecond
@@ -38,7 +39,8 @@ static void findChips() {
   static int8_t sda = -1, scl = -1; // ours now
   static int8_t triedSda = -1, triedScl = -1;
   const int8_t a = shared.pins[PIN_CLOCK], b = shared.pins[PIN_CLOCK + 1];
-  if (a == triedSda && b == triedScl) return;
+  if (a == triedSda && b == triedScl && !lookAgain) return;
+  lookAgain = false;
   triedSda = a; triedScl = b;
 #ifdef ESP_PLATFORM
   if (!chipMutex) chipMutex = xSemaphoreCreateRecursiveMutex();
