@@ -1712,8 +1712,8 @@ const autoUi=()=>{if(!DEV)return;const v=rel?.version,test=ver==='test',go=!!v&&
   $('uh').hidden=!far;$('uh').textContent=far?_`The menorah is on ${home.n}. To update automatically, put this phone on ${home.n} too and open ${home.a}`:''};
 const autoLook=async()=>{if(!DEV||upLook||upping)return;upLook=true;lookAt=Date.now();autoUi();const a=new AbortController(),t=setTimeout(()=>a.abort(),6000);
   try{const q=await fetch(SOURCE+'menorah-update.json',{cache:'no-cache',signal:a.signal});if(q.status===404)rel={};else{if(!q.ok)throw 0;const j=await q.json();rel=/^\d+\.\d+\.\d+$/.test(j.version)&&j.bytes>0?j:{}}}catch(e){rel=null}clearTimeout(t);upLook=false;autoUi()};
-/* when the page opens, and every 6 hours if it stays open. From poll() in connection.js */
-const autoSoon=()=>{upLast();if(ver&&Date.now()-lookAt>216e5)autoLook()};
+/* when the page opens, and every 15 minutes while someone looks at it, so also when they come back to it later. From poll() in connection.js */
+const autoSoon=()=>{upLast();if(ver&&Date.now()-lookAt>9e5)autoLook()};
 $('ua').onclick=async()=>{if(!DEV||upping||!rel?.version)return;const{version,bytes}=rel;upAuto=true;upCut=false;upBusy(true);upMark(ver);upAt=0;upStep(0);upSay(tr("Don't unplug the menorah."));let b=null;
   const a=new AbortController();let t;const alive=()=>{clearTimeout(t);t=setTimeout(()=>a.abort(),20000)};alive();
   try{const q=await fetch(SOURCE+'menorah-update.bin?v='+version,{signal:a.signal});if(!q.ok)throw 0;const r=q.body.getReader(),L=[];let n=0;for(;;){const{done,value}=await r.read();if(done)break;alive();L.push(value);n+=value.length;upStep(0,Math.min(1,n/bytes))}if(n===bytes)b=new File(L,'menorah-update.bin')}catch(e){}
