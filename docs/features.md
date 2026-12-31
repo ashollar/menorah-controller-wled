@@ -225,6 +225,16 @@ The menorah runs it by itself, so it goes on when the phone is gone, and starts 
 
 **In the code:** `firmware/demo.h` keeps the time and has the themes, `apply.h` does the rest. `page/js/demo.js` plays it in the preview. Its number is 136, but it is not an effect of its own. "demo" in `effects.json` says which themes suit an effect, and the `match` test checks that page and firmware agree.
 
+### Favorites
+
+**Decided** · In firmware on next · Waits on: Next release
+
+A tile next to DEMO with a big star (Aharon, Dec 31). Plays all of My effects over and over, in their own order. In the owner's colors, and another theme doesn't stop it. Each one for at least 30 seconds, and always to the end of a round. Those last two are Claude's choice. The menorah runs it by itself, also after a power loss. Stop brings back the effect from before. S3 and S4 stop it and go on from the effect that shows. It has no star of its own.
+
+**Right when:** Runs through all the favorites without a phone, and changes when the list changes.
+
+**In the code:** The demo's own code with `shared.favorites` on, in `firmware/demo.h` and `apply.h`, number 139. POST /menorah `dm=1&df=1`. In the preview `page/js/demo.js`.
+
 ### Background color on dark effects
 
 **Decided** · In firmware · Waits on: Strip samples

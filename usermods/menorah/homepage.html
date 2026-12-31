@@ -61,6 +61,7 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--sun)}
 .txt{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px}
 /* DEMO has its name where the others have a picture */
 .dm{display:grid;place-items:center;height:132px;margin-bottom:8px;background:#03050b;color:var(--sun);font-size:38px;font-weight:900;letter-spacing:.02em;text-transform:uppercase;line-height:1}
+.fv{align-content:center;gap:4px;font-size:20px}.fv svg{width:86px;height:86px}.fv path{fill:var(--sun);stroke:var(--sun)}
 /* Colors and themes */
 .lv{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
 .lc{padding:7px 7px 9px;background:var(--mid);border-radius:14px;font-weight:650;text-align:center;line-height:1.2}.lc i{display:block;height:56px;border-radius:9px;background:var(--c);border:1px solid var(--line);margin-bottom:7px}
@@ -289,6 +290,11 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Made by Beams of Light from WLED 16.1.0, by Christian Schwinne and the WLED contributors, and changed since December 2026. It is open source, under the license EUPL 1.2, and comes with no warranty of its own.","נוצר על ידי Beams of Light על בסיס WLED 16.1.0, מאת Christian Schwinne ותורמי WLED, ושונה מאז דצמבר 2026. קוד פתוח, ברישיון EUPL 1.2, ללא אחריות משלו.","由 Beams of Light 基于 WLED 16.1.0（作者 Christian Schwinne 及 WLED 贡献者）制作，自 2026 年 12 月起修改。开源，采用 EUPL 1.2 许可证，软件本身不提供保证。"],
 ["Source code: github.com/ashollar/menorah-controller-wled","קוד המקור: github.com/ashollar/menorah-controller-wled","源代码：github.com/ashollar/menorah-controller-wled"],
 ["Read the license","קריאת הרישיון","阅读许可证"],
+["Favorites","מועדפים","收藏"],
+["Your starred effects, one after another","האפקטים שסימנתם בכוכב, בזה אחר זה","逐个播放您加星的效果"],
+["Put a star on some effects first","קודם סמנו כמה אפקטים בכוכב","请先给一些效果加星"],
+["Favorites {0} of {1}","מועדפים {0} מתוך {1}","收藏 {0}/{1}"],
+["Stop favorites","עצירת המועדפים","停止播放收藏"],
 ["Every effect, one after another","כל האפקטים, בזה אחר זה","逐个播放所有效果"],
 ["White, from candlelight to daylight","לבן, מאור נר עד אור יום","白色，从烛光到日光"],
 ["Factory settings","הגדרות יצרן","出厂设置"],
@@ -1322,8 +1328,9 @@ return{round,even,S,FX,ORDER,bulb,LOOK,get ARMS(){return ARMS},get LED(){return 
 /* The menorah sizes and their 10 sections. S = everything the owner set, by = effects by id */
 const{FX,ORDER}=E,S={},by=Object.fromEntries(FX.map(f=>[f.id,f]));
 for(const f of FX)Object.defineProperty(f,'name',{get:()=>f[lang]||f.en});
-/* the demo, see js/demo.js. It isn't in FX, because it plays all of those */
+/* the demo, see js/demo.js. It isn't in FX, because it plays all of those. favs is the same for My effects only */
 by.demo={id:'demo',no:136,get name(){return tr('Demo')},get about(){return'Plays every effect, one after another'},color:'',speed:false,intensity:false,start:[50,50],top:4};
+by.favs={...by.demo,id:'favs',no:139};Object.defineProperties(by.favs,{name:{get:()=>tr('Favorites')},about:{get:()=>'Plays your favorites, one after another'}});
 /* one preset per menorah: its measures are in js/shape.js. The built-in LED count of every section comes from them, never counting pixel 0, the bulb. S.shape = other measures, set on the Advanced page, null = the preset */
 const MODELS={10:{get n(){return tr('10 ft')}},6:{get n(){return tr('6 ft')}}},{SPEC,SHAPE}=E;
 const shapeList=g=>SHAPE.map(k=>g[k]),shapeNow=()=>S.shape||shapeList(SPEC[S.ft]),shapeOf=L=>Object.fromEntries(SHAPE.map((k,i)=>[k,L[i]]));
@@ -1365,8 +1372,8 @@ const cols=()=>S.live;
 const RAINBOW=CS.find(c=>c.id==='Full color'),STEADY=['solid','stack','glitter','marbles'];
 const pair=(t,id)=>S.sm&&S.live.length>2&&!STEADY.includes(id)?[E.even(S.live,t*.04),E.even(S.live,t*.04+.5)]:S.live;
 const bar=(c,s)=>s?`linear-gradient(${lang==='he'?-90:90}deg,${c.map(css).join()})`:`linear-gradient(${lang==='he'?-90:90}deg,${c.map((v,j)=>`${css(v)} ${j/c.length*100}% ${(j+1)/c.length*100}%`).join()})`;
-/* live colors and schemes. Choosing a color during the demo ends it and stays on that effect */
-const keepFx=()=>demoStop('');
+/* live colors and schemes. Choosing a color during the demo ends it and stays on that effect. Favorites goes on, in the new colors */
+const keepFx=()=>{if(!demo?.fav)demoStop('')};
 const schemesAll=()=>[...S.own,...CS],nameC=()=>schemesAll().find(c=>c.id===S.sel)?.n||tr(S.live.length===2?'Two colors':'Custom colors');
 /* the colors were changed by hand. Two of them are the theme Two colors from now on */
 const byHand=()=>{if(S.live.length===2){S.two=S.live.map(c=>[...c]);S.sm=0;S.sel=TWO.id}else S.sel=''};
@@ -1416,7 +1423,9 @@ const mo=new IntersectionObserver(L=>{for(const e of L)if(e.isIntersecting){mo.u
 /* The effects: one sideways row with two filters. My effects, the ones the remote steps through, is one of them, and the star on a card puts it in or takes it out */
 /* cards are only rebuilt when a list changes, so scrolling and pictures stay steady */
 const starIcon='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1L3.2 9.6l6.1-.8z" stroke-width="1.8" stroke-linejoin="round"/></svg>';
-const card=(f,sub,end)=>`<div class="fx" data-id="${f.id}"><button class="run" data-run="${f.id}" title="${lang==='en'?esc(f.about):''}"${f.id==='demo'?` aria-label="${f.name}, ${sub}"`:''}>${f.id==='demo'?`<b class="dm" aria-hidden="true">${f.name}</b>`:`<canvas width="124" height="116" data-m="${f.id}" aria-hidden="true"></canvas>`}<span>${f.id==='demo'?'':f.name}<small>${sub}</small></span></button><button class="star" data-star="${f.id}">${starIcon}</button>${end}</div>`;
+/* DEMO and FAVORITES have big letters where the others have a picture */
+const SHOW={demo:()=>`<b class="dm" aria-hidden="true">${by.demo.name}</b>`,favs:()=>`<b class="dm fv" aria-hidden="true">${starIcon}${by.favs.name}</b>`};
+const card=(f,sub,end)=>`<div class="fx" data-id="${f.id}"><button class="run" data-run="${f.id}" title="${lang==='en'?esc(f.about):''}"${SHOW[f.id]?` aria-label="${f.name}, ${sub}"`:''}>${SHOW[f.id]?SHOW[f.id]():`<canvas width="124" height="116" data-m="${f.id}" aria-hidden="true"></canvas>`}<span>${SHOW[f.id]?'':f.name}<small>${sub}</small></span></button>${f.id==='favs'?'':`<button class="star" data-star="${f.id}">${starIcon}</button>`}${end}</div>`;
 /* two filters. Style = what it looks like, from effects.json, whose order is also the order here. Color = where its colors come from. */
 const STYLE={chanukah:'Chanukah',nature:'Nature and fire',calm:'Calm',playful:'Playful',patterns:'Patterns'},
 COL={two:'Two colors',full:'Full theme',fixed:'Fixed colors'},HELP={all:'',two:'These use colors A and B.',full:'These use every color in the active theme.',fixed:'These always keep the same colors. Themes don\'t change them.'};
@@ -1425,17 +1434,17 @@ let kind='all',col='all',sig='',look='';
 const found=()=>kind==='mine'?S.mine.filter(i=>col==='all'||by[i].color===col).map(i=>by[i]):FX.filter(fits);
 function rowAll(stay){
   const mine=kind==='mine',L=found(),x=stay?$('all').scrollLeft:0,move=(f,k=S.mine.indexOf(f.id))=>`<div class="ed"><button data-mv="${k},-1" aria-label="${_`Move ${f.name} left`}" ${k?'':'disabled'}>←</button><button data-mv="${k},1" aria-label="${_`Move ${f.name} right`}" ${k<S.mine.length-1?'':'disabled'}>→</button></div>`;
-  const list=kind==='all'&&col==='all'&&!rev?[by.demo,...L]:L;
-  $('all').innerHTML=list.map(f=>card(f,mine?_`${S.mine.indexOf(f.id)+1} on the remote`:f.id==='demo'?tr('Every effect, one after another'):`#${f.no} · ${tr(COL[f.color]).toLowerCase()}`,rev||cut.has(f.id)?`<button class="tg" data-tg="${f.id}"></button>`:mine&&editing?move(f):'')).join('')||`<p class="soft">${tr('No effects left here. Set Show to All effects and Colors to Any.')}</p>`;$('all').scrollLeft=x;minis($('all'));marks();
+  const list=kind==='all'&&col==='all'&&!rev?[by.demo,by.favs,...L]:L;
+  $('all').innerHTML=list.map(f=>card(f,mine?_`${S.mine.indexOf(f.id)+1} on the remote`:f.id==='demo'?tr('Every effect, one after another'):f.id==='favs'?tr('Your starred effects, one after another'):`#${f.no} · ${tr(COL[f.color]).toLowerCase()}`,rev||cut.has(f.id)?`<button class="tg" data-tg="${f.id}"></button>`:mine&&editing?move(f):'')).join('')||`<p class="soft">${tr('No effects left here. Set Show to All effects and Colors to Any.')}</p>`;$('all').scrollLeft=x;minis($('all'));marks();
 }
 function marks(){
-  for(const c of document.querySelectorAll('.fx'))c.classList.toggle('on',c.dataset.id===(demo?'demo':S.fx));
+  for(const c of document.querySelectorAll('.fx'))c.classList.toggle('on',c.dataset.id===(demo?demo.fav?'favs':'demo':S.fx));
   for(const b of $('all').querySelectorAll('.star')){const f=by[b.dataset.star],has=S.mine.includes(f.id);b.setAttribute('aria-pressed',has);b.hidden=rev;b.setAttribute('aria-label',has?_`${f.name} is in My effects. Remove it`:_`Add ${f.name} to My effects`)}
   for(const b of $('all').querySelectorAll('.tg')){const f=by[b.dataset.tg];b.textContent=cut.has(f.id)?tr('Bring back'):tr('Delete');b.setAttribute('aria-label',`${b.textContent} ${f.name}`)}
 }
 const reveal=()=>{const r=$('all'),c=r.querySelector('.on');if(c)r.scrollTo({left:c.offsetLeft-r.clientWidth/2+c.clientWidth/2,behavior:still?'auto':'smooth'})};
 const change=(m,fn)=>{const was=[...S.mine];fn();ui();if(m)toast(m,()=>{S.mine=was;ui()})},drop=i=>S.mine.length>1?change(_`Removed ${by[i].name} from My effects`,()=>S.mine=S.mine.filter(v=>v!==i)):toast(tr('Keep at least one effect in the list'),null);
-const run=i=>{test=null;if(i==='demo')return demoStart();demoStop('colors');S.fx=i;S.tune={};S.on=1;T=0;warm=false;ui()},step=d=>{if(test)return testAt(test.i+d);const k=S.mine.indexOf(demo?'demo':S.fx),n=S.mine.length;run(S.mine[k<0?(d>0?0:n-1):(k+d+n)%n]);reveal()};
+const run=i=>{test=null;if(SHOW[i])return demoStart(i==='favs');demoStop('colors');S.fx=i;S.tune={};S.on=1;T=0;warm=false;ui()},step=d=>{if(test)return testAt(test.i+d);const k=S.mine.indexOf(demo&&!(demo.fav&&!S.mine.includes('favs'))?demo.fav?'favs':'demo':S.fx),n=S.mine.length;run(S.mine[k<0?(d>0?0:n-1):(k+d+n)%n]);reveal()};
 const mv=(L,v)=>{const[k,d]=v.split(',').map(Number);[L[k],L[k+d]]=[L[k+d],L[k]]};
 /* the two menus. Choices with nothing in them can't be picked. Only written again when something changed, so a menu that is open stays open */
 const chips=()=>{if(kind==='cut'&&!cut.size)kind='all';const menu=(id,L,on,has)=>{const h=L.map(([k,t])=>`<option value="${k}"${has(k)||k===on?'':' disabled'}>${tr(t)}</option>`).join('');if($(id).dataset.h!==h){$(id).innerHTML=h;$(id).dataset.h=h}$(id).value=on},is=(k,c)=>k==='mine'?S.mine.some(i=>c==='all'||by[i].color===c):FX.some(f=>inK(f,k)&&inC(f,c));
@@ -1457,20 +1466,22 @@ $('rv').onclick=()=>{rev=!rev;if(rev&&kind==='mine')kind='all';chips();rowAll();
 $('rc').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('rt').value);ok=true}catch(e){$('rt').focus();$('rt').select();try{ok=document.execCommand('copy')}catch(e){}}toast(ok?tr('List copied. Paste it in the chat'):tr('Press and hold the list to copy it'),null)};
 /* Demo: one round of every effect */
 /* demo mode: one round of every effect, each in a color theme that suits it, over and over until stopped. What was on before comes back afterwards and is never overwritten.
-   On the menorah it runs by itself, see firmware/demo.h, and the page only shows which one is on. What is here plays it in the preview, the same way. DEMO sits with the effects, as number 136, so it can go in My effects too */
+   On the menorah it runs by itself, see firmware/demo.h, and the page only shows which one is on. What is here plays it in the preview, the same way. DEMO sits with the effects, as number 136, so it can go in My effects too.
+   FAVORITES, number 139, is the same for My effects only: in their own order, in the owner's colors, each for at least 30 seconds. Then demo.fav is true */
 let demo=null,test=null;
 /* "demo" in effects.json is one of these lists, or the name of a theme */
 const SUIT={classy:['Two colors','Northern lights','Ocean to sky'],fun:['Campus','CTeen','CKids','Red, white, blue','Friendship Circle','Fire and ice'],themed:['Full color','Jewel tones','CTeen','Ocean to sky','Campus','Fire and ice','Red, white, blue','Chabad','CYP / YJP','Northern lights']};
 /* Two colors in the demo is always the first two, yellow on purple, whatever the owner's two are */
 const theme=c=>{S.live=(c===TWO?TWO_START:c.c).map(v=>[...v]);S.sm=c.s||0;S.sel=c===TWO?'':c.id};
-const demoAt=i=>{const n=demo.list.length;if(i>=n){demo.list=shuffle(demo.list[n-1]);i=0}demo.i=i;demo.t=0;const f=by[demo.list[i]];S.fx=f.id;S.tune={};T=0;warm=false;
+const favs=()=>S.mine.filter(i=>FX.includes(by[i])&&!cut.has(i));
+const demoAt=i=>{if(demo.fav){const L=demo.list=favs();if(!L.length)return demoStop();demo.i=i%L.length;demo.t=demo.r=0;S.fx=L[demo.i];S.tune={};T=0;warm=false;return ui()}const n=demo.list.length;if(i>=n){demo.list=shuffle(demo.list[n-1]);i=0}demo.i=i;demo.t=0;const f=by[demo.list[i]];S.fx=f.id;S.tune={};T=0;warm=false;
   if(f.color!=='fixed'){const L=SUIT[f.demo]||[f.demo],k=demo.k[f.demo]=(demo.k[f.demo]??-1)+1;theme(CS.find(c=>c.id===L[k%L.length]))}ui()};
 /* back = what comes back: 'all', 'colors' when another effect is coming, '' to stay on what shows now. On the menorah, dev is what it was told last: forgetting a part of it makes send() say it again, also if it looks the same */
 const demoStop=(back='all')=>{if(!demo)return;const w=demo.was;demo=null;T=0;warm=false;if(DEV){if(dev&&back==='colors')dev.fx=0;if(dev&&!back)dev.c='';return}
-  if(back==='all'){S.fx=w.fx;S.tune=w.tune}if(back){S.live=w.live;S.sel=w.sel;S.sm=w.sm}};
+  if(back==='all'){S.fx=w.fx;S.tune=w.tune}if(back&&w.live){S.live=w.live;S.sel=w.sel;S.sm=w.sm}};
 /* every effect once, in a new random order each time through, never the same effect twice in a row */
 const shuffle=last=>{const L=FX.map(f=>f.id).filter(i=>!cut.has(i));for(let i=L.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[L[i],L[j]]=[L[j],L[i]]}if(L[0]===last)L.push(L.shift());return L};
-const demoStart=()=>{if(demo)return;S.on=1;if(DEV){demo={i:0,list:shuffle()};return ui()}demo={list:shuffle(S.fx),k:{},was:{fx:S.fx,tune:S.tune,live:S.live,sel:S.sel,sm:S.sm}};demoAt(0)};
+const demoStart=(fav=false)=>{if(demo&&!!demo.fav===fav)return;if(fav&&!favs().length)return toast(tr('Put a star on some effects first'),null);demoStop();S.on=1;if(DEV){demo={i:0,list:fav?favs():shuffle(),fav};if(dev)dev.dm=0;return ui()}if(fav){demo={fav,list:[],was:{fx:S.fx,tune:S.tune}};return demoAt(0)}demo={list:shuffle(S.fx),k:{},was:{fx:S.fx,tune:S.tune,live:S.live,sel:S.sel,sm:S.sm}};demoAt(0)};
 /* Settings: when the night moves on, delay, saving power */
 /* same rules as the buttons on the box: the delay is for this run only, and changing the mode clears it */
 function setup(){
@@ -1512,18 +1523,18 @@ $('prl').onclick=e=>{const a=e.target.dataset.un;if(a)pairSet(S.pair.filter(v=>v
 const LOST="Lost the menorah. Check that you're on its Wi-Fi";let link=null,dev=null,raw='',busy=false,quiet=0,miss=0,met=false;
 /* the menorah's numbers for when the night moves on, and for saving power */
 const MODES=['off','sun','24','date'],SAVES=['off','eco','dim'];
-const want=()=>{const[sx,ix]=tune(S.fx),d=dev||{};return{on:S.on?1:0,bri:S.bri,night:S.night,fx:by[S.fx].no,sx,ix,sm:S.sm?1:0,dm:demo?dev?.dm||1:0,md:MODES.indexOf(S.mode),dl:S.delay,tl:S.light.join(),ec:SAVES.indexOf(S.eco),lr:S.lockR?1:0,lb:S.lockB?1:0,c:S.live.map(c=>hex(c).slice(1)).join(),mine:S.mine.map(i=>by[i].no).join(),ft:S.ft,cal:calText(S.cal,S.cnt),pins:pinWas().map(v=>v??-1).join(),co:S.co,st:S.st,sh:shapeNow().join(),wh:S.white,sp:S.skip,mx:S.limit,pair:S.pair.join()}};
+const want=()=>{const[sx,ix]=tune(S.fx),d=dev||{};return{on:S.on?1:0,bri:S.bri,night:S.night,fx:by[S.fx].no,sx,ix,sm:S.sm?1:0,dm:demo?dev?.dm||1:0,df:demo?.fav?1:0,md:MODES.indexOf(S.mode),dl:S.delay,tl:S.light.join(),ec:SAVES.indexOf(S.eco),lr:S.lockR?1:0,lb:S.lockB?1:0,c:S.live.map(c=>hex(c).slice(1)).join(),mine:S.mine.map(i=>by[i].no).join(),ft:S.ft,cal:calText(S.cal,S.cnt),pins:pinWas().map(v=>v??-1).join(),co:S.co,st:S.st,sh:shapeNow().join(),wh:S.white,sp:S.skip,mx:S.limit,pair:S.pair.join()}};
 /* calibration as text, only sections with something set: section:shift:LEDs more or fewer:flipped:counted, and :1 for the other bulb */
 const calText=(v,c)=>SEC.map((q,i)=>{const[o=0,d=0,f=0,b=0]=v?.[i]||[];return[i,+o,+d,+f,c?.[i]?1:0,...(b?[1]:[])]}).filter(a=>a.slice(1).some(Boolean)).map(a=>a.join(':')).join();
 let board='',badL=0,badW=0,sizeSw=0;const takeSetup=s=>{S.board=board;S.co=s.co;S.st=s.st;S.white=s.wh;S.skip=s.sp;S.limit=s.mx;if(S.ft!==s.ft){S.ft=s.ft;T=0;warm=false}{const L=s.sh.split(',').map(Number);S.shape=L.join()===shapeList(SPEC[S.ft]).join()?null:L}useModel();delete S.cal;delete S.cnt;if(s.cal){S.cal=fresh();S.cnt={};for(const v of s.cal.split(',')){const[i,o,d,f,c,b=0]=v.split(':').map(Number);S.cal[i]=[o,d,f,b];if(c)S.cnt[i]=1}}
   const was=pinWas().join(),now=s.pins.split(',').map(v=>+v<0?null:+v);S.pins={[board]:now};if(now.join()!==was||!pd.length||!met)pinNew();met=true};
 const ask=async(o,to='/menorah')=>{const a=new AbortController(),t=setTimeout(()=>a.abort(),2500);try{const q=await fetch(to,{cache:'no-store',signal:a.signal,...o});if(!q.ok)throw 0;return await q.text()}finally{clearTimeout(t)}};
-const send=async()=>{if(!DEV||!dev||busy)return;const w=want(),d={};for(const k in w)if(w[k]!==dev[k])d[k]=w[k];if('fx'in d){delete d.sx;delete d.ix;if(S.tune[S.fx]){d.sx=w.sx;d.ix=w.ix}}if(!Object.keys(d).length)return;
+const send=async()=>{if(!DEV||!dev||busy)return;const w=want(),d={};for(const k in w)if(w[k]!==dev[k])d[k]=w[k];if('dm'in d)d.df=w.df;else delete d.df;if('fx'in d){delete d.sx;delete d.ix;if(S.tune[S.fx]){d.sx=w.sx;d.ix=w.ix}}if(!Object.keys(d).length)return;
   dev=w;busy=true;try{await ask({method:'POST',body:new URLSearchParams(d)})}catch(e){dev=null}raw='';quiet=performance.now()+250;busy=false;send()};
-const take=s=>{const no=n=>FX.find(f=>f.no===n&&!cut.has(f.id)),f=no(s.fx);demo=s.dm?{i:s.dm-1,list:FX.filter(f=>!cut.has(f.id))}:null;
+const take=s=>{const no=n=>FX.find(f=>f.no===n&&!cut.has(f.id)),f=no(s.fx);demo=s.dm?{i:s.dm-1,list:FX.filter(f=>!cut.has(f.id)),fav:!!s.df}:null;
   if(f){if(S.fx!==f.id){S.fx=f.id;T=0;warm=false}S.tune={[f.id]:[s.sx,s.ix]}}S.on=s.on;S.bri=s.bri;S.night=s.night;S.mode=MODES[s.md];S.delay=s.dl;S.light=s.tl.split(',').map(Number);S.eco=SAVES[s.ec];S.lockR=s.lr;S.lockB=s.lb;
-  S.live=s.c.split(',').map(h=>un('#'+h));S.sm=s.sm;const L=s.mine.split(',').map(n=>+n===136?'demo':no(+n)?.id).filter(Boolean);if(L.length)S.mine=L;if(!met)logW=null;takeSetup(s);
-  const m=t=>t&&t.c.map(hex).join()===S.live.map(hex).join()&&(t.s||0)===S.sm,A=schemesAll();S.sel=(A.find(t=>t.id===S.sel&&m(t))||A.find(m))?.id||'';if(!S.sel&&!demo){byHand();S.sm=s.sm}
+  S.live=s.c.split(',').map(h=>un('#'+h));S.sm=s.sm;const L=s.mine.split(',').map(n=>+n===136?'demo':+n===139?'favs':no(+n)?.id).filter(Boolean);if(L.length)S.mine=L;if(demo?.fav){demo.list=favs();demo.i=Math.max(0,demo.list.indexOf(S.fx))}if(!met)logW=null;takeSetup(s);
+  const m=t=>t&&t.c.map(hex).join()===S.live.map(hex).join()&&(t.s||0)===S.sm,A=schemesAll();S.sel=(A.find(t=>t.id===S.sel&&m(t))||A.find(m))?.id||'';if(!S.sel&&(!demo||demo.fav)){byHand();S.sm=s.sm}
   const P=s.pair?s.pair.split(','):[],was=S.pair,came=wait>0&&P.find(a=>!was.includes(a));S.pair=P;
   dev=s;dev=want();if(came)pairSet(P,_`Paired with remote ${came}`,was);else ui()};
 /* the menorah numbers every press it hears, from any remote. Fetch the ones this page hasn't seen, with how long ago each was */
@@ -1540,8 +1551,8 @@ if(DEV)setInterval(()=>{if(cnt||cal||test||told!=='')push(true)},2000);
 function ui(){
   if(badL!==badW){badW=badL;pinSay('')}
   const k=S.mine.indexOf(S.fx),t=tune(S.fx);press('k0',S.on);press('k2',!S.on);
-  $('now').textContent=cal?tr('Line up the lights'):cnt?tr('Count LEDs'):test?tr('Self-test'):by[S.fx].name;$('st').innerHTML=test?`<span>${tr('Stop self-test')}<small>${STEPS[test.i].n}</small></span>`:`<span>${tr('1. Self-test')}<small>${tr('Lights every bulb and branch by itself, to check the wiring')}</small></span>`;press('st',test);$('dst').hidden=!demo&&!test;$('dst').setAttribute('aria-label',test?tr('Stop self-test'):tr('Stop demo'));
-  $('pos').textContent=DEV&&!link?(link===null?tr('Connecting…'):tr(LOST)):DEV&&lost&&(cal||test)?tr(LOST):cal?tr('Watch the line'):cnt?_`${SEC[cnt.s].n}, ${cnt.n} lit`:test?STEPS[test.i].n:note||(demo&&S.on?_`Demo ${demo.i+1} of ${demo.list.length}`+' · ':'')+(S.on?(by[S.fx].color==='fixed'?tr('Fixed colors'):nameC()):tr('Lights are off'));
+  $('now').textContent=cal?tr('Line up the lights'):cnt?tr('Count LEDs'):test?tr('Self-test'):by[S.fx].name;$('st').innerHTML=test?`<span>${tr('Stop self-test')}<small>${STEPS[test.i].n}</small></span>`:`<span>${tr('1. Self-test')}<small>${tr('Lights every bulb and branch by itself, to check the wiring')}</small></span>`;press('st',test);$('dst').hidden=!demo&&!test;$('dst').setAttribute('aria-label',test?tr('Stop self-test'):demo?.fav?tr('Stop favorites'):tr('Stop demo'));
+  $('pos').textContent=DEV&&!link?(link===null?tr('Connecting…'):tr(LOST)):DEV&&lost&&(cal||test)?tr(LOST):cal?tr('Watch the line'):cnt?_`${SEC[cnt.s].n}, ${cnt.n} lit`:test?STEPS[test.i].n:note||(demo&&S.on?(demo.fav?_`Favorites ${demo.i+1} of ${demo.list.length}`:_`Demo ${demo.i+1} of ${demo.list.length}`)+' · ':'')+(S.on?(by[S.fx].color==='fixed'?tr('Fixed colors'):nameC()):tr('Lights are off'));
   badges();
   setup();techUi();
   $('mh').textContent=_`${S.mine.length} of ${MAX}. S3 and S4 on the remote step through these in order.`;$('edit').textContent=editing?tr('Done'):tr('Edit list');press('edit',editing);$('reset').hidden=!editing;$('ml').hidden=kind!=='mine'||rev;$('edit').hidden=col!=='all';
@@ -1807,7 +1818,7 @@ $('lm').onclick=e=>{const l=e.target.dataset.l;if(!l)return;try{localStorage.set
 addEventListener('pointerdown',e=>{if(!e.target.closest('#lb,#lm'))langMenu(false)});addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('lm').hidden){langMenu(false);$('lb').focus()}});
 /* Starts everything. Keep it last */
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;let last=0;if(still)T=2.4;
-const frame=n=>{const dt=Math.min(.05,(n-last)/1000||0);last=n;if(!still)T+=dt*rate(tune(S.fx)[0],S.fx);else T=2.4;if(test){test.t+=dt;if(test.t>=STEPS[test.i].s)testAt(test.i+1)}else if(demo&&S.on&&!DEV){demo.t+=dt*rate(tune(S.fx)[0],S.fx);if(demo.t>=E.round(S.fx))demoAt(demo.i+1)}draw();requestAnimationFrame(frame)};
+const frame=n=>{const dt=Math.min(.05,(n-last)/1000||0);last=n;if(!still)T+=dt*rate(tune(S.fx)[0],S.fx);else T=2.4;if(test){test.t+=dt;if(test.t>=STEPS[test.i].s)testAt(test.i+1)}else if(demo&&S.on&&!DEV){demo.t+=dt*rate(tune(S.fx)[0],S.fx);demo.r+=dt;if(demo.t>=E.round(S.fx)){demo.t=0;if(!demo.fav||demo.r>=29.5)demoAt(demo.i+1)}}draw();requestAnimationFrame(frame)};
 const devText=()=>{if(DEV){$('hl').textContent=tr("tonight's number, speed, intensity, colors and brightness")}};
 if(DEV){for(const e of document.querySelectorAll('.pre'))e.hidden=true;$('rv').hidden=true;$('later').hidden=false;$('pn1').hidden=false;$('hw').hidden=$('prt').hidden=true;poll()}
 if(DEV)$('lic').href='/license';

@@ -56,6 +56,7 @@ struct Shared {
   uint8_t  mine[MAX_MINE];            // My effects, what S3 and S4 step through
   uint8_t  mineCount = 0;
   uint8_t  demo = 0;                  // demo: which effect of this round is on, from 1. 0 = no demo
+  bool     favorites = false;         // that demo is the one of My effects: in their own order, in the owner's colors
   Look     before;                    // what was on before the demo, for when it is stopped
 
   // the menorah and its wiring, set on the Advanced page

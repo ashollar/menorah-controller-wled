@@ -43,7 +43,7 @@ with sync_playwright() as p:
     def chk(n,ok,*x):print('ok ' if ok else 'FAIL',n,*x)
     chk('start',T('now')=='Rise to the flames' and not posts,T('now'),posts)
     chk('hidden',not g.is_visible('#rv') and g.is_visible('#so'))
-    chk('cards',g.locator('#all .fx').count()==FXN+1,g.inner_text('#mh'),g.locator('#all .star[aria-pressed=true]').count()==MN)
+    chk('cards',g.locator('#all .fx').count()==FXN+2,g.inner_text('#mh'),g.locator('#all .star[aria-pressed=true]').count()==MN)
     g.screenshot(path='/tmp/dev1.png');g.click('#gear');w(200);print('  settings:',g.inner_text('#setp').replace(chr(10),' | '));g.click('#ao');g.fill('#fi','250836044');g.click('#fc button');w(200);do('PRESS 19');w();do('PRESS 18');w();print('  adv:',g.inner_text('#advp').replace(chr(10),' | '));g.locator('#advp .bk').click();w(200);g.locator('#setp .bk').click();w(200)
     # remote -> page
     for code,what in [(19,'S4'),(3,'moon'),(8,'dim'),(16,'S1'),(17,'S2'),(20,'S5'),(21,'S6'),(22,'S7'),(2,'off')]:
@@ -141,6 +141,11 @@ with sync_playwright() as p:
     g.click('#all [data-run=demo]');w();a=st();g.locator('#pals [data-use]').nth(3).click();w(1000);q=st();chk('a theme ends it, the effect stays',q['dm']==0 and q['fx']==a['fx'] and q['c']!=was['c'],q['fx'],q['c'],T('pos'))
     do('POST c=%s&sm=%d'%(was['c'],was['sm']));w();g.click('#all [data-run=demo]');w();a=st();g.locator('#all [data-run=%s]'%('rise' if a['fx']!=18 else 'comets')).click();w(1000);q=st();chk('another effect ends it, the theme comes back',q['dm']==0 and q['fx'] in(18,35) and q['c']==was['c'],q['fx'],q['c'])
     g.click('#all [data-run=demo]');w();x=st()['fx'];g.locator(f'#all [data-id]:not([data-id=demo]).on').count();i=g.evaluate("document.querySelector('#now').textContent");g.locator('#all .fx',has_text=i).first.locator('.run').click();w(1000);q=st();chk('picking the effect that is on also ends it',q['dm']==0 and q['fx']==x and q['c']==was['c'],q['fx'],x,q['c'])
+    # favorites
+    m=st()['mine'];names=lambda:g.evaluate("document.querySelector('#now').textContent");do('POST mine=18,136,35&fx=60');w(1000);c0=st()['c'];g.click('#all [data-run=favs]');w(1500);q=st();chk('favorites start',q['dm']>0 and q['df']==1 and q['fx']==18 and q['c']==c0 and T('pos').startswith('Favorites 1 of 2') and 'on' in g.locator('#all [data-id=favs]').get_attribute('class').split(),q['fx'],T('pos'));g.screenshot(path='/tmp/dev_fav.png')
+    g.locator('#pals [data-use]').nth(3).click();w(1000);q=st();chk('a theme does not end it',q['df']==1 and q['dm']>0 and q['c']!=c0,T('pos'));c1=q['c'];n=len(posts);w(2000);chk('quiet during favorites',len(posts)==n,posts[n:])
+    do('PASS 40');w(1500);q=st();chk('the next one',q['fx']==35 and T('pos').startswith('Favorites 2 of 2'),q['fx'],T('pos'));g.click('#all [data-run=demo]');w(1500);q=st();chk('favorites to demo',q['dm']>0 and q['df']==0 and T('pos').startswith('Demo'),T('pos'));g.click('#all [data-run=favs]');w(1500);q=st();chk('and back, own colors',q['df']==1 and q['c']==c1,q['c'],c1)
+    g.click('#dst');w(1000);q=st();chk('favorites stop',q['dm']==0 and q['df']==0 and q['fx']==60 and q['c']==c1,q['fx']);chk('no star on Favorites itself',g.locator('#all [data-star=favs]').count()==0);do('POST mine=%s&fx=%d&c=%s&sm=%d'%(m,was['fx'],was['c'],was['sm']));w(1000)
     m=st()['mine'];g.click('#all [data-star=demo]');w();chk('demo in My effects',st()['mine']==m+',136',st()['mine']);do('POST fx=18');w();do('PRESS 18');w(1000);q=st();chk('S3 on the remote reaches it',q['dm']==1 and T('pos').startswith('Demo'),T('pos'));do('PRESS 19');w(1000);q=st();chk('S4 goes on from it',q['dm']==0 and q['fx']==18 and q['c']==was['c'],q['fx'])
     do('PRESS 18');w();do('PRESS 2');w();chk('off keeps the demo for later',st()['on']==0 and dm()>0);do('PRESS 1');w();chk('on again',st()['on']==1 and dm()>0);do('POST dm=0&mine=%s'%m);w(1000);chk('the end',dm()==0 and not g.is_visible('#dst'))
     # two phones

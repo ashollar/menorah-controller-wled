@@ -47,6 +47,7 @@ struct Change {
   bool     hasLightAt = false;
   uint16_t lightAt[3];
   int8_t   demo = -1;
+  bool     favorites = false;         // with demo = 1
   int16_t  effect = -1, speed = -1, intensity = -1;
   uint8_t  mineCount = 0, mine[MAX_MINE];
   uint8_t  colorCount = 0;

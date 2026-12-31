@@ -57,6 +57,17 @@ int main(){
   post({{"mine","18,136,35"},{"fx","18"}});leave(EFFECT_NEXT);menorah.loop();assert(shared.demo);leave(EFFECT_NEXT);menorah.loop();assert(!shared.demo&&seg.mode==35);leave(EFFECT_BACK);menorah.loop();assert(shared.demo);
   menorah.onUpdateBegin(true);menorah.addToConfig(cfg);assert(CFG["effect"]==DEMO&&CFGS["theme"]=="ff0000,00ff00");shared.updating=false;powerLoss(0);assert(shared.demo&&shared.before.effect==35);
   post({{"dm","1"}});post({{"reset","1"}});if(doInitBusses)doInitBusses=false;pass(1);assert(!shared.demo&&seg.mode==18&&theme()=="ffb400,8c00ff");puts("demo ok");}
+ // ---- favorites
+ {Segment&seg=strip.s;auto theme=[]{return std::string(colorText().c_str());};post({{"mine","18,136,35,137"},{"fx","60"}});post({{"c","112233,445566"}});post({{"dm","1"},{"df","1"}});assert(shared.demo&&shared.favorites&&seg.mode==18&&theme()=="112233,445566"&&get().find("\"df\":1")!=std::string::npos);
+  std::vector<int>order;std::vector<double>took;double t=0;int was=seg.mode;while(order.size()<6){pass(.1,20);t+=.1;if(seg.mode!=was){order.push_back(was);took.push_back(t);t=0;was=seg.mode;}}
+  assert((order==std::vector<int>{18,35,137,18,35,137}));for(double x:took)assert(x>29&&x<90);printf("favorites: %.0f, %.0f and %.0f seconds\n",took[0],took[1],took[2]);assert(theme()=="112233,445566");
+  post({{"c","aabbcc,ddeeff"}});leave(COLOR_A);pass(1);assert(shared.demo&&shared.favorites&&theme().substr(7)=="ddeeff"); // other colors: it goes on
+  menorah.addToConfig(cfg);assert(CFG["effect"]==FAVORITES&&CFGS["theme"]==theme());powerLoss(0);assert(shared.favorites&&seg.mode==18&&shared.before.effect==60);
+  post({{"dm","1"},{"df","0"}});assert(shared.demo&&!shared.favorites);const std::string mine="ddeeff";post({{"dm","1"},{"df","1"}});assert(shared.favorites&&theme().substr(7)==mine&&seg.mode==18);post({{"dm","0"}});assert(!shared.demo&&!shared.favorites&&seg.mode==60&&theme().substr(7)==mine);
+  post({{"dm","1"},{"df","1"}});leave(EFFECT_NEXT);pass(1);assert(shared.demo&&!shared.favorites);leave(EFFECT_NEXT);pass(1);assert(!shared.demo&&seg.mode==35); // on from the one that showed: 18, then the demo, then 35
+  post({{"dm","1"},{"df","1"}});post({{"mine","136"}});pass(120,50);assert(!shared.demo&&seg.mode==35);post({{"dm","1"},{"df","1"}});assert(shared.demo&&!shared.favorites); // no real effect left
+  post({{"dm","0"}});post({{"mine","18,139,35"},{"fx","18"}});leave(EFFECT_NEXT);pass(1);assert(shared.favorites);menorah.onUpdateBegin(true);assert(shared.effect==FAVORITES);menorah.onUpdateBegin(false);pass(2);assert(shared.favorites&&theme().substr(7)==mine);
+  post({{"reset","1"}});if(doInitBusses)doInitBusses=false;pass(1);assert(!shared.demo&&!shared.favorites&&seg.mode==18);puts("favorites ok");}
  // ---- the box buttons
  post({{"reset","1"}});if(doInitBusses){doInitBusses=false;}pass(1);const int*pin=nullptr;int PB[6];for(int i=0;i<6;i++)PB[i]=shared.pins[PIN_BUTTONS+i];(void)pin;
  auto hold=[&](std::vector<int>w,double sec){for(int i:w)PINLOW[PB[i]]=1;pass(sec,10);for(int i:w)PINLOW[PB[i]]=0;pass(.1,10);};auto lamp=[&](int i,double sec){int lo=255,hi=0;for(int k=0;k<sec*50;k++){pass(.02,20);lo=min(lo,PINOUT[PB[4+i]]);hi=max(hi,PINOUT[PB[4+i]]);}return std::make_pair(lo,hi);};

@@ -8,7 +8,7 @@
  *                          md = when the night moves on, 0 by hand 1 at sunset 2 every 24 hours 3 by date, tl = by date: when it lights, minutes after midnight: most evenings,Friday,Saturday night, dl = delay 0-8, ec = saving power, 0 no 1 eco 2 dimmer at night,
  *                          lr = 1 locks the remotes, lb = 1 locks the buttons on the box,
  *                          tm = the time on the phone, seconds since 1970, tz = minutes ahead of UTC there in December. sl = the sensor's threshold in mV, 0 = no sensor (not on the page yet)
- *                          dm = 1 starts the demo, 0 stops it. In GET it is which effect of the round is on, 0 = no demo. fx is always the effect that shows
+ *                          dm = 1 starts the demo, 0 stops it. In GET it is which effect of the round is on, 0 = no demo. df = 1 with it: Favorites, only My effects. fx is always the effect that shows
  *                          wn = join this Wi-Fi, wp = its password. wn empty = forget it. In GET: see home_wifi.h, the password never comes back
  *                          pairing 1 = add the next remote that presses ON, 0 = stop waiting
  * GET  /updating           how much of an update the menorah has written, 0-100. -1 = none is coming in
@@ -43,7 +43,7 @@ static void receiveChange(AsyncWebServerRequest* request) {
   if ((v = numberIn(request, "lb", 0, 1)) >= 0) c.lockBox = v;
   if ((v = numberIn(request, "sl", 0, 3300)) >= 0) c.sunLevel = v;
   if ((v = numberIn(request, "fx", 1, MAX_NUMBER)) >= 0 && canShow(v)) c.effect = v;
-  if ((v = numberIn(request, "dm", 0, 1)) >= 0) c.demo = v;
+  if ((v = numberIn(request, "dm", 0, 1)) >= 0) { c.demo = v; c.favorites = numberIn(request, "df", 0, 1) == 1; }
   if ((v = numberIn(request, "sx", 0, 255)) >= 0) c.speed = v;
   if ((v = numberIn(request, "ix", 0, 255)) >= 0) c.intensity = v;
   if (request->hasArg("mine")) { const uint8_t n = readMine(request->arg("mine").c_str(), c.mine); if (n) c.mineCount = n; }
@@ -124,7 +124,8 @@ static void sendState(AsyncWebServerRequest* request) {
            toolOn() ? !wasOff : bri > 0, shared.level, shared.night, toNumber(seg.mode), shared.demo, seg.speed, seg.intensity, shared.themeSmooth, shared.nightMode, shared.delay, shared.saving, shared.lockRemotes, shared.lockBox, (unsigned long)pressCount);
   String text = part;
   text += colorText();
-  text += "\",\"mine\":\"";
+  text += shared.demo && shared.favorites ? "\",\"df\":1" : "\",\"df\":0";
+  text += ",\"mine\":\"";
   text += mineText();
   text += "\",\"cal\":\"";
   text += adjustText();

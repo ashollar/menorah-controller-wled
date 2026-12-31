@@ -4,8 +4,8 @@ const cols=()=>S.live;
 const RAINBOW=CS.find(c=>c.id==='Full color'),STEADY=['solid','stack','glitter','marbles'];
 const pair=(t,id)=>S.sm&&S.live.length>2&&!STEADY.includes(id)?[E.even(S.live,t*.04),E.even(S.live,t*.04+.5)]:S.live;
 const bar=(c,s)=>s?`linear-gradient(${lang==='he'?-90:90}deg,${c.map(css).join()})`:`linear-gradient(${lang==='he'?-90:90}deg,${c.map((v,j)=>`${css(v)} ${j/c.length*100}% ${(j+1)/c.length*100}%`).join()})`;
-/* live colors and schemes. Choosing a color during the demo ends it and stays on that effect */
-const keepFx=()=>demoStop('');
+/* live colors and schemes. Choosing a color during the demo ends it and stays on that effect. Favorites goes on, in the new colors */
+const keepFx=()=>{if(!demo?.fav)demoStop('')};
 const schemesAll=()=>[...S.own,...CS],nameC=()=>schemesAll().find(c=>c.id===S.sel)?.n||tr(S.live.length===2?'Two colors':'Custom colors');
 /* the colors were changed by hand. Two of them are the theme Two colors from now on */
 const byHand=()=>{if(S.live.length===2){S.two=S.live.map(c=>[...c]);S.sm=0;S.sel=TWO.id}else S.sel=''};

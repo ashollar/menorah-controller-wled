@@ -129,7 +129,7 @@ static String colorText(bool saving = false) {
   const Segment& seg = strip.getMainSegment();
   String text;
   char hex[9];
-  const bool before = saving && shared.demo; // the demo's own colors are not saved
+  const bool before = saving && shared.demo && !shared.favorites; // the demo's own colors are not saved
   for (int i = 0; i < (before ? shared.before.size : shared.themeSize); i++) {
     const uint32_t c = before ? shared.before.color[i] : shared.started ? (i < 2 ? seg.colors[i] : shared.moreColors[i - 2]) : shared.savedColor[i];
     snprintf(hex, sizeof(hex), "%s%06x", i ? "," : "", (unsigned)(c & 0xFFFFFF));
@@ -161,7 +161,7 @@ static bool readLightAt(const char* text, uint16_t* to) {
 
 static void saveSettings(JsonObject& root) {
   if (shared.started) {
-    shared.effect = shared.demo ? DEMO : toNumber(strip.getMainSegment().mode);
+    shared.effect = nowOn();
   }
   JsonObject top = root.createNestedObject(F("Menorah"));
   top[F("model")] = shared.size;
@@ -180,7 +180,7 @@ static void saveSettings(JsonObject& root) {
   top[F("lockRemotes")] = (bool)shared.lockRemotes;
   top[F("lockBox")] = shared.lockBox;
   top[F("theme")] = colorText(true);
-  top[F("smooth")] = shared.demo ? shared.before.smooth : shared.themeSmooth;
+  top[F("smooth")] = shared.demo && !shared.favorites ? shared.before.smooth : shared.themeSmooth;
   top[F("mine")] = mineText();
   top[F("cal")] = adjustText();
   top[F("paired")] = pairedText();

@@ -91,9 +91,11 @@ public:
     }
     if (!shared.started) return;
     const Segment& seg = strip.getMainSegment();
-    shared.effect = shared.demo ? DEMO : toNumber(seg.mode);
-    if (shared.demo) { shared.themeSize = shared.before.size; shared.themeSmooth = shared.before.smooth; memcpy(shared.savedColor, shared.before.color, sizeof(shared.savedColor)); shared.demo = 0; }
+    shared.effect = nowOn();
+    if (shared.demo && !shared.favorites) { shared.themeSize = shared.before.size; shared.themeSmooth = shared.before.smooth; memcpy(shared.savedColor, shared.before.color, sizeof(shared.savedColor)); }
     else for (int i = 0; i < shared.themeSize; i++) shared.savedColor[i] = i < 2 ? seg.colors[i] & 0xFFFFFF : shared.moreColors[i - 2];
+    shared.demo = 0;
+    shared.favorites = false;
     shared.updating = true;
     shared.started = false;
   }
@@ -112,8 +114,8 @@ public:
     if (!shared.started) { // first pass: everything is running, go back to how it was
       shared.started = true;
       useColors(shared.savedColor, shared.themeSize);
-      show(shared.effect == DEMO ? shared.before.effect : shared.effect);
-      if (shared.effect == DEMO) startDemo();
+      show(isShow(shared.effect) ? shared.before.effect : shared.effect);
+      if (isShow(shared.effect)) startDemo(shared.effect == FAVORITES);
       bri = briLast = 255; // the 0-100% steps are ours, so that the bulbs stay bright
       stateChanged = true;
       stateUpdated(CALL_MODE_INIT);

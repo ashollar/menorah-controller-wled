@@ -31,7 +31,16 @@ static void show(uint8_t number) {
   seg.intensity = start.intensity ? start.intensity : 128;
 }
 
-// ---- demo
+// ---- demo and favorites
+static bool playFavorite() { // false = there is no real effect in My effects
+  for (int i = 0; i < shared.mineCount; i++) {
+    if (shared.demo >= shared.mineCount) shared.demo = 0;
+    const uint8_t number = shared.mine[shared.demo++];
+    if (isEffect(number)) { show(number); return true; }
+  }
+  return false;
+}
+
 static void playNext() {
   if (!shared.demo || shared.demo >= EFFECT_COUNT) { shufflePlaylist(toNumber(strip.getMainSegment().mode)); shared.demo = 0; }
   const uint8_t number = playlist[shared.demo++];
@@ -39,8 +48,11 @@ static void playNext() {
   show(number);
 }
 
-static void startDemo() {
-  if (shared.demo) return;
+static void endDemo(bool effectBack, bool colorsBack);
+
+static void startDemo(bool favorites = false) {
+  if (shared.demo && shared.favorites == favorites) return;
+  endDemo(true, true); // from one to the other
   const Segment& seg = strip.getMainSegment();
   Look& b = shared.before;
   b.effect = toNumber(seg.mode);
@@ -49,13 +61,16 @@ static void startDemo() {
   b.size = shared.themeSize;
   b.smooth = shared.themeSmooth;
   for (int i = 0; i < b.size; i++) b.color[i] = i < 2 ? seg.colors[i] & 0xFFFFFF : shared.moreColors[i - 2];
-  playNext();
+  shared.favorites = favorites && playFavorite();
+  if (!shared.favorites) { shared.demo = 0; playNext(); }
 }
 
 // Nothing back = it stays on the effect and the colors that are on now
 static void endDemo(bool effectBack, bool colorsBack) {
   if (!shared.demo) return;
   shared.demo = 0;
+  if (shared.favorites) colorsBack = false; // they were the owner's all along
+  shared.favorites = false;
   if (colorsBack) { useColors(shared.before.color, shared.before.size); shared.themeSmooth = shared.before.smooth; }
   if (effectBack) {
     show(shared.before.effect);
@@ -64,24 +79,24 @@ static void endDemo(bool effectBack, bool colorsBack) {
   }
 }
 
-// Any effect, or the demo
+// Any effect, or the demo, or the favorites
 static void choose(uint8_t number) {
-  if (number == DEMO) return startDemo();
+  if (isShow(number)) return startDemo(number == FAVORITES);
   endDemo(false, true);
   show(number);
 }
 
 static void stepEffect(int by) {
-  const uint8_t now = shared.demo ? DEMO : toNumber(strip.getMainSegment().mode);
-  int k = -1;
-  for (int i = 0; i < shared.mineCount; i++) if (shared.mine[i] == now) k = i;
+  auto placeOf = [](uint8_t number) { for (int i = 0; i < shared.mineCount; i++) if (shared.mine[i] == number) return i; return -1; };
+  int k = placeOf(nowOn());
+  if (k < 0 && shared.favorites) k = placeOf(toNumber(strip.getMainSegment().mode)); // on from the one that shows
   choose(shared.mine[k < 0 ? (by > 0 ? 0 : shared.mineCount - 1) : (k + by + shared.mineCount) % shared.mineCount]);
   turnLights(true);
 }
 
 // A and B are never the same color. The remote works with two colors, so the rest of the theme drops
 static void stepColor(uint8_t slot) {
-  endDemo(false, false);
+  if (!shared.favorites) endDemo(false, false);
   shared.themeSize = 2;
   shared.themeSmooth = false;
   Segment& seg = strip.getMainSegment();
@@ -143,6 +158,7 @@ static void changeShape(const Shape& shape) {
 // Everything back to new, except the menorah size and what kind of strips it has
 static void resetAll() {
   shared.demo = 0;
+  shared.favorites = false;
   shared.night = 1;
   shared.level = 5;
   shared.themeSmooth = false;
@@ -190,7 +206,7 @@ static void carryOut(int step) {
     case SAVING_ECO:      shared.saving = ECO; break;
     case SAVING_DIMMER:   shared.saving = DIMMER_AT_NIGHT; break;
     case HARD_RESET: { Change c; c.reset = true; apply(c); shared.flash.start(5000); return; } // the same as on the Advanced page
-    case NEXT_IN_DEMO: if (shared.demo) { playNext(); lightsChanged(); } return; // not saved: that would wear out the memory chip
+    case NEXT_IN_DEMO: if (shared.demo) { if (!shared.favorites) playNext(); else if (!playFavorite()) endDemo(true, true); lightsChanged(); } return; // not saved: that would wear out the memory chip
     case NIGHT_PASSED: // the timer. The delay was only for the first time
       if (shared.nightMode != EVERY_24H) return;
       shared.timerSince += timerLength();
@@ -233,13 +249,13 @@ static void apply(const Change& c) {
     layLines(wish);
     shared.rebuild = true;
   }
-  // the demo ends when someone picks an effect (its own theme comes back), a color (it stays on this effect), or stops it (both come back)
-  if (c.demo == 0 || c.colorCount) endDemo(c.effect < 0 && !c.colorCount, !c.colorCount);
+  // Favorites goes on with other colors. The demo ends when someone picks an effect (its own theme comes back), a color (it stays on this effect), or stops it (both come back)
+  if (c.demo == 0 || (c.colorCount && !shared.favorites)) endDemo(c.effect < 0 && !c.colorCount, !c.colorCount);
   if (c.colorCount) useColors(c.color, c.colorCount);
   if (c.smooth >= 0) shared.themeSmooth = c.smooth;
   if (c.mineCount) { memcpy(shared.mine, c.mine, sizeof(shared.mine)); shared.mineCount = c.mineCount; }
   if (c.effect >= 0) choose(c.effect);
-  else if (c.demo > 0) startDemo();
+  else if (c.demo > 0) startDemo(c.favorites);
   Segment& seg = strip.getMainSegment();
   if (c.speed >= 0) seg.speed = c.speed;
   if (c.intensity >= 0) seg.intensity = c.intensity;

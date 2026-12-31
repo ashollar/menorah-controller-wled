@@ -2,7 +2,7 @@
 
 The working list is [effects.json](../usermods/menorah/page/effects.json): number, names in 3 languages, what it does, style, colors, whether it has speed and intensity, and where they start. The page is made from it, and so are the speeds and intensities in the firmware. This file has what doesn't fit there. A new effect gets a row here too.
 
-- Numbers are never used again. Used so far: 1 to 138, where 136 is the demo. The next new effect is 139.
+- Numbers are never used again. Used so far: 1 to 139, where 136 is the demo and 139 is Favorites. The next new effect is 140.
 - Patterns that repeat use the whole theme. Things on a background use two colors, A and B.
 - Intensity: low is calm, high is busy.
 - The arms never change with the night, except in Count the nights. The bulbs always show the night.
