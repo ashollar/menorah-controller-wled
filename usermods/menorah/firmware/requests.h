@@ -16,6 +16,8 @@ enum Step : uint8_t { TURN_ON, TURN_OFF, BRIGHTER, DIMMER, NEXT_NIGHT, EFFECT_BA
   // these happen by themselves, so they are never skipped. STARTS_DARK = it was already dark when the plug went in
   NIGHT_PASSED, SUNSET, SUNRISE, STARTS_DARK, CANDLE_TIME, DATE_SAYS };
 static bool byItself(int step) { return step >= NIGHT_PASSED; }
+// While a tool is on (tools.h, self_check.h) a press does nothing, it only shows in the log. These still count
+static bool worksWithTool(int step) { return byItself(step) || step == MEASURE || step == CHECK_STOP || step == RESTART || step == HARD_RESET; }
 
 static portMUX_TYPE requestLock = portMUX_INITIALIZER_UNLOCKED;
 enum Who : uint8_t { BY_ITSELF, BY_REMOTE, BY_BOX, BY_PAGE }; // only for the log
@@ -26,6 +28,11 @@ static uint8_t stepsIn = 0, stepsOut = 0;
 
 static void leave(Step step, Who who = BY_ITSELF, const uint8_t* id = nullptr) {
   portENTER_CRITICAL(&requestLock);
+  if ((uint8_t)(stepsIn - stepsOut) >= 8 && byItself(step)) { // full: the oldest press makes room
+    uint8_t i = stepsOut;
+    while (i != stepsIn && byItself(steps[i & 7].step)) i++;
+    if (i != stepsIn) { for (stepsIn--; i != stepsIn; i++) steps[i & 7] = steps[(uint8_t)(i + 1) & 7]; }
+  }
   if ((uint8_t)(stepsIn - stepsOut) < 8) steps[stepsIn++ & 7] = {step, who, {id ? id[0] : (uint8_t)0, id ? id[1] : (uint8_t)0, id ? id[2] : (uint8_t)0}};
   portEXIT_CRITICAL(&requestLock);
 }
@@ -36,6 +43,15 @@ static int nextStep() { // -1 = none
   if (stepsIn != stepsOut) { asked = steps[stepsOut++ & 7]; step = asked.step; }
   portEXIT_CRITICAL(&requestLock);
   return step;
+}
+
+// Presses from while nobody carried anything out, like during an update: too late now. What happened by itself stays
+static void dropPresses() {
+  portENTER_CRITICAL(&requestLock);
+  uint8_t to = stepsOut;
+  for (uint8_t i = stepsOut; i != stepsIn; i++) if (byItself(steps[i & 7].step)) steps[to++ & 7] = steps[i & 7];
+  stepsIn = to;
+  portEXIT_CRITICAL(&requestLock);
 }
 
 // Paired remotes, by the last 3 bytes of their address, the way the log shows them. None = every remote works.

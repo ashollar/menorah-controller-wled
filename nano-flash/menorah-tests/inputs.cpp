@@ -151,7 +151,11 @@ int main(){
  // ---- an update that breaks off: WLED doesn't start again, so the menorah has to go on by itself
  {pass(1);post({{"fx","60"},{"c","102030,405060,708090"}});pass(1);menorah.onUpdateBegin(true);strip.s.mode=0;strip.s.colors[0]=0;pass(20);assert(strip.s.mode==0);menorah.onUpdateBegin(false);pass(2);assert(shared.started&&!shared.updating&&strip.s.mode==60&&strip.s.colors[0]==0x102030);post({{"fx","18"}});pass(1);assert(strip.s.mode==18);
   menorah.onUpdateBegin(false);pass(1);assert(strip.s.mode==18); // twice doesn't matter
-  menorah.onUpdateBegin(true);strip.s.mode=0;strip.s.colors[0]=0;post({{"fx","1"}});pass(3);assert(strip.s.mode==0);menorah.onUpdateBegin(false);pass(2);assert(strip.s.mode==1&&strip.s.colors[0]==0x102030);puts("broken update ok");}
+  menorah.onUpdateBegin(true);strip.s.mode=0;strip.s.colors[0]=0;post({{"fx","1"}});pass(3);assert(strip.s.mode==0);menorah.onUpdateBegin(false);pass(2);assert(strip.s.mode==1&&strip.s.colors[0]==0x102030);
+  // presses from while it came in are not carried out all at once after it. What happened by itself is, and it finds room between them
+  {shared.night=2;menorah.onUpdateBegin(true);for(int i=0;i<3;i++)leave(NEXT_NIGHT,BY_REMOTE);leave(SUNSET);leave(TURN_OFF,BY_BOX);menorah.onUpdateBegin(false);const bool on=bri;shared.dark=false;pass(2);assert(shared.night<=3&&shared.dark&&(bool)bri==on);
+  shared.dark=false;shared.night=2;shared.level=5;for(int i=0;i<8;i++)leave(DIMMER,BY_REMOTE);leave(DIMMER,BY_REMOTE);leave(STARTS_DARK);pass(1);assert(shared.dark&&shared.level==0&&stepsIn==stepsOut);shared.dark=false;shared.level=5;}
+  puts("broken update ok");}
  // ---- how far an update is
  {auto up=[]{AsyncWebServerRequest r;server.m.at("/updating")(&r);return r.r.body;};assert(up()=="{\"p\":-1}");Update.on=true;assert(up()=="{\"p\":-1}");Update.all=1375776;assert(up()=="{\"p\":0}");Update.got=688000;assert(up()=="{\"p\":50}");Update.got=Update.all;assert(up()=="{\"p\":100}");Update.on=false;puts("update progress ok");}
  // ---- WLED's phone apps find it

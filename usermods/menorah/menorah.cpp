@@ -109,6 +109,7 @@ public:
     if (!begins) { // it didn't work out: a wrong file, or the connection broke. WLED does NOT start again then, so go on here, with what was on
       if (!shared.updating) return;
       shared.rebuild = true; // WLED threw its segment away
+      dropPresses();
       shared.updating = false;
       return;
     }
@@ -174,7 +175,7 @@ public:
     SaveRow row;
     if (nextRow(row)) applyRow(row);
     if (!toolOn()) runDemo();
-    for (int step; (step = nextStep()) >= 0;) if (!toolOn() || byItself(step) || step == MEASURE || step == CHECK_STOP || step == RESTART || step == HARD_RESET) { settlePage(); carryOut(step); logStep(step); } // while counting, presses only show in the log
+    for (int step; (step = nextStep()) >= 0;) if (!toolOn() || worksWithTool(step)) { settlePage(); carryOut(step); logStep(step); } // while counting, presses only show in the log
     Change c;
     if (nextChange(c)) { apply(c); logRequest(c); }
     if (newlyPaired()) { changed(); logChange("remote", "paired"); }
