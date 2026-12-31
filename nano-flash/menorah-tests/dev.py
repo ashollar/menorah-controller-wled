@@ -34,9 +34,12 @@ with sync_playwright() as p:
         g=c.new_page();g.on('pageerror',lambda e:errs.append(str(e)));g.goto('http://127.0.0.1:8099/');g.wait_for_timeout(1200);return g
     # the internet: what the newest release is, and its file
     net={'v':None,'cut':False,'got':0};BIN=b'\xe9'+b'1'*400000
+    ALL=[{'version':v,'made':'2026-12-31','bytes':len(BIN),'file':'all/%s.bin'%v,'news':n} for v,n in(('beta-1a2b3c4d',{'en':['<b>new']}),('0.5.4',{'en':['sooner']}),('0.5.0',None))]+[{'version':'x','made':'','bytes':5,'file':'../evil.bin'}]
     def web(r):
         u=r.request.url;assert u.startswith('https://ashollar.github.io/menorah-controller-wled/update/'),u;H={'access-control-allow-origin':'*'}
         if net['v'] is None:return r.abort()
+        if u.endswith('all.json'):return r.fulfill(headers=H,content_type='application/json',body=json.dumps(ALL))
+        net['last']=u
         if u.endswith('.json'):return r.fulfill(headers=H,content_type='application/json',body=json.dumps({'version':net['v'],'bytes':len(BIN),**({'news':net['news']} if 'news' in net else {})} if net['v'] else {}))
         net['got']+=1;r.fulfill(headers=H,content_type='application/octet-stream',body=BIN[:200000] if net['cut'] else BIN)
     c.route('https://**/*',web)
@@ -120,6 +123,14 @@ with sync_playwright() as p:
     c3.route('**/menorah',old);seen=lambda x:x.is_visible('#nu')
     net['v']='0.5.0';g3=new(c3);chk('notice: not when it is the same',not seen(g3));g3.close();net['v']=None;g3=new(c3);chk('notice: not without internet',not seen(g3));g3.close();net['v']='0.5.2';chk('notice: not on a test build',not seen(g))
     g3=new(c3);chk('notice: there',seen(g3) and 'Version 0.5.2' in g3.inner_text('#nut'),g3.inner_text('#nu'));g3.screenshot(path='/tmp/dev_news.png');g3.click('#nun');g3.wait_for_timeout(200);chk('notice: later',not seen(g3));g3.close();g3=new(c3);chk('notice: still later',not seen(g3));g3.close();net['v']='0.5.3';g3=new(c3);chk('notice: an even newer one, no list',seen(g3) and not g3.is_visible('#nud'));g3.close();net['news']=NEWS;g3=new(c3);L=g3.locator('#nul li').all_inner_texts();chk('notice: what changed since 0.5.0, newest first',L==['<b>new','one','two'],L);g3.screenshot(path='/tmp/dev_news3.png')
+    # any version, on the Advanced page
+    c5=b.new_context(viewport={'width':390,'height':844});c5.route('https://**/*',web);mine5={'v':'0.5.0'}
+    def old5(r):
+        if r.request.method!='GET':return r.continue_()
+        q=r.fetch();r.fulfill(response=q,body=q.text().replace('"ver":"test"','"ver":"%s"'%mine5['v']))
+    c5.route('**/menorah',old5);g5=new(c5);g5.click('#gear');g5.click('#ao');g5.fill('#fi','250836044');g5.click('#fc button');g5.wait_for_timeout(600);O=g5.locator('#vs option').all_inner_texts();q='0.5.0';chk('any version: the list',O==['Test build · 2026-12-31','0.5.4 · 2026-12-31','0.5.0 · 2026-12-31'+(' · installed' if q=='0.5.0' else '')] and g5.input_value('#vs')=='2' and g5.inner_text('#vb')=='Install again',O,g5.inner_text('#vb'))
+    g5.select_option('#vs','1');chk('any version: 0.5.4',g5.inner_text('#vb')=='Install version 0.5.4' and g5.inner_text('#vl')=='sooner' and not g5.is_visible('#vw') and g5.get_attribute('#vd','href').endswith('/update/all/0.5.4.bin'));g5.select_option('#vs','0');chk('any version: the test build','Nobody tried it' in g5.inner_text('#vw') and '<b>new' in g5.inner_text('#vl'),g5.inner_text('#vw'));g5.locator('#vs').scroll_into_view_if_needed();g5.screenshot(path='/tmp/dev_any.png')
+    n=len(uploads);g5.click('#vb');g5.wait_for_timeout(1500);chk('any version: installs it',net['last'].endswith('all/beta-1a2b3c4d.bin?v=beta-1a2b3c4d') and len(uploads)==n+1 and 'starts again' in at(g5),net['last'],at(g5));mine5['v']='beta-1a2b3c4d';g5.wait_for_timeout(8000);chk('any version: done','with a test version' in g5.inner_text('#um'),g5.inner_text('#um'));g5.close(run_before_unload=False);c5.close()
     # someone leaves in the middle
     n=len(uploads);held=[];hang=lambda r:held.append(r);c3.route('**/update',hang);g3.click('#nuy');g3.wait_for_timeout(1500);p=lambda:int(g3.inner_text('#upn').rstrip('%'));a=p();wrote[0]=50;g3.wait_for_timeout(900);q=p();wrote[0]=90;g3.wait_for_timeout(900);chk('update screen: the bar is what the menorah wrote',(a,q,p())==(15,47,73),a,q,p());wrote[0]=-1;chk('update screen: says to stay',g3.is_visible('#uw') and not g3.is_visible('#udx') and g3.inner_text('#udt')=='Updating your menorah',at(g3));g3.screenshot(path='/tmp/dev_up1.png')
     for _ in range(3):g3.keyboard.press('Escape');g3.wait_for_timeout(150)

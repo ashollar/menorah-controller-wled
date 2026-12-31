@@ -190,6 +190,8 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
     <div class="row pre" id="bds" role="group" aria-label="Controller board"></div>
     <p class="soft" id="pn1">The clock chip, the UV sensor and the power meter share the same two pins.</p><div id="pl"></div><p class="soft" id="pf"></p><p id="pm" role="status" hidden></p>
     <div class="row"><button class="go" id="pg">Save pins</button><button id="pu">Undo changes</button><button id="pd">Factory pins</button></div></div>
+  <div class="card"><h3>Any version</h3><p>Puts another version on the menorah: an older one, or the newest test build. Your settings stay.</p><p class="soft" id="vm" role="status"></p><select id="vs" class="sel" aria-label="Any version" hidden></select><ul id="vl" class="soft" style="margin:0;padding-inline-start:22px"></ul><p class="soft" id="vw" hidden></p>
+    <div class="row"><button class="go" id="vb" disabled>Install</button><a class="ln" id="vd" download hidden>Download the file</a></div></div>
   <div class="card"><h3>Export setup</h3><p>Downloads this menorah's setup as a file: size, measures, LED counts, calibration, strips and pins. Use it to make this the preset for new menorahs. Save your changes first.</p><p class="soft">Effects, colors, nights and remotes are not in it. If nothing downloads, open 4.3.2.1 in your normal browser.</p><button id="ex" style="justify-self:start">Download setup file</button></div>
   <div class="card"><h3>Hard reset</h3><p>Erases everything on this menorah and starts it like new. Try this last, if nothing else fixes the problem.</p><p class="soft">Holding the green and blue buttons on the box for 10 seconds does the same thing.</p><button id="hb" style="justify-self:start">Hard reset</button></div>
   </div>
@@ -298,6 +300,19 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Log downloaded","היומן הורד","日志已下载"],
 ["The log didn't come through. Try again.","היומן לא הגיע. נסו שוב.","日志未能下载，请重试。"],
 ["This list is only since this page was opened. The download is the menorah's own log, which goes back much further.","הרשימה הזו היא רק מאז שהדף נפתח. ההורדה היא היומן של החנוכייה עצמה, שמגיע הרבה יותר אחורה.","此列表仅从打开本页面开始。下载的是烛台自己的日志，时间更久远。"],
+["Any version","כל גרסה","任意版本"],
+["Puts another version on the menorah: an older one, or the newest test build. Your settings stay.","מתקין גרסה אחרת בחנוכייה: ישנה יותר, או גרסת הניסיון החדשה ביותר. ההגדרות נשמרות.","为烛台安装其他版本：旧版本或最新测试版本。您的设置会保留。"],
+["Install","התקנה","安装"],
+["Install again","התקנה מחדש","重新安装"],
+["Install this test build","התקנת גרסת הניסיון","安装此测试版本"],
+["Download the file","הורדת הקובץ","下载文件"],
+["Test build","גרסת ניסיון","测试版本"],
+["installed","מותקנת","已安装"],
+["Looking for versions","מחפש גרסאות","正在查找版本"],
+["This phone needs internet for the list. Put it and the menorah on the same Wi-Fi.","הטלפון צריך אינטרנט בשביל הרשימה. חברו אותו ואת החנוכייה לאותו Wi-Fi.","此手机需要联网才能获取列表。请将手机和烛台连接到同一 Wi-Fi。"],
+["A test build. Nobody tried it yet, and things in it can be broken.","גרסת ניסיון. אף אחד עוד לא בדק אותה, וייתכן שדברים בה לא עובדים.","测试版本。尚无人试用，可能存在问题。"],
+["This old version may not find updates by itself. To come back you need an update file.","ייתכן שהגרסה הישנה הזו לא תמצא עדכונים בעצמה. כדי לחזור צריך קובץ עדכון.","此旧版本可能无法自动查找更新。要恢复需要更新文件。"],
+["Older than what is on the menorah now. Newer effects and settings are gone in it.","ישנה יותר ממה שיש עכשיו בחנוכייה. אפקטים והגדרות חדשים יותר לא קיימים בה.","比烛台当前版本旧。较新的效果和设置在其中不可用。"],
 ["About the software","על התוכנה","关于软件"],
 ["Made by Beams of Light from WLED 16.1.0, by Christian Schwinne and the WLED contributors, and changed since December 2026. It is open source, under the license EUPL 1.2, and comes with no warranty of its own.","נוצר על ידי Beams of Light על בסיס WLED 16.1.0, מאת Christian Schwinne ותורמי WLED, ושונה מאז דצמבר 2026. קוד פתוח, ברישיון EUPL 1.2, ללא אחריות משלו.","由 Beams of Light 基于 WLED 16.1.0（作者 Christian Schwinne 及 WLED 贡献者）制作，自 2026 年 12 月起修改。开源，采用 EUPL 1.2 许可证，软件本身不提供保证。"],
 ["Source code: github.com/ashollar/menorah-controller-wled","קוד המקור: github.com/ashollar/menorah-controller-wled","源代码：github.com/ashollar/menorah-controller-wled"],
@@ -1730,28 +1745,30 @@ $('nw').onclick=()=>{const was=S.sun;S.sun=Math.min(60000,sense.uv);ui();toast(_
 /* only to make people think twice. The code is right here for anyone to read, and the menorah itself doesn't ask for it. To change it, change this line */
 const FACTORY_CODE='250836044'; /* 25 Kislev, 8 nights, 36 lights, 44 with the shamash */
 const codeSay=m=>{$('fm').hidden=!m;$('fm').textContent=m};
-$('fc').onsubmit=e=>{e.preventDefault();const v=$('fi').value.replace(/\D/g,'');if(v!==FACTORY_CODE)return codeSay(v.length===9?tr("That's not the code."):tr('The code has 9 digits.'));$('fi').value='';codeSay('');$('fc').hidden=true;$('fs').hidden=false;log('system',tr('Factory settings opened with the code'));$('fs').querySelector('h3').focus({preventScroll:true})};
+$('fc').onsubmit=e=>{e.preventDefault();const v=$('fi').value.replace(/\D/g,'');if(v!==FACTORY_CODE)return codeSay(v.length===9?tr("That's not the code."):tr('The code has 9 digits.'));$('fi').value='';codeSay('');$('fc').hidden=true;$('fs').hidden=false;pickLook();log('system',tr('Factory settings opened with the code'));$('fs').querySelector('h3').focus({preventScroll:true})};
 /* leaving Advanced locks them again */
 const codeLock=()=>{$('fc').hidden=false;$('fs').hidden=true;$('fi').value='';codeSay('')};
 /* Settings: update firmware. From the internet, or from a file. Either way it goes to WLED's own /update, which refuses anything that isn't made for this menorah, and then it starts again */
+/* test builds don't have a number: test = made on the laptop, beta-1a2b3c4d = by the build bot, from that commit */
+const isTest=v=>!/^\d+\.\d+\.\d+$/.test(v);
 let ver='',upping=false,upAuto=false,upCut=false;
 /* the update screen covers everything until it's done. m = the message, done = it worked */
 const upSay=(m,done)=>{$('um').textContent=m;$('udt').textContent=tr(done?'Your menorah is updated':upping?'Updating your menorah':'Not updated');$('uw').hidden=!upping;$('upn').hidden=$('ug').hidden=$('upl').hidden=!upping&&!done;$('udx').hidden=upping||!!done;$('udr').hidden=upping||!!done||!upAuto;$('udd').hidden=!done;if(!$('ud').open)$('ud').showModal()};
 /* one bar for all of it. Step 0 = download, 1 = send it to the menorah, 2 = the menorah starts again, 3 = done. part = how far this step is, 0-1. It never goes back */
 let upAt=0;const upStep=(n,part=0)=>{const E=upAuto?[0,15,80,100]:[0,0,75,100];upAt=Math.max(upAt,n>2?100:Math.min(99,E[n]+(E[n+1]-E[n])*cl(part)));$('ug').value=upAt;$('upn').textContent=n>2?'✓':Math.floor(upAt)+'%';
   $('upl').innerHTML=[upAuto&&tr('Getting the update'),tr('Sending it to the menorah'),tr('The menorah starts again')].map((t,i)=>t?`<li class="${i<n?'ok':i===n?'on':''}"><b>${i<n?'✓':i+(upAuto?1:0)}</b><span>${t}</span></li>`:'').join('')};
-$('udx').onclick=()=>$('ud').close();$('udr').onclick=()=>$('ua').onclick();$('udd').onclick=()=>location.reload();$('ud').oncancel=e=>{if(upping)e.preventDefault()};$('ud').onclose=()=>{if(upping)$('ud').showModal()};
+$('udx').onclick=()=>$('ud').close();$('udr').onclick=()=>upAgain();$('udd').onclick=()=>location.reload();$('ud').oncancel=e=>{if(upping)e.preventDefault()};$('ud').onclose=()=>{if(upping)$('ud').showModal()};
 /* the menorah says how much it has written. The phone's own count is of no use: it is at 100% right away */
 const upWatch=async()=>{while(upSending){try{const p=JSON.parse(await ask({},'/updating')).p;if(upSending&&p>=0)upStep(1,p/100)}catch(e){}await new Promise(r=>setTimeout(r,500))}};let upSending=false;
 /* remembered on this phone while an update runs, so the page can say afterward how it went: the version before it */
 const upMark=v=>{try{v?localStorage.setItem('bol-up',v):localStorage.removeItem('bol-up')}catch(e){}};
-let upSeen=false;const upLast=()=>{if(upSeen||!ver||upping)return;upSeen=true;let was='';try{was=localStorage.getItem('bol-up')||''}catch(e){}if(!was)return;upMark('');if(was!==ver)toast(_`Updated. The menorah now has version ${ver}`,null);else if(ver!=='test')upCut=true};
-const verUi=()=>{$('uv').hidden=!ver;$('uv').textContent=ver==='test'?tr('Installed: a test version.'):_`Installed: version ${ver}.`};
+let upSeen=false;const upLast=()=>{if(upSeen||!ver||upping)return;upSeen=true;let was='';try{was=localStorage.getItem('bol-up')||''}catch(e){}if(!was)return;upMark('');if(was!==ver)toast(_`Updated. The menorah now has version ${ver}`,null);else if(!isTest(ver))upCut=true};
+const verUi=()=>{$('uv').hidden=!ver;$('uv').textContent=isTest(ver)?tr('Installed: a test version.')+(ver==='test'?'':` ${ver}`):_`Installed: version ${ver}.`};
 const upBusy=on=>{upping=busy=on;$('ub').disabled=on;autoUi();(on?addEventListener:removeEventListener)('beforeunload',upStay)},upStay=e=>e.preventDefault();
 /* wait until it answers again. It takes about 15 seconds, so the bar goes by the clock until then. The new firmware can bring a new page, so Done loads it fresh */
 const upBack=async old=>{const t0=Date.now(),tick=setInterval(()=>upStep(2,1-Math.exp(-(Date.now()-t0)/12000)),300);let v='';upStep(2);upSay(tr('The lights go off for a moment. That is normal.'));await new Promise(r=>setTimeout(r,5000));
   while(!v&&Date.now()-t0<15e4){try{v=JSON.parse(await ask()).ver}catch(e){await new Promise(r=>setTimeout(r,1000))}}
-  clearInterval(tick);upMark('');upBusy(false);if(!v)return upSay(tr("The menorah didn't come back yet. Join its Wi-Fi again and open this page. If the lights stay off, unplug it and plug it back in."));log('system',_`Updated from ${old} to ${v}`);upStep(3);upSay(v==='test'?tr('It works again, with a test version.'):_`It now has version ${v}.`,true)};
+  clearInterval(tick);upMark('');upBusy(false);if(!v)return upSay(tr("The menorah didn't come back yet. Join its Wi-Fi again and open this page. If the lights stay off, unplug it and plug it back in."));log('system',_`Updated from ${old} to ${v}`);upStep(3);upSay(isTest(v)?tr('It works again, with a test version.'):_`It now has version ${v}.`,true)};
 $('ub').onclick=()=>$('uf').click();
 const install=async f=>{
   const first=new Uint8Array(await f.slice(0,1).arrayBuffer())[0];
@@ -1774,17 +1791,28 @@ const changes=()=>{const L=[];for(const v of Object.keys(rel?.news||{}).filter(v
 const newsUi=v=>{const on=!!v&&!upping&&(upCut||!isLater(v));$('nu').hidden=!on;if(on){$('nut').textContent=upCut?tr("The update didn't finish."):_`Version ${v} is ready for your menorah.`;$('nuw').textContent=upCut?_`The page was closed or the connection broke. The menorah still has version ${ver}. Press Update now, and stay on the page until it's done.`:tr("It takes about a minute. Stay on this page until it's done. The lights go off for a moment, and your settings stay.");const L=changes();$('nud').hidden=!L.length;$('nul').innerHTML=L.map(t=>`<li>${esc(t)}</li>`).join('')}};
 $('nun').onclick=()=>{try{localStorage.setItem('bol-later',rel.version+'|'+Date.now())}catch(e){}upCut=false;$('nu').hidden=true;$('gear').focus({preventScroll:true})};
 $('nuy').onclick=()=>$('ua').onclick();
-const autoUi=()=>{if(!DEV)return;const v=rel?.version,test=ver==='test',go=!!v&&(test||newer(v,ver)),far=rel===null&&home.s===2;$('ua').disabled=!go||upping;newsUi(go&&!test?v:'');
+const autoUi=()=>{if(!DEV)return;const v=rel?.version,test=isTest(ver),go=!!v&&(test||newer(v,ver)),far=rel===null&&home.s===2;$('ua').disabled=!go||upping;newsUi(go&&!test?v:'');
   $('ua').textContent=upLook&&!rel?tr('Looking for an update'):!rel?tr('Connect to Wi-Fi to update automatically'):go?(test?_`Install version ${v}`:_`Update to version ${v}`):v?tr('You have the newest version'):tr('No updates yet');
   $('uh').hidden=!far;$('uh').textContent=far?_`The menorah is on ${home.n}. To update automatically, put this phone on ${home.n} too and open ${home.a}`:''};
 const autoLook=async()=>{if(!DEV||upLook||upping)return;upLook=true;lookAt=Date.now();autoUi();const a=new AbortController(),t=setTimeout(()=>a.abort(),6000);
   try{const q=await fetch(SOURCE+'menorah-update.json',{cache:'no-cache',signal:a.signal});if(q.status===404)rel={};else{if(!q.ok)throw 0;const j=await q.json();rel=/^\d+\.\d+\.\d+$/.test(j.version)&&j.bytes>0?j:{}}}catch(e){rel=null}clearTimeout(t);upLook=false;autoUi()};
 /* when the page opens, and every 15 minutes while someone looks at it, so also when they come back to it later. From poll() in connection.js */
 const autoSoon=()=>{upLast();if(ver&&Date.now()-lookAt>9e5)autoLook()};
-$('ua').onclick=async()=>{if(!DEV||upping||!rel?.version)return;const{version,bytes}=rel;upAuto=true;upCut=false;upBusy(true);upMark(ver);upAt=0;upStep(0);upSay(tr("Don't unplug the menorah."));let b=null;
+/* file = what to get from SOURCE. upAgain = the same once more, for Try again */
+let upAgain=()=>{};const getUpdate=async(file,bytes)=>{if(upping)return;upAgain=()=>getUpdate(file,bytes);upAuto=true;upCut=false;upBusy(true);upMark(ver);upAt=0;upStep(0);upSay(tr("Don't unplug the menorah."));let b=null;
   const a=new AbortController();let t;const alive=()=>{clearTimeout(t);t=setTimeout(()=>a.abort(),20000)};alive();
-  try{const q=await fetch(SOURCE+'menorah-update.bin?v='+version,{signal:a.signal});if(!q.ok)throw 0;const r=q.body.getReader(),L=[];let n=0;for(;;){const{done,value}=await r.read();if(done)break;alive();L.push(value);n+=value.length;upStep(0,Math.min(1,n/bytes))}if(n===bytes)b=new File(L,'menorah-update.bin')}catch(e){}
+  try{const q=await fetch(SOURCE+file,{signal:a.signal});if(!q.ok)throw 0;const r=q.body.getReader(),L=[];let n=0;for(;;){const{done,value}=await r.read();if(done)break;alive();L.push(value);n+=value.length;upStep(0,Math.min(1,n/bytes))}if(n===bytes)b=new File(L,'menorah-update.bin')}catch(e){}
   clearTimeout(t);upBusy(false);if(!b){upMark('');upSay(tr("The download didn't work. Nothing was changed. Try again."));return autoUi()}await install(b);autoUi()};
+$('ua').onclick=()=>{if(DEV&&rel?.version)getUpdate('menorah-update.bin?v='+rel.version,rel.bytes)};
+/* Advanced: any version, also older ones and the newest test build of the branch next. The homepage bot makes the list. News of a version = what was new in that one */
+let all=[],allLook=false;
+const pickUi=()=>{const i=+$('vs').value||0,v=all[i],mine=v?.version===ver;$('vb').disabled=!v||upping;$('vd').hidden=!v;$('vm').textContent=allLook&&!all.length?tr('Looking for versions'):!all.length?tr('This phone needs internet for the list. Put it and the menorah on the same Wi-Fi.'):'';$('vm').hidden=!$('vm').textContent;$('vs').hidden=!all.length;if(!v)return;
+  $('vd').href=SOURCE+v.file;const n=v.news?.[lang]||v.news?.en||[];$('vl').innerHTML=(Array.isArray(n)?n:[]).map(t=>`<li>${esc(t)}</li>`).join('');$('vb').textContent=mine?tr('Install again'):isTest(v.version)?tr('Install this test build'):_`Install version ${v.version}`;
+  $('vw').textContent=isTest(v.version)?tr('A test build. Nobody tried it yet, and things in it can be broken.'):newer('0.5.2',v.version)?tr("This old version may not find updates by itself. To come back you need an update file."):!isTest(ver)&&newer(ver,v.version)?tr('Older than what is on the menorah now. Newer effects and settings are gone in it.'):'';$('vw').hidden=!$('vw').textContent};
+const pickLook=async()=>{if(allLook)return;allLook=true;pickUi();const a=new AbortController(),t=setTimeout(()=>a.abort(),6000);
+  try{const q=await fetch(SOURCE+'all.json',{cache:'no-cache',signal:a.signal});if(!q.ok)throw 0;const j=await q.json();all=j.filter(v=>v.bytes>0&&/^[\w.-]+$/.test(v.version)&&/^all\/[\w.-]+\.bin$/.test(v.file))}catch(e){all=[]}clearTimeout(t);allLook=false;
+  $('vs').innerHTML=all.map((v,i)=>`<option value="${i}">${isTest(v.version)?tr('Test build'):v.version} · ${esc(v.made)}${v.version===ver?' · '+tr('installed'):''}</option>`).join('');const k=all.findIndex(v=>v.version===ver);if(k>=0)$('vs').value=k;pickUi()};
+$('vs').onchange=pickUi;$('vb').onclick=()=>{const v=all[+$('vs').value];if(!v)return;if(!DEV)return upSay(tr('Preview only: updates install from the menorah itself.'));getUpdate(v.file+'?v='+v.version,v.bytes)};
 /* Settings: put the menorah on the customer's Wi-Fi. Its own Wi-Fi always stays on next to it */
 /* how it stands, from the menorah: the state (HomeWifi in shared.h), the Wi-Fi's name, and the menorah's address there */
 let home={s:0,n:'',a:''},nets=[],net=null,looking=false,lookN=0;

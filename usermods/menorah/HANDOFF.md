@@ -117,6 +117,7 @@ Aharon's prototype will tell most of these.
 - Building an exported setup into the firmware as a preset. Waits for the first real file.
 - Effects as files, QR codes, the update page and the homepage on the store.
 ### Written, never tried on a menorah
+- Any version on the Advanced page: every run of the build bot on next without a version number replaces the release "beta" and calls itself beta- and the commit. The homepage bot puts it and the 25 newest releases in update/all/, the list is update/all.json. The menorahs look there: don't move it.
 - The log on the chip: that it survives a power loss, and what it says after a real crash.
 - Everything in the firmware on next. It is on the board, nothing of it is confirmed yet.
 - After Connect to Wi-Fi: does the remote still work, since the menorah's own Wi-Fi moves to the router's channel then, and does it connect again by itself after unplugging?

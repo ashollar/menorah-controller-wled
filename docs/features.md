@@ -529,6 +529,16 @@ On the Advanced page. Lists remote presses with button name, code and which remo
 
 **Right when:** Every button on the real remote shows up in the log, once per press.
 
+### Any version
+
+**Decided** · Written, not on the board yet
+
+Asked for Dec 31. On the Advanced page: a list of all versions, also older ones, with the newest test build of the branch next on top. Pick one, see what was new in it, install it or download the file. No menorah hears about a test build by itself, it only shows here. It goes the same way as the normal update, so the phone and the menorah have to be on the same Wi-Fi. The phone gets the list from our page on GitHub.
+
+**In the code:** the end of `page/js/update.js`. The two bots in `.github/workflows` make the list.
+
+**Right when:** Going to an older version and back works, and the settings are still there.
+
 ### Log on the chip
 
 **Decided** · Written, not on the board yet

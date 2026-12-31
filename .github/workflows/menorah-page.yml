@@ -45,6 +45,20 @@ jobs:
             [ "$(jq -r .sha256 site/update/menorah-update.json)" = "$(sha256sum site/update/menorah-update.bin | cut -d' ' -f1)" ]
           else echo '{}' > site/update/menorah-update.json; fi
           echo "Update folder: ${tag:-no release yet}"
+          # every version, for Any version on the Advanced page: the test build first, then the 25 newest releases
+          mkdir site/update/all
+          for t in beta $(gh release list --limit 200 --json tagName,isDraft --jq '.[] | select(.isDraft | not) | .tagName' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -rV | head -25); do
+            rm -rf one
+            gh release download "$t" -p menorah-update.bin -p menorah-update.json -D one || continue
+            [ "$(jq -r .sha256 one/menorah-update.json)" = "$(sha256sum one/menorah-update.bin | cut -d' ' -f1)" ] || continue
+            name=$(jq -r .version one/menorah-update.json)
+            [[ "$name" =~ ^[A-Za-z0-9.-]+$ ]] || continue
+            mv one/menorah-update.bin "site/update/all/$name.bin"
+            jq '{version, made, bytes, sha256, commit, file: ("all/" + .version + ".bin"), news: (.news[.version] // null)}' one/menorah-update.json >> list.txt
+          done
+          touch list.txt
+          jq -s . list.txt > site/update/all.json
+          jq -r '.[].version' site/update/all.json
           cd site
           git init -q -b gh-pages
           git config user.name "Menorah page bot"
