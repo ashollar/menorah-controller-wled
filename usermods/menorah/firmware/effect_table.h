@@ -30,6 +30,7 @@ static const Effect EFFECTS[] = {
   {127, mode_aup, _data_AUP}, {128, mode_aupb, _data_AUPB}, {129, mode_adn, _data_ADN},
   {130, mode_adnb, _data_ADNB}, {131, mode_confetti, _data_CONFETTI}, {132, mode_glitter, _data_GLITTER},
   {135, mode_worm, _data_WORM}, {137, mode_marbles, _data_MARBLES}, {138, mode_paints, _data_PAINTS},
+  {140, mode_ballpit, _data_BALLPIT},
 };
 // Puts our effects in WLED's list, each at its own number, and takes WLED's own ones off it. They are still in the firmware, but nothing shows or picks them.
 // WLED has room for 255 effects and brings about 220, so both together don't fit. A slot counts as free when its text is WLED's own "RSVD",
@@ -45,7 +46,7 @@ static void takeOverEffects() {
 constexpr uint8_t SOLID = 9;
 constexpr uint8_t DEMO = 136;          // not an effect of its own: it plays all the others, see demo.h
 constexpr uint8_t FAVORITES = 139;     // the same, for My effects only
-constexpr uint8_t MAX_NUMBER = 139;    // the highest number. Raise it when adding effects
+constexpr uint8_t MAX_NUMBER = 140;    // the highest number. Raise it when adding effects
 // My effects on a new menorah, in order. The same list as START in page/js/state.js. Ones that aren't in the firmware yet are skipped
 static const uint8_t START_MINE[] = {18, 127, 1, 2, 7, 5, 19, 48, 65, 71, 112, 124, 11};
 static uint8_t toNumber(uint8_t mode) { return mode == 0 ? SOLID : mode; } // 0 is WLED's own solid, there until our first effect starts

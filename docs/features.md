@@ -191,7 +191,7 @@ What the lights do. The list is in [effects.md](effects.md).
 
 **Decided** · In firmware · Waits on: Next flash, a strip. Check the speed on the heavy ones: Fireworks and Growing tree
 
-Each kept effect is rewritten in C++ as a normal WLED effect, using WLED's own speed, intensity and colors. All 78 are written since Dec 30. A test compares each one with the preview, LED by LED: they match on both sizes. They build, but aren't flashed yet. The board still has the 18 from Dec 29, and 6 of those are cut. First strip test Dec 29: mostly works, some colors off, being looked into.
+Each kept effect is rewritten in C++ as a normal WLED effect, using WLED's own speed, intensity and colors. All 79 are written. A test compares each one with the preview, LED by LED: they match on both sizes. They build, but aren't flashed yet. The board still has the 18 from Dec 29, and 6 of those are cut. First strip test Dec 29: mostly works, some colors off, being looked into.
 
 **Right when:** Matches the preview, at 30 frames a second.
 
@@ -405,7 +405,7 @@ A filter on the effects, not a section of its own, and a star on every card says
 
 **Decided** · In firmware · Waits on: Next flash
 
-Sideways row of the 78 kept effects. The full list is effects.json, with notes in effects.md. Two filters that work together, as two menus side by side, in place of rows of buttons (Aharon, Dec 30). Show: all, My effects, Chanukah, Nature and fire, Calm, Playful, Patterns. Colors: two colors (A and B), full theme (every color in the theme), fixed colors (themes don't change them). No search box. No effects named after a color theme or program. New: Stripes in 6 directions, Circles and Arrows in 2, each one solid and smooth, all using the whole theme. Also Confetti and Glitter.
+Sideways row of the 79 kept effects. The full list is effects.json, with notes in effects.md. Two filters that work together, as two menus side by side, in place of rows of buttons (Aharon, Dec 30). Show: all, My effects, Chanukah, Nature and fire, Calm, Playful, Patterns. Colors: two colors (A and B), full theme (every color in the theme), fixed colors (themes don't change them). No search box. No effects named after a color theme or program. New: Stripes in 6 directions, Circles and Arrows in 2, each one solid and smooth, all using the whole theme. Also Confetti and Glitter.
 
 **Right when:** Every kept effect plays from the page.
 

@@ -83,4 +83,5 @@ static const Start STARTS[] = {
   {135, 4.0f, 128, 128, FUN}, // Caterpillar
   {137, 4.0f, 128, 128, FUN}, // Marbles
   {138, 4.0f, 128, 128, FULL}, // Mixing paint
+  {140, 4.0f, 128, 128, ITS_OWN}, // Ball pit
 };

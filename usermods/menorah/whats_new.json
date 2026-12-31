@@ -1,8 +1,8 @@
 {
   "next": {
-    "en": ["Favorites: plays all your starred effects, one after another", "For the new box: UV sensor, power meter and clock chip, and the strips lose power when the lights are off"],
-    "he": ["מועדפים: מציג את כל האפקטים שסימנתם בכוכב, בזה אחר זה", "לתיבה החדשה: חיישן UV, מד חשמל ושבב שעון, והפסים מנותקים מהחשמל כשהאורות כבויים"],
-    "zh": ["收藏：逐个播放您加星的所有效果", "新控制盒：紫外线传感器、功率计和时钟芯片，关灯时灯带断电"]
+    "en": ["New effect: Ball pit", "Favorites: plays all your starred effects, one after another", "For the new box: UV sensor, power meter and clock chip, and the strips lose power when the lights are off"],
+    "he": ["אפקט חדש: בריכת כדורים", "מועדפים: מציג את כל האפקטים שסימנתם בכוכב, בזה אחר זה", "לתיבה החדשה: חיישן UV, מד חשמל ושבב שעון, והפסים מנותקים מהחשמל כשהאורות כבויים"],
+    "zh": ["新效果：海洋球", "收藏：逐个播放您加星的所有效果", "新控制盒：紫外线传感器、功率计和时钟芯片，关灯时灯带断电"]
   },
   "0.5.4": {
     "en": ["The message about a new version shows up sooner"],

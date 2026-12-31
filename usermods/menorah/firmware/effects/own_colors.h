@@ -453,3 +453,38 @@ static void mode_america(void) {
   });
 }
 static const char _data_AMERICA[] PROGMEM = "God Bless America@!,!;;;1;sx=128,ix=128";
+
+// 140. Ball pit: big balls shoot up from the foot, each its own way, and fall back down across the branches. Intensity makes them bigger.
+static const Rgb PIT[8] = {{255,20,20}, {20,70,255}, {255,190,0}, {0,200,40}, {255,80,0}, {150,30,255}, {255,40,130}, {0,190,220}};
+static void mode_ballpit(void) {
+  constexpr int MOST = 8;       // in the air at once
+  constexpr float TURN = 3.8f;  // every one is thrown again after this many seconds
+  const double t = fxTime();
+  const float big = strength(0.07f, 0.135f, 0.22f);
+  struct { float x, y, r; Rgb color; } ball[MOST];
+  int n = 0;
+  for (int i = 0; i < MOST; i++) {
+    const double e = t / TURN - (i + 0.6 * hashOf(i * 3.3 + 1)) / MOST, k = floor(e), q = i * 7.7 + k * 3.1; // k = how many times it was thrown already
+    if (k < 0) continue;
+    const float r = big * (0.8f + 0.4f * hashOf(q)), peak = 0.6f + 0.5f * hashOf(q + 1);
+    const float v = sqrtf(2 * (peak + r)), c = frac(e) * TURN; // gravity is 1 menorah height per second, every second. It starts and ends just below the foot
+    if (c > 2 * v) continue;
+    ball[n++] = {(hashOf(q + 2) * 2 - 1) * 0.72f * c / (2 * v), v * c - c * c / 2 - r, r, PIT[(int)fmod(i * 3 + k * 5, 8)]};
+  }
+  paint([&](const Pixel& p) {
+    uint32_t o = BLACK;
+    for (int i = 0; i < n; i++) {
+      const float x = p.x * WIDE - ball[i].x, y = p.y - ball[i].y, r = ball[i].r;
+      if (fabsf(x) > r * 1.3f || fabsf(y) > r * 1.3f) continue;
+      const float d = hypotf(x, y) / r;
+      if (d > 1.3f) continue;
+      if (d >= 1) o = dim(o, 0.1f + 0.9f * clamp1((d - 1) / 0.3f)); // a dark rim, so that balls in front of each other stay apart
+      const float in = clamp1((1 - d) * r / 0.012f + 0.5f);
+      if (in <= 0) continue;
+      const Rgb& c = ball[i].color;
+      o = colorMix(o, colorMix(rgb(c.r, c.g, c.b, 1 - 0.6f * min(1.0f, squared(d * d))), RGBW32(255, 255, 255, 0), 0.65f * bell(hypotf(x + r * 0.35f, y - r * 0.4f) / r, 0.3f)), in);
+    }
+    return o;
+  });
+}
+static const char _data_BALLPIT[] PROGMEM = "Ball pit@!,!;;;1;sx=128,ix=128";

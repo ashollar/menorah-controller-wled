@@ -106,3 +106,11 @@ DRAW.fireworks=(p,t,s)=>{let o=[0,0,0];const k=Math.floor(t/2.9);for(let n=k-2;n
 /* 39 God Bless America */
 DRAW.america=(p,t,s)=>{const k=strength(s,.03,.28,.45),w=1-k+k*Math.sin(p.x*5-t*2.4+p.y*2);if(p.x<-.02&&p.y>.62){const tw=p.r2<strength(s,.04,.2,1)?Math.max(0,Math.sin(frac(t*(.25+p.r*.3)+p.r*9)*PI*2))**2:0;return mix(mul([0,20,255],w),[255,255,255],tw)}return Math.floor((p.y+.012*Math.sin(p.x*5-t*2.4))*13)%2?mul([255,255,255],w):mul([255,0,0],w)};
 
+/* 140 Ball pit. Big balls shoot up from the foot, each its own way, and fall back down across the branches. Every spot takes its turn: k = how many times it threw already */
+const PIT=[[255,20,20],[20,70,255],[255,190,0],[0,200,40],[255,80,0],[150,30,255],[255,40,130],[0,190,220]],PITN=8;
+DRAW.ballpit=(p,t,s)=>{const[x,y]=XY(p,0,0),big=strength(s,.07,.135,.22),C=3.8;let o=[0,0,0];
+  for(let i=0;i<PITN;i++){const e=t/C-(i+.6*hash(i*3.3+1))/PITN,k=Math.floor(e),q=i*7.7+k*3.1,R=big*(.8+.4*hash(q)),peak=.6+.5*hash(q+1),v=Math.sqrt(2*(peak+R)),c=frac(e)*C;if(k<0||c>2*v)continue; /* gravity is 1 menorah height per second, every second. It starts and ends just below the foot */
+    const X=x-(hash(q+2)*2-1)*.72*c/(2*v),Y=y-(v*c-c*c/2-R),d=Math.hypot(X,Y)/R;if(d>1.3)continue;
+    if(d>=1)o=mul(o,.1+.9*cl((d-1)/.3)); /* a dark rim, so that balls in front of each other stay apart */
+    o=mix(o,mix(mul(PIT[((i*3+k*5)%8+8)%8],1-.6*Math.min(1,d**4)),[255,255,255],.65*gs(Math.hypot(X+R*.35,Y-R*.4)/R,.3)),cl((1-d)*R/.012+.5))}
+  return o};
