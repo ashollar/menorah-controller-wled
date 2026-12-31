@@ -1,4 +1,4 @@
-# Beams of Light color menorah: where things stand (Dec 30, 2026)
+# Beams of Light color menorah: where things stand (Dec 31, 2026)
 
 Read this first, then what you need of the others:
 - [readme.md](../../readme.md): the short tour. Architecture, where to change what, how to add an effect or a setting.
@@ -69,6 +69,7 @@ Technical numbers are settings, not code. The page part is js/technical.js.
 - t.cpp: the firmware by itself. g++ -std=gnu++17 -fsanitize=address,undefined -I. t.cpp -o /tmp/t && /tmp/t
 - inputs.cpp: timer, clock, sensor, power saving and box buttons, with made-up time, pins and chips. Built like t.cpp.
 - power_order.py: the order of MOSFET and data, with WLED's own code.
+- current.cpp: a made-up menorah with a power meter: calibration, every fault, shorts, the checks before the power goes on, the average of every effect. g++ -std=gnu++17 -O1 -I. current.cpp -o /tmp/current && /tmp/current 0 0 7. The numbers: 6 ft, white LEDs, seed. 1 to 3 minutes. Take a few seeds. A wrong branch can come up about once in 700 times, a wrong damaged one about once in 140.
 - sim.cpp + dev.py: the real page against the firmware. g++ -std=gnu++17 -O1 -I. sim.cpp -o /tmp/host/sim, then python dev.py. Run it alone, it depends on timing.
 - match.cpp + match.js: every firmware effect against the page's own drawing code, LED by LED. g++ -std=gnu++17 -O1 -I. match.cpp -o /tmp/match && /tmp/match | node match.js. It gives the page's code the board's random numbers, so random effects match too.
 - ts.py: the preview. compare.py old.html new.html: proves two versions of the page look and act the same, for when code is only moved.
@@ -92,11 +93,13 @@ Technical numbers are settings, not code. The page part is js/technical.js.
 ## On the board now: release 0.5.1, commit aca80711 (Dec 30, about 9 PM)
 Aharon installed it himself through the page, with the file from GitHub: Settings, Choose update file. So the board starts, Connect to Wi-Fi works and updating without a cable works. main has it. Not confirmed yet: everything in the list below.
 What changed goes in usermods/menorah/whats_new.json under "next", in plain words for customers, in three languages, as part of every change they can see. The build bot turns it into that version, for the message on the homepage and the text of the release. After a release, rename "next" to its number and start a new one.
-Release 0.5.5 (Dec 31, from cd68e781) is out and waits for Aharon's phone. The board has 0.5.1. Claude can start the build bot too since Dec 30, only when Aharon asks: gh workflow run menorah-build.yml --ref next -f version=0.5.6. The artifact preview is no longer kept up to date (Aharon, Dec 30): https://ashollar.github.io/menorah-controller-wled/ follows next by itself.
+Release 0.5.5 (Dec 31, from cd68e781) is the newest release. The next one is 0.5.6: ask Aharon first, `gh workflow run menorah-build.yml --ref next -f version=0.5.6`. Since 0.5.5 only test builds: power checks, shorts, bulb test, power save, battery, pop-ups with error codes. The newest is beta-073a688a. Aharon put a test build of that afternoon on his board on Dec 31 (without all the branches and maybe without the power meter), nothing of the new parts is confirmed by him yet. A test build doesn't need a question: the same command with `-f branch=next`. The artifact preview is no longer kept up to date (Aharon, Dec 30): https://ashollar.github.io/menorah-controller-wled/ follows next by itself.
 From now on: build bot from next with a higher version, then the button in Settings. The cable is only for when it doesn't start anymore.
 Before that it was the tag flashed-dec-29, with 18 effects and the old remote layout. Aharon tested that kind of version with a strip: mostly works, some colors off. Color order or strip type is the likely reason, not confirmed.
 
 ## Still open
+### Next (Dec 31)
+The Advanced page gets a menu that opens smaller pages, and more options (Aharon asked for it). He has the proposed list and hasn't answered yet: don't start before he does. Two steps suggested: the menu with today's settings first, then the new options page by page.
 ### Aharon decides
 - Program names in the color themes (Chabad, CTeen, CKids, Friendship Circle, CYP / YJP, Campus). Aharon will come back to it, maybe generic names like Kids instead of CKids. They are public now.
 - Themes that someone makes stay on their phone. Should the menorah keep them, so every phone sees them?
