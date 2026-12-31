@@ -87,7 +87,8 @@ static void meterTask(void*) {
   TickType_t last = xTaskGetTickCount();
   for (;;) {
     if (!shared.updating) readMeter();
-    if (meter.at) vTaskDelayUntil(&last, max((TickType_t)1, (TickType_t)pdMS_TO_TICKS((int)readEvery)));
+    const TickType_t every = max((TickType_t)1, (TickType_t)pdMS_TO_TICKS((int)readEvery));
+    if (meter.at) { vTaskDelayUntil(&last, every); } // the braces are needed, it is a macro
     else { vTaskDelay(pdMS_TO_TICKS(500)); last = xTaskGetTickCount(); }
   }
 }
