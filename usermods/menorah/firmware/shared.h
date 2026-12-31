@@ -1,8 +1,8 @@
 #pragma once
 // Everything the parts share. This is how they work together: a part never calls another one to ask or tell it something,
 // it reads and writes here. What only one part needs stays in that part's own file.
-// Only apply.h (what the inputs asked for), settings.h (loading) and lines.h (what WLED really does) change it.
-// timer.h keeps its own count in here, so that it can be saved.
+// Every value has one owner, the only part that changes it. Most belong to apply.h: they are what the owner of the menorah set, and only a request changes them.
+// The others are at the top of nano-flash/menorah-tests/rules.py, that checks it before every build. settings.h loads them all at the start.
 
 enum NightMode : uint8_t { BY_HAND, AT_SUNSET, EVERY_24H, BY_DATE };
 constexpr int16_t NO_ZONE = 32000;
@@ -42,6 +42,18 @@ enum AnomalyKind : uint8_t { ALL_NORMAL, BRANCH_GONE, BRANCH_DAMAGED, BULB_DEAD,
 enum PowerFlag : uint16_t { NO_CURRENT = 1, NO_VOLTAGE = 2, LIKELY_BATTERY = 4, HARD_SHORT = 8, WRONG_VOLTAGE = 16, // 32 was used until 0.5.1
   NOBODY_THERE = 64,  // the last calibration: no branch took any current
   STUCK_ON = 128 };   // current flows although the MOSFET is off
+
+enum PowerState : uint8_t { STRIPS_OFF, STRIPS_CHECK, STRIPS_RISE, STRIPS_ON }; // the strips' power, see power_switch.h
+
+// What branch_watch.h found out about the branches. One bit for each section
+struct Branches {
+  uint16_t gone = 0;
+  uint16_t damaged = 0;               // which of those have tripped their own fuse
+  uint16_t leaks = 0;                 // one that takes too much, and doesn't follow its picture
+  uint16_t deadBulbs = 0;
+  uint16_t taken = 0;                 // of the ones that are gone: came off while it was lit, not by a short. For the alarm
+  bool     strange = false;           // something is off that no test explained
+};
 
 struct Until { // on for some time, then off by itself
   uint32_t end = 0;
@@ -126,6 +138,7 @@ struct Shared {
   AnomalyKind anomalyKind = ALL_NORMAL; // what is wrong with it
   uint32_t anomalyCount = 0;
   uint16_t flags = 0;                 // PowerFlag
+  Branches branches;
 
   // what is wrong, see errors.h
   bool     boxFlashes = false;        // bad enough that the box shows it, buttons.h. Set by errors.h
@@ -134,9 +147,15 @@ struct Shared {
   uint16_t hotPlug = 0;               // branches that were plugged in while the menorah was on, one bit for each section. Until someone has seen it
   bool     clockWasSet = false;       // the clock chip was set once, see clock.h. Before that, not knowing the time doesn't mean that its battery is empty
 
+  // power_switch.h: the strips' power and data
+  bool     powerSwitch = false;       // there is a MOSFET. Without one the strips always have power
+  PowerState strips = STRIPS_OFF;
+  uint32_t stripsSince = 0;           // ms. When that began
+
   // overcurrent.h: the hardware cut the strips' power, or it is just back. Nothing may judge the current or the voltage then
   bool     powerCut = false;          // the strips' power is held off, and the data too
-  bool     powerSettles = false;      // from the trip until it is sure that all is well again
+  bool     powerSettles = false;      // from the trip until it is sure that all is well again. After a hard short that is never
+  Until    freshTrip;                 // it is just over. A branch that is gone now has tripped its own fuse
 
   // the full self-check, self_check.h
   char     checkedVersion[24] = "";   // the last firmware version that did it by itself
@@ -155,10 +174,12 @@ struct Shared {
   bool     laidOut = false;           // the data lines were checked after the start
   volatile bool updating = false;     // new firmware is coming in: leave everything alone
   volatile bool rebuild = false;      // the LED map has to be made again
-  uint32_t saveAt = 0;                // 0 = nothing to save
+  uint32_t saveAt = 0;                // 0 = nothing to save. Only saveSoon() in requests.h sets it
 
   Shared() { memcpy(pins, FACTORY_PINS, sizeof(pins)); }
 };
 static Shared shared;
+
+static bool stripsOn() { return shared.strips == STRIPS_ON; } // they have power, and the data runs
 
 static void useShape(const Shape& shape) { shared.shape = shape; shared.model = modelOf(shape); }

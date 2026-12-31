@@ -4,8 +4,9 @@
 
 /*
  * leave(NEXT_NIGHT)   one step, like a button press. For anything that has buttons
- * change              values, like the page sends them. Only the ones that are set
- * Both can be left from any task.
+ * saveSoon()          the settings have to be saved
+ * leaveChange(c)      values, like the page sends them. Only the ones that are set
+ * The first two can be left from any task.
  */
 enum Step : uint8_t { TURN_ON, TURN_OFF, BRIGHTER, DIMMER, NEXT_NIGHT, EFFECT_BACK, EFFECT_NEXT, FASTER, SLOWER, INTENSITY, COLOR_A, COLOR_B,
   DIMMER_ROUND, NIGHT_BY_HAND, NIGHT_AT_SUNSET, NIGHT_EVERY_24H, NEXT_DELAY, SAVING_OFF, SAVING_ECO, HARD_RESET, // the box
@@ -16,6 +17,8 @@ enum Step : uint8_t { TURN_ON, TURN_OFF, BRIGHTER, DIMMER, NEXT_NIGHT, EFFECT_BA
   // these happen by themselves, so they are never skipped. STARTS_DARK = it was already dark when the plug went in
   NIGHT_PASSED, SUNSET, SUNRISE, STARTS_DARK, CANDLE_TIME, DATE_SAYS };
 static bool byItself(int step) { return step >= NIGHT_PASSED; }
+// While a tool is on (tools.h, self_check.h) a press does nothing, it only shows in the log. These still count
+static bool worksWithTool(int step) { return byItself(step) || step == MEASURE || step == CHECK_STOP || step == RESTART || step == HARD_RESET; }
 
 static portMUX_TYPE requestLock = portMUX_INITIALIZER_UNLOCKED;
 enum Who : uint8_t { BY_ITSELF, BY_REMOTE, BY_BOX, BY_PAGE }; // only for the log
@@ -26,6 +29,11 @@ static uint8_t stepsIn = 0, stepsOut = 0;
 
 static void leave(Step step, Who who = BY_ITSELF, const uint8_t* id = nullptr) {
   portENTER_CRITICAL(&requestLock);
+  if ((uint8_t)(stepsIn - stepsOut) >= 8 && byItself(step)) { // full: the oldest press makes room
+    uint8_t i = stepsOut;
+    while (i != stepsIn && byItself(steps[i & 7].step)) i++;
+    if (i != stepsIn) { for (stepsIn--; i != stepsIn; i++) steps[i & 7] = steps[(uint8_t)(i + 1) & 7]; }
+  }
   if ((uint8_t)(stepsIn - stepsOut) < 8) steps[stepsIn++ & 7] = {step, who, {id ? id[0] : (uint8_t)0, id ? id[1] : (uint8_t)0, id ? id[2] : (uint8_t)0}};
   portEXIT_CRITICAL(&requestLock);
 }
@@ -36,6 +44,15 @@ static int nextStep() { // -1 = none
   if (stepsIn != stepsOut) { asked = steps[stepsOut++ & 7]; step = asked.step; }
   portEXIT_CRITICAL(&requestLock);
   return step;
+}
+
+// Presses from while nobody carried anything out, like during an update: too late now. What happened by itself stays
+static void dropPresses() {
+  portENTER_CRITICAL(&requestLock);
+  uint8_t to = stepsOut;
+  for (uint8_t i = stepsOut; i != stepsIn; i++) if (byItself(steps[i & 7].step)) steps[to++ & 7] = steps[i & 7];
+  stepsIn = to;
+  portEXIT_CRITICAL(&requestLock);
 }
 
 // Paired remotes, by the last 3 bytes of their address, the way the log shows them. None = every remote works.
@@ -81,12 +98,56 @@ struct Change {
   uint16_t seen[MOST_SEEN];
   int8_t   wifi = -1;                 // 1 = join this one, 0 = forget it
   char     wifiName[33] = "", wifiPass[65] = "";
+
+  void add(const Change& c) { // c came later: only what is set in it counts. Every value above needs its line here, the check in rules.py looks
+    if (c.reset) { // whatever was asked before it doesn't matter anymore, but the switch in the box is still where it is
+      const int8_t box = bySwitch ? size : -1;
+      *this = c;
+      if (box >= 0) { size = box; bySwitch = true; }
+      return;
+    }
+    const auto one = [](int8_t& to, int8_t v) { if (v >= 0) to = v; };
+    one(on, c.on); one(level, c.level); one(night, c.night); one(smooth, c.smooth);
+    one(nightMode, c.nightMode); one(delay, c.delay); one(saving, c.saving); one(lockRemotes, c.lockRemotes); one(lockBox, c.lockBox);
+    if (c.hasSchedule) { hasSchedule = true; schedule = c.schedule; }
+    if (c.hasBattery) { hasBattery = true; battery = c.battery; }
+    if (c.sunLevel >= 0) sunLevel = c.sunLevel;
+    if (c.shunt >= 0) shunt = c.shunt;
+    if (c.hasLightAt) { hasLightAt = true; memcpy(lightAt, c.lightAt, sizeof(lightAt)); }
+    if (c.demo >= 0) { demo = c.demo; favorites = c.favorites; }
+    if (c.effect >= 0) effect = c.effect;
+    if (c.speed >= 0) speed = c.speed;
+    if (c.intensity >= 0) intensity = c.intensity;
+    if (c.mineCount) { mineCount = c.mineCount; memcpy(mine, c.mine, sizeof(mine)); }
+    if (c.colorCount) { colorCount = c.colorCount; memcpy(color, c.color, sizeof(color)); }
+    one(pairing, c.pairing);
+    if (c.hasPaired) { hasPaired = true; paired = c.paired; }
+    if (c.bySwitch || !bySwitch) { one(size, c.size); bySwitch |= c.bySwitch; } // the switch decides, not the page
+    one(order, c.order); one(strip, c.strip); one(white, c.white); one(skip, c.skip);
+    if (c.limit >= 0) limit = c.limit;
+    if (c.hasShape) { hasShape = true; shape = c.shape; }
+    if (c.hasAdjust) { hasAdjust = true; for (int i = 0; i < SECTIONS; i++) adjust[i] = c.adjust[i]; }
+    if (c.hasPins) { hasPins = true; memcpy(pins, c.pins, sizeof(pins)); }
+    if (c.hasTunes) { hasTunes = true; memcpy(tune, c.tune, sizeof(tune)); }
+    one(alarm, c.alarm);
+    for (int i = 0; i < c.seenCount && seenCount < MOST_SEEN; i++) seen[seenCount++] = c.seen[i];
+    if (c.wifi >= 0) { wifi = c.wifi; memcpy(wifiName, c.wifiName, sizeof(wifiName)); memcpy(wifiPass, c.wifiPass, sizeof(wifiPass)); }
+  }
 };
 static std::atomic<uint32_t> phoneTime{0}; // from the phone's clock, for clock.h. 0 = nothing new
 static std::atomic<int> phoneZone{NO_ZONE};      // minutes ahead of UTC in December, also from the phone
+static void leaveTime(uint32_t time, int zone) { if (zone >= -720 && zone <= 840) phoneZone = zone; phoneTime = time; }
+static uint32_t nextTime() { return phoneTime.exchange(0); }
+static int nextZone() { return phoneZone.exchange(NO_ZONE); }
 static Change change;
 static volatile bool changeWaiting = false;
 
+static void leaveChange(const Change& c) { // on top of one that still waits, so two inputs never undo each other
+  portENTER_CRITICAL(&requestLock);
+  change.add(c);
+  changeWaiting = true;
+  portEXIT_CRITICAL(&requestLock);
+}
 static bool nextChange(Change& c) {
   if (!changeWaiting) return false;
   portENTER_CRITICAL(&requestLock);
@@ -96,6 +157,43 @@ static bool nextChange(Change& c) {
   portEXIT_CRITICAL(&requestLock);
   return true;
 }
+
+// ---- saving. Nobody tells WLED to save by itself: while a tool is on, one of the lines is longer than its setting, and that would be saved with it
+static void saveSoon(uint32_t wait = 5000) { shared.saveAt = max(1UL, (unsigned long)(millis() + wait)); } // it waits until the pressing stops, to spare the memory chip
+static bool timeToSave() { // for menorah.cpp, true once
+  if (!shared.saveAt || (int32_t)(millis() - shared.saveAt) < 0) return false;
+  shared.saveAt = 0;
+  return true;
+}
+
+// ---- the tools on the Advanced page, from the page every 2 seconds. It stays until another one comes, or until the page goes quiet
+constexpr uint32_t TOOL_TIMEOUT = 10000;
+enum ToolKind : uint8_t { NO_TOOL, COUNT, LINE_UP, SELF_CHECK }; // the last one is never asked for here, see self_check.h
+struct Tool { uint8_t kind = NO_TOOL; int8_t section = 0; uint16_t n = 0; uint32_t at = 0; };
+static Tool toolAsked;
+static Adjust triedAsked[SECTIONS];     // for LINE_UP
+static bool triedNew = false;
+static void leaveTool(const Tool& t, const Adjust* tried = nullptr) {
+  portENTER_CRITICAL(&requestLock);
+  toolAsked = t;
+  if (tried) { for (int i = 0; i < SECTIONS; i++) triedAsked[i] = tried[i]; triedNew = true; }
+  portEXIT_CRITICAL(&requestLock);
+}
+static Tool toolWanted(Adjust* tried, bool& fresh) { // fresh = give me what is being tried, also if it isn't new. Afterwards: it is in tried
+  portENTER_CRITICAL(&requestLock);
+  if (toolAsked.kind && millis() - toolAsked.at > TOOL_TIMEOUT) toolAsked = Tool(); // the page is gone
+  const Tool t = toolAsked;
+  fresh = t.kind == LINE_UP && (triedNew || fresh);
+  if (fresh) { triedNew = false; for (int i = 0; i < SECTIONS; i++) tried[i] = triedAsked[i]; }
+  portEXIT_CRITICAL(&requestLock);
+  return t;
+}
+
+// ---- one line for the log, from parts that come before logbook.h
+enum NoteFrom : uint8_t { NOTE_ALARM, NOTE_CHECK, NOTES };
+static const char* notesLeft[NOTES] = {nullptr};
+static void leaveNote(NoteFrom from, const char* text) { notesLeft[from] = text; }
+static const char* nextNote(NoteFrom from) { const char* text = notesLeft[from]; notesLeft[from] = nullptr; return text; }
 
 // ---- a new part of the day begins, from saving.h. Only the newest counts
 static SaveRow rowLeft;
@@ -169,9 +267,23 @@ constexpr int8_t BULB_OF = 16;         // + the section: only its bulb
 static volatile int8_t probeAsked = -1; // the section, or BULB_OF + the section, -1 = none
 static void leaveProbe(int8_t section) { probeAsked = section; }
 static int8_t nextProbe() { const int8_t section = probeAsked; probeAsked = -1; return section; }
+static float probeChange = 0;           // and by how many mA that changed the frame that goes out now, for current_monitor.h
+static void leaveProbeChange(float mA) { probeChange = mA; }
 
 // ---- branches that came back while the strips had power, from branch_watch.h. One bit for each section
 static std::atomic<uint16_t> hotPlugged{0};
+static void leaveHotPlug(int section) { hotPlugged |= 1 << section; }
+static uint16_t nextHotPlug() { return hotPlugged.exchange(0); }
+
+// ---- a chip that was there doesn't answer, from power_checks.h: chips.h starts the wires over and looks for all of them
+static std::atomic<bool> lookAgain{false};
+static void leaveLookAgain() { lookAgain = true; }
+static bool nextLookAgain() { return lookAgain.exchange(false); }
+
+// ---- the strips take too much right after the MOSFET went on, from power_checks.h. Too little for the alert of the meter, so overcurrent.h cuts it
+static std::atomic<bool> tooMuchLeft{false};
+static void leaveTooMuch() { tooMuchLeft = true; }
+static bool nextTooMuch() { return tooMuchLeft.exchange(false); }
 
 // ---- the flags in shared.flags, from power_checks.h and overcurrent.h. Only leaves something when it changes
 static uint16_t flagsLeft = 0;

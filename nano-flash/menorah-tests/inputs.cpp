@@ -122,8 +122,8 @@ int main(){
   clockChip=CHIP_LOST_TIME;start();assert(flashes(0)&&flashes(1)&&has("303.2.0.0"));MS=181000;assert(lamp(0,1)==SOLID&&lamp(1,1)==OFF&&has("303.2.0.0"));
   clockChip=CHIP_NO_DATE;start();assert(!flashes(1)&&!has("303.")); // it runs, only the real time isn't known
   // someone has seen it: quiet, on every phone, also after a power loss. Another one is new again
-  clockChip=CHIP_OK;start();watching.deadBulbs=16;assert(flashes(1)&&has("203.2.0.16"));post({{"seen","203,101,x"}});pass(1,100);assert(!flashes(1)&&has("203.2.1.16")&&shared.seenCount==1);menorah.addToConfig(cfg);assert(CFGS["seen"]=="203.16");shared.seenCount=0;assert(flashes(1));readSeen(CFGS["seen"].c_str());start();assert(!flashes(1));
-  watching.deadBulbs=17;assert(flashes(1)&&has("203.2.0.17"));watching.deadBulbs=16;pass(100);assert(has("203.2.1.16"));watching.deadBulbs=0;pass(100);assert(shared.seenCount==1);pass(100);assert(!shared.seenCount); // over for 3 minutes: forgotten
+  clockChip=CHIP_OK;start();shared.branches.deadBulbs=16;assert(flashes(1)&&has("203.2.0.16"));post({{"seen","203,101,x"}});pass(1,100);assert(!flashes(1)&&has("203.2.1.16")&&shared.seenCount==1);menorah.addToConfig(cfg);assert(CFGS["seen"]=="203.16");shared.seenCount=0;assert(flashes(1));readSeen(CFGS["seen"].c_str());start();assert(!flashes(1));
+  shared.branches.deadBulbs=17;assert(flashes(1)&&has("203.2.0.17"));shared.branches.deadBulbs=16;pass(100);assert(has("203.2.1.16"));shared.branches.deadBulbs=0;pass(100);assert(shared.seenCount==1);pass(100);assert(!shared.seenCount); // over for 3 minutes: forgotten
   // a severe one can't be put away, and it doesn't stop after 3 minutes
   shared.flags=WRONG_VOLTAGE;pass(1);post({{"seen","101"}});pass(1000);assert(!shared.seenCount&&flashes(1)&&has("101.3.0.0"));shared.flags=0;pass(1);assert(!flashes(1));
   readSeen("999.1,203.70000,302.0");assert(!shared.seenCount||shared.seen[0].code!=999);shared.seenCount=0;Wire=wires;meter.at=0;meterLive=false;chipAt=at;chipsOpen=open;clockChip=NO_CHIP;puts("error levels ok");}
@@ -139,6 +139,12 @@ int main(){
   int8_t p[PARTS];assert(readPins("5,6,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,11,12",p)&&p[19]==14);assert(readPins("14,6,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,11,12",p)&&p[19]==-1);assert(!readPins("5,6,7",p));
   // the lower part of the 10 ft stem has no bulb and starts at pixel 0. The top has one, and so has the stem of the 6 ft
   const Model a=modelOf(PRESETS[0]),b=modelOf(PRESETS[1]);assert(!a.s[8].bulb&&!a.s[8].tipFirst&&a.s[9].bulb&&b.s[8].bulb&&b.sections==9);puts("size switch ok");}
+ // ---- two changes before the loop comes by: both count, whoever left them
+ {auto send=[](std::map<std::string,std::string>m){AsyncWebServerRequest q;q.a=m;server.m.at("POST /menorah")(&q);}; // without the loop
+  Change c;c.size=1;c.bySwitch=true;leaveChange(c);send({{"night","3"},{"bri","2"}});send({{"ft","10"}});send({{"night","4"},{"seen","203"}});send({{"seen","302"},{"dm","1"},{"df","1"}});
+  Change got;assert(nextChange(got)&&!nextChange(got));assert(got.size==1&&got.bySwitch&&got.night==4&&got.level==2&&got.seenCount==2&&got.seen[0]==203&&got.seen[1]==302&&got.demo==1&&got.favorites&&got.on==-1&&!got.reset);
+  send({{"night","3"},{"wn","Shop"},{"wp","12345678"}});send({{"reset","1"}});send({{"bri","1"}});assert(nextChange(got)&&got.reset&&got.night==-1&&got.wifi==-1&&got.level==1);
+  leaveChange(c);send({{"reset","1"}});assert(nextChange(got)&&got.reset&&got.size==1&&got.bySwitch);puts("changes together ok");}
  // ---- locks. The hard reset on the box still works, and takes them off
  {shared.pins[PIN_SIZE_SWITCH]=-1;post({{"ec","0"},{"md","1"}});shared.night=3;for(int i=0;i<4;i++)PB[i]=shared.pins[PIN_BUTTONS+i];pass(1);
   uint32_t seq=1;auto press=[&](uint8_t code){uint8_t m[13]={0x81,uint8_t(seq++),9,0,0,0x20,code,1,90,1,2,3,4},from[6]={1,2,3,4,5,6};assert(menorah.onEspNowMessage(from,m,13));pass(.1);};
@@ -151,7 +157,11 @@ int main(){
  // ---- an update that breaks off: WLED doesn't start again, so the menorah has to go on by itself
  {pass(1);post({{"fx","60"},{"c","102030,405060,708090"}});pass(1);menorah.onUpdateBegin(true);strip.s.mode=0;strip.s.colors[0]=0;pass(20);assert(strip.s.mode==0);menorah.onUpdateBegin(false);pass(2);assert(shared.started&&!shared.updating&&strip.s.mode==60&&strip.s.colors[0]==0x102030);post({{"fx","18"}});pass(1);assert(strip.s.mode==18);
   menorah.onUpdateBegin(false);pass(1);assert(strip.s.mode==18); // twice doesn't matter
-  menorah.onUpdateBegin(true);strip.s.mode=0;strip.s.colors[0]=0;post({{"fx","1"}});pass(3);assert(strip.s.mode==0);menorah.onUpdateBegin(false);pass(2);assert(strip.s.mode==1&&strip.s.colors[0]==0x102030);puts("broken update ok");}
+  menorah.onUpdateBegin(true);strip.s.mode=0;strip.s.colors[0]=0;post({{"fx","1"}});pass(3);assert(strip.s.mode==0);menorah.onUpdateBegin(false);pass(2);assert(strip.s.mode==1&&strip.s.colors[0]==0x102030);
+  // presses from while it came in are not carried out all at once after it. What happened by itself is, and it finds room between them
+  {shared.night=2;menorah.onUpdateBegin(true);for(int i=0;i<3;i++)leave(NEXT_NIGHT,BY_REMOTE);leave(SUNSET);leave(TURN_OFF,BY_BOX);menorah.onUpdateBegin(false);const bool on=bri;shared.dark=false;pass(2);assert(shared.night<=3&&shared.dark&&(bool)bri==on);
+  shared.dark=false;shared.night=2;shared.level=5;for(int i=0;i<8;i++)leave(DIMMER,BY_REMOTE);leave(DIMMER,BY_REMOTE);leave(STARTS_DARK);pass(1);assert(shared.dark&&shared.level==0&&stepsIn==stepsOut);shared.dark=false;shared.level=5;}
+  puts("broken update ok");}
  // ---- how far an update is
  {auto up=[]{AsyncWebServerRequest r;server.m.at("/updating")(&r);return r.r.body;};assert(up()=="{\"p\":-1}");Update.on=true;assert(up()=="{\"p\":-1}");Update.all=1375776;assert(up()=="{\"p\":0}");Update.got=688000;assert(up()=="{\"p\":50}");Update.got=Update.all;assert(up()=="{\"p\":100}");Update.on=false;puts("update progress ok");}
  // ---- WLED's phone apps find it
@@ -162,6 +172,7 @@ int main(){
   assert(wi("\"wi\":0,\"wn\":\"\",\"wa\":\"\"}"));configNeedsWrite=false;WiFi.scan=WIFI_SCAN_RUNNING;post({{"wn","Shop"},{"wp","wrong1234"}});pass(2);assert(!WiFi.begins&&wi("\"wi\":1,\"wn\":\"Shop\""));WiFi.scan=3;pass(5);assert(WiFi.begins==1&&shared.homeWifi==HOME_JOINING);
   pass(7);assert(wi("\"wi\":4,\"wn\":\"Shop\",\"wa\":\"\"")&&saved()=="/"&&!joining.pass[0]);
   post({{"wn","Gone"},{"wp","12345678"}});pass(14);assert(shared.homeWifi==HOME_NOT_FOUND&&saved()=="/");DEAD=true;post({{"wn","Shop"},{"wp","12345678"}});pass(20);assert(shared.homeWifi==HOME_JOINING);pass(7);assert(shared.homeWifi==HOME_FAILED&&saved()=="/");DEAD=false;
+  {AsyncWebServerRequest q;q.a={{"s","0"},{"n","1"}};configNeedsWrite=false;shared.saveAt=0;post({{"wn","Shop"},{"wp","12345678"}});for(int i=0;i<5;i++){server.m.at("POST /tool")(&q);pass(2);assert(toolOn()&&!configNeedsWrite);}assert(shared.homeWifi==HOME_ON);pass(12);assert(!toolOn()&&configNeedsWrite);post({{"wn",""}});pass(8);} // joined while a tool has a longer line: saved after it
   configNeedsWrite=false;post({{"wn","Shop"},{"wp","12345678"}});pass(2);assert(wi("\"wi\":2,\"wn\":\"Shop\",\"wa\":\"192.168.1.50\"}")&&saved()=="Shop/12345678"&&configNeedsWrite&&!joining.pass[0]&&!wi("12345678"));
   WiFi.on="";pass(2);assert(wi("\"wi\":3,\"wn\":\"Shop\""));WiFi.on="Shop";pass(2);assert(shared.homeWifi==HOME_ON);
   post({{"wn","Free"},{"wp",""}});pass(2);assert(saved()=="Free/"&&WiFi.on=="Free");post({{"wn",""}});pass(2);assert(shared.homeWifi==HOME_NONE&&saved()=="/"&&WiFi.on.empty());
@@ -182,7 +193,7 @@ int main(){
   Wire=Chip();shared.pins[PIN_CLOCK]=-1;findChips();shared.pins[PIN_CLOCK]=11;shared.pins[PIN_CLOCK+1]=12;findChips();assert(clockChip==NO_CHIP&&get().find("\"ck\":0")!=std::string::npos&&!PINUSED[11]); // none connected: the pins are free again
   auto replug=[&]{shared.pins[PIN_CLOCK]=-1;findChips();shared.pins[PIN_CLOCK]=11;clockTime=0;findChips();};
   const uint32_t T=dayOf(2027,12,31)*86400UL+23*3600+59*60+50;
-  {Wire.at=0x68;Wire.reg[15]=0x80;setClock(T);assert(clockLive);findChips();lookAgain=true;findChips();assert(clockChip!=NO_CHIP&&clockLive);Wire.at=0;pass(200);assert(clockChip==NO_CHIP&&clockLive&&clockNow()>T);Wire.at=0x68;pass(70);assert(clockChip!=NO_CHIP&&clockLive&&clockNow()>T);} // its wires fell off and are back
+  {Wire.at=0x68;Wire.reg[15]=0x80;setClock(T);assert(clockLive);findChips();leaveLookAgain();findChips();assert(clockChip!=NO_CHIP&&clockLive);Wire.at=0;pass(200);assert(clockChip==NO_CHIP&&clockLive&&clockNow()>T);Wire.at=0x68;pass(70);assert(clockChip!=NO_CHIP&&clockLive&&clockNow()>T);} // its wires fell off and are back
   for(int a:{0x68,0x51}){Wire=Chip();Wire.at=a;Wire.reg[a==0x68?15:2]=0x80;const auto empty=[&]{Wire.reg[a==0x68?15:2]|=0x80;};
    // the first start ever: it gets a made-up date. Lost after that: the battery. A new battery: fine at the next start, without a phone
    shared.clockWasSet=false;replug();assert(clockChip==CHIP_NO_DATE&&!clockNow()&&shared.clockWasSet&&Wire.reg[a==0x68?6:8]==1);replug();assert(clockChip==CHIP_NO_DATE&&!clockNow());empty();replug();assert(clockChip==CHIP_LOST_TIME&&!clockNow());replug();assert(clockChip==CHIP_NO_DATE);empty();replug();assert(clockChip==CHIP_LOST_TIME&&!clockNow()&&PINUSED[11]&&PINUSED[12]);

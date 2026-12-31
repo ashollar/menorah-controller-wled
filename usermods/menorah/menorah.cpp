@@ -34,7 +34,6 @@
 #include "firmware/chips.h"     // the two wires that the clock, UV sensor and power meter share
 #include "firmware/clock.h"
 #include "firmware/power_meter.h"
-#include "firmware/power_switch.h" // the MOSFET
 #include "firmware/chanukah.h"  // made from docs/chanukah-dates.csv by make_page.py
 #include "firmware/calendar.h"  // input: by date
 #include "firmware/timer.h"     // input: every 24 hours
@@ -57,7 +56,9 @@
 #include "firmware/lines.h"
 #include "firmware/tools.h"
 #include "firmware/current_calibration.h" // what every bulb and branch takes, measured at the start
+#include "firmware/on_off.h"
 #include "firmware/power_checks.h"        // input: is the power all right
+#include "firmware/power_switch.h"        // the MOSFET
 #include "firmware/current_monitor.h"     // input: the current, every frame
 #include "firmware/branch_probe.h"        // tests one branch
 #include "firmware/effect_draw.h"         // what the effect that is on takes, on average
@@ -109,16 +110,12 @@ public:
     if (!begins) { // it didn't work out: a wrong file, or the connection broke. WLED does NOT start again then, so go on here, with what was on
       if (!shared.updating) return;
       shared.rebuild = true; // WLED threw its segment away
+      dropPresses();
       shared.updating = false;
       return;
     }
     if (!shared.started) return;
-    const Segment& seg = strip.getMainSegment();
-    shared.effect = nowOn();
-    if (shared.demo && !shared.favorites) { shared.themeSize = shared.before.size; shared.themeSmooth = shared.before.smooth; memcpy(shared.savedColor, shared.before.color, sizeof(shared.savedColor)); }
-    else for (int i = 0; i < shared.themeSize; i++) shared.savedColor[i] = i < 2 ? seg.colors[i] & 0xFFFFFF : shared.moreColors[i - 2];
-    shared.demo = 0;
-    shared.favorites = false;
+    keepLook();
     shared.updating = true;
     shared.started = false;
   }
@@ -162,7 +159,7 @@ public:
     leaveAlert();
     runOvercurrent();
     runBranchWatch();
-    if (const uint16_t back = hotPlugged.exchange(0)) applyHotPlug(back);
+    if (const uint16_t back = nextHotPlug()) applyHotPlug(back);
     runAlarm();
     uint16_t flags;
     if (nextFlags(flags)) applyFlags(flags);
@@ -174,13 +171,13 @@ public:
     SaveRow row;
     if (nextRow(row)) applyRow(row);
     if (!toolOn()) runDemo();
-    for (int step; (step = nextStep()) >= 0;) if (!toolOn() || byItself(step) || step == MEASURE || step == CHECK_STOP || step == RESTART || step == HARD_RESET) { settlePage(); carryOut(step); logStep(step); } // while counting, presses only show in the log
+    for (int step; (step = nextStep()) >= 0;) if (!toolOn() || worksWithTool(step)) { settlePage(); carryOut(step); logStep(step); } // while counting, presses only show in the log
     Change c;
     if (nextChange(c)) { apply(c); logRequest(c); }
     if (newlyPaired()) { changed(); logChange("remote", "paired"); }
     runSizeSwitch();
     runButtons(); // after the requests: when pins change, the buttons let go of theirs before the data lines start again
-    if (shared.saveAt && !toolOn() && (int32_t)(millis() - shared.saveAt) >= 0) { shared.saveAt = 0; configNeedsWrite = true; }
+    if (!toolOn() && timeToSave()) configNeedsWrite = true;
   }
 
   bool onEspNowMessage(uint8_t* sender, uint8_t* payload, uint8_t len) override { return remoteMessage(sender, payload, len); }

@@ -58,9 +58,15 @@ struct SelfCheck {
   CheckResult result = {};
 };
 static SelfCheck self;
-static const char* checkNote = nullptr;  // for the log
 static bool selfChecking() { return self.on; }
-static int selfCheckPercent() { return self.on ? min(99, (self.behind + (self.again.empty() ? self.pixel : (int)self.took[0].size())) * 100 / max(1, self.all)) : -1; }
+static std::atomic<int8_t> checkPercent{-1};     // for the page, that is another task: what is in self can change any moment. -1 = it doesn't run
+static std::atomic<bool> checkAlone{false};      // and it began by itself
+static int selfCheckPercent() { return checkPercent; }
+static bool selfCheckAlone() { return checkAlone; }
+static void showCheck() {
+  checkPercent = self.on ? min(99, (self.behind + (self.again.empty() ? self.pixel : (int)self.took[0].size())) * 100 / max(1, self.all)) : -1;
+  checkAlone = self.on && self.byItself;
+}
 
 static uint32_t checkOf(const CheckResult& r) {
   const uint8_t* b = (const uint8_t*)&r;
@@ -161,8 +167,10 @@ static bool nextSection(bool first = false) { // false = that was the last one
 }
 static void nextStep_() { self.drawnAt = 0; self.marked = false; strip.trigger(); }
 
+static bool canSelfCheck() { return !self.on && !toolOn() && !calibrating() && meterLive && !shared.oneStrip && !shared.rebuild && !shared.powerCut; }
+
 static bool startSelfCheck(bool byItself) {
-  if (self.on || toolOn() || calibrating() || !meterLive || shared.oneStrip || shared.rebuild || shared.powerCut) return false;
+  if (!canSelfCheck()) return false;
   self = SelfCheck();
   self.on = true;
   self.byItself = byItself;
@@ -179,11 +187,10 @@ static bool startSelfCheck(bool byItself) {
     r.preset[k] = shared.model.s[line].count;
     self.all += r.had[k] = ledsOf(k);
   }
-  startTool();
-  tool.kind = SELF_CHECK;
+  startTool(SELF_CHECK);
   nextSection(true);
   askForFrame();
-  checkNote = byItself ? "self-check: starts, for the new version" : "self-check: starts";
+  leaveNote(NOTE_CHECK, byItself ? "self-check: starts, for the new version" : "self-check: starts");
   return true;
 }
 
@@ -192,8 +199,10 @@ static void stopSelfCheck(const char* why) { // nothing changes
   self = SelfCheck();
   if (tool.kind == SELF_CHECK) endTool();
   askForFrame();
-  checkNote = why;
+  leaveNote(NOTE_CHECK, why);
 }
+
+static void cancelSelfCheck() { if (!self.byItself) stopSelfCheck("self-check: cancelled"); } // the owner can't stop the one of a new version
 
 static bool fitsPreset(const CheckResult& r, int k) { return r.found[k] > 0 && abs(r.found[k] - r.preset[k]) <= max(1, r.preset[k] / 10); }
 // The lengths it found, as the calibration of each section. matching = only those within 10% of the preset. false = nothing is different
@@ -228,7 +237,7 @@ static void finishSelfCheck() {
   if (!byItself) return;
   strlcpy(shared.checkedVersion, MENORAH_VERSION, sizeof(shared.checkedVersion));
   shared.checkTries = 0;
-  shared.saveAt = max(1UL, (unsigned long)millis() + 1000);
+  saveSoon(1000);
   leave(USE_MATCHING);
 }
 
@@ -283,22 +292,23 @@ static void keepPixel(float mA) { // one step is measured
   self.pixel++;
   if (self.dark >= ENDS_AFTER || self.pixel >= COUNT_MAX) return endSection();
   if (self.pixel % DARK_EVERY == 0) self.color = -1;
-  if (checkFirst() + self.pixel >= lines[countLine].start + busLength(countLine)) aimCheck(); // it is longer than anyone thought
+  if (checkFirst() + self.pixel >= longEnds()) aimCheck(); // it is longer than anyone thought
 }
 
-static void runSelfCheck() {
-  static bool decided = false; // whether this start needs one
+static void stepSelfCheck() {
+  static bool decided = false, counted = false; // decided = whether this start needs one, counted = it does, and starts in a moment
   if (!shared.started || !startDone) return;
   if (!decided && !calibrating() && !toolOn() && !shared.rebuild && stripsOn() && !shared.powerSettles) {
     decided = true;
     if (strcmp(shared.checkedVersion, MENORAH_VERSION)) {
-      if (!meterLive) checkNote = "self-check for the new version: skipped, there is no power meter";
-      else if (shared.oneStrip) checkNote = "self-check for the new version: skipped, this is one test strip";
-      else if (startedBadly()) checkNote = "self-check for the new version: skipped, because of how it started";
-      else if (shared.checkTries >= MOST_TRIES) { checkNote = "self-check for the new version: GAVE UP, it was interrupted every time"; strlcpy(shared.checkedVersion, MENORAH_VERSION, sizeof(shared.checkedVersion)); shared.checkTries = 0; configNeedsWrite = true; }
-      else if (startSelfCheck(true)) { shared.checkTries++; configNeedsWrite = true; } // now, or a power loss would forget it
+      if (!meterLive) leaveNote(NOTE_CHECK, "self-check for the new version: skipped, there is no power meter");
+      else if (shared.oneStrip) leaveNote(NOTE_CHECK, "self-check for the new version: skipped, this is one test strip");
+      else if (startedBadly()) leaveNote(NOTE_CHECK, "self-check for the new version: skipped, because of how it started");
+      else if (shared.checkTries >= MOST_TRIES) { leaveNote(NOTE_CHECK, "self-check for the new version: GAVE UP, it was interrupted every time"); strlcpy(shared.checkedVersion, MENORAH_VERSION, sizeof(shared.checkedVersion)); shared.checkTries = 0; saveSoon(); }
+      else if (canSelfCheck()) { shared.checkTries++; saveSoon(0); counted = true; }
     }
   }
+  if (counted && !shared.saveAt && !configNeedsWrite) { counted = false; startSelfCheck(true); } // only once it is saved: a power loss would forget it, and later the lines are longer than their settings
   SelfCheck& c = self;
   if (!c.on) return;
   const uint32_t now = millis();
@@ -312,7 +322,7 @@ static void runSelfCheck() {
   }
   if (!c.drawnAt) return;
   // until the data is out (30 us a pixel) and the meter has only seen this one: it averages over 9 ms and is read every readEvery
-  const uint32_t settle = 12 + readEvery + busLength(countLine) * 33 / 1000, t = now - c.drawnAt;
+  const uint32_t settle = 12 + readEvery + longLength() * 33 / 1000, t = now - c.drawnAt;
   if (t < settle) return;
   if (!c.marked) { c.mark = meterTotal(); c.marked = true; return; }
   uint32_t takes = pixelTime * (c.looks || c.color < 0 ? AGAIN : 1);
@@ -323,6 +333,10 @@ static void runSelfCheck() {
   else { c.fails = 0; keepPixel(mA); }
   if (c.on) nextStep_();
 }
+
+static void runSelfCheck() { stepSelfCheck(); showCheck(); }
+
+static uint32_t checkNumber() { return checked.magic == CHECK_MAGIC ? checked.check : 0; } // another number for another result
 
 static String checkText() { // GET /check. rows: section, LEDs found, where the shorter strip ends (0 = the same), preset, as it was set. dead: section, LED, colors
   std::unique_ptr<CheckResult> r(new CheckResult);

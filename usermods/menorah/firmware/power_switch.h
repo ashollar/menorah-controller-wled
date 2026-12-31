@@ -12,15 +12,10 @@
  * nano-flash/menorah-tests/power_order.py checks the order with WLED's own code. NOT TRIED with a real MOSFET yet.
  */
 static Tune inrushWait = {20, 1000, 60}; // ms from MOSFET on until the data starts
-enum PowerState : uint8_t { STRIPS_OFF, STRIPS_CHECK, STRIPS_RISE, STRIPS_ON };
-static PowerState powerState = STRIPS_OFF;
-static uint32_t powerSince = 0;          // when that began
 static int8_t powerPin = -1;
-static bool mayTurnOn(), roseWell();     // power_checks.h
 
 static void setPower(bool on) { if (powerPin >= 0) digitalWrite(powerPin, on ? HIGH : LOW); }
-static void powerGoesTo(PowerState state) { powerState = state; powerSince = millis(); }
-static bool stripsOn() { return powerState == STRIPS_ON; } // they have power, and the data runs
+static void powerGoesTo(PowerState state) { shared.strips = state; shared.stripsSince = millis(); }
 
 // For overcurrent.h: cuts the power and holds it, and lets it go again
 static void cutPower() {
@@ -33,11 +28,11 @@ static void restorePower() { shared.powerCut = false; }
 
 static void runPower() {
   static bool held = false;
-  const uint32_t t = millis() - powerSince;
-  if (offMode || shared.powerCut) { if (powerState != STRIPS_OFF) { setPower(false); powerGoesTo(STRIPS_OFF); } }
-  else if (powerState == STRIPS_OFF) powerGoesTo(STRIPS_CHECK);
-  else if (powerState == STRIPS_CHECK) { if (mayTurnOn()) { setPower(true); powerGoesTo(STRIPS_RISE); } }
-  else if (powerState == STRIPS_RISE && (powerPin < 0 || t >= (uint32_t)(int)inrushWait)) { if (roseWell()) powerGoesTo(STRIPS_ON); }
+  const uint32_t t = millis() - shared.stripsSince;
+  if (offMode || shared.powerCut) { if (shared.strips != STRIPS_OFF) { setPower(false); powerGoesTo(STRIPS_OFF); } }
+  else if (shared.strips == STRIPS_OFF) powerGoesTo(STRIPS_CHECK);
+  else if (shared.strips == STRIPS_CHECK) { if (mayTurnOn()) { setPower(true); powerGoesTo(STRIPS_RISE); } }
+  else if (shared.strips == STRIPS_RISE && (powerPin < 0 || t >= (uint32_t)(int)inrushWait)) { if (roseWell()) powerGoesTo(STRIPS_ON); }
   // the data
   bool quiet = !stripsOn();
   if (powerPin >= 0 && !strip.getBrightness() && stripsOn()) {
@@ -53,10 +48,12 @@ static void usePowerSwitch(bool inLoop) {
   static bool loops = false; // WLED turns its relay off while it starts, so until the loop runs it may have the pin
   const int8_t want = shared.pins[PIN_POWER];
   loops |= inLoop;
+  shared.powerSwitch = powerPin >= 0;
   if (want == tried) { if (loops) rlyPin = -1; return; } // from here on it is only ours
   tried = want;
   if (powerPin >= 0) { pinMode(powerPin, INPUT); PinManager::deallocatePin(powerPin, PinOwner::Relay); }
   powerPin = -1;
+  shared.powerSwitch = false;
   const bool wledHasIt = rlyPin >= 0 && rlyPin == want; // it remembered it from an older version
   if (rlyPin >= 0 && !wledHasIt) { pinMode(rlyPin, INPUT); PinManager::deallocatePin(rlyPin, PinOwner::Relay); }
   rlyPin = -1;
@@ -64,6 +61,7 @@ static void usePowerSwitch(bool inLoop) {
   digitalWrite(want, LOW);
   pinMode(want, OUTPUT);
   powerPin = want;
+  shared.powerSwitch = true;
   powerGoesTo(STRIPS_OFF); // the checks first, also after a change of pin
   if (!loops) { rlyPin = want; rlyMde = true; rlyOpenDrain = false; }
 }
