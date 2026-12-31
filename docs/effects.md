@@ -7,10 +7,10 @@ The working list is [effects.json](../usermods/menorah/page/effects.json): numbe
 - Intensity: low is calm, high is busy.
 - The arms never change with the night, except in Count the nights. The bulbs always show the night.
 
-## In use: 76
+## In use: 78
 
 **Kind.** Pattern: equal repeating bands or pieces. Sparkle: many small lights. Object: something moving on a background. Story: has a beginning and an end. Nature: fire, water, sky. Whole menorah: everything does the same.  
-**Board.** Yes = in the firmware that was flashed Dec 29. The rest is written and builds, but was never seen on a menorah.
+**Board.** Yes = was already seen on a strip, Dec 29. All of them but 137 and 138 are on the board since Dec 30.
 
 | No. | Effect | Kind | Edges | Direction | More intensity | Board | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -55,6 +55,8 @@ The working list is [effects.json](../usermods/menorah/page/effects.json): numbe
 | 7 | Swinging pendulum | Object | Smooth | Side to side | Thicker stick | Yes |  |
 | 8 | Falling blocks | Story | Solid | Down | Smaller blocks |  |  |
 | 135 | Caterpillar | Story | Solid | All over | Grows faster |  | Aharon's idea, like the snake game. Crawls around on light green, eats red apples and gets longer. Off one tip, it comes out of the tip across. Off the top of the stem, out of the bottom. A round is about 37 seconds with 9 to 15 apples, then a new one starts |
+| 137 | Marbles | Story | Solid | Down | More marbles at once |  | Aharon's idea, Dec 30. A marble rolls down from a flame and swings back and forth in the V of two branches, lower and quicker every time, then drops into the stem. Some start in pairs and bounce off each other in the middle. They pile up to the first branch, then a gate opens and they pour out, while the next ones are already swinging. Branch, side, timing and color are random. B is the background, the marbles take the other colors of the theme. Intensity makes more of them at once |
+| 138 | Mixing paint | Nature | Solid | Down | More strips |  | Aharon's idea, Dec 30. Strips of thick paint run down every branch over white, each with a random length and color. A strip that is alone keeps its color. Where strips meet they mix like real paint: yellow and blue make green, white makes a color lighter. The mix runs on and mixes again at the next joint. Right under a joint it is still in streaks. White paint stays out when the theme has two other colors. Intensity brings more strips |
 | 35 | Comets | Object | Smooth | Up | Longer tails |  |  |
 | 50 | Orbiting lights | Object | Smooth | Figure eight | Bigger lights |  |  |
 | 131 | Confetti | Sparkle | Smooth | All over | More spots |  | Soft spots pop up all over, each in a random theme color. Spots of 2 to 4 LEDs that fade in and out |
@@ -90,15 +92,6 @@ The working list is [effects.json](../usermods/menorah/page/effects.json): numbe
 | 104 | Colors arm by arm | Pattern | Solid | Sideways |  |  |  |
 | 105 | Colors in nested Vs | Pattern | Solid | Out from the middle | More colors at once |  | Colors whole arms, not real V rows |
 | 107 | Colors up and down | Pattern | Smooth | Up and down | More, smaller bands |  | Runs up one arm and down the next. Was called Colors on opposite arms |
-
-## New, only in the preview
-
-Not in the firmware yet, so not on the board. They wait for Aharon to like them.
-
-| No. | Effect | Notes |
-| --- | --- | --- |
-| 137 | Marbles | Aharon's idea, Dec 30. A marble rolls down from a flame and swings back and forth in the V of two branches, lower and quicker every time, then drops into the stem. Some start in pairs and bounce off each other in the middle. They pile up to the first branch, then a gate opens and they pour out, while the next ones are already swinging. Branch, side, timing and color are random. B is the background, the marbles take the other colors of the theme. Intensity makes more of them at once |
-| 138 | Mixing paint | Aharon's idea, Dec 30. Strips of thick paint run down every branch over white, each with a random length and color. A strip that is alone keeps its color. Where strips meet they mix like real paint: yellow and blue make green, white makes a color lighter. The mix runs on and mixes again at the next joint. Right under a joint it is still in streaks. White paint stays out when the theme has two other colors. Intensity brings more strips |
 
 ## Cut: 54
 

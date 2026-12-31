@@ -481,3 +481,252 @@ static void mode_worm(void) {
   });
 }
 static const char _data_WORM[] PROGMEM = "Caterpillar@!,!;!,!;;1;sx=128,ix=128";
+
+// The marbles of one round: when each starts, how it swings in its V, when it drops and when it lands on the pile. The same as marbles() in js/effects/moving.js.
+// V = two branches from the same joint, seen as one track: 0 is the joint, minus is left, plus is right. Everything is known from the start, so nothing has to be simulated.
+constexpr int MOST_MARBLES = 20, MOST_ROUNDS = 6; // rounds overlap: the next marbles are already swinging when the gate opens
+struct MarbleSize {
+  float R, D, roll, fall, lead, every, gate, period; // half a marble, how far apart they lie, gravity in a branch and in the stem, seconds
+  int n;                                             // in the pile, up to the first joint
+  float down(int v, int i) const { return sqrtf(2 * (armStart[v] - (i + 0.5f) * D) / fall); }
+  float swings(float d, float keep) const { // seconds until it lies still at the joint
+    float at = 0;
+    for (int i = 0; i < 8 && (!i || d > 1.5f * R); i++, d *= keep) at += (i ? 2 : 1) * sqrtf(2 * d / roll);
+    return at;
+  }
+  MarbleSize() {
+    const float U = fullHeight / 120;
+    R = max(2.4f * U, 2.5f * 39.37f / shared.shape.perMeter * shared.shape.perPixel);
+    D = 2 * R + 0.5f * U; roll = 100 * U; fall = 130 * U;
+    n = min((int)MOST_MARBLES, max(2, (int)floorf(armStart[0] / D + 0.4f)));
+    lead = swings(armLen[0] - R, 0.6f) + 0.2f + down(0, 0);
+    every = strength(2.4f, 1.15f, 0.55f);
+    gate = lead + n * every + 0.9f;
+    period = n * every + 1.6f;
+  }
+};
+struct Marble { uint8_t v, two; int8_t side; float keep, color, start, still, drop, land, y; }; // two = 1 and 2 start together, one from each side, and bounce off each other
+struct MarbleRound {
+  long k = -1;
+  float R = 0, every = 0, outer = 0, joint = 0; // what it was made for
+  Marble m[MOST_MARBLES];
+  void make(long round, const MarbleSize& s) {
+    if (k == round && R == s.R && every == s.every && outer == armLen[0] && joint == armStart[0]) return;
+    k = round; R = s.R; every = s.every; outer = armLen[0]; joint = armStart[0];
+    auto r = [&](int i, int j) { return hashOf((double)k * 37 + i * 11 + j * 3.7 + 1); };
+    float share[MOST_MARBLES], sum = 0, at = s.lead;
+    int last = -1;
+    for (int i = 0; i < s.n; i++) {
+      Marble& a = m[i];
+      if (i && m[i - 1].two == 1) { a = m[i - 1]; a.side = -a.side; a.two = 2; }
+      else {
+        a.v = min(3, (int)(r(i, 1) * 4));
+        a.side = r(i, 3) < 0.5f ? -1 : 1;
+        a.keep = 0.42f + 0.18f * r(i, 4);
+        if (a.v == last) a.v = (a.v + 1 + (int)(r(i, 2) * 3)) % 4;
+        a.two = i < s.n - 1 && r(i, 5) < 0.3f;
+      }
+      last = a.v;
+      a.color = r(i, 7);
+      a.y = (i + 0.5f) * s.D;
+      a.still = s.swings(armLen[a.v] - s.R - (a.two ? s.R : 0), a.keep);
+      sum += share[i] = a.two == 2 ? 0.05f : 0.3f + r(i, 6);
+    }
+    for (int i = 0; i < s.n; i++) {
+      Marble& a = m[i];
+      at += 0.35f + share[i] / sum * s.n * (s.every - 0.35f);
+      a.land = at;
+      a.drop = at - s.down(a.v, i);
+      a.start = a.two == 2 ? m[i - 1].start : a.drop - 0.2f - a.still;
+    }
+  }
+};
+static MarbleRound marbleRounds[MOST_ROUNDS];
+
+// Where a marble is now: in its V, or how high in the stem. hit = seconds since it hit something
+struct MarbleNow { bool stem; uint8_t v; float at, hit, grow; uint32_t color; };
+static bool findMarble(const Marble& m, int i, float c, const MarbleSize& s, MarbleNow& o) {
+  if (c < m.start) return false;
+  o.stem = false; o.v = m.v; o.hit = 9; o.grow = 1;
+  float e = c - m.start;
+  if (e < m.still) {
+    float d = armLen[m.v] - s.R - (m.two ? s.R : 0), T = sqrtf(2 * d / s.roll);
+    int j = 0;
+    for (; j < 7 && e >= (j ? 2 : 1) * T && d * m.keep > 1.5f * s.R; j++) { e -= (j ? 2 : 1) * T; d *= m.keep; T = sqrtf(2 * d / s.roll); }
+    const float x = j ? s.roll * T * e - s.roll * e * e / 2 : d - s.roll * e * e / 2;
+    if (m.two) { if (j) o.hit = e; o.at = m.side * (s.R + x); }
+    else { o.at = m.side * (j & 1 ? -x : x); o.grow = clamp1((c - m.start) / 0.25f); }
+    return true;
+  }
+  if (c < m.drop) { o.at = m.two ? m.side * s.R * (1 - smooth(1 - (m.drop - c) / 0.2f)) : 0; return true; }
+  o.stem = true;
+  if (c < m.land) { e = c - m.drop; o.at = armStart[m.v] - s.fall * e * e / 2; return true; }
+  e = c - m.land;
+  o.at = m.y + max(0.0f, 0.22f * sqrtf(2 * s.fall * (armStart[m.v] - m.y)) * e - s.fall * e * e / 2); // a small bounce
+  o.hit = e;
+  const float out = c - s.gate - i * 0.045f;
+  if (out > 0) o.at -= s.fall * out * out / 2;
+  return o.at >= -s.R;
+}
+
+// 137. Marbles swing in the V of two branches, drop into the stem and pile up to the first branch. Then a gate opens and they pour out. B is the background, they take the other colors. Intensity makes more at once.
+static void mode_marbles(void) {
+  const MarbleSize s;
+  const double t = fxTime();
+  const uint32_t B = colorB(), white = RGBW32(255, 255, 255, 0);
+  uint32_t color[6];
+  int colors = 0, seen = 0;
+  for (int i = 0; i < shared.themeSize; i++) if (themeStep(i) != B) color[colors++] = themeStep(i);
+  if (!colors) color[colors++] = colorA();
+  marbleRounds[0].make(0, s);
+  float early = 1e9f;
+  for (int i = 0; i < s.n; i++) early = min(early, marbleRounds[0].m[i].start);
+  const double e = t + early;
+  static MarbleNow now[64];
+  for (long k = max(0L, (long)floor((e - s.gate - 2) / s.period)); k <= e / s.period; k++) {
+    MarbleRound& round = marbleRounds[k % MOST_ROUNDS];
+    round.make(k, s);
+    for (int i = 0; i < s.n && seen < 64; i++) if (findMarble(round.m[i], i, (float)(e - k * s.period), s, now[seen])) now[seen++].color = color[min(colors - 1, (int)(round.m[i].color * colors))];
+  }
+  paint([&](const Pixel& p) {
+    const float h = p.u * armLen[p.arm], joint = p.arm == 4 ? 0 : armStart[p.arm];
+    uint32_t o = B;
+    for (int i = 0; i < seen; i++) {
+      const MarbleNow& m = now[i];
+      float d;
+      if (m.stem) d = p.arm == 4 ? fabsf(h - m.at) : fabsf(joint - m.at) + h;
+      else if (p.arm == 4) d = fabsf(m.at) + fabsf(h - armStart[m.v]);
+      else if (min((int)p.arm, 8 - p.arm) == m.v) d = fabsf((p.arm < 4 ? -h : h) - m.at);
+      else continue;
+      if (d > s.R * 1.5f) continue;
+      const float q = d / max(0.01f, s.R * m.grow);
+      if (q >= 1) o = dim(o, 0.15f + 0.85f * clamp1((q - 1) / 0.5f)); // a dark rim, so it stands out from the background and its neighbors
+      const float in = clamp1((1 - q) * s.R / 0.7f + 0.5f);
+      if (in <= 0) continue;
+      const uint32_t body = dim(m.color, 1 - 0.45f * min(1.0f, q * q * q));
+      o = colorMix(o, colorMix(body, white, max(0.6f * bell(q, 0.3f), 0.8f * expf(-m.hit / 0.06f))), in);
+    }
+    return o;
+  });
+}
+static const char _data_MARBLES[] PROGMEM = "Marbles@!,!;!,!;;1;sx=128,ix=128";
+
+// Thick paint. Every tip pours strips of it now and then, of a random length and color, and they all run down at the same speed.
+// So what is at any spot is what left its tip some time ago. Once for each picture this works out the strips that are still somewhere on the menorah.
+struct Paint3 { float c[3]; };
+struct Poured { Paint3 color; float f, g, k; }; // how long ago the strip began, how long until the next one, and how thick it is: 0 = no paint, then only g counts
+struct PaintStrips {
+  static constexpr int MOST = 10;
+  struct Strip { float begin, end, next; Paint3 color; } strip[9][MOST]; // seconds, counted back from now
+  int n[9];
+  float first[9]; // until the very first strip of this tip
+  void make(double now, float every, float longest, const Paint3* color, int colors) {
+    for (int a = 0; a < 9; a++) {
+      auto at = [&](long i) { return (i + 0.5 * hashOf(a * 7.3 + i * 3.1 + 2)) * every; };
+      const int pair = a > 4 ? 8 - a : a;
+      n[a] = 0;
+      first[a] = at(0) - now;
+      for (long i = (long)floor(now / every) + 1; i >= 0 && n[a] < MOST; i--) { // the newest first
+        const double begin = at(i);
+        if (begin > now) continue;
+        Strip& s = strip[a][n[a]++];
+        const double next = at(i + 1);
+        s.begin = begin - now;
+        s.next = next - now;
+        s.end = s.begin + min((float)(next - begin) - 0.35f, every * (0.3f + 0.6f * hashOf(a * 4.9 + i * 6.7 + 5)));
+        int c = min(colors - 1, (int)(hashOf(pair * 5.7 + i * 9.1 + 4) * colors));
+        if (a > 4 && colors > 1) c = (c + 1 + (int)(hashOf(pair * 3.3 + i * 4.7 + 8) * (colors - 1))) % colors; // left and right never pour the same color together
+        s.color = color[c];
+        if (s.next < -longest) break;
+      }
+    }
+  }
+  Poured pour(int a, float e) const { // what this tip did e seconds from now, e is 0 or less
+    for (int i = 0; i < n[a]; i++) {
+      const Strip& s = strip[a][i];
+      if (e < s.begin) continue;
+      if (e > s.end) return {{}, 0, s.next - e, 0};
+      return {s.color, e - s.begin, 99, clamp1((s.end - e) / 0.3f)};
+    }
+    return {{}, 0, first[a] - e, 0};
+  }
+};
+
+// Colors mix like paint, not like light: yellow and blue make green, white makes them lighter. As bright as what went in, without the gray that paint gets
+static Paint3 paintMix(const Poured* part, const float* w, int n) {
+  float sum = 0, top = 0, one = 0, pale = 0, high = 0, low = 1e9f;
+  for (int i = 0; i < n; i++) sum += w[i];
+  Paint3 o;
+  for (int j = 0; j < 3; j++) {
+    float m = 0;
+    for (int i = 0; i < n; i++) if (part[i].color.c[j] > 0) m += w[i] * powf(part[i].color.c[j], 0.6f);
+    o.c[j] = m > 0 ? powf(m / sum, 1 / 0.6f) : 0;
+    high = max(high, o.c[j]);
+    low = min(low, o.c[j]);
+  }
+  for (int i = 0; i < n; i++) {
+    const float* c = part[i].color.c;
+    top += w[i] / sum * max(c[0], max(c[1], c[2]));
+    pale += w[i] / sum * min(c[0], min(c[1], c[2]));
+    one = max(one, w[i] / sum);
+  }
+  low = max(0.0f, low - pale) * 0.9f * min(1.0f, (1 - one) * 2.5f);
+  const float range = high - low > 0 ? high - low : 1;
+  for (float& c : o.c) c = (c - low) / range * top;
+  return o;
+}
+
+// 138. Strips of thick paint run down over white. Where they meet they mix, and the mix runs on and mixes again at the next joint. Intensity brings more strips.
+static void mode_paints(void) {
+  const double t = fxTime(), now = t + 0.3 * sin(t * 0.9); // it heaves a little, like something heavy
+  const float U = fullHeight / 120, v = 11 * U, every = strength(10, 6, 3.2f), *J = armStart;
+  Paint3 color[6];
+  int colors = 0, dark = 0;
+  auto isDark = [](uint32_t c) { return min(R(c), min(G(c), B(c))) < 200; };
+  for (int i = 0; i < shared.themeSize; i++) dark += isDark(themeStep(i));
+  for (int i = 0; i < shared.themeSize; i++) { // white paint can't be seen on white, so it stays out when the theme has two other colors
+    const uint32_t c = themeStep(i);
+    if (dark < 2 || isDark(c)) color[colors++] = {{(float)R(c), (float)G(c), (float)B(c)}};
+  }
+  float longest = armLen[4];
+  for (int q = 0; q < 4; q++) longest = max(longest, J[q] + armLen[q]);
+  static PaintStrips strips; // too big for the board's stack
+  strips.make(now, every, longest / v, color, colors);
+  const Flow streaks(now * 11 / 2.6), lumps(now * 11 / 5); // both run down along with the paint
+  paint([&](const Pixel& p) {
+    const float h = p.u * armLen[p.arm];
+    Poured o;
+    if (p.arm != 4) o = strips.pour(p.arm, (h - armLen[p.arm]) / v);
+    else {
+      int q = 4;
+      while (q > 0 && h < J[q - 1]) q--;
+      o = strips.pour(4, (h - armLen[4]) / v);
+      for (int i = 3; i >= q; i--) { // down from joint to joint. Right under one the colors are still streaks, further down they are one
+        const float e = (h - J[i]) / v, k = 1.5f * expf((h - J[i]) / (11 * U)), share[3] = {0.4f, 0.3f, 0.3f};
+        const Poured from[3] = {o, strips.pour(i, e - armLen[i] / v), strips.pour(8 - i, e - armLen[i] / v)};
+        static const float ROW[3] = {0.5f, 31.5f, 67.5f};
+        Poured part[3];
+        float w[3], next = 1e9f, f = 0, thick = 0;
+        int n = 0;
+        for (int j = 0; j < 3; j++) {
+          next = min(next, from[j].g);
+          if (from[j].k <= 0) continue;
+          w[n] = from[j].k * max(0.02f, share[j] + k * (streaks(e * 11 / 2.6f, i * 13 + ROW[j]) - 0.5f));
+          f = max(f, from[j].f);
+          thick = max(thick, from[j].k);
+          part[n++] = from[j];
+        }
+        if (!n) o = {{}, 0, next, 0};
+        else o = {n == 1 ? part[0].color : paintMix(part, w, n), f, 99, thick};
+      }
+    }
+    // white as the canvas, with a little shadow in front of the paint. It isn't full white, or the colors would drown in it
+    const float canvas = 190;
+    if (o.k <= 0) return rgb(canvas, canvas, canvas, 1 - 0.55f * expf(-o.g * 11 / 0.9f));
+    // the front of a strip is a thick drop: dark at the rim, shiny right behind it. Slow lumps in the rest
+    const float x = o.f * 11, body = (0.75f + 0.25f * lumps((h + (p.arm == 4 ? 0 : 50 * p.arm)) / (5 * U), p.arm + 0.5f)) * (1 - 0.55f * expf(-x / 0.7f)), shine = 255 * 0.45f * bell(x - 2.4f, 1.1f);
+    auto mixed = [&](float c) { return canvas + (min(255.0f, c * body + shine) - canvas) * o.k; };
+    return rgb(mixed(o.color.c[0]), mixed(o.color.c[1]), mixed(o.color.c[2]));
+  });
+}
+static const char _data_PAINTS[] PROGMEM = "Mixing paint@!,!;!,!;;1;sx=128,ix=128";

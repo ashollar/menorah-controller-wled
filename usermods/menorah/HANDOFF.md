@@ -23,7 +23,7 @@ The homepage online: https://ashollar.github.io/menorah-controller-wled/ once Pa
 
 ## Git
 - main = what is on the board. next = what we are working on. After a flash that works: merge next into main and add a tag, like flashed-dec-29.
-- Build bot: Actions > Build menorah firmware > Run workflow, .github/workflows/menorah-build.yml. Only by hand. It builds next. Every version makes a release in this repo: under 1.0.0, like 0.5.0, a pre-release for us, from 1.0.0 on the latest release for customers. The newest customer file is always at github.com/ashollar/menorah-controller-wled/releases/latest/download/menorah-update.bin, menorah-update.json next to it has its version. GitHub adds the source to every release. The file has to be on main too, or the button doesn't show: change it on both. Claude can see its runs with gh api (repos/ashollar/menorah-controller-wled/actions/runs), but not start one.
+- Build bot: Actions > Build menorah firmware > Run workflow, .github/workflows/menorah-build.yml. Only by hand. It builds next. Every version makes a release in this repo: under 1.0.0, like 0.5.0, a pre-release for us, from 1.0.0 on the latest release for customers. The newest customer file is always at github.com/ashollar/menorah-controller-wled/releases/latest/download/menorah-update.bin, menorah-update.json next to it has its version. GitHub adds the source to every release. The file has to be on main too, or the button doesn't show: change it on both. Its first run, Dec 30, stopped at make_page.py check, because GitHub packs the page a little differently. Fixed since. Claude can see its runs with gh api (repos/ashollar/menorah-controller-wled/actions/runs), but not start one.
 - Homepage bot: .github/workflows/menorah-page.yml. Every change of homepage.html on next puts it on the branch gh-pages, which GitHub Pages shows once Aharon turns Pages on. ashollar.github.io/menorah-controller-wled/ is the preview, with ?demo at the end it is the one for customers: no Review tool, no Advanced page, no firmware update. GitHub Pages is not meant for running a store, so the store should carry its own copy of homepage.html.
 - The repo is public since Dec 30. Never put passwords, keys or anything about customers in it, the history shows too.
 - WLED's licence, EUPL 1.2: NOTICE.md at the top says what we changed and since when, whose code is in it, and the names. NOTICE.md and LICENSE also go on the board: make_page.py makes firmware/license_text.h from them, shown at 4.3.2.1/license and linked from Settings. A new library in the build: add it to NOTICE.md. Don't use WLED's logo or name for the product.
@@ -79,7 +79,7 @@ Technical numbers are settings, not code. The page part is js/technical.js.
 - While Aharon is away: he leaves nano-flash/REMOTE FLASH.bat open. Then write one word to nano-flash/flash-request.txt: build (no flash), keep (flash, settings stay) or flash (settings erased). Write it under another name and rename it, so it's never read half-written. The window takes the file away, and build-log.txt ends with ALL DONE. Only after he said to flash in the chat. build is tested and works (Dec 30, about 35 seconds). keep worked on Dec 30, 6:31 PM, about 30 seconds. Not known yet: does the board start by itself afterwards, without pressing RST? flash is not tested.
 
 ## On the board now: commit 39e52feb (Dec 30, 6:31 PM)
-Flashed with REMOTE FLASH.bat, "keep", so the settings from before are still on it. esptool checked every part it wrote. Not confirmed yet: that it starts, and everything in the list below. When Aharon says it works: merge next into main and add a tag.
+Flashed with REMOTE FLASH.bat, "keep", so the settings from before are still on it. esptool checked every part it wrote. Not confirmed yet: that it starts, and everything in the list below. Aharon said to make it main (Dec 30, 6:52 PM), so main has it. The tag flashed-dec-30 is only in the cloud copy: GitHub lets Claude push branches, not tags. Not in it yet: Marbles (137) and Mixing paint (138), they are on next.
 Before that it was the tag flashed-dec-29, with 18 effects and the old remote layout. Aharon tested that kind of version with a strip: mostly works, some colors off. Color order or strip type is the likely reason, not confirmed.
 
 ## Still open
@@ -106,7 +106,6 @@ Aharon's prototype will tell most of these.
 - Bulb setting: on/off or dimmable.
 - Building an exported setup into the firmware as a preset. Waits for the first real file.
 - Automatic update from GitHub, and joining the customer's Wi-Fi from our page, which it needs. The button is only in the preview.
-- Marbles (137) and Mixing paint (138) in the firmware. They are only in the preview, until Aharon likes them.
 - Effects as files, QR codes, the update page and the homepage on the store.
 ### Written, never tried on a menorah
 - Everything in the firmware on next. It is on the board since Dec 30, 6:31 PM, nothing of it is confirmed yet.

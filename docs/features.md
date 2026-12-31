@@ -181,7 +181,7 @@ What the lights do. The list is in [effects.md](effects.md).
 
 **Decided** · In firmware · Waits on: Next flash, a strip. Check the speed on the heavy ones: Fireworks and Growing tree
 
-Each kept effect is rewritten in C++ as a normal WLED effect, using WLED's own speed, intensity and colors. All 76 are written since Dec 30. A test compares each one with the preview, LED by LED: they match on both sizes. They build, but aren't flashed yet. The board still has the 18 from Dec 29, and 6 of those are cut. First strip test Dec 29: mostly works, some colors off, being looked into.
+Each kept effect is rewritten in C++ as a normal WLED effect, using WLED's own speed, intensity and colors. All 78 are written since Dec 30. A test compares each one with the preview, LED by LED: they match on both sizes. They build, but aren't flashed yet. The board still has the 18 from Dec 29, and 6 of those are cut. First strip test Dec 29: mostly works, some colors off, being looked into.
 
 **Right when:** Matches the preview, at 30 frames a second.
 
@@ -385,7 +385,7 @@ A filter on the effects, not a section of its own, and a star on every card says
 
 **Decided** · In firmware · Waits on: Next flash
 
-Sideways row of the 76 kept effects. The full list is effects.json, with notes in effects.md. Two filters that work together, as two menus side by side, in place of rows of buttons (Aharon, Dec 30). Show: all, My effects, Chanukah, Nature and fire, Calm, Playful, Patterns. Colors: two colors (A and B), full theme (every color in the theme), fixed colors (themes don't change them). No search box. No effects named after a color theme or program. New: Stripes in 6 directions, Circles and Arrows in 2, each one solid and smooth, all using the whole theme. Also Confetti and Glitter.
+Sideways row of the 78 kept effects. The full list is effects.json, with notes in effects.md. Two filters that work together, as two menus side by side, in place of rows of buttons (Aharon, Dec 30). Show: all, My effects, Chanukah, Nature and fire, Calm, Playful, Patterns. Colors: two colors (A and B), full theme (every color in the theme), fixed colors (themes don't change them). No search box. No effects named after a color theme or program. New: Stripes in 6 directions, Circles and Arrows in 2, each one solid and smooth, all using the whole theme. Also Confetti and Glitter.
 
 **Right when:** Every kept effect plays from the page.
 
@@ -715,7 +715,7 @@ Each release gets a number like 1.0.0, typed in when the build bot is started. I
 
 **Decided** · In firmware · Waits on: First run
 
-Asked for Dec 30. Only runs when someone presses the button: Actions, Build menorah firmware, Run workflow. It runs our tests first, then builds the branch next. Version left empty: a test build, the file is on the run's page for 30 days. Version under 1.0.0, like 0.5.0: a release marked pre-release, for us. Version 1.0.0 and up: a release for customers, and the store page can always link to the newest one. All in our own repo, no second repo and no key. GitHub adds the source code to every release, which WLED's license asks for. Started the first time Dec 30, waiting for a computer at GitHub.
+Asked for Dec 30. Only runs when someone presses the button: Actions, Build menorah firmware, Run workflow. It runs our tests first, then builds the branch next. Version left empty: a test build, the file is on the run's page for 30 days. Version under 1.0.0, like 0.5.0: a release marked pre-release, for us. Version 1.0.0 and up: a release for customers, and the store page can always link to the newest one. All in our own repo, no second repo and no key. GitHub adds the source code to every release, which WLED's license asks for. The first run, Dec 30, stopped at a check of ours that is fixed since.
 
 **Right when:** One press gives a release, and the file installs on a menorah.
 

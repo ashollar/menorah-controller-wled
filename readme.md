@@ -1,6 +1,6 @@
 # Beams of Light color menorah
 
-The controller for the Beams of Light color menorah, 10 ft and 6 ft. 76 effects made for the shape of a menorah, nights that move on by themselves, and a page of its own for the phone. No internet and no app needed.
+The controller for the Beams of Light color menorah, 10 ft and 6 ft. 78 effects made for the shape of a menorah, nights that move on by themselves, and a page of its own for the phone. No internet and no app needed.
 
 ![Eight of the effects](images/menorah.png)
 
