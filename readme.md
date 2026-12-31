@@ -63,41 +63,56 @@ So the box can change the timer, and the phone and the button light follow witho
 
 **Is it live?** The power meter, the clock and the UV sensor each have one status in `chips.h`: `meterLive`, `clockLive` and `uvLive`. Only the part's own file sets it, and everything that needs the part asks it. When it is false, they do without: no meter never stops the lights.
 
-**The current**, for noticing a branch or a bulb that is gone, and a short. The thick arrows go through `requests.h` too, the thin ones are direct:
+**The current.** The power meter (INA226) is a second layer of protection, for three separate jobs. Without it all three stand still, and the lights work as always.
+
+**1. Is it safe to turn the strips on?** Every time the lights go on, also at the start:
 
 ```mermaid
 flowchart TB
-  L[The picture, right before it goes out<br>effect, bulbs] --> PR[branch_probe.h<br>makes one branch or bulb dark for a test]
+  A([The lights should go on]) --> M{chips.h<br>is the meter live?}
+  M -- yes --> V{power_checks.h<br>is the voltage right?}
+  V -- no --> W[No power for the strips<br>E101, and it keeps looking]
+  W --> V
+  V -- yes --> SW[power_switch.h<br>MOSFET on, wait for the rush of current]
+  M -- no --> SW
+  SW --> R{power_checks.h<br>is the current low again?}
+  R -- yes, or no meter --> D([power_switch.h<br>starts the data])
+  R -- no, too much --> O([overcurrent.h, see 2])
+```
+
+**2. What happens after a short?** The hardware is first, the firmware decides what comes after it:
+
+```mermaid
+flowchart TB
+  I[Too much current while the lights are on<br>the ALERT pin of the INA226 cuts the MOSFET, without the firmware] --> G{overcurrent.h<br>the current is gone<br>was that the ALERT?}
+  G -- no --> N[Nothing takes any current<br>E105, the power stays on]
+  G -- yes --> T
+  S[Too much right after turning on, see 1] --> T[overcurrent.h<br>keeps the power off, E103<br>waits, and gives it back once]
+  T --> Q{Too much again?}
+  Q -- yes --> X([Hard short, E102<br>no power until a restart])
+  Q -- no --> OK([The lights go on<br>a branch that is gone now counts as damaged, E201])
+```
+
+**3. Is a branch or a bulb missing?** The firmware compares what the strips take with what they should take. The thick arrows go through `requests.h`:
+
+```mermaid
+flowchart TB
+  C[current_calibration.h<br>measures every bulb and branch, at the start or from the button] --> T[(The table<br>mA of every bulb, branch and color)]
+  L[The picture, right before it goes out] --> PR[branch_probe.h<br>makes one branch or bulb dark for a test]
   PR --> N[current_monitor.h<br>what should it take, what does it take?]
-  N --> OUT[The strips]
-  I[INA226] --> PM[power_meter.h<br>reads it in its own task] --> N
-  PM --> C[current_calibration.h<br>at the start, or from the button]
-  C --> T[(The table<br>mA of every bulb, branch and color)]
   T --> N
-  T --> W[branch_watch.h<br>decides]
-  N == every frame, only the newest is kept ==> W
-  C == which branches and bulbs are missing ==> W
+  PM[power_meter.h<br>reads the INA226 in its own task] --> N
+  N == every frame, only the newest is kept ==> W[branch_watch.h<br>decides]
+  C == which ones were missing ==> W
   W == test this one ==> PR
-  W == the anomaly, only when it changes ==> P[apply.h] --> S[(shared.h<br>anomaly, anomalyKind, anomalyCount, flags)]
-  PM --> O[overcurrent.h<br>the hardware cut the power: what now?]
-  O -- there was a trip --> W
-  O -- hold the power, give it back once --> SW[power_switch.h<br>MOSFET, then data]
-  PM --> CH[power_checks.h<br>voltage, rush of current, battery?]
-  CH -- may it go on? --> SW
-  CH -- too much at the start --> O
-  CH == flags ==> P
-  O == flags ==> P
-  C == flag: no branch takes anything ==> P
-  SW -- power --> OUT
-  I -- its ALERT pin, without the firmware --> MO[The hardware cuts the MOSFET] --> OUT
-  N --> D[effect_draw.h<br>average of the effect] --> A
-  S --> A[Phone page, log, box lights]
+  W --> B[(shared.branches<br>gone, damaged, dead bulbs)]
+  B --> E[errors.h, alarm.h, the log, the phone page]
 ```
 
 - **Measuring decides nothing, deciding measures nothing.** `branch_watch.h` has no pins and lights nothing. It only sees readings.
+- **Each part keeps its own.** Only `power_switch.h` touches the MOSFET, only `branch_watch.h` writes `shared.branches`. The others read what is in `shared.h`.
 - **No frame ever waits.** The meter has a task of its own on the other core. If the loop is late, it gets the newest reading and the older ones are gone.
-- **No meter, no table, or the lights are off:** all of this stands still, and the lights don't notice.
-- **It only tells, except for a short.** The hardware cuts the power by itself. `overcurrent.h` gives it back once, and leaves it off if it trips again. `power_checks.h` doesn't let it on with the wrong voltage. Nothing else in here can turn the lights off, and none of it changes what the owner set. A test is two frames long, and is painted over the picture, not into the settings.
+- **Only 1 and 2 can keep the lights off.** 3 only tells, and it never changes what the owner set. A test is two frames long, and is painted over the picture, not into the settings.
 
 **Starting.** The very first boot takes the same way as every other one. It only has no saved settings yet, so it starts with the factory ones and has to make the data lines:
 
