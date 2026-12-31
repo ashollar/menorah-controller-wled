@@ -63,7 +63,7 @@
 ["Added {0} to My effects", "{0} נוסף לאפקטים שלי", "已将{0}添加到“我的效果”"],
 ["Removed {0} from My effects", "{0} הוסר מהאפקטים שלי", "已将{0}从“我的效果”中移除"],
 ["My effects is full, {0} is the most. Take one out first.", "האפקטים שלי מלאים, {0} לכל היותר. הסירו אחד קודם.", "“我的效果”已满，最多{0}个。请先移除一个。"],
-["The Wi-Fi password comes in a later update.", "סיסמת ה-Wi-Fi תגיע בעדכון הבא.", "Wi-Fi 密码将在以后的更新中提供。"],
+["Locking this app with a password comes in a later update.", "נעילת האפליקציה בסיסמה תגיע בעדכון עתידי.", "密码锁定功能将在以后的更新中提供。"],
 ["Advanced", "מתקדם", "高级"],
 ["Preview, not connected to a menorah.", "תצוגה מקדימה, לא מחובר לחנוכייה.", "预览，未连接烛台。"],
 ["Back to Settings", "חזרה להגדרות", "返回设置"],

@@ -145,7 +145,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
     <form id="hwf" hidden><label for="hwi" id="hwp"></label><input id="hwi" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64"><div class="row"><button class="go">Connect</button><button type="button" id="hwv" aria-pressed="false">Show password</button><button type="button" id="hwx">Cancel</button></div></form>
     <p id="hwe" role="alert"></p><button id="hws" style="justify-self:start"></button><button id="hwd" style="justify-self:start">Forget this Wi-Fi</button><p class="soft">Only 2.4 GHz Wi-Fi works. The menorah's own Wi-Fi always stays on too.</p></div>
   <div class="card"><h3>Update firmware</h3><p id="uv"></p><button id="ua" class="go pre" disabled>Connect to Wi-Fi to update automatically</button><p>Download the update file from Beams of Light while you have internet. Then join the menorah's Wi-Fi, come back here and choose it. Keep the menorah plugged in until it restarts.</p><p class="soft">Your settings, effects and themes are kept.</p><input type="file" id="uf" accept=".bin" hidden><button id="ub" style="justify-self:start">Choose update file</button><progress id="ug" max="1" value="0" style="width:100%" aria-label="Update firmware" hidden></progress><p id="um" role="status" hidden></p></div>
-  <p class="soft" id="later" hidden>The Wi-Fi password comes in a later update.</p>
+  <p class="soft" id="later" hidden>Locking this app with a password comes in a later update.</p>
   <div class="card" id="ab"><h3>About the software</h3><p class="soft">Made by Beams of Light from WLED 16.1.0, by Christian Schwinne and the WLED contributors, and changed since December 2026. It is open source, under the license EUPL 1.2, and comes with no warranty of its own.</p><p class="soft">Source code: github.com/ashollar/menorah-controller-wled</p><a id="lic" href="https://github.com/ashollar/menorah-controller-wled/blob/main/LICENSE" target="_blank" rel="noopener">Read the license</a></div>
   <button id="ao" class="nav"><span>Advanced<small id="as">Log, calibration, size, pins and reset</small></span></button>
   <p class="soft" data-lk>Preview, not connected to a menorah.</p></div></section></div>
@@ -285,7 +285,7 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Added {0} to My effects","{0} נוסף לאפקטים שלי","已将{0}添加到“我的效果”"],
 ["Removed {0} from My effects","{0} הוסר מהאפקטים שלי","已将{0}从“我的效果”中移除"],
 ["My effects is full, {0} is the most. Take one out first.","האפקטים שלי מלאים, {0} לכל היותר. הסירו אחד קודם.","“我的效果”已满，最多{0}个。请先移除一个。"],
-["The Wi-Fi password comes in a later update.","סיסמת ה-Wi-Fi תגיע בעדכון הבא.","Wi-Fi 密码将在以后的更新中提供。"],
+["Locking this app with a password comes in a later update.","נעילת האפליקציה בסיסמה תגיע בעדכון עתידי.","密码锁定功能将在以后的更新中提供。"],
 ["Advanced","מתקדם","高级"],
 ["Preview, not connected to a menorah.","תצוגה מקדימה, לא מחובר לחנוכייה.","预览，未连接烛台。"],
 ["Back to Settings","חזרה להגדרות","返回设置"],
@@ -1643,6 +1643,7 @@ $('hws').onclick=homeLook;
 $('hwl').onclick=e=>{const b=e.target.closest('[data-net]');if(!b)return;net=nets[b.dataset.net];if(!net.enc)return homeJoin(net,'');$('hwp').textContent=_`Password for ${net.ssid}`;$('hwi').value='';$('hwe').textContent='';homeUi();$('hwi').focus()};
 $('hwx').onclick=()=>{net=null;$('hwi').value='';$('hwe').textContent='';homeUi()};
 $('hwv').onclick=()=>{const on=$('hwi').type==='password';$('hwi').type=on?'text':'password';press('hwv',on)};
+$('hwi').oninput=()=>$('hwe').textContent='';
 $('hwf').onsubmit=e=>{e.preventDefault();const v=$('hwi').value;if(v.length<8||v.length>64){$('hwe').textContent=tr('A Wi-Fi password has at least 8 characters.');return $('hwi').focus()}homeJoin(net,v)};
 $('hwd').onclick=()=>{home={s:0,n:'',a:''};nets=[];homeUi();if(DEV)ask({method:'POST',body:new URLSearchParams({wn:''})}).catch(()=>{})};
 /* Settings: lock the remotes, lock the buttons on the box. This page always works, and the hard reset on the box too, which takes both locks off */

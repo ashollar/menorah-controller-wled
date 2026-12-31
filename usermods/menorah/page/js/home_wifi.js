@@ -21,5 +21,6 @@ $('hws').onclick=homeLook;
 $('hwl').onclick=e=>{const b=e.target.closest('[data-net]');if(!b)return;net=nets[b.dataset.net];if(!net.enc)return homeJoin(net,'');$('hwp').textContent=_`Password for ${net.ssid}`;$('hwi').value='';$('hwe').textContent='';homeUi();$('hwi').focus()};
 $('hwx').onclick=()=>{net=null;$('hwi').value='';$('hwe').textContent='';homeUi()};
 $('hwv').onclick=()=>{const on=$('hwi').type==='password';$('hwi').type=on?'text':'password';press('hwv',on)};
+$('hwi').oninput=()=>$('hwe').textContent='';
 $('hwf').onsubmit=e=>{e.preventDefault();const v=$('hwi').value;if(v.length<8||v.length>64){$('hwe').textContent=tr('A Wi-Fi password has at least 8 characters.');return $('hwi').focus()}homeJoin(net,v)};
 $('hwd').onclick=()=>{home={s:0,n:'',a:''};nets=[];homeUi();if(DEV)ask({method:'POST',body:new URLSearchParams({wn:''})}).catch(()=>{})};
