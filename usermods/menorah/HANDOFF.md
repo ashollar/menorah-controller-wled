@@ -38,6 +38,7 @@ page/ is the homepage in parts. Edit these, never homepage.html.
 - page.html lists the parts in order. css/ and html/ are the looks and the text.
 - effects.json: one line for each effect. Number, names in 3 languages, style, color type, speed and intensity yes or no, "start" (the speed and intensity it starts at every time it is turned on, in percent) and "top" (how many times faster than normal it is at 100%). The order is the order on the page. Numbers are never used again. New effects get the next free number, from 141 (133 and 134 were used and cut, 136 is the demo, 139 Favorites).
 - js/effects/: how each effect is drawn, grouped by how it works, not by its style on the page. patterns = a formula over the whole menorah in the theme's colors, moving = things that move in the theme's colors, own_colors = the theme doesn't change it (color "fixed" in effects.json). _shared.js explains what an effect gets. The style in effects.json is only the filter on the page.
+- js/popups.js: every message that lies over the page goes through popSet(). Error codes: docs/error-codes.md, never use a number twice.
 - js/shape.js, bulbs.js, sizes.js: the menorah. js/remote.js, pairing.js, colors.js, theme_list.js, theme_editor.js, wheel.js, speed.js, demo.js, timer.js, wifi.js and so on: one topic each. The first line of every file says what it does.
 - lang/words.json: every text in English, Hebrew, Chinese. New text on the page needs a line here, or it shows in English.
 make_page.py joins the parts:

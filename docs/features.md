@@ -169,6 +169,16 @@ Eco on the box (green) turns the same thing on: day / night, off by day. The oth
 
 **Right when:** Right for 3 nights. A battery lasts as long as it said, give or take a fifth.
 
+### Pop-ups
+
+**Decided** · Written, not on the board yet · Waits on: Next flash
+
+Messages that matter lie over the page (Aharon, Dec 31): a new version, everything that is wrong, and parts that are missing. One at a time, the most urgent first, the next one when it is closed. Closed stays closed until it happens again, and it goes away by itself when the problem is over. Errors have a code, the same one is in the log: [error-codes.md](error-codes.md). Missing parts (clock chip, UV sensor, power meter) come as one message, some seconds after the page opens, with "This menorah doesn't have them" to never see it again on that phone. Nothing shows while something is being measured, updated or calibrated.
+
+**In the code:** `page/js/popups.js`. A new message: `popSet(id, message)`.
+
+**Right when:** Unplug a branch: the message is there within 3 seconds, and gone when it is back.
+
 ### Battery
 
 **Decided** · Written, not on the board yet · Waits on: Power meter

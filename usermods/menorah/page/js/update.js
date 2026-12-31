@@ -38,9 +38,10 @@ const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);
 const WEEK=6048e5,isLater=v=>{try{const[a,t]=(localStorage.getItem('bol-later')||'').split('|');return a===v&&Date.now()-t<WEEK}catch(e){return false}};
 /* what changed since the version on this menorah, newest first. From whats_new.json, the build bot sends it along. Always in English at least */
 const changes=()=>{const L=[];for(const v of Object.keys(rel?.news||{}).filter(v=>/^\d+\.\d+\.\d+$/.test(v)&&newer(v,ver)&&!newer(v,rel.version)).sort((a,b)=>newer(a,b)?-1:1)){const n=rel.news[v],a=n?.[lang]||n?.en;if(Array.isArray(a))L.push(...a)}return L.slice(0,6)};
-const newsUi=v=>{const on=!!v&&!upping&&(upCut||!isLater(v));$('nu').hidden=!on;if(on){$('nut').textContent=upCut?tr("The update didn't finish."):_`Version ${v} is ready for your menorah.`;$('nuw').textContent=upCut?_`The page was closed or the connection broke. The menorah still has version ${ver}. Press Update now, and stay on the page until it's done.`:tr("It takes about a minute. Stay on this page until it's done. The lights go off for a moment, and your settings stay.");const L=changes();$('nud').hidden=!L.length;$('nul').innerHTML=L.map(t=>`<li>${esc(t)}</li>`).join('')}};
-$('nun').onclick=()=>{try{localStorage.setItem('bol-later',rel.version+'|'+Date.now())}catch(e){}upCut=false;$('nu').hidden=true;$('gear').focus({preventScroll:true})};
-$('nuy').onclick=()=>$('ua').onclick();
+const newsUi=v=>{const on=!!v&&!upping&&(upCut||!isLater(v));popSet('update',on?{rank:upCut?80:30,key:v+(upCut?'!':''),title:upCut?tr("The update didn't finish."):_`Version ${v} is ready for your menorah.`,
+  text:upCut?_`The page was closed or the connection broke. The menorah still has version ${ver}. Press Update now, and stay on the page until it's done.`:tr("It takes about a minute. Stay on this page until it's done. The lights go off for a moment, and your settings stay."),list:[tr("What's new"),changes()],
+  buttons:[[tr('Update now'),()=>$('ua').onclick(),1],[tr('Later'),newsLater]],shut:newsLater}:null)};
+const newsLater=()=>{try{localStorage.setItem('bol-later',rel.version+'|'+Date.now())}catch(e){}upCut=false};
 const autoUi=()=>{if(!DEV)return;const v=rel?.version,test=isTest(ver),go=!!v&&(test||newer(v,ver)),far=rel===null&&home.s===2;$('ua').disabled=!go||upping;newsUi(go&&!test?v:'');
   $('ua').textContent=upLook&&!rel?tr('Looking for an update'):!rel?tr('Connect to Wi-Fi to update automatically'):go?(test?_`Install version ${v}`:_`Update to version ${v}`):v?tr('You have the newest version'):tr('No updates yet');
   $('uh').hidden=!far;$('uh').textContent=far?_`The menorah is on ${home.n}. To update automatically, put this phone on ${home.n} too and open ${home.a}`:''};

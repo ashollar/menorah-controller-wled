@@ -82,6 +82,9 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
 #upn{font-size:64px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}#ug{appearance:none;-webkit-appearance:none;width:100%;height:18px;border:0;border-radius:9px;overflow:hidden;background:var(--key)}#ug::-webkit-progress-bar{background:var(--key)}#ug::-webkit-progress-value{background:var(--sun);transition:width .4s linear}#ug::-moz-progress-bar{background:var(--sun)}
 #upl{list-style:none;margin:0;padding:0;display:grid;gap:12px;text-align:start}#upl li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:center;color:var(--soft)}#upl b{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:14px}#upl .on{color:var(--ink);font-weight:700}#upl .on b{border-color:var(--sun)}#upl .ok{color:var(--ink)}#upl .ok b{background:var(--sun);border-color:var(--sun);color:#03050b}
 #toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:#03050b;border-radius:14px;padding-block:6px;padding-inline:16px 6px;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100% - 32px);z-index:9}#toast[hidden]{display:none}#toast button{background:#d5def3;font-weight:700}
+/* the message that lies over everything, js/popups.js */
+#po{inset:0;margin:auto;width:min(92vw,420px);height:fit-content;max-height:86vh;border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 20px 60px #000}#po::backdrop{background:#000b}#po h2{margin:0 0 8px;font-size:22px}#po p{margin:0;white-space:pre-line}#po.bad{border:2px solid var(--sun)}
+#poc{display:block;margin-bottom:4px;color:var(--soft);font-variant-numeric:tabular-nums}#poc:empty,#pol:empty{display:none}#pol{margin-top:12px}#pol ul{margin:6px 0 0;padding-inline-start:22px;display:grid;gap:4px}#por{display:grid;gap:8px;margin-top:18px}
 /* Settings, Advanced, the language button and right to left */
 .card{display:grid;gap:12px;border:1px solid var(--line);border-radius:16px;padding:16px;overflow-wrap:anywhere}
 .nav{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:start;padding:12px 16px;border-radius:16px}.nav small{display:block;color:var(--soft);font-weight:400;font-size:15px}.nav::after{content:"";width:9px;height:9px;border:solid;border-width:2.5px 2.5px 0 0;transform:rotate(45deg);flex:none}
@@ -123,9 +126,6 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
   <div class="hd"><div aria-live="polite"><b id="now"></b><span class="soft" id="pos"></span></div><h1 class="soft">Beams of Light</h1><button id="dst" class="go" aria-label="Stop demo" hidden>Stop</button></div><div id="rvb" role="group" aria-label="Review effects" hidden><button id="rp" aria-label="Previous effect">←</button><button id="rd">Delete</button><button id="rn" aria-label="Next effect">→</button></div></div>
 <!-- Home: remote, colors, themes, effects -->
 <div class="rest" id="home">
-<section id="wb" hidden><div class="wrap"><div class="warn" style="margin:0" role="alert"><b>Something is wrong</b><p id="wb1" style="margin:4px 0"></p><button id="wb2" hidden>Start again</button></div></div></section>
-<section id="hb1" hidden><div class="wrap"><div class="card"><b>Does this menorah run on a battery?</b><p class="soft">It looks like it. Tell it which one, and the app shows how long it lasts.</p><div class="row"><button class="go" id="hb3">Yes, set it up</button><button id="hb2">No, a power supply</button></div></div></div></section>
-<section id="nu" hidden><div class="wrap"><div class="warn" style="margin:0"><p role="status"><b id="nut"></b> <span id="nuw">It takes about a minute. Stay on this page until it's done. The lights go off for a moment, and your settings stay.</span></p><div id="nud" hidden><b>What's new</b><ul id="nul" style="margin:6px 0 0;padding-inline-start:22px;display:grid;gap:4px"></ul></div><div class="row"><button class="go" id="nuy">Update now</button><button id="nun">Later</button></div></div></div></section>
 <section class="ton"><div class="rem" id="rem" role="group" aria-label="Remote"></div></section>
 <section><div class="wrap">
   <div class="sh"><h2>Active theme</h2><button id="cSw">Swap A and B</button></div><p class="soft" id="cu"></p>
@@ -245,6 +245,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
   <p class="warn" id="uw" style="margin:0"><span><b>Stay on this page until it says it's done.</b> Keep the screen on and stay near the menorah. If you leave, the update stops and the menorah keeps its old version.</span></p>
   <div class="row" style="justify-content:center"><button class="go" id="udr">Try again</button><button id="udx">Close</button><button class="go" id="udd">Done</button></div></div></dialog>
 <div id="toast" role="status" hidden><span id="tm"></span><button id="un">Undo</button></div>
+<dialog id="po" aria-labelledby="pot" aria-describedby="pox"><small id="poc"></small><h2 id="pot"></h2><p id="pox"></p><div id="pol"></div><div id="por"></div></dialog>
 
 <script>
 {
@@ -448,6 +449,28 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Yes, set it up","כן, להגדיר","是，进行设置"],
 ["No, a power supply","לא, ספק כוח","否，使用电源"],
 ["Measured, but no branch takes any current. Nothing is plugged in, or the power meter is wired wrong.","נמדד, אבל אף קנה לא צורך זרם. שום דבר לא מחובר, או שמד החשמל מחווט לא נכון.","已测量，但没有灯臂消耗电流。未插入任何灯臂，或功率计接线有误。"],
+["Code {0}","קוד {0}","代码 {0}"],
+["OK","אישור","好"],
+["Get the log","להורדת היומן","获取日志"],
+["Don't show this again","לא להציג שוב","不再显示"],
+["Wrong voltage","מתח לא נכון","电压错误"],
+["Short circuit","קצר חשמלי","短路"],
+["Too much current","זרם גבוה מדי","电流过大"],
+["A branch is damaged","קנה פגום","灯臂损坏"],
+["No branch takes any current","אף קנה לא צורך זרם","没有灯臂消耗电流"],
+["Nothing gets power","שום דבר לא מקבל חשמל","没有供电"],
+["A branch is missing","חסר קנה","灯臂缺失"],
+["The power meter stopped","מד החשמל הפסיק לענות","功率计停止响应"],
+["No voltage at the power meter","אין מתח במד החשמל","功率计无电压"],
+["A bulb is dead","נורה שרופה","灯泡损坏"],
+["Something is off","משהו לא תקין","有异常"],
+["A data line could not start","קו נתונים לא הצליח להתחיל","数据线无法启动"],
+["{0}: pick another pin, in Advanced.","{0}: יש לבחור פין אחר, במתקדם.","{0}：请在高级页面选择其他引脚。"],
+["The clock's battery is empty","סוללת השעון ריקה","时钟电池没电"],
+["The menorah forgets the time when the plug comes out. Change the small round battery in the box (CR2032).","החנוכייה שוכחת את השעה כשמנתקים אותה. החליפו את הסוללה העגולה הקטנה בקופסה (CR2032).","拔掉电源后烛台会忘记时间。请更换盒内的小圆电池 (CR2032)。"],
+["Parts not found","רכיבים לא נמצאו","未找到部件"],
+["These parts in the box do not answer. Without them the menorah still lights, but it knows less.","הרכיבים האלה בקופסה לא עונים. בלעדיהם החנוכייה עדיין מאירה, אבל יודעת פחות.","盒内的这些部件没有响应。没有它们烛台仍可点亮，但功能较少。"],
+["This menorah doesn't have them","בחנוכייה הזו אין אותם","此烛台没有这些部件"],
 ["About the software","על התוכנה","关于软件"],
 ["Made by Beams of Light from WLED 16.1.0, by Christian Schwinne and the WLED contributors, and changed since December 2026. It is open source, under the license EUPL 1.2, and comes with no warranty of its own.","נוצר על ידי Beams of Light על בסיס WLED 16.1.0, מאת Christian Schwinne ותורמי WLED, ושונה מאז דצמבר 2026. קוד פתוח, ברישיון EUPL 1.2, ללא אחריות משלו.","由 Beams of Light 基于 WLED 16.1.0（作者 Christian Schwinne 及 WLED 贡献者）制作，自 2026 年 12 月起修改。开源，采用 EUPL 1.2 许可证，软件本身不提供保证。"],
 ["Source code: github.com/ashollar/menorah-controller-wled","קוד המקור: github.com/ashollar/menorah-controller-wled","源代码：github.com/ashollar/menorah-controller-wled"],
@@ -1716,7 +1739,7 @@ const take=s=>{const no=n=>FX.find(f=>f.no===n&&!cut.has(f.id)),f=no(s.fx);demo=
 /* the menorah numbers every press it hears, from any remote. Fetch the ones this page hasn't seen, with how long ago each was */
 let seen=0,newest=0;const heard=async()=>{const q=JSON.parse(await ask({},'/log?after='+seen));seen=q.n;for(const[ago,code,from,raw]of q.p){const i=CODE.indexOf(code),k=REM[i],who=' · '+_`remote ${from.toUpperCase()}`;
   log('remote',k?`${tr(k[3]||k[0])}, ${tr(k[1])} · ${_`code ${code}`}${who}`:code<0?`${tr('Unknown message')} · ${raw}${who}`:`${tr('Unknown button')} · ${_`code ${code}`}${who}`,newest=Math.max(newest,Date.now()-ago));}};
-const poll=async()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]')&&performance.now()>quiet){try{const j=JSON.parse(await ask()),lg=j.lg;delete j.lg;board=j.board;if(j.bad!==badL||j.sw!==sizeSw){badL=j.bad;sizeSw=j.sw;setTimeout(ui)}ver=j.ver;homeTake(j.wi,j.wn,j.wa);dateTake(j.ck,j.nw,j.nx,j.nc);chipTake({uv:j.uv,lx:j.lx,mv:j.mv,ma:j.ma,mm:j.mm});curTake({an:j.an,ac:j.ac,li:j.li,pr:j.pr,cm:j.cm,cv:j.cv,gb:j.gb,ak:j.ak,bb:j.bb,fl:j.fl},j.cl);powTake({sn:j.sn,nf:j.nf,lm:j.lm,ed:j.ed,er:j.er,eb:j.eb,ei:j.ei});autoSoon();for(const k of['uv','lx','mv','ma','mm','an','ac','li','pr','cm','cv','gb','ak','bb','fl','sn','nf','lm','ed','er','eb','ei','cl','wi','wn','wa','ck','nw','nx','nc','ver','board','bad','one','sw'])delete j[k];const t=JSON.stringify(j);miss=0;if(link!==true){link=true;raw='';ask({method:'POST',body:new URLSearchParams({tm:Math.floor(Date.now()/1000),tz:-new Date(new Date().getFullYear(),11,15).getTimezoneOffset()})}).catch(()=>{})} /* the phone sets the menorah's clock */
+const poll=async()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]:not(#po)')&&performance.now()>quiet){try{const j=JSON.parse(await ask()),lg=j.lg;delete j.lg;board=j.board;if(j.bad!==badL||j.sw!==sizeSw){badL=j.bad;sizeSw=j.sw;setTimeout(ui)}ver=j.ver;homeTake(j.wi,j.wn,j.wa);dateTake(j.ck,j.nw,j.nx,j.nc);chipTake({uv:j.uv,lx:j.lx,mv:j.mv,ma:j.ma,mm:j.mm});curTake({an:j.an,ac:j.ac,li:j.li,pr:j.pr,cm:j.cm,cv:j.cv,gb:j.gb,ak:j.ak,bb:j.bb,fl:j.fl},j.cl);powTake({sn:j.sn,nf:j.nf,lm:j.lm,ed:j.ed,er:j.er,eb:j.eb,ei:j.ei});autoSoon();for(const k of['uv','lx','mv','ma','mm','an','ac','li','pr','cm','cv','gb','ak','bb','fl','sn','nf','lm','ed','er','eb','ei','cl','wi','wn','wa','ck','nw','nx','nc','ver','board','bad','one','sw'])delete j[k];const t=JSON.stringify(j);miss=0;if(link!==true){link=true;raw='';ask({method:'POST',body:new URLSearchParams({tm:Math.floor(Date.now()/1000),tz:-new Date(new Date().getFullYear(),11,15).getTimezoneOffset()})}).catch(()=>{})} /* the phone sets the menorah's clock */
   if(!busy&&performance.now()>quiet&&t!==raw){const same=dev&&raw===''&&Object.entries(JSON.parse(t)).every(([k,v])=>dev[k]===v);raw=t;if(!same)take(j)}if(lg!==seen)await heard()}catch(e){if(++miss>2&&link!==false){link=false;dev=null;ui()}}
   for(const e of document.querySelectorAll('[data-lk]'))e.textContent=tr(link?'Connected to the menorah. Changes from the remote show here too.':"Not connected. Join the menorah's Wi-Fi, then come back to this page.")}setTimeout(poll,400)};
 /* on the controller: tell the menorah what to light, and repeat it every 2 seconds. If this page goes away, the menorah stops by itself after 10 */
@@ -1780,20 +1803,22 @@ let cur={an:0,ac:0,li:-1,pr:-1,cm:0,cv:0,gb:0,ak:0,bb:0,fl:0},table=null,tableOf
 const amps=v=>num1(v/1000,2),place=n=>n===5?tr('the shamash'):_`night ${n<5?n:n-1}`;
 const names=bits=>SEC.map((q,i)=>bits>>i&1?q.n:'').filter(Boolean).join(', '),
   /* fl = more about it, one bit each: 1 nearly no current, 2 nearly no voltage, 4 looks like a battery, 8 hard short, 16 wrong voltage, 32 the power meter doesn't answer, 64 no branch took any current in the last measurement */
-  wrongText=c=>c.fl&16?_`The voltage is wrong, so the lights stay off: ${num1(sense.mv/1000)} V. Only 12 volts.`:c.ak===4?c.fl&8?tr('Short circuit. The strips stay without power. Find the short, then start the menorah again.'):tr('Too much current, so the power was cut. It tries once more in a moment.'):c.ak===3?c.an>0?_`The bulb of branch ${c.an} from the right is dead or missing: ${place(c.an)}.`:_`More than one bulb is dead or missing: ${names(c.bb)}.`:
-    c.an<0&&c.gb?c.ak===2?_`More than one branch is damaged: ${names(c.gb)}.`:_`More than one branch is gone: ${names(c.gb)}.`:c.an>0?c.ak===2?_`Branch ${c.an} from the right is damaged, unplug it: ${place(c.an)}.`:_`Branch ${c.an} from the right is gone: ${place(c.an)}.`:c.fl&64?tr('Measured, but no branch takes any current. Nothing is plugged in, or the power meter is wired wrong.'):c.fl&1?tr('The lights are on, but nothing gets power. Check the plugs of the branches.'):c.fl&32?tr("The power meter doesn't answer anymore."):c.fl&2?tr('The power meter sees no voltage. Its V+ wire is missing.'):c.an?tr('Something is off, but it is not one missing branch.'):tr('Normal.'),
+  /* the code, a title and the text. Codes: docs/error-codes.md. The most urgent one only */
+  wrongOf=c=>c.fl&16?[101,'Wrong voltage',_`The voltage is wrong, so the lights stay off: ${num1(sense.mv/1000)} V. Only 12 volts.`]:c.ak===4?c.fl&8?[102,'Short circuit',tr('Short circuit. The strips stay without power. Find the short, then start the menorah again.')]:[103,'Too much current',tr('Too much current, so the power was cut. It tries once more in a moment.')]:
+    c.ak===2?[201,'A branch is damaged',c.an>0?_`Branch ${c.an} from the right is damaged, unplug it: ${place(c.an)}.`:_`More than one branch is damaged: ${names(c.gb)}.`]:c.fl&64?[205,'No branch takes any current',tr('Measured, but no branch takes any current. Nothing is plugged in, or the power meter is wired wrong.')]:
+    c.fl&1?[105,'Nothing gets power',tr('The lights are on, but nothing gets power. Check the plugs of the branches.')]:c.ak===1?[202,'A branch is missing',c.an>0?_`Branch ${c.an} from the right is gone: ${place(c.an)}.`:_`More than one branch is gone: ${names(c.gb)}.`]:c.fl&32?[301,'The power meter stopped',tr("The power meter doesn't answer anymore.")]:
+    c.fl&2?[104,'No voltage at the power meter',tr('The power meter sees no voltage. Its V+ wire is missing.')]:c.ak===3?[203,'A bulb is dead',c.an>0?_`The bulb of branch ${c.an} from the right is dead or missing: ${place(c.an)}.`:_`More than one bulb is dead or missing: ${names(c.bb)}.`]:c.an?[204,'Something is off',tr('Something is off, but it is not one missing branch.')]:[0,'',tr('Normal.')],
+  wrongText=c=>wrongOf(c)[2],
   severe=c=>c.ak===4||c.ak===2||c.fl&24;
-const curUi=()=>{const c=cur,bad=c.an!==0||(c.fl&~4)!==0;$('cu5').hidden=$('wb2').hidden=!(c.fl&8);$('wb').hidden=!severe(c);$('wb1').textContent=severe(c)?wrongText(c):'';$('sw').hidden=!bad;$('sw').textContent=bad?wrongText(c):'';$('hb1').hidden=!(c.fl&4)||S.bt[0]==='1'||!!S.noBat;$('cu1').className=bad?'warn':'soft';$('cu1').textContent=!DEV?tr('Only on the menorah itself'):sense.mv<0&&!(c.fl&32)?tr('No power meter found, so nothing is measured. The button still lights everything one by one.'):!c.cv&&c.ak!==4&&!(c.fl&~4)?tr('There is no measurement that fits this menorah yet. Press 1. Measure the current, above.'):
+const curUi=()=>{const c=cur,bad=c.an!==0||(c.fl&~4)!==0;$('cu5').hidden=!(c.fl&8);$('sw').hidden=!bad;$('sw').textContent=bad?`E${wrongOf(c)[0]}: ${wrongText(c)}`:'';$('cu1').className=bad?'warn':'soft';$('cu1').textContent=!DEV?tr('Only on the menorah itself'):sense.mv<0&&!(c.fl&32)?tr('No power meter found, so nothing is measured. The button still lights everything one by one.'):!c.cv&&c.ak!==4&&!(c.fl&~4)?tr('There is no measurement that fits this menorah yet. Press 1. Measure the current, above.'):
     wrongText(c)+(c.li<0?'':' '+_`The menorah takes ${amps(c.li)} A and should take ${amps(c.pr)} A.`);
   const T=c.cv&&table?.ok?table:null;$('cu2').hidden=!T;if(T)$('cu2').innerHTML=`<table><tr><th>mA</th>${['Bulb','Red','Green','Blue',...(T.white?['White']:[])].map(n=>`<th>${tr(n)}</th>`).join('')}</tr>${T.rows.map(r=>`<tr${T.missing>>r[0]&1?' class="gone"':''}><th>${SEC[r[0]]?.n||r[0]}</th>${r.slice(1,T.white?6:5).map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</table><p class="soft">${_`All dark it takes ${T.idle} mA. The rest comes on top of that.`}${T.missing?' '+tr('Crossed out: missing the last time, these are its numbers from before.'):''}</p>`;
   const v=S.tunes.split(',');for(const e of document.querySelectorAll('[data-tu]'))if(e!==document.activeElement)e.value=v[e.dataset.tu];$('cu4').disabled=S.tunes===TUNES0};
 const tuneRows=()=>{$('cu3').innerHTML=TUNE.map((t,i)=>`<label class="cq"><span>${tr(t[0])}</span><input data-tu="${i}" type="text" inputmode="numeric" autocomplete="off"></label>`).join('')};
 $('cu3').onchange=e=>{const i=+e.target.dataset.tu,[,a,b]=TUNE[i],t=e.target.value.trim(),v=+t;e.target.blur();if(t===''||!(v>=a&&v<=b&&v%1===0))toast(_`Use a whole number from ${a} to ${b}`,null);else{const L=S.tunes.split(',');L[i]=v;S.tunes=L.join()}ui()};
 $('cu4').onclick=()=>{const was=S.tunes;S.tunes=TUNES0;ui();toast(tr('Factory numbers are back'),()=>{S.tunes=was;ui()})};
-$('cu5').onclick=$('wb2').onclick=()=>ask({method:'POST',body:new URLSearchParams({restart:1})}).then(()=>toast(tr('Starting again'),null)).catch(()=>toast(tr(LOST),null));
+const startAgain=()=>ask({method:'POST',body:new URLSearchParams({restart:1})}).then(()=>toast(tr('Starting again'),null)).catch(()=>toast(tr(LOST),null));$('cu5').onclick=startAgain;
 const curTake=(c,cl)=>{const[p,s]=cl?cl.split(':').map(Number):[],was=test?test.p+':'+test.s:'';test=cl?{p,s}:null;const k=c.cm+':'+c.cv,moved=JSON.stringify(c)!==JSON.stringify(cur);cur=c;if(k!==tableOf&&c.cv){tableOf=k;ask({},'/currents').then(t=>{table=JSON.parse(t);curUi()}).catch(()=>{tableOf=''})}if(was!==cl)setTimeout(ui);else if(moved)curUi()};
-/* it looks like a battery: ask once, on the homepage. No = never again on this phone */
-$('hb2').onclick=()=>{S.noBat=1;ui()};$('hb3').onclick=()=>document.querySelector('[data-src="1"]').click();
 /* Settings: the battery, and power save. The menorah does what the schedule says (firmware/saving.h), here it is set, and how long a battery lasts is worked out */
 /* S.ps = the schedule and S.bt = the battery, as text, the same as in firmware/settings.h. on = lights, l = brightness 0-5, b = bulbs, at = minutes after midnight */
 const psRead=t=>{const[h,...r]=t.split(';'),[a,b]=h.split(',').map(Number),row=(v,k)=>{const n=v.split('.').map(Number);return k<3?{on:n[0],l:n[1],b:n[2]}:{at:n[0],on:n[1],l:n[2],b:n[3]}},L=r.map(row);return{timed:a,hours:b,part:L.slice(0,3),time:L.slice(3)}};
@@ -1986,9 +2011,10 @@ const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);
 const WEEK=6048e5,isLater=v=>{try{const[a,t]=(localStorage.getItem('bol-later')||'').split('|');return a===v&&Date.now()-t<WEEK}catch(e){return false}};
 /* what changed since the version on this menorah, newest first. From whats_new.json, the build bot sends it along. Always in English at least */
 const changes=()=>{const L=[];for(const v of Object.keys(rel?.news||{}).filter(v=>/^\d+\.\d+\.\d+$/.test(v)&&newer(v,ver)&&!newer(v,rel.version)).sort((a,b)=>newer(a,b)?-1:1)){const n=rel.news[v],a=n?.[lang]||n?.en;if(Array.isArray(a))L.push(...a)}return L.slice(0,6)};
-const newsUi=v=>{const on=!!v&&!upping&&(upCut||!isLater(v));$('nu').hidden=!on;if(on){$('nut').textContent=upCut?tr("The update didn't finish."):_`Version ${v} is ready for your menorah.`;$('nuw').textContent=upCut?_`The page was closed or the connection broke. The menorah still has version ${ver}. Press Update now, and stay on the page until it's done.`:tr("It takes about a minute. Stay on this page until it's done. The lights go off for a moment, and your settings stay.");const L=changes();$('nud').hidden=!L.length;$('nul').innerHTML=L.map(t=>`<li>${esc(t)}</li>`).join('')}};
-$('nun').onclick=()=>{try{localStorage.setItem('bol-later',rel.version+'|'+Date.now())}catch(e){}upCut=false;$('nu').hidden=true;$('gear').focus({preventScroll:true})};
-$('nuy').onclick=()=>$('ua').onclick();
+const newsUi=v=>{const on=!!v&&!upping&&(upCut||!isLater(v));popSet('update',on?{rank:upCut?80:30,key:v+(upCut?'!':''),title:upCut?tr("The update didn't finish."):_`Version ${v} is ready for your menorah.`,
+  text:upCut?_`The page was closed or the connection broke. The menorah still has version ${ver}. Press Update now, and stay on the page until it's done.`:tr("It takes about a minute. Stay on this page until it's done. The lights go off for a moment, and your settings stay."),list:[tr("What's new"),changes()],
+  buttons:[[tr('Update now'),()=>$('ua').onclick(),1],[tr('Later'),newsLater]],shut:newsLater}:null)};
+const newsLater=()=>{try{localStorage.setItem('bol-later',rel.version+'|'+Date.now())}catch(e){}upCut=false};
 const autoUi=()=>{if(!DEV)return;const v=rel?.version,test=isTest(ver),go=!!v&&(test||newer(v,ver)),far=rel===null&&home.s===2;$('ua').disabled=!go||upping;newsUi(go&&!test?v:'');
   $('ua').textContent=upLook&&!rel?tr('Looking for an update'):!rel?tr('Connect to Wi-Fi to update automatically'):go?(test?_`Install version ${v}`:_`Update to version ${v}`):v?tr('You have the newest version'):tr('No updates yet');
   $('uh').hidden=!far;$('uh').textContent=far?_`The menorah is on ${home.n}. To update automatically, put this phone on ${home.n} too and open ${home.a}`:''};
@@ -2011,6 +2037,33 @@ const pickLook=async()=>{if(allLook)return;allLook=true;pickUi();const a=new Abo
   try{const q=await fetch(SOURCE+'all.json',{cache:'no-cache',signal:a.signal});if(!q.ok)throw 0;const j=await q.json();all=j.filter(v=>v.bytes>0&&/^[\w.-]+$/.test(v.version)&&/^all\/[\w.-]+\.bin$/.test(v.file))}catch(e){all=[]}clearTimeout(t);allLook=false;
   $('vs').innerHTML=all.map((v,i)=>`<option value="${i}">${isTest(v.version)?tr('Test build'):v.version} · ${esc(v.made)}${v.version===ver?' · '+tr('installed'):''}</option>`).join('');const k=all.findIndex(v=>v.version===ver);if(k>=0)$('vs').value=k;pickUi()};
 $('vs').onchange=pickUi;$('vb').onclick=()=>{const v=all[+$('vs').value];if(!v)return;if(!DEV)return upSay(tr('Preview only: updates install from the menorah itself.'));getUpdate(v.file+'?v='+v.version,v.bytes)};
+/* One place for every message that lies over the page. One at a time, the most urgent first, the next one when it is closed */
+/* popSet(id, message) puts one up, popSet(id) takes it away again, also while it shows. message = {rank: higher comes first, key: closed stays closed until this is another one, code, title, text, list: [heading, lines], bad: 1 = a yellow border, buttons: [[text, what it does, 1 = the main one], ...], shut: what happens when it is closed without a button} */
+const POP=new Map,popShut={};let popAt=null,popBusy=false;
+const popClose=()=>{if($('po').open){popBusy=true;$('po').close();popBusy=false}popAt=null};
+const popUi=()=>{const other=[...document.querySelectorAll('dialog[open]')].some(d=>d.id!=='po');let best=null;if(!other&&!upping&&!test)for(const[id,p]of POP)if(popShut[id]!==p.key&&(!best||p.rank>best[1].rank))best=[id,p];
+  if(!best)return popClose();const[id,p]=best,is=JSON.stringify([id,p.key,p.code,p.title,p.text,p.list,p.buttons.map(b=>b[0])]);if(is===popAt&&$('po').open)return;popAt=is;
+  $('po').dataset.id=id;$('po').className=p.bad?'bad':'';$('poc').textContent=p.code?_`Code ${p.code}`:'';$('pot').textContent=p.title;$('pox').textContent=p.text;$('pol').innerHTML=p.list?.[1].length?`<b>${esc(p.list[0])}</b><ul>${p.list[1].map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'';
+  $('por').innerHTML=p.buttons.map((b,i)=>`<button data-k="${i}"${b[2]?' class="go"':''}>${esc(b[0])}</button>`).join('');if(!$('po').open)$('po').showModal()};
+const popSet=(id,p)=>{if(p)POP.set(id,p);else if(!POP.delete(id))return;else delete popShut[id];popUi()};
+const popShutNow=()=>{const id=$('po').dataset.id,p=POP.get(id);if(p)popShut[id]=p.key;return p};
+$('por').onclick=e=>{const k=e.target.dataset.k;if(k==null)return;const p=popShutNow();popClose();p?.buttons[k][1]?.();popUi()};
+$('po').onclose=()=>{if(popBusy)return;popShutNow()?.shut?.();popAt=null;setTimeout(popUi,50)}; /* the phone's back button, or Escape */
+setInterval(popUi,1000);
+
+/* what is wrong, as messages. The codes are in docs/error-codes.md and in the log on the chip. Never use a number twice */
+/* S.mute = codes that this phone doesn't want to see again */
+const muted=c=>(S.mute||[]).includes(c),muteIt=L=>{S.mute=[...new Set([...(S.mute||[]),...L])];ui()},OKAY=()=>[tr('OK'),null,1];
+const goLog=()=>{if(pg==='home')open('set');$('sw').scrollIntoView({block:'center'})};
+let missAt=0;const errorsUi=()=>{if(!DEV||!link)return;const c=cur,[code,title]=wrongOf(c);
+  popSet('error',code&&!muted(code)?{rank:severe(c)?100:60,key:code+':'+c.an+':'+c.ac,code:'E'+code,title:tr(title),text:wrongText(c),bad:1,buttons:c.fl&8?[[tr('Start again'),startAgain,1],[tr('Close')]]:[OKAY(),[tr('Get the log'),goLog],...(code===204?[[tr("Don't show this again"),()=>muteIt([204])]]:[])]}:null);
+  const L=badL?secs().filter(i=>badL>>i&1).map(i=>SEC[i].n):[];popSet('lines',L.length?{rank:70,key:badL,code:'E305',title:tr('A data line could not start'),text:_`${L.join(', ')}: pick another pin, in Advanced.`,bad:1,buttons:[OKAY()]}:null);
+  popSet('clock',clk.chip===1&&!muted(303)?{rank:40,key:1,code:'E303',title:tr("The clock's battery is empty"),text:tr('The menorah forgets the time when the plug comes out. Change the small round battery in the box (CR2032).'),bad:1,buttons:[OKAY(),[tr("Don't show this again"),()=>muteIt([303])]]}:null);
+  /* parts that are not there. Only after some seconds, they need a moment after the start */
+  const M=[[301,'Power meter',sense.mv<0&&!(c.fl&32)],[302,'Clock chip',!clk.chip],[304,'UV sensor',sense.uv<0]].filter(m=>m[2]&&!muted(m[0]));if(!M.length)missAt=0;else missAt=missAt||Date.now();
+  popSet('parts',M.length&&Date.now()-missAt>6000?{rank:50,key:M.map(m=>m[0]).join(),code:M.map(m=>'E'+m[0]).join(', '),title:tr('Parts not found'),text:tr('These parts in the box do not answer. Without them the menorah still lights, but it knows less.'),list:[tr('Not found'),M.map(m=>tr(m[1]))],bad:1,buttons:[OKAY(),[tr("This menorah doesn't have them"),()=>muteIt(M.map(m=>m[0]))]]}:null);
+  popSet('battery',c.fl&4&&S.bt[0]!=='1'&&!S.noBat?{rank:20,key:1,title:tr('Does this menorah run on a battery?'),text:tr('It looks like it. Tell it which one, and the app shows how long it lasts.'),buttons:[[tr('Yes, set it up'),()=>document.querySelector('[data-src="1"]').click(),1],[tr('No, a power supply'),()=>{S.noBat=1;ui()}]]}:null)};
+setInterval(errorsUi,1000);
 /* Settings: put the menorah on the customer's Wi-Fi. Its own Wi-Fi always stays on next to it */
 /* how it stands, from the menorah: the state (HomeWifi in shared.h), the Wi-Fi's name, and the menorah's address there */
 let home={s:0,n:'',a:''},nets=[],net=null,looking=false,lookN=0;

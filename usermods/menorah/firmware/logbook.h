@@ -283,7 +283,7 @@ static String placesText(uint32_t sections, const char* what, const char* how) {
 
 static void logParts() { // what comes and goes by itself
   static const char* const WIFI[] = {"not set", "trying to join", "joined", "lost, trying again", "wrong password", "not found", "could not join"};
-  static const char* const CLOCK[] = {"no clock chip", "clock chip lost its time, is the battery empty?", "clock chip is right"};
+  static const char* const CLOCK[] = {"no clock chip", "E303 clock chip lost its time, is the battery empty?", "clock chip is right"};
   static int wifi = HOME_NONE, chip = NO_CHIP;
   static bool uv = false, volts = false, tools = false;
   static uint16_t bad = 0;
@@ -294,7 +294,7 @@ static void logParts() { // what comes and goes by itself
   if (!told) { // once at every start: which of the three chips are there. After this only what changes
     told = true;
     chip = clockChip; uv = uvFound; volts = meter.at > 0;
-    note("chips", "%s, UV sensor %s, power meter %s", chip == NO_CHIP ? "clock NOT FOUND" : CLOCK[chip], uv ? "found" : "NOT FOUND", volts ? "found" : "NOT FOUND, so missing branches can't be noticed");
+    note("chips", "%s, UV sensor %s, power meter %s", chip == NO_CHIP ? "E302 clock NOT FOUND" : CLOCK[chip], uv ? "found" : "NOT FOUND (E304)", volts ? "found" : "NOT FOUND (E301), so missing branches can't be noticed");
   }
   if (wifi != shared.homeWifi && wifiBudget.allows()) {
     wifi = shared.homeWifi;
@@ -304,7 +304,7 @@ static void logParts() { // what comes and goes by itself
   if (chip != clockChip && chipBudget.allows()) note("chips", "%s", CLOCK[chip = clockChip]);
   if (uv != uvFound && chipBudget.allows()) note("chips", "UV sensor %s", (uv = uvFound) ? "found" : "DOES NOT ANSWER ANYMORE");
   if (volts != (meter.at > 0) && chipBudget.allows()) note("chips", "power meter %s", (volts = meter.at > 0) ? "found" : "DOES NOT ANSWER ANYMORE");
-  if (bad != shared.badLines && chipBudget.allows()) note("strips", "data lines that could not start: %u (one bit for each section)", bad = shared.badLines);
+  if (bad != shared.badLines && chipBudget.allows()) note("strips", "E305 data lines that could not start: %u (one bit for each section)", bad = shared.badLines);
   if (tools != toolOn()) note("tools", (tools = toolOn()) ? "counting or lining up: on" : "off");
   if (error != errorFlag) { error = errorFlag; if (error && chipBudget.allows()) note("WLED", "error %u", error); }
   // the time: when it becomes known, and when the phone moves it
@@ -324,18 +324,18 @@ static void logParts() { // what comes and goes by itself
   static Budget currentBudget;
   if (anomalies != shared.anomalyCount && currentBudget.allows()) {
     anomalies = shared.anomalyCount;
-    String what = shared.anomalyKind == OVERCURRENT && shared.flags & HARD_SHORT ? "HARD SHORT, the strips stay without power" : shared.anomalyKind == OVERCURRENT ? "OVERCURRENT, the hardware cut the strips' power" : "";
-    if (!what.length() && watching.leaks) what = placesText(watching.leaks, "BRANCH", "DAMAGED, it takes too much");
-    else if (!what.length() && watching.damaged) what = placesText(watching.damaged, "BRANCH", "DAMAGED, a short");
-    else if (!what.length() && watching.gone) what = placesText(watching.gone, "BRANCH", "GONE");
-    else if (!what.length() && shared.anomalyKind == SOMETHING_OFF) what = "SOMETHING IS OFF, but no branch is gone";
-    else if (!what.length() && watching.deadBulbs) what = placesText(watching.deadBulbs, "THE BULB OF BRANCH", "DEAD");
+    String what = shared.anomalyKind == OVERCURRENT && shared.flags & HARD_SHORT ? "E102 HARD SHORT, the strips stay without power" : shared.anomalyKind == OVERCURRENT ? "E103 OVERCURRENT, the hardware cut the strips' power" : "";
+    if (!what.length() && watching.leaks) what = placesText(watching.leaks, "E201 BRANCH", "DAMAGED, it takes too much");
+    else if (!what.length() && watching.damaged) what = placesText(watching.damaged, "E201 BRANCH", "DAMAGED, a short");
+    else if (!what.length() && watching.gone) what = placesText(watching.gone, "E202 BRANCH", "GONE");
+    else if (!what.length() && shared.anomalyKind == SOMETHING_OFF) what = "E204 SOMETHING IS OFF, but no branch is gone";
+    else if (!what.length() && watching.deadBulbs) what = placesText(watching.deadBulbs, "E203 THE BULB OF BRANCH", "DEAD");
     else if (!what.length()) what = "normal again";
     note("current", "%s. It takes %ld mA, it should be %ld", what.c_str(), lroundf(lastReading.live), lroundf(lastReading.predicted));
   }
   static uint16_t flags = 0;
   if (flags != shared.flags) {
-    static const char* const FLAG[] = {"nearly no current", "nearly no voltage", "looks like a battery", "hard short", "WRONG VOLTAGE, the strips get no power", "THE POWER METER DOESN'T ANSWER", "measured, but NO BRANCH TAKES ANY CURRENT: nothing is plugged in, or the meter is wired wrong"};
+    static const char* const FLAG[] = {"E105 nearly no current", "E104 nearly no voltage", "looks like a battery", "E102 hard short", "E101 WRONG VOLTAGE, the strips get no power", "E301 THE POWER METER DOESN'T ANSWER", "E205 measured, but NO BRANCH TAKES ANY CURRENT: nothing is plugged in, or the meter is wired wrong"};
     for (int i = 0; i < 7; i++) if ((flags ^ shared.flags) >> i & 1) note("power", "%s%s. %ld mV, %ld mA", FLAG[i], shared.flags >> i & 1 ? "" : ": over", (long)meter.milliVolts, (long)meter.milliAmps);
     flags = shared.flags;
   }
