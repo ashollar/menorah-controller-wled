@@ -1,5 +1,5 @@
 {
-  "next": {
+  "0.5.3": {
     "en": ["Fixed: after an update that broke off, the lights stayed on Solid until the menorah was unplugged", "A clear screen while it updates, that says to stay and shows how far it is", "Marbles: one at a time, and intensity makes them bigger", "By date: the menorah knows which night it is and lights it at your time (needs the clock chip)"],
     "he": ["תוקן: אחרי עדכון שנקטע, האורות נשארו באפקט אחיד עד שניתקו את החנוכייה מהחשמל", "מסך ברור בזמן עדכון, שאומר להישאר ומראה כמה התקדם", "גולות: אחת בכל פעם, והעוצמה מגדילה אותן", "לפי התאריך: החנוכייה יודעת איזה לילה היום ומדליקה בשעה שלכם (דורש שבב שעון)"],
     "zh": ["已修复：更新中断后，灯光一直停在纯色，直到重新插电", "更新时显示清晰的进度画面，并提示请勿离开", "弹珠：一次一颗，强度可调大小", "按日期：烛台知道今天是第几晚，并在您设定的时间点亮（需要时钟芯片）"]
