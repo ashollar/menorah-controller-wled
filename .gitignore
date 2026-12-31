@@ -44,3 +44,5 @@ wled-update.sh
 /nano-flash/build-log.txt
 /nano-flash/platformio_override.old.ini
 /nano-flash/flash-request.txt
+/nano-flash/menorah-address.txt
+/nano-flash/*.tmp

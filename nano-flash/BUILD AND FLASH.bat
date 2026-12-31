@@ -6,7 +6,7 @@ set "KIT=%~dp0"
 set "LOG=%KIT%build-log.txt"
 set "OUT=.pio\build\menorah_nano"
 set PYTHONUTF8=1
-rem KEEP = leave the settings on the board, ONLYBUILD = do not flash, REMOTE = no key press at the end. Set by REMOTE FLASH.bat
+rem KEEP = leave the settings on the board, ONLYBUILD = do not flash, AIR = send it over Wi-Fi, no cable, settings stay. REMOTE = no key press at the end. Set by REMOTE FLASH.bat
 set "ERASE=--erase-all"
 if defined KEEP set "ERASE="
 set UV_PYTHON_INSTALL_DIR=%KIT%tools\python
@@ -31,6 +31,7 @@ if not exist "%OUT%\firmware.bin" goto bad
 echo BUILD OK >> "%LOG%"
 echo  Built.
 if defined ONLYBUILD goto stop
+if defined AIR goto air
 
 :flash
 echo.
@@ -54,6 +55,48 @@ echo FLASH OK >> "%LOG%"
 echo  FLASHED. Press RST on the board once.
 goto stop
 
+:air
+echo.
+echo  STEP 3 of 3: sending it over Wi-Fi. Leave the menorah plugged in.
+rem Where the menorah is: menorah-address.txt if there is one (a name or number like 192.168.1.50), then its own name on the Wi-Fi, then its own Wi-Fi
+set "ADDR="
+if exist "%KIT%menorah-address.txt" set /p ADDR=<"%KIT%menorah-address.txt"
+set "FOUND="
+for %%A in (%ADDR% wled-d3bd08.local 4.3.2.1) do if not defined FOUND call :look %%A
+if not defined FOUND (
+  echo AIR NOT FOUND >> "%LOG%"
+  echo  Could not find the menorah. Is it on the same Wi-Fi as this computer?
+  goto stop
+)
+echo Sending to %FOUND% >> "%LOG%"
+set "CODE="
+curl -s -S -m 300 -o "%KIT%air-answer.tmp" -w "%%{http_code}" -F "update=@%OUT%\firmware.bin;filename=menorah-update.bin" "http://%FOUND%/update" > "%KIT%air-code.tmp" 2>> "%LOG%"
+set /p CODE=<"%KIT%air-code.tmp"
+if not "%CODE%"=="200" (
+  echo AIR FAILED, answer %CODE% >> "%LOG%"
+  type "%KIT%air-answer.tmp" >> "%LOG%" 2>nul
+  echo  The menorah did not take it. It keeps its old version.
+  goto stop
+)
+echo  Sent. Waiting until the menorah is back.
+timeout /t 15 /nobreak >nul
+set "WAS=%FOUND%"
+set "FOUND="
+for /l %%N in (1,1,15) do if not defined FOUND (
+  call :look %WAS%
+  if not defined FOUND timeout /t 4 /nobreak >nul
+)
+if not defined FOUND (
+  echo AIR SENT, but the menorah did not come back yet >> "%LOG%"
+  echo  It was sent, but the menorah did not come back yet. Look at it.
+  goto stop
+)
+curl -s -m 8 "http://%FOUND%/json/info" >> "%LOG%" 2>nul
+echo. >> "%LOG%"
+echo AIR OK >> "%LOG%"
+echo  DONE. The menorah has the new version and kept its settings.
+goto stop
+
 :noflash
 echo FLASH FAILED >> "%LOG%"
 echo.
@@ -74,3 +117,13 @@ echo.
 if defined REMOTE goto end
 pause
 :end
+exit /b 0
+
+rem Is our menorah at this address? It answers with its settings, "mine" is one of them
+:look
+curl -s -m 6 "http://%~1/menorah" > "%KIT%air-look.tmp" 2>nul
+if errorlevel 1 exit /b 1
+findstr /c:"mine" "%KIT%air-look.tmp" >nul 2>&1
+if errorlevel 1 exit /b 1
+set "FOUND=%~1"
+exit /b 0
