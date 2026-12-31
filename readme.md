@@ -93,6 +93,25 @@ flowchart TB
   Q -- no --> OK([The lights go on<br>a branch that is gone now counts as damaged, E201])
 ```
 
+**While the lights are on**, three more watches (Aharon, Dec 31):
+
+```mermaid
+flowchart TB
+  ON([The lights are on]) --> V{power_checks.h<br>voltage outside 9 to 15.5 V<br>for 3 seconds?}
+  V -- yes --> OFF[power_switch.h<br>MOSFET off, E101]
+  OFF --> BK{power_checks.h<br>right again for 30 seconds?}
+  BK -- no --> BK
+  BK -- yes --> AGAIN([On again, through the checks of 1])
+  ON --> L{branch_watch.h<br>about 3 A too much for a minute,<br>and flashing found no branch?}
+  L -- yes --> LK([E208, severe, the lights stay on<br>unplug the branches one at a time])
+  ON --> A{power_meter.h, overcurrent.h<br>every few seconds: does the INA226<br>still have its setup and the 16 A limit?}
+  A -- no, it started over --> AW([Written again])
+```
+
+- **The voltage** keeps the range of the start, so a 12 V car at 13.5 to 14.8 V stays on, and the 3 seconds let a starter pass. The 30 seconds stop a weak battery from going on and off.
+- **The leak** is a short across the wires that dark LEDs don't stop, like water in a plug. When the flashing does find the branch, it is E201.
+- **The limit** lives in the INA226 itself. Reading it back never touches the alert, reading the alert register would let go of it.
+
 **3. Is a branch or a bulb missing?** The firmware compares what the strips take with what they should take. The thick arrows go through `requests.h`:
 
 ```mermaid
@@ -112,7 +131,7 @@ flowchart TB
 - **Measuring decides nothing, deciding measures nothing.** `branch_watch.h` has no pins and lights nothing. It only sees readings.
 - **Each part keeps its own.** Only `power_switch.h` touches the MOSFET, only `branch_watch.h` writes `shared.branches`. The others read what is in `shared.h`.
 - **No frame ever waits.** The meter has a task of its own on the other core. If the loop is late, it gets the newest reading and the older ones are gone.
-- **Only 1 and 2 can keep the lights off.** 3 only tells, and it never changes what the owner set. A test is two frames long, and is painted over the picture, not into the settings.
+- **Only 1, 2 and the voltage while lit can keep the lights off.** 3 and the leak only tell, and they never change what the owner set. A test is two frames long, and is painted over the picture, not into the settings.
 
 **Starting.** The very first boot takes the same way as every other one. It only has no saved settings yet, so it starts with the factory ones and has to make the data lines:
 
@@ -153,7 +172,7 @@ flowchart TB
     CHECK -- yes, or no meter --> POWER[power_switch.h<br>MOSFET on, wait for the rush of current, then data]
     POWER --> M{Is there a power meter,<br>and is this start not from<br>a crash or a voltage drop?}
     M -- yes --> CAL[current_calibration.h<br>lights every bulb and branch by itself, once]
-    CAL --> V{Is this the first start<br>of this firmware version?}
+    CAL --> V{Is this the very first start<br>of a new menorah?}
     V -- yes --> SELF[self_check.h<br>lights and measures every pixel<br>uses the lengths that are close to the preset]
   end
   V -- no --> LOOP
@@ -162,7 +181,7 @@ flowchart TB
   LOOP -. after an update, or the restart button .-> ON
 ```
 
-- **An update is not a first boot.** The settings stay. But every new version does the full self-check once, and so does a new menorah. If it is interrupted, it starts over at the next start, at most 3 times.
+- **An update is not a first boot.** The settings stay, and there is no self-check. Only a new menorah does the full self-check by itself, once (Aharon, Dec 31). If it is interrupted, it starts over at the next start, at most 3 times. After that it is started from the Advanced page.
 - **The made-up date is never used.** Until the phone or the internet brings the real time, the menorah doesn't know the date. It is only there to notice an empty battery: then the chip has lost it at the next start.
 - **The loop doesn't stand still while it starts.** From the first rounds on, the remote, the page and the box are heard. If the voltage is wrong, everything but the strips goes on.
 - **The size switch** is read at the end of the first full round. If it says another size than the settings, the data lines are made again for that one.
