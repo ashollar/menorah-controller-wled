@@ -132,7 +132,6 @@ struct Shared {
   Seen     seen[MOST_SEEN];           // the errors that someone pressed "Got it" for
   uint8_t  seenCount = 0;
   uint16_t hotPlug = 0;               // branches that were plugged in while the menorah was on, one bit for each section. Until someone has seen it
-  Until    hotFlash;                  // the box shows it for a while
   bool     clockWasSet = false;       // the clock chip was set once, see clock.h. Before that, not knowing the time doesn't mean that its battery is empty
 
   // overcurrent.h: the hardware cut the strips' power, or it is just back. Nothing may judge the current or the voltage then

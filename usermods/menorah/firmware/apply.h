@@ -212,7 +212,6 @@ static void applyFlags(uint16_t flags) { shared.flags = flags; }
 
 static void applyHotPlug(uint16_t sections) {
   shared.hotPlug |= sections;
-  shared.hotFlash.start(MINOR_FLASHES);
   shared.saveAt = max(1UL, (unsigned long)millis() + 5000);
 }
 

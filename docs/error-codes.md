@@ -19,7 +19,7 @@ The app shows them in a pop-up, the log on the chip has them too. A number is ne
 | E204 | The current is not what it should be, and no test explains it | Get the log | App only |
 | E205 | Measured, but no branch took any current | Nothing is plugged in, or the meter is wired wrong | App only |
 | E206 | Dead LEDs or colors, found by the full self-check. The app lists the branch and the LED | Change the strip, or live with it: Got it. A new check that finds none ends it | Minor |
-| E207 | A branch was plugged in while the menorah was on | Unplug the menorah before putting it together. Got it ends it | Minor |
+| E207 | A branch was plugged in while the menorah was on | Unplug the menorah before putting it together. Got it ends it | App only |
 | E301 | No power meter, or it stopped answering | Check its wires. Without it missing branches can't be noticed | Minor |
 | E302 | No clock chip | Check its wires. Without it the date is gone when the plug comes out | Minor |
 | E303 | The battery of the clock is empty | Change it, CR2032 | Minor |

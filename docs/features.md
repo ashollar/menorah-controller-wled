@@ -187,7 +187,7 @@ Aharon, Dec 31. Everything that can be wrong is severe, minor or app only. Sever
 
 The meter, the time and the light each have one status that says whether it works right now: `meterLive`, `clockLive` and `uvLive` in `firmware/chips.h`. Only its own module sets it, and everything that depends on it does without when it is false (Aharon, Dec 31). The power checks are only a second layer: when the meter stops, the menorah goes on, also after it has measured a wrong voltage.
 
-A branch that comes back while the menorah is on is minor too: it was plugged in with the power on, and that can damage parts.
+A branch that comes back while the menorah is on was plugged in with the power on, and that can damage parts. It only pops up in the app, the box doesn't flash for it (Aharon, Dec 31).
 
 A missing power meter or clock chip is minor. No UV sensor is no error: At sunset can't be picked then, the app says why, and the blue light on the box stays off. A MOSFET that is stuck on is severe: more than 200 mA over what the box takes, for 0.6 seconds, while it should be off. It is also looked at before the lights go on.
 
