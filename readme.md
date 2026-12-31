@@ -37,14 +37,17 @@ flowchart TB
   D[Sunset sensor] --> R
   E[24-hour timer] --> R
   G[By date] --> R
-  H[Power save, demo] --> R
+  H[Power save] --> R
+  J[Demo] --> R
   F[Size switch] --> R
+  T[clock.h<br>the time, from the chip, phone or internet] -.-> E & G & H
   R[requests.h<br>what the inputs ask for] --> P[apply.h<br>carries it out]
   P --> S[(shared.h<br>how everything is set)]
   S --> L1[Effects]
   S --> L2[Bulbs]
   S --> L3[Button lights]
   S --> L4[Phone page]
+  L1 & L2 --> X[The strips]
   S <--> M[settings.h<br>kept for a power loss]
   P -.-> K[logbook.h<br>the log on the chip]
   S -.-> K
@@ -57,7 +60,7 @@ flowchart TB
 
 So the box can change the timer, and the phone and the button light follow without knowing about the box.
 
-**The current**, for noticing a branch or a bulb that is gone, and a short. Every arrow with words on it goes through `requests.h` too:
+**The current**, for noticing a branch or a bulb that is gone, and a short. The thick arrows go through `requests.h` too, the thin ones are direct:
 
 ```mermaid
 flowchart TB
@@ -69,25 +72,99 @@ flowchart TB
   C --> T[(The table<br>mA of every bulb, branch and color)]
   T --> N
   T --> W[branch_watch.h<br>decides]
-  N -- every frame, only the newest is kept --> W
-  C -- which branches and bulbs are missing --> W
-  W -- test this one --> PR
-  W -- the anomaly, only when it changes --> P[apply.h] --> S[(shared.h<br>anomaly, anomalyKind, anomalyCount, flags)]
+  N == every frame, only the newest is kept ==> W
+  C == which branches and bulbs are missing ==> W
+  W == test this one ==> PR
+  W == the anomaly, only when it changes ==> P[apply.h] --> S[(shared.h<br>anomaly, anomalyKind, anomalyCount, flags)]
   PM --> O[overcurrent.h<br>the hardware cut the power: what now?]
   O -- there was a trip --> W
   O -- hold the power, give it back once --> SW[power_switch.h<br>MOSFET, then data]
   PM --> CH[power_checks.h<br>voltage, rush of current, battery?]
   CH -- may it go on? --> SW
   CH -- too much at the start --> O
-  CH -- flags --> P
+  CH == flags ==> P
+  O == flags ==> P
+  C == flag: no branch takes anything ==> P
+  SW -- power --> OUT
+  I -- its ALERT pin, without the firmware --> MO[The hardware cuts the MOSFET] --> OUT
   N --> D[effect_draw.h<br>average of the effect] --> A
-  S --> A[Phone page, log]
+  S --> A[Phone page, log, box lights]
 ```
 
 - **Measuring decides nothing, deciding measures nothing.** `branch_watch.h` has no pins and lights nothing. It only sees readings.
 - **No frame ever waits.** The meter has a task of its own on the other core. If the loop is late, it gets the newest reading and the older ones are gone.
 - **No meter, no table, or the lights are off:** all of this stands still, and the lights don't notice.
 - **It only tells, except for a short.** The hardware cuts the power by itself. `overcurrent.h` gives it back once, and leaves it off if it trips again. `power_checks.h` doesn't let it on with the wrong voltage. Nothing else in here can turn the lights off, and none of it changes what the owner set. A test is two frames long, and is painted over the picture, not into the settings.
+
+**Starting.** The very first boot takes the same way as every other one. It only has no saved settings yet, so it starts with the factory ones and has to make the data lines:
+
+```mermaid
+flowchart TB
+  ON([Plug in, or a restart]) --> FS[WLED opens the files on the chip]
+  FS --> Q{Are there<br>saved settings?}
+  subgraph FIRST[Only the first boot]
+    F1[Factory settings<br>10 ft, night 1, factory pins, the starting colors]
+  end
+  subgraph LATER[Every later boot]
+    L1[settings.h loads them<br>a setting that is new in this version gets its factory value]
+    L1 --> L2[power_switch.h<br>keeps the MOSFET off]
+  end
+  Q -- no --> F1
+  Q -- yes --> L1
+  F1 --> DARK
+  L2 --> DARK[WLED starts the LEDs, all dark]
+  DARK --> CHIPS
+  subgraph SETUP["Every boot: setup() in menorah.cpp"]
+    CHIPS[chips.h<br>looks for the clock, UV sensor and power meter]
+    CHIPS --> LOG[logbook.h<br>writes down the start and why, also a crash]
+    LOG --> MAP[led_map.h<br>where every LED is]
+    MAP --> NET[Wi-Fi name, remotes, pop-up, our pages]
+    NET --> FX[Our effects take the place of WLED's]
+  end
+  FX --> WIFI[WLED starts the Wi-Fi]
+  WIFI --> LINES
+  subgraph ROUNDS["The first rounds of loop()"]
+    LINES{lines.h<br>are the data lines<br>as they should be?}
+    LINES -- no, always so on the first boot --> MAKE[WLED makes them again<br>and saves the settings]
+    MAKE --> BACK
+    LINES -- yes --> BACK[Effect, colors and night as they were<br>the lights are always on after a start]
+    BACK --> CHECK{power_checks.h<br>is the voltage right?}
+    CHECK -- no: the strips stay without power --> CHECK
+    CHECK -- yes, or no meter --> POWER[power_switch.h<br>MOSFET on, wait for the rush of current, then data]
+    POWER --> M{Is there a power meter,<br>and is this start not from<br>a crash or a voltage drop?}
+    M -- yes --> CAL[current_calibration.h<br>lights every bulb and branch by itself, once]
+  end
+  CAL --> LOOP
+  M -- no --> LOOP([The main loop])
+  LOOP -. after an update, or the restart button .-> ON
+```
+
+- **An update is not a first boot.** The settings stay.
+- **The loop doesn't stand still while it starts.** From the first rounds on, the remote, the page and the box are heard. If the voltage is wrong, everything but the strips goes on.
+- **The size switch** is read at the end of the first full round. If it says another size than the settings, the data lines are made again for that one.
+
+**The main loop.** One round, over and over. `loop()` in `menorah.cpp` is our part, WLED does the rest:
+
+```mermaid
+flowchart TB
+  W1[WLED: time, Wi-Fi] --> LOG[logbook.h<br>saves the log]
+  LOG --> UP{Is new firmware<br>coming in?}
+  UP -- no --> PW[power_switch.h<br>strips' power on or off]
+  PW --> RE[Data lines or LED map changed?<br>Then make them again first]
+  RE --> TOOL[tools.h, current_calibration.h<br>counting, lining up, measuring]
+  TOOL --> IN[The inputs look<br>chips, clock, timer, date, sunset]
+  IN --> CUR[The current is judged<br>power_checks.h, overcurrent.h, branch_watch.h]
+  CUR --> DO[apply.h<br>carries out all requests]
+  DO --> BOX[size_switch.h, buttons.h<br>a press waits for the next round]
+  BOX --> SAVE[Changed 5 seconds ago?<br>Ask WLED to save it]
+  SAVE --> DRAW
+  UP -- yes: skip our part --> DRAW
+  DRAW[WLED draws the next picture, if it is time<br>effect, bulbs.h, branch_probe.h, current_monitor.h, then the strips]
+  DRAW --> W2[WLED: make new data lines, save, restart<br>each only if someone asked for it]
+  W2 -- the next round --> W1
+  X1[Remote, phone page<br>at any moment] -. leave requests .-> DO
+  X2[power_meter.h<br>in a task of its own] -. readings .-> CUR
+```
 
 **The shape.** There is no grid. From the real measures (height, width, arm angle, LED counts) the firmware works out where every LED is: how high, how far to the side, on which arm, and how far light travels to reach it. An effect is a formula that gets this place and the time, and answers with a color. Places are fractions, so the same effect fits both sizes.
 
