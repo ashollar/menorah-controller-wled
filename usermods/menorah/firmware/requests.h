@@ -11,7 +11,7 @@ enum Step : uint8_t { TURN_ON, TURN_OFF, BRIGHTER, DIMMER, NEXT_NIGHT, EFFECT_BA
   DIMMER_ROUND, NIGHT_BY_HAND, NIGHT_AT_SUNSET, NIGHT_EVERY_24H, NEXT_DELAY, SAVING_OFF, SAVING_ECO, SAVING_DIMMER, HARD_RESET, // the box
   NEXT_IN_DEMO,
   // these happen by themselves, so they are never skipped. STARTS_DARK = it was already dark when the plug went in
-  NIGHT_PASSED, SUNSET, SUNRISE, STARTS_DARK };
+  NIGHT_PASSED, SUNSET, SUNRISE, STARTS_DARK, CANDLE_TIME, DATE_SAYS };
 static bool byItself(int step) { return step >= NIGHT_PASSED; }
 
 static portMUX_TYPE requestLock = portMUX_INITIALIZER_UNLOCKED;
@@ -44,6 +44,8 @@ struct Change {
   int8_t   on = -1, level = -1, night = -1, smooth = -1; // -1 = leave it as it is
   int8_t   nightMode = -1, delay = -1, saving = -1, lockRemotes = -1, lockBox = -1;
   int32_t  sunLevel = -1;
+  bool     hasLightAt = false;
+  uint16_t lightAt[3];
   int8_t   demo = -1;
   int16_t  effect = -1, speed = -1, intensity = -1;
   uint8_t  mineCount = 0, mine[MAX_MINE];
@@ -63,6 +65,7 @@ struct Change {
   char     wifiName[33] = "", wifiPass[65] = "";
 };
 static std::atomic<uint32_t> phoneTime{0}; // from the phone's clock, for clock.h. 0 = nothing new
+static std::atomic<int> phoneZone{NO_ZONE};      // minutes ahead of UTC in December, also from the phone
 static Change change;
 static volatile bool changeWaiting = false;
 

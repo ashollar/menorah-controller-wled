@@ -4,7 +4,7 @@ Read this first, then what you need of the others:
 - [readme.md](../../readme.md): the short tour. Architecture, where to change what, how to add an effect or a setting.
 - [docs/features.md](../../docs/features.md): every feature, what was decided, how it works, when it is right.
 - [docs/effects.md](../../docs/effects.md) and page/effects.json: every effect, in use and cut.
-- [docs/chanukah-dates.csv](../../docs/chanukah-dates.csv): the evening of the first candle, the first day and the end of Chanukah, 2026 to 2125. Worked out from the molad and compared with two Hebrew calendar libraries (pyluach, hebcal), all the same. Nothing in the firmware uses it yet.
+- [docs/chanukah-dates.csv](../../docs/chanukah-dates.csv): the evening of the first candle, the first day and the end of Chanukah, 2026 to 2125. Worked out from the molad and compared with two Hebrew calendar libraries (pyluach, hebcal), all the same. calendar.h uses it, for the mode By date.
 - This file: how we work, the details, and what is still open.
 
 These files are the only copy since Dec 30. The old sheets in Claude are not kept up. A decision goes into features.md in the same commit as its code. A new open question goes to the end of this file, and comes out when it is answered. Keep the readme right when the structure changes.
@@ -101,14 +101,13 @@ Aharon's prototype will tell most of these.
 - Real LED counts of every section, both sizes. Now they are estimates from the drawing at 60 LEDs a meter.
 - Strip type and voltage, and the color order that worked in the first strip test.
 - Which end of each strip gets data. Assumed: the flame end for branches and top, the bottom for the 10 ft main stem.
-- The type of clock chip. readChip() and writeChip() in clock.h are empty until then.
+- The type of clock chip. clock.h knows DS3231, DS1307 and PCF8563 and finds them by itself, not tried with a real one. Any other kind has to be added.
 - The sunset threshold from the logger. Without it, sunset, eco and dimmer do nothing.
 - Are the box button lights on when the pin is high? Assumed yes.
 - Does the remote send anything while a button is held? Hold the moon for 5 seconds and look in the log.
 - The Wi-Fi name for the QR codes. Now every menorah has another name, so every box would need its own code.
 ### Decided, not written yet
 - Wi-Fi password. That part of the page is hidden on the board (class "pre").
-- Clock chip, and the warning for its empty battery.
 - Bulb setting: on/off or dimmable.
 - Building an exported setup into the firmware as a preset. Waits for the first real file.
 - Effects as files, QR codes, the update page and the homepage on the store.
@@ -117,6 +116,8 @@ Aharon's prototype will tell most of these.
 - After Connect to Wi-Fi: does the remote still work, since the menorah's own Wi-Fi moves to the router's channel then, and does it connect again by itself after unplugging?
 - The automatic update button. It is on the board since 0.5.1, the first release after that will show it. The notice about it on the homepage comes with 0.5.2, so it shows from the release after that.
 - Dec 30, 9:40 PM: every effect fell back to Solid on the board, right around the first one-press update to 0.5.2. Cause in the code: when an update breaks off, WLED throws its segment away and does not start again, and our loop stayed stopped until the plug was pulled. Fixed on next, with a test. The update broke off because Aharon left the page: the bar was full at once and the page said it was starting again while it was still sending. The new update screen is on next.
+- By date: the clock chip, and whether it lights at the right moment.
+- The new update screen: does the bar move with what the board writes (GET /updating)?
 - Flashing over Wi-Fi (air).
 - How many pictures a second the board makes. Fireworks first, then Growing tree.
 - More than one data line at a time. 6 of the 10 use the parallel method (LCD).

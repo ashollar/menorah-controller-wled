@@ -145,6 +145,20 @@ static String mineText() {
   return text;
 }
 
+// "1050,960,1095" = 17:30 on most evenings, 16:00 on Friday, 18:15 on Saturday night
+static String lightAtText() {
+  char text[20];
+  snprintf(text, sizeof(text), "%u,%u,%u", shared.lightAt[0], shared.lightAt[1], shared.lightAt[2]);
+  return text;
+}
+static bool readLightAt(const char* text, uint16_t* to) {
+  int v[3], used = 0;
+  if (sscanf(text, "%d,%d,%d%n", &v[0], &v[1], &v[2], &used) != 3 || text[used]) return false;
+  for (int n : v) if (n < 0 || n >= 1440) return false;
+  for (int i = 0; i < 3; i++) to[i] = v[i];
+  return true;
+}
+
 static void saveSettings(JsonObject& root) {
   if (shared.started) {
     shared.effect = shared.demo ? DEMO : toNumber(strip.getMainSegment().mode);
@@ -158,6 +172,8 @@ static void saveSettings(JsonObject& root) {
   top[F("before")] = shared.before.effect;
   top[F("nightMode")] = shared.nightMode;
   top[F("delay")] = shared.delay;
+  top[F("lightAt")] = lightAtText();
+  top[F("zone")] = shared.zone;
   top[F("nextNight")] = shared.nightMode == EVERY_24H && clockNow() ? clockNow() + timerLeft() / 1000 : shared.nextNightAt;
   top[F("saving")] = shared.saving;
   top[F("sunLevel")] = shared.sunLevel;
@@ -191,11 +207,13 @@ static bool loadSettings(JsonObject& root) { // false = something was missing, s
   uint32_t next = 0;
   ok &= getJsonValue(top[F("nextNight")], next, 0);
   if (!shared.started) shared.nextNightAt = next;
-  if (shared.nightMode > EVERY_24H) shared.nightMode = AT_SUNSET;
+  if (shared.nightMode > BY_DATE) shared.nightMode = AT_SUNSET;
   if (shared.delay > 8) shared.delay = 0;
   if (shared.saving > DIMMER_AT_NIGHT) shared.saving = NO_SAVING;
   if (shared.size > ONE_BRANCH) shared.size = 0;
   String text;
+  if (!getJsonValue(top[F("lightAt")], text) || !readLightAt(text.c_str(), shared.lightAt)) ok = false;
+  ok &= getJsonValue(top[F("zone")], shared.zone, NO_ZONE);
   Shape shape = PRESETS[shared.size < ONE_BRANCH ? shared.size : 0];
   if (shared.size < ONE_BRANCH && (!getJsonValue(top[F("shape")], text) || !readShape(text.c_str(), shape))) ok = false;
   useShape(shape);

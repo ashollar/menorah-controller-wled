@@ -39,6 +39,16 @@ Used in place of the sensor. The 24 hours count from the button press. Blue ligh
 
 **Right when:** Moves on within 5 minutes of 24 hours.
 
+### By date
+
+**Decided** · In firmware · Waits on: A clock chip on the prototype
+
+A fourth choice under When the night moves on (Aharon, Dec 30). The menorah knows by itself which night of Chanukah it is, and lights that candle at the time the owner sets. The lights go on too, if they were off. Friday and Saturday night have their own time, so Friday is before Shabbos and Saturday after it. That part and the starting times (5:30, 4:00 and 6:15 PM) are Claude's suggestion. The button only shows when a clock chip is found. Before Chanukah it is night 0, after night 8 everything stays on for a month. Changing the night by hand works, and the next candle puts it right again.
+
+**Right when:** Lights candle 1 on the right evening after months in a closet, without a phone. Friday before the set time, Saturday after it.
+
+**In the code:** `firmware/calendar.h`, dates from `docs/chanukah-dates.csv` through `make_page.py` (`firmware/chanukah.h`). The phone brings the time zone along with the time, the one of December. `clock.h` finds the chip by its address: DS3231 or DS1307, and PCF8563. Another kind has to be added there. Never tried with a real chip.
+
 ### After night 8
 
 **Decided** · In firmware · Waits on: Next flash, 9 branches
@@ -59,11 +69,11 @@ Lights stay on by day, unless eco mode is on.
 
 **Decided** · In firmware, but not the clock chip · Waits on: Next flash, clock chip
 
-Night, mode, delay, effect, colors and brightness are saved. Speed and intensity are not: every effect starts at its own default. Keeps the clock chip and coin battery from the regular box, so it knows how long it was off and the night stays right. The clock chip isn't in the firmware yet. Until then, the 24-hour timer goes on where it was once a phone opens the homepage.
+Night, mode, delay, effect, colors and brightness are saved. Speed and intensity are not: every effect starts at its own default. Keeps the clock chip and coin battery from the regular box, so it knows how long it was off and the night stays right. The clock chip is in the firmware since Dec 30, not tried yet. Without one, the 24-hour timer goes on where it was once a phone opens the homepage.
 
 **Right when:** Pull the plug 20 times, and once overnight. Right every time.
 
-**In the code:** `readChip()` and `writeChip()` in `clock.h` are empty until the chip is known. Nothing catches up on missed sunsets yet.
+**In the code:** The chip is in `clock.h`. Nothing catches up on missed sunsets yet.
 
 ### Delay setting
 

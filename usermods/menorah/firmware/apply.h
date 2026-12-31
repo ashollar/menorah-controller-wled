@@ -150,6 +150,7 @@ static void resetAll() {
   useColors(start, 2);
   useNightMode(AT_SUNSET);
   shared.delay = 0;
+  memcpy(shared.lightAt, LIGHT_AT, sizeof(shared.lightAt));
   shared.saving = NO_SAVING;
   shared.lockRemotes = shared.lockBox = false;
   startMine();
@@ -201,6 +202,12 @@ static void carryOut(int step) {
       if (shared.nightMode != AT_SUNSET) return;
       if (shared.delay) shared.delay--; else nightPassed();
       break;
+    case CANDLE_TIME: // calendar.h. The lights go on too, if they were off
+    case DATE_SAYS:
+      if (shared.nightMode != BY_DATE || !knowsDate()) return;
+      shared.night = nightByDate(localMinutes());
+      if (step == CANDLE_TIME) { if (toolOn()) wasOff = false; else turnLights(true); }
+      break;
     case STARTS_DARK: shared.dark = true; return;
     case SUNRISE:     shared.dark = false; return;
     default: return;
@@ -241,7 +248,8 @@ static void apply(const Change& c) {
   if (c.level >= 0) shared.level = c.level;
   if (c.night >= 0) { shared.night = c.night; shared.showNight.start(2000); }
   if (c.nightMode >= 0) useNightMode(c.nightMode);
-  if (c.delay >= 0 && shared.nightMode != BY_HAND) shared.delay = c.delay;
+  if (c.hasLightAt) memcpy(shared.lightAt, c.lightAt, sizeof(shared.lightAt));
+  if (c.delay >= 0 && (shared.nightMode == AT_SUNSET || shared.nightMode == EVERY_24H)) shared.delay = c.delay;
   if (c.saving >= 0) shared.saving = c.saving;
   if (c.lockRemotes >= 0) shared.lockRemotes = c.lockRemotes;
   if (c.lockBox >= 0) shared.lockBox = c.lockBox;

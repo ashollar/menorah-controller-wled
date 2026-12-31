@@ -3,7 +3,7 @@
  * Copyright (c) 2026 Beams of Light Menorah. Licensed under the EUPL v. 1.2 or later. Based on WLED 16.1.0, see NOTICE.md at the top of the repo.
  *
  * This file only starts the parts and gives each its turn. The parts are in firmware/, one file each:
- *   inputs (remote.h, web.h, buttons.h, size_switch.h, timer.h, sensor.h) leave requests (requests.h), apply.h carries them out and changes the shared values (shared.h),
+ *   inputs (remote.h, web.h, buttons.h, size_switch.h, timer.h, calendar.h, sensor.h) leave requests (requests.h), apply.h carries them out and changes the shared values (shared.h),
  *   and the lights (effects/, bulbs.h, tools.h) read those. Parts don't call each other to ask for something.
  * A new input is one new file, its #include, and a line in setup() or loop().
  * The homepage is in page/. WLED itself is not changed.
@@ -30,6 +30,8 @@
 #include "firmware/shared.h"    // everything the parts share
 #include "firmware/requests.h"  // what the inputs ask for
 #include "firmware/clock.h"
+#include "firmware/chanukah.h"  // made from docs/chanukah-dates.csv by make_page.py
+#include "firmware/calendar.h"  // input: by date
 #include "firmware/timer.h"     // input: every 24 hours
 #include "firmware/sensor.h"    // input: sunset
 #include "firmware/saving.h"    // eco, and dimmer at night
@@ -120,6 +122,7 @@ public:
     if (!shared.rebuild) runTool(); // not on an old map
     runClock();
     runTimer();
+    runCalendar();
     runSensor();
     if (!toolOn()) runSaving();
     if (!toolOn()) runDemo();

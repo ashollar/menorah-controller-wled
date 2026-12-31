@@ -4,7 +4,9 @@
 // Only apply.h (what the inputs asked for), settings.h (loading) and lines.h (what WLED really does) change it.
 // timer.h keeps its own count in here, so that it can be saved.
 
-enum NightMode : uint8_t { BY_HAND, AT_SUNSET, EVERY_24H };
+enum NightMode : uint8_t { BY_HAND, AT_SUNSET, EVERY_24H, BY_DATE };
+constexpr int16_t NO_ZONE = 32000;
+constexpr uint16_t LIGHT_AT[3] = {17 * 60 + 30, 16 * 60, 18 * 60 + 15}; // to start with
 enum Saving : uint8_t { NO_SAVING, ECO, DIMMER_AT_NIGHT };
 
 // the customer's Wi-Fi. The page shows these, see js/home_wifi.js
@@ -37,6 +39,8 @@ struct Shared {
   uint8_t  delay = 0;                 // 0-8. At sunset: how many sunsets to skip. Every 24 hours: hours more, the first time
   uint32_t timerSince = 0;            // ms. When this round of 24 hours started
   uint32_t nextNightAt = 0;           // from before a power loss: the time of the next night. 0 = not known, or done
+  uint16_t lightAt[3] = {LIGHT_AT[0], LIGHT_AT[1], LIGHT_AT[2]}; // by date: when a candle is lit, minutes after midnight. Most evenings, Friday, Saturday night
+  int16_t  zone = NO_ZONE;            // by date: minutes ahead of UTC here in December
   Until    askDelay;                  // the box is asking for the delay: the bulbs flash it
   Until    flash;                     // all the lights flash 5 times: a hard reset from the box
   uint8_t  saving = NO_SAVING;

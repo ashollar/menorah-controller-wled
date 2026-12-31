@@ -116,6 +116,9 @@ struct Addr{std::string toString(){return"192.168.1.50";}};static struct{bool is
 #define SERVERNAME "Beams of Light Menorah"
 #define strncpy_P strncpy
 #define WLED_WIFI_CONFIGURED (HOMEWIFI||multiWiFi[0].clientSSID[0])
+// a clock chip, for clock.h. at = its address, 0 = none
+static struct Chip{uint8_t at=0,reg[20]={0},ptr=0;std::vector<uint8_t>out;int to=0,left=0;bool open=false;void begin(int,int){open=true;}void end(){open=false;}void setTimeOut(int){}void beginTransmission(int a){to=a;out.clear();}void write(uint8_t b){out.push_back(b);}
+ int endTransmission(){if(!open||!at||to!=at)return 2;if(out.size()){ptr=out[0];for(size_t i=1;i<out.size();i++)reg[ptr++]=out[i];}return 0;}int requestFrom(int a,int n){return open&&at&&a==at?n:0;}int read(){return reg[ptr++];}}Wire;static int8_t i2c_sda=-1;
 static char serverDescription[33]="WLED",cmDNS[33]="wled-a1b2c3";static bool apActive=false,interfacesInited=false,HOMEWIFI=false;static unsigned long lastReconnectAttempt=0;
 struct Mdns{int begins=0;std::string called;void end(){called="";}bool begin(const char*n){begins++;called=n;return true;}void addService(const char*a,const char*,int){called+=std::string(" ")+a;}void addServiceTxt(const char*,const char*,const char*k,const char*v){called+=std::string(" ")+k+"="+v;}};static Mdns MDNS;
 static char apSSID[33]="Menorah";static std::string escapedMac="f412faa1b2c3";

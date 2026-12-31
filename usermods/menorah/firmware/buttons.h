@@ -3,7 +3,7 @@
 
 /*
  * Blue        short: at sunset. Hold 3 seconds: every 24 hours. When one of them is on, a short press turns it off.
- *             Light: solid = at sunset, breathing = every 24 hours, off = the night moves only by hand.
+ *             Light: solid = at sunset, breathing = every 24 hours, two short blinks = by date (only the page can turn that on), off = the night moves only by hand.
  * Green       short: eco. Hold 3 seconds: dimmer at night. When one of them is on, a short press turns it off.
  *             For 10 seconds after blue turned something on, each press is the delay instead: 1 to 8, then 0. The bulbs flash the number.
  *             Light: solid = eco, breathing = dimmer at night.
@@ -86,11 +86,11 @@ static void runButtonLights() {
   const uint32_t now = millis();
   const float wave = 0.5f - 0.5f * cosf(now % 3000 * (float)TWO_PI / 3000);
   const bool batteryEmpty = clockChip == CHIP_LOST_TIME && now < 180000;
-  const uint8_t mode[2] = {shared.nightMode, shared.saving}; // both: 0 = off, 1 = solid, 2 = breathing
+  const uint8_t mode[2] = {shared.nightMode, shared.saving}; // both: 0 = off, 1 = solid, 2 = breathing, 3 = blinks
   for (int i = 0; i < 2; i++) {
     const int8_t before = pin[i];
     if (!havePin(pin[i], shared.pins[PIN_BUTTON_LIGHTS + i], true)) continue;
-    const int light = batteryEmpty ? (now % 1000 < 500 ? 255 : 0) : mode[i] == 1 ? 255 : mode[i] == 2 ? (int)(5 + 250 * wave * wave) : 0;
+    const int light = batteryEmpty ? (now % 1000 < 500 ? 255 : 0) : mode[i] == 1 ? 255 : mode[i] == 2 ? (int)(5 + 250 * wave * wave) : mode[i] == 3 && now % 3000 < 600 && now % 300 < 150 ? 255 : 0;
     if (pin[i] == before && light == shown[i]) continue;
     analogWrite(pin[i], light);
     shown[i] = light;

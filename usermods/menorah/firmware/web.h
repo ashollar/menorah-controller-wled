@@ -5,9 +5,9 @@
  * http://4.3.2.1/          our homepage. http://4.3.2.1/?wled is WLED's own page, for testing
  * GET  /menorah            how everything is set now. The page asks for it a few times a second
  * POST /menorah            changes, only the ones that are sent: on, bri 0-5, night 0-8, fx, sx, ix, mine, c, sm, pair (the paired remotes, empty = any),
- *                          md = when the night moves on, 0 by hand 1 at sunset 2 every 24 hours, dl = delay 0-8, ec = saving power, 0 no 1 eco 2 dimmer at night,
+ *                          md = when the night moves on, 0 by hand 1 at sunset 2 every 24 hours 3 by date, tl = by date: when it lights, minutes after midnight: most evenings,Friday,Saturday night, dl = delay 0-8, ec = saving power, 0 no 1 eco 2 dimmer at night,
  *                          lr = 1 locks the remotes, lb = 1 locks the buttons on the box,
- *                          tm = the time on the phone, seconds since 1970. sl = the sensor's threshold in mV, 0 = no sensor (not on the page yet)
+ *                          tm = the time on the phone, seconds since 1970, tz = minutes ahead of UTC there in December. sl = the sensor's threshold in mV, 0 = no sensor (not on the page yet)
  *                          dm = 1 starts the demo, 0 stops it. In GET it is which effect of the round is on, 0 = no demo. fx is always the effect that shows
  *                          wn = join this Wi-Fi, wp = its password. wn empty = forget it. In GET: see home_wifi.h, the password never comes back
  *                          pairing 1 = add the next remote that presses ON, 0 = stop waiting
@@ -25,7 +25,7 @@ static int numberIn(AsyncWebServerRequest* request, const char* name, int low, i
 }
 
 static void receiveChange(AsyncWebServerRequest* request) {
-  if (request->hasArg("tm")) { phoneTime = strtoul(request->arg("tm").c_str(), nullptr, 10); return sendFresh(request, 200, "text/plain", "ok"); } // always sent by itself
+  if (request->hasArg("tm")) { const int zone = request->hasArg("tz") ? atoi(request->arg("tz").c_str()) : (int)NO_ZONE; if (zone >= -720 && zone <= 840) phoneZone = zone; phoneTime = strtoul(request->arg("tm").c_str(), nullptr, 10); return sendFresh(request, 200, "text/plain", "ok"); } // always sent by itself
   Change c;
   portENTER_CRITICAL(&requestLock);
   if (changeWaiting) c = change; // the loop hasn't got to the last one yet: add to it
@@ -35,8 +35,9 @@ static void receiveChange(AsyncWebServerRequest* request) {
   if ((v = numberIn(request, "bri", 0, 5)) >= 0) c.level = v;
   if ((v = numberIn(request, "night", 0, 8)) >= 0) c.night = v;
   if ((v = numberIn(request, "sm", 0, 1)) >= 0) c.smooth = v;
-  if ((v = numberIn(request, "md", 0, 2)) >= 0) c.nightMode = v;
+  if ((v = numberIn(request, "md", 0, 3)) >= 0) c.nightMode = v;
   if ((v = numberIn(request, "dl", 0, 8)) >= 0) c.delay = v;
+  if (request->hasArg("tl") && readLightAt(request->arg("tl").c_str(), c.lightAt)) c.hasLightAt = true;
   if ((v = numberIn(request, "ec", 0, 2)) >= 0) c.saving = v;
   if ((v = numberIn(request, "lr", 0, 1)) >= 0) c.lockRemotes = v;
   if ((v = numberIn(request, "lb", 0, 1)) >= 0) c.lockBox = v;
@@ -134,6 +135,10 @@ static void sendState(AsyncWebServerRequest* request) {
   text += "\",\"pins\":\"";
   text += pinsText();
   snprintf(part, sizeof(part), "\",\"ft\":%d,\"co\":%u,\"st\":%d,\"wh\":%u,\"sp\":%u,\"mx\":%u,\"board\":\"%s\",\"bad\":%u,\"one\":%d,\"sw\":%d,\"ver\":\"%s\"", shared.size == 1 ? 6 : 10, shared.order, shared.stripType, shared.white, shared.skip, shared.limit, BOARD, shared.badLines, shared.oneStrip, shared.sizeSwitch, MENORAH_VERSION);
+  text += part;
+  int candle = 0;
+  const int32_t next = knowsDate() ? nextLighting(localMinutes(), candle) : 0; // ck = clock chip, 0 none 1 lost its time 2 ok, nw = the time, nx = when it lights the next candle by date, nc = which
+  snprintf(part, sizeof(part), ",\"tl\":\"%s\",\"ck\":%u,\"nw\":%lu,\"nx\":%lu,\"nc\":%d", lightAtText().c_str(), clockChip, (unsigned long)clockNow(), next ? (unsigned long)(next - shared.zone) * 60 : 0UL, candle);
   text += part;
   text += homeWifiText();
   text += "}";

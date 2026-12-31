@@ -119,4 +119,28 @@ int main(){
   post({{"wn","a\"b\\c"},{"wp","12345678"}});pass(2);assert(wi("\"wn\":\"a\\u0022b\\u005cc\""));
   for(auto&b:std::vector<std::pair<std::string,std::string>>{{"Shop","short"},{std::string(33,'x'),"12345678"},{"Shop",std::string(65,'x')}}){AsyncWebServerRequest r;r.a["wn"]=b.first;r.a["wp"]=b.second;server.m.at("POST /menorah")(&r);assert(r.r.code==400);}pass(2);assert(shared.homeWifi==HOME_ON);
   post({{"reset","1"}});doInitBusses=false;pass(2);assert(shared.homeWifi==HOME_NONE&&saved()=="/");puts("home Wi-Fi ok");}
+ // ---- the clock chip, both kinds
+ {assert(dayOf(1970,1,1)==0&&dayOf(2026,12,4)==20791&&FIRST_CANDLE[0]==20791);for(int32_t d=0;d<60000;d+=7){int y,m,n;dateOf(d,y,m,n);assert(dayOf(y,m,n)==d);}{int y,m,n;dateOf(dayOf(2028,2,29),y,m,n);assert(y==2028&&m==2&&n==29);}
+  shared.pins[PIN_CLOCK]=11;shared.pins[PIN_CLOCK+1]=12;assert(clockChip==NO_CHIP&&get().find("\"ck\":0")!=std::string::npos&&!PINUSED[11]); // none connected: the pins are free again
+  auto replug=[&]{shared.pins[PIN_CLOCK]=-1;findChip();shared.pins[PIN_CLOCK]=11;clockTime=0;startClock();};
+  const uint32_t T=dayOf(2027,12,31)*86400UL+23*3600+59*60+50;
+  for(int a:{0x68,0x51}){Wire=Chip();Wire.at=a;Wire.reg[a==0x68?15:2]=0x80;replug();assert(clockChip==CHIP_LOST_TIME&&!clockNow()&&PINUSED[11]&&PINUSED[12]);
+   setClock(T);assert(Wire.reg[a==0x68?0:2]==0x50&&Wire.reg[a==0x68?5:7]==0x12&&Wire.reg[a==0x68?6:8]==0x27&&Wire.reg[a==0x68?4:5]==0x31);replug();assert(clockChip==CHIP_OK&&clockNow()==T&&get().find("\"ck\":2")!=std::string::npos);
+   clockTime+=100;pass(3601);assert(clockNow()<=T+1);} // once an hour the chip is asked again
+  Wire.reg[7]=0x13;replug();assert(clockChip==CHIP_LOST_TIME&&!clockNow());puts("clock chip ok");} // month 13: nonsense
+ // ---- by date
+ {Wire=Chip();shared.pins[PIN_CLOCK]=-1;findChip();clockTime=0;shared.zone=NO_ZONE;auto at=[&](int y,int m,int d,int h,int min){return dayOf(y,m,d)*86400UL+(h+5)*3600UL+min*60;}; // Detroit
+  auto phone=[&](uint32_t t){post({{"tm",std::to_string(t)},{"tz","-300"}});pass(1);};
+  auto night=[&](int y,int m,int d,int h,int min){return nightByDate(dayOf(y,m,d)*1440+h*60+min);};
+  // 2027: first candle Friday December 24. Friday 16:00, Saturday 18:15, others 17:30
+  assert(night(2027,12,24,15,59)==0&&night(2027,12,24,16,0)==1&&night(2027,12,25,18,14)==1&&night(2027,12,25,18,15)==2&&night(2027,12,26,17,29)==2&&night(2027,12,26,17,30)==3&&night(2027,12,27,3,0)==3);
+  assert(night(2027,12,31,15,59)==7&&night(2027,12,31,16,0)==8&&night(2028,1,20,1,0)==8&&night(2028,3,1,1,0)==0&&night(2028,12,12,17,29)==0&&night(2028,12,12,17,30)==1&&night(2026,1,1,20,0)==0&&night(2125,12,28,23,0)==8);
+  shared.night=5;turnLights(true);post({{"md","3"}});pass(2);assert(shared.nightMode==BY_DATE&&shared.night==5); // it doesn't know the time yet
+  assert(get().find("\"nx\":0,\"nc\":0")!=std::string::npos);phone(at(2027,12,24,15,30));assert(shared.night==0&&shared.zone==-300);assert(get().find("\"nx\":"+std::to_string(at(2027,12,24,16,0))+",\"nc\":1")!=std::string::npos);
+  turnLights(false);pass(29*60);assert(shared.night==0&&!bri);pass(2*60);assert(shared.night==1&&bri);pass(26.3*3600);assert(shared.night==2);
+  post({{"night","6"}});pass(5);assert(shared.night==6);pass(23.5*3600);assert(shared.night==3); // changed by hand: right again at the next candle
+  post({{"tl","1200,960,1095"}});pass(2);assert(shared.night==2);post({{"tl","1050,960"}});post({{"tl","1050,960,1440"}});pass(2);assert(shared.lightAt[0]==1200);post({{"tl","1050,960,1095"}});pass(2);assert(shared.night==3);
+  post({{"dl","3"}});assert(!shared.delay);pass(9);menorah.addToConfig(cfg);powerLoss(0);assert(shared.nightMode==BY_DATE&&shared.night==3&&shared.zone==-300&&shared.lightAt[2]==1095);turnLights(false);phone(at(2027,12,30,12,0));assert(shared.night==6&&!bri); // catches up, and that alone doesn't turn the lights on
+  phone(at(2028,1,3,12,0));assert(shared.night==8);phone(at(2028,3,3,12,0));assert(shared.night==0);{int n=5;assert(!nextLighting(dayOf(2125,12,30)*1440,n)&&!n);}phone(at(2099,12,20,12,0));
+  post({{"md","0"}});pass(1);shared.night=4;phone(at(2027,12,24,20,0));assert(shared.night==4);puts("by date ok");}
  puts("INPUTS ALL OK");}

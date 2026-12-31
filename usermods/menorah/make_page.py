@@ -1,10 +1,10 @@
 """Joins the parts in page/ into one page.
 
   python make_page.py          writes homepage.html, the preview
-  python make_page.py board    also packs it into menorah_page.h, for the board, and writes effect_starts.h and license_text.h. Run it before every build
+  python make_page.py board    also packs it into menorah_page.h, for the board, and writes effect_starts.h, chanukah.h and license_text.h. Run it before every build
   python make_page.py check    writes nothing, only says whether all of them are up to date
 """
-import gzip, json, os, re, sys
+import datetime, gzip, json, os, re, sys
 here = os.path.dirname(os.path.abspath(__file__))
 def read(*path):
     with open(os.path.join(here, *path), encoding='utf-8') as f: return f.read()
@@ -50,6 +50,13 @@ struct Start { uint8_t id; float top; uint8_t speed, intensity; Suits suits; };
 static const Start STARTS[] = {
 ''' + ''.join(rows) + '};\n'
 
+def chanukah():    # the evenings of the first candle, as days since January 1, 1970
+    rows = read('..', '..', 'docs', 'chanukah-dates.csv').split('\n')[1:]
+    days = [(datetime.date.fromisoformat(r.split(',')[1]) - datetime.date(1970, 1, 1)).days for r in rows if r]
+    if days != sorted(days) or any(not 350 <= b - a <= 390 for a, b in zip(days, days[1:])): sys.exit('chanukah-dates.csv: these dates can\'t be right')
+    return ('#pragma once\n// Made by make_page.py from docs/chanukah-dates.csv. Do not edit.\n// The evening of the first candle, in days since January 1, 1970. 2026 to 2125\n'
+            'static const uint16_t FIRST_CANDLE[] = {\n' + ''.join('  ' + ', '.join(map(str, days[i:i + 10])) + ',\n' for i in range(0, len(days), 10)) + '};\n')
+
 def license():    # goes on the board too: the licence asks for a copy with every copy of the firmware
     text = read('..', '..', 'NOTICE.md') + '\n\n' + '=' * 70 + '\n\n' + read('..', '..', 'LICENSE')
     data = gzip.compress(text.encode(), 9, mtime=0)
@@ -75,6 +82,8 @@ if mode == 'check':
     print('menorah_page.h is up to date')
     if read('firmware', 'effect_starts.h') != starts(): sys.exit('effect_starts.h is out of date. Run make_page.py board')
     print('effect_starts.h is up to date')
+    if read('firmware', 'chanukah.h') != chanukah(): sys.exit('chanukah.h is out of date. Run make_page.py board')
+    print('chanukah.h is up to date')
     if not same(read('firmware', 'license_text.h'), license()): sys.exit('license_text.h is out of date. Run make_page.py board')
     print('license_text.h is up to date')
 else:
@@ -82,5 +91,6 @@ else:
     print(len(effects), 'effects,', len(page.encode()), 'bytes')
     if mode == 'board':
         write(os.path.join('firmware', 'effect_starts.h'), starts())
+        write(os.path.join('firmware', 'chanukah.h'), chanukah())
         write(os.path.join('firmware', 'license_text.h'), license())
         write('menorah_page.h', board())
