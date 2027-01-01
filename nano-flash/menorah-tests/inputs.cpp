@@ -137,6 +137,12 @@ int main(){
   restart(1);assert(shared.size==1&&shared.shape.height==72&&shared.model.sections==9);shared.adjust[8].more=5;restart(1);assert(shared.adjust[8].more==5);restart(0);assert(shared.size==0&&shared.shape.height==120&&shared.model.sections==10&&!shared.adjust[8].more);
   post({{"pins","5,6,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,11,12,-1"}});doInitBusses=false;pass(1);assert(!shared.sizeSwitch&&get().find("\"sw\":0")!=std::string::npos);post({{"ft","6"}});doInitBusses=false;pass(1);assert(shared.size==1);post({{"reset","1"}});doInitBusses=false;pass(1);assert(shared.size==1&&!shared.sizeSwitch&&shared.pins[PIN_SIZE_SWITCH]==-1&&shared.pins[0]==5);
   int8_t p[PARTS];assert(readPins("5,6,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,11,12",p)&&p[19]==14);assert(readPins("14,6,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,11,12",p)&&p[19]==-1);assert(!readPins("5,6,7",p));
+  assert(readPins("5,6,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,11,12,14",p)&&p[19]==14&&p[20]==44);assert(readPins("5,6,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,11,12,44",p)&&p[20]==-1); // saved before the spare switch
+  // the spare DIP switch: read at the start like the size switch, changes nothing yet (Aharon, Jan 1)
+  {post({{"pins","5,6,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,11,12,14,44"}});doInitBusses=false;pass(1);assert(shared.spareSwitch==0&&get().find("\"d2\":0")!=std::string::npos);
+   const int size=shared.size;PINLOW[44]=1;pass(5);assert(shared.spareSwitch==0);restart(PINLOW[14]);assert(shared.spareSwitch==1&&shared.size==size&&get().find("\"d2\":1")!=std::string::npos);
+   PINLOW[44]=0;post({{"reset","1"}});doInitBusses=false;pass(1);assert(shared.spareSwitch==0);
+   post({{"pins","5,6,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,11,12,14,-1"}});doInitBusses=false;pass(1);assert(shared.spareSwitch==-1&&get().find("\"d2\":-1")!=std::string::npos);puts("spare switch ok");}
   // the lower part of the 10 ft stem has no bulb and starts at pixel 0. The top has one, and so has the stem of the 6 ft
   const Model a=modelOf(PRESETS[0]),b=modelOf(PRESETS[1]);assert(!a.s[8].bulb&&!a.s[8].tipFirst&&a.s[9].bulb&&b.s[8].bulb&&b.sections==9);puts("size switch ok");}
  // ---- two changes before the loop comes by: both count, whoever left them
@@ -186,7 +192,7 @@ int main(){
   Wire.meterOn=false;Wire.uvOn=false;pass(20);assert(!uvLive&&!meter.at&&has("\"uv\":-1,\"lx\":-1,\"mv\":-1")&&clockChip);Wire.meterOn=Wire.uvOn=true;pass(70);assert(uvLive&&meter.at&&uvNow==700123); // the plug fell out and is back
   shared.night=was;puts("UV sensor and power meter ok");}
  // ---- the MOSFET pin is ours, WLED never has it once the loop runs
- {Wire.shunt=0;pass(1);bri=255;pass(2,20);assert(rlyPin==-1&&powerPin==1&&PINUSED[1]&&PINOUT[1]==HIGH&&stripsOn());shared.pins[PIN_POWER]=44;pass(1,20);assert(powerPin==44&&!PINUSED[1]&&PINUSED[44]&&PINOUT[44]==HIGH);bri=0;pass(1,20);assert(PINOUT[44]==LOW&&strip.quiet&&!stripsOn());shared.pins[PIN_POWER]=1;pass(1,20);assert(powerPin==1&&PINOUT[1]==LOW);
+ {Wire.shunt=0;pass(1);bri=255;pass(2,20);assert(rlyPin==-1&&powerPin==1&&PINUSED[1]&&PINOUT[1]==HIGH&&stripsOn());shared.pins[PIN_POWER]=43;pass(1,20);assert(powerPin==43&&!PINUSED[1]&&PINUSED[43]&&PINOUT[43]==HIGH);bri=0;pass(1,20);assert(PINOUT[43]==LOW&&strip.quiet&&!stripsOn());shared.pins[PIN_POWER]=1;pass(1,20);assert(powerPin==1&&PINOUT[1]==LOW);
   shared.pins[PIN_POWER]=-1;bri=255;pass(1,20);assert(powerPin==-1&&!PINUSED[1]&&stripsOn()&&!strip.quiet);shared.pins[PIN_POWER]=1;pass(1,20);assert(powerPin==1&&rlyPin==-1&&PINOUT[1]==HIGH);puts("power switch pin ok");}
  // ---- the clock chip, both kinds
  {assert(dayOf(1970,1,1)==0&&dayOf(2026,12,4)==20791&&FIRST_CANDLE[0]==20791);for(int32_t d=0;d<60000;d+=7){int y,m,n;dateOf(d,y,m,n);assert(dayOf(y,m,n)==d);}{int y,m,n;dateOf(dayOf(2028,2,29),y,m,n);assert(y==2028&&m==2&&n==29);}

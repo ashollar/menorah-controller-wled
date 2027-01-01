@@ -206,7 +206,7 @@ static void sendState(AsyncWebServerRequest* request) {
   text += pairedText();
   text += "\",\"pins\":\"";
   text += pinsText();
-  snprintf(part, sizeof(part), "\",\"ft\":%d,\"co\":%u,\"st\":%d,\"wh\":%u,\"sp\":%u,\"mx\":%u,\"board\":\"%s\",\"bad\":%u,\"one\":%d,\"sw\":%d,\"ver\":\"%s\"", shared.size == 1 ? 6 : 10, shared.order, shared.stripType, shared.white, shared.skip, shared.limit, BOARD, shared.badLines, shared.oneStrip, shared.sizeSwitch, MENORAH_VERSION);
+  snprintf(part, sizeof(part), "\",\"ft\":%d,\"co\":%u,\"st\":%d,\"wh\":%u,\"sp\":%u,\"mx\":%u,\"board\":\"%s\",\"bad\":%u,\"one\":%d,\"sw\":%d,\"d2\":%d,\"ver\":\"%s\"", shared.size == 1 ? 6 : 10, shared.order, shared.stripType, shared.white, shared.skip, shared.limit, BOARD, shared.badLines, shared.oneStrip, shared.sizeSwitch, shared.spareSwitch, MENORAH_VERSION);
   text += part;
   text += ",\"ps\":\"";
   text += scheduleText();

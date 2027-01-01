@@ -8,7 +8,7 @@ DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../usermods/m
 
 # who may change what in shared.h. Not here = only apply.h. settings.h may load everything
 OWNERS = {
-    'alarm': 'alarm.h', 'zone clockWasSet': 'clock.h', 'homeWifi': 'home_wifi.h', 'sizeSwitch': 'size_switch.h', 'saveAt': 'requests.h',
+    'alarm': 'alarm.h', 'zone clockWasSet': 'clock.h', 'homeWifi': 'home_wifi.h', 'sizeSwitch spareSwitch': 'size_switch.h', 'saveAt': 'requests.h',
     'order white skip limit stripType badLines': 'lines.h',
     'powerSwitch strips stripsSince powerCut': 'power_switch.h', 'powerSettles freshTrip': 'overcurrent.h', 'branches': 'branch_watch.h',
     'boxFlashes seen seenCount': 'errors.h', 'checkedVersion checkTries': 'self_check.h',
