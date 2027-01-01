@@ -11,7 +11,8 @@ name: Put the homepage online
 on:
   push:
     branches: [next]
-    paths: [usermods/menorah/homepage.html, usermods/menorah/ready.txt, LICENSE, NOTICE.md, .github/workflows/menorah-page.yml]
+    paths: [usermods/menorah/homepage.html, usermods/menorah/ready.txt, LICENSE, NOTICE.md, .github/workflows/menorah-page.yml,
+            usermods/menorah/menorah.cpp, 'usermods/menorah/firmware/**', 'usermods/menorah/sim/**', usermods/menorah/make_page.py, 'nano-flash/menorah-tests/**']
   workflow_dispatch:
 
 permissions:
@@ -22,7 +23,7 @@ concurrency: menorah-page
 jobs:
   page:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     defaults:
       run:
         shell: bash
@@ -63,6 +64,9 @@ jobs:
           touch list.txt
           jq -s . list.txt > site/update/all.json
           jq -r '.[].version' site/update/all.json
+          # the simulated menorah: the same firmware built for the browser, with the board's own page (usermods/menorah/sim/README.md)
+          sudo apt-get update -q >/dev/null && sudo apt-get install -y -q emscripten >/dev/null
+          usermods/menorah/sim/build.sh site/sim
           cd site
           git init -q -b gh-pages
           git config user.name "Menorah page bot"

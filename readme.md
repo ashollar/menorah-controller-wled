@@ -16,6 +16,7 @@ It is built on [WLED](https://github.com/wled/WLED) 16.1.0. WLED drives the LEDs
 | --- | --- |
 | [usermods/menorah/firmware](../../tree/next/usermods/menorah/firmware) | Our firmware, one file for each topic |
 | [usermods/menorah/page](../../tree/next/usermods/menorah/page) | The homepage for the phone, in parts |
+| [usermods/menorah/sim](../../tree/next/usermods/menorah/sim) | The simulated menorah online: the real firmware in the browser, with a Simulate menu |
 | [docs/features.md](../../blob/next/docs/features.md) | Every feature: what was decided, how it works, when it is right |
 | [docs/effects.md](../../blob/next/docs/effects.md) | Every effect, in use and cut |
 | [docs/chanukah-dates.csv](../../blob/next/docs/chanukah-dates.csv) | The dates of Chanukah, 2026 to 2125 |

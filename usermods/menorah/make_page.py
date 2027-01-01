@@ -3,6 +3,7 @@
   python make_page.py          writes homepage.html, the preview
   python make_page.py board    also packs it into menorah_page.h, for the board, and writes effect_starts.h, chanukah.h and license_text.h. Run it before every build
   python make_page.py check    writes nothing, only says whether all of them are up to date
+  python make_page.py sim DIR  writes DIR/index.html: the board's own page for the simulated menorah online, see sim/README.md. The homepage bot does it
 """
 import datetime, gzip, json, os, re, sys
 here = os.path.dirname(os.path.abspath(__file__))
@@ -23,12 +24,16 @@ for what, L in (('number', [e['no'] for e in effects]), ('id', [e['id'] for e in
     if twice: sys.exit(f'The same {what} is there twice: {twice}')
 assert page.count('const DEV=0;') == 1 and ' include ' not in re.sub(r'[^/<]*', '', page)
 
-def board():
+def board_page():    # the page as the board serves it: it knows which effects its firmware has
     table = re.search(r'EFFECTS\[\] = \{(.*?)\n\};', read('firmware', 'effect_table.h'), re.S)[1]
     ids = [int(n) for n in re.findall(r'\{(\d+), mode_', table)]    # the effects this firmware has
     gone = sorted(set(ids) - {e['no'] for e in effects})
     if gone: sys.exit(f'Not packed: the firmware still has effects {gone}, and the homepage does not. Bring the firmware up to date first.')
-    data = gzip.compress(page.replace('const DEV=0;', 'const DEV=[' + ','.join(map(str, ids)) + '];').encode(), 9, mtime=0)
+    return page.replace('const DEV=0;', 'const DEV=[' + ','.join(map(str, ids)) + '];'), ids
+
+def board():
+    text, ids = board_page()
+    data = gzip.compress(text.encode(), 9, mtime=0)
     out = ['// Made by make_page.py from page/. Do not edit.\n#pragma once\n',
            f'constexpr size_t PAGE_MENORAH_LENGTH = {len(data)};\nstatic const uint8_t PAGE_MENORAH[] PROGMEM = {{\n']
     out += [','.join(map(str, data[i:i + 32])) + ',\n' for i in range(0, len(data), 32)]
@@ -93,6 +98,13 @@ if mode == 'check':
 else:
     write('homepage.html', page)
     print(len(effects), 'effects,', len(page.encode()), 'bytes')
+    if mode == 'sim':    # the same page, with sim/glue.js first, so that it talks to the firmware in the browser
+        text = board_page()[0]
+        assert text.count('<meta charset="utf-8">') == 1
+        text = text.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex">\n<script src="glue.js"></script>')
+        os.makedirs(sys.argv[2], exist_ok=True)
+        with open(os.path.join(sys.argv[2], 'index.html'), 'w', encoding='utf-8', newline='\n') as f: f.write(text)
+        print('the simulated menorah:', os.path.join(sys.argv[2], 'index.html'))
     if mode == 'board':
         write(os.path.join('firmware', 'effect_starts.h'), starts())
         write(os.path.join('firmware', 'chanukah.h'), chanukah())
