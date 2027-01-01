@@ -86,6 +86,7 @@ Technical numbers are settings, not code. The page part is js/technical.js.
 ## Hardware
 - Arduino Nano ESP32 (ESP32-S3), COM9. Wi-Fi Menorah-d3bd08, no password, page at 4.3.2.1. WLED's own page for testing: 4.3.2.1/?wled
 - Size switch: factory pin A7 (GPIO 14), to ground. While it has a pin it decides the size and the page's size buttons are off. Not connected = 10 ft. Pin Not used = the page decides, and a hard reset leaves that so. Another size clears the calibration.
+- Spare switch (the second DIP switch, Aharon, Jan 1): factory pin D0 (GPIO 44) on the Nano, GPIO 15 on the regular ESP32, to ground. Free because the Nano talks over USB, and no strapping pin. Read at the same moments as the size switch, into shared.spareSwitch, and shown as d2 in GET /menorah. With the size switch it makes four modes: the two with it closed do the same as the two without, until someone decides what they are for.
 - The 10 ft stem is two lines: the lower part has no bulb and starts at pixel 0, data from below. The top part has the shamash as pixel 0. The 6 ft stem is one line, shamash as pixel 0.
 - Factory pins: nights 1-8 on D2-D9, stem D10, top D11. A single test strip on D2 = night 1, bulb first, data at the flame end. The first 4 lines use WLED's normal outputs (RMT), the other 6 the parallel method (LCD), never tried on hardware.
 - Current limit 5000 mA a line, by WLED's estimate.
