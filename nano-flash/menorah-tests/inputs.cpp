@@ -68,7 +68,8 @@ int main(){
   // clock times, over midnight
   post({{"ps","1,5;0.5.1;1.5.1;1.3.1;360.0.5.1;1020.1.5.1;1320.1.2.0"}});clock(1829682000);assert(!bri&&has("\"lm\":960"));clock(1829682000+3600);assert(bri&&row(true,5,true));clock(1829682000+6*3600);assert(row(true,2,false));clock(1829682000+10*3600);assert(row(true,2,false));clock(1829682000+14*3600+60);assert(!bri);
   post({{"ec","0"}});assert(bri&&shared.level==4&&shared.bulbs);
-  post({{"ec","1"}});pass(1);assert(!bri);post({{"reset","1"}});if(doInitBusses)doInitBusses=false;pass(1);assert(bri&&!shared.saving&&scheduleText()=="0,5;0.5.1;1.5.1;1.5.1;360.0.5.1;1020.1.5.1;1320.1.2.1"&&!shared.battery.used);
+  const uint32_t markWas=shared.resetMark;post({{"ec","1"}});pass(1);assert(!bri);post({{"reset","1"}});if(doInitBusses)doInitBusses=false;pass(1);assert(shared.resetMark&&shared.resetMark!=markWas);{const uint32_t m=shared.resetMark;post({{"reset","1"}});if(doInitBusses)doInitBusses=false;pass(1);assert(shared.resetMark!=m);} // a new mark at each hard reset: phones that stayed open lock again
+  assert(bri&&!shared.saving&&scheduleText()=="0,5;0.5.1;1.5.1;1.5.1;360.0.5.1;1020.1.5.1;1320.1.2.1"&&!shared.battery.used);
   clockTime=0;shared.level=5;post({{"md","1"},{"sl","100"}});light(800,30);puts("power save ok");}
  // ---- while a tool is on, nothing gets lost
  {post({{"md","2"},{"ec","0"}});shared.night=3;pass(23.99*HOUR,60000);AsyncWebServerRequest q;for(int i=0;i<100;i++){q.a={{"s","0"},{"n","1"}};server.m.at("POST /tool")(&q);pass(1);}assert(toolOn()&&shared.night==4);pass(12);assert(!toolOn()&&shared.night==4);}
@@ -202,11 +203,11 @@ int main(){
   Wire=Chip();shared.pins[PIN_CLOCK]=-1;findChips();shared.pins[PIN_CLOCK]=11;shared.pins[PIN_CLOCK+1]=12;findChips();assert(clockChip==NO_CHIP&&get().find("\"ck\":0")!=std::string::npos&&!PINUSED[11]); // none connected: the pins are free again
   auto replug=[&]{shared.pins[PIN_CLOCK]=-1;findChips();shared.pins[PIN_CLOCK]=11;clockTime=0;findChips();};
   const uint32_t T=dayOf(2027,12,31)*86400UL+23*3600+59*60+50;
-  {Wire.at=0x68;Wire.reg[15]=0x80;setClock(T);assert(clockLive);findChips();leaveLookAgain();findChips();assert(clockChip!=NO_CHIP&&clockLive);Wire.at=0;pass(200);assert(clockChip==NO_CHIP&&clockLive&&clockNow()>T);Wire.at=0x68;pass(70);assert(clockChip!=NO_CHIP&&clockLive&&clockNow()>T);} // its wires fell off and are back
+  {Wire.at=0x68;Wire.reg[15]=0x80;setClock(T,"a test");assert(clockLive);findChips();leaveLookAgain();findChips();assert(clockChip!=NO_CHIP&&clockLive);Wire.at=0;pass(200);assert(clockChip==NO_CHIP&&clockLive&&clockNow()>T);Wire.at=0x68;pass(70);assert(clockChip!=NO_CHIP&&clockLive&&clockNow()>T);} // its wires fell off and are back
   for(int a:{0x68,0x51}){Wire=Chip();Wire.at=a;Wire.reg[a==0x68?15:2]=0x80;const auto empty=[&]{Wire.reg[a==0x68?15:2]|=0x80;};
    // the first start ever: it gets a made-up date. Lost after that: the battery. A new battery: fine at the next start, without a phone
    shared.clockWasSet=false;replug();assert(clockChip==CHIP_NO_DATE&&!clockNow()&&shared.clockWasSet&&Wire.reg[a==0x68?6:8]==1);replug();assert(clockChip==CHIP_NO_DATE&&!clockNow());empty();replug();assert(clockChip==CHIP_LOST_TIME&&!clockNow());replug();assert(clockChip==CHIP_NO_DATE);empty();replug();assert(clockChip==CHIP_LOST_TIME&&!clockNow()&&PINUSED[11]&&PINUSED[12]);
-   setClock(T);assert(Wire.reg[a==0x68?0:2]==0x50&&Wire.reg[a==0x68?5:7]==0x12&&Wire.reg[a==0x68?6:8]==0x27&&Wire.reg[a==0x68?4:5]==0x31);replug();assert(clockChip==CHIP_OK&&clockNow()==T&&get().find("\"ck\":2")!=std::string::npos);
+   setClock(T,"a test");assert(Wire.reg[a==0x68?0:2]==0x50&&Wire.reg[a==0x68?5:7]==0x12&&Wire.reg[a==0x68?6:8]==0x27&&Wire.reg[a==0x68?4:5]==0x31);replug();assert(clockChip==CHIP_OK&&clockNow()==T&&get().find("\"ck\":2")!=std::string::npos);
    clockTime+=100;pass(3601);assert(clockNow()<=T+1);} // once an hour the chip is asked again
   Wire.reg[7]=0x13;replug();assert(clockChip==CHIP_LOST_TIME&&!clockNow());puts("clock chip ok");} // month 13: nonsense
  // ---- the 24-hour timer goes on through a power loss with a chip that only has its made-up date, and keeps its place when the real time comes (Aharon, Jan 1)
@@ -249,10 +250,10 @@ int main(){
   auto count=[&](const char*t){int n=0;const std::string b=book();for(size_t i=0;(i=b.find(t,i))!=std::string::npos;i++)n++;return n;};
   auto restart=[&](esp_reset_reason_t why){RESET=why;powerLoss(0);}; // the RTC memory stays
   auto wipe=[]{FILES.clear();unsaved.used=0;unsaved.check=checkOf(unsaved);unsavedSince=0;};
-  assert(FILES[LOG_NOW].size()<=LOG_FILE+2000&&FILES[LOG_OLD].size()<=LOG_FILE+2000);assert(FILES.size()==2);printf("all tests above: %zu + %zu bytes of log, written %d times\n",FILES[LOG_OLD].size(),FILES[LOG_NOW].size(),fileWrites);
+  assert(FILES[LOG_NOW].size()<=LOG_FILE+2000&&FILES[LOG_OLD].size()<=LOG_FILE+2000);assert(FILES.count(LOG_NOW)+FILES.count(LOG_OLD)==2);printf("all tests above: %zu + %zu bytes of log, written %d times\n",FILES[LOG_OLD].size(),FILES[LOG_NOW].size(),fileWrites);
   // plugged in without the time, then a phone comes
   wipe();unsaved.magic=0;restart(ESP_RST_POWERON);assert(has("==== START    plugged in, or the reset button (1). Firmware test, board nano a1b2c3")&&has("+      0:00:00")&&!count("before."));pass(70);assert(has("settings      lights ")&&has("effect ")&&has("health        runs 0 h. Memory free 150000"));
-  AsyncWebServerRequest q;q.a={{"tm","1829682000"},{"tz","-300"}};server.m.at("POST /menorah")(&q);pass(3);assert(has("clock         knows the time now, 7"));assert(has("2027-12-24 16:00:0"));
+  AsyncWebServerRequest q;q.a={{"tm","1829682000"},{"tz","-300"}};server.m.at("POST /menorah")(&q);pass(3);assert(has("clock         knows the time now, 7")&&has("clock         the time from a phone, it didn't know it before"));assert(has("2027-12-24 16:00:0"));
   // who did what
   shared.night=2;shared.level=5;pass(10);uint8_t from[6]={1,2,3,0xAB,0xCD,0xEF};uint8_t n=1;auto press=[&](int code){uint8_t m[13]={0x81,n++,77,0,0,0x20,(uint8_t)code,1,90,1,2,3,4};menorah.onEspNowMessage(from,m,13);pass(1);};
   press(B_MOON);assert(has("remote abcdef next night: night 2 > 3\n"));press(B_UP);assert(has("remote abcdef brighter\n"));
@@ -272,9 +273,23 @@ int main(){
   unsaved.text[0]^=1;unsaved.used=9;restart(ESP_RST_POWERON);assert(unsaved.used<300); // nonsense in the memory
   // an update that breaks off
   pass(6);menorah.onUpdateBegin(true);menorah.loop();assert(!unsaved.used&&has("update        new firmware is coming in"));menorah.onUpdateBegin(false);pass(2);assert(has("update        BROKE OFF"));
+  // an update: the next start says from which version
+  {FILES[LOG_VERSION]="0.0.1";restart(ESP_RST_SW);assert(has("update        the firmware is new: 0.0.1 > test\n")&&FILES[LOG_VERSION]=="test");restart(ESP_RST_SW);assert(count("the firmware is new")==1);}
+  // lines left by other parts: in the order they came, with the numbers of that moment, and none lost in silence. And all of it on the USB cable too
+  {for(int i=0;i<5;i++)leaveLog("power","left %d",i);leaveNote(NOTE_POWER,"a note");leaveNote(NOTE_CHECK,"another note");pass(1);const std::string b=book();size_t at=0;for(int i=0;i<5;i++){char t[16];snprintf(t,sizeof(t),"left %d\n",i);at=b.find(t,at);assert(at!=std::string::npos);}assert(b.find("power         a note\n",at)!=std::string::npos&&has("check         another note\n"));
+   for(int i=0;i<LOG_WAITING+4;i++)leaveLog("power","burst %d",i);pass(1);assert(has("4 lines were left out here")&&count("burst ")==LOG_WAITING);
+   leaveLog("power","late");MS+=3000;pass(1);assert(has("power         late (4.0 s ago)\n"));
+   Serial.out.clear();Serial.room=10;leaveLog("power","on the cable");pass(1);assert(Serial.out.size()<=20);Serial.room=1<<20;pass(1);assert(Serial.out.find("power         on the cable\n")!=std::string::npos);
+   serialCanTX=false;Serial.out.clear();leaveLog("power","pins taken");pass(1);assert(Serial.out.empty()&&has("pins taken"));serialCanTX=true;puts("lines from other parts, and the cable, ok");}
+  // more detail: from the page, for 24 hours, then off by itself
+  {post({{"ld","1"}});pass(2);assert(detailed()&&has("log           more detail: on, for 24 hours"));AsyncWebServerRequest g;server.m.at("/menorah")(&g);assert(g.r.body.find("\"ld\":8639")!=std::string::npos);
+   pass(24*3600+5,60000);assert(!detailed()&&has("more detail: ended by itself"));post({{"ld","1"}});pass(1);post({{"ld","0"}});pass(1);assert(has("more detail: off")&&count("ended by itself")==1);puts("more detail ok");}
   // the chip is full: goes on, and never writes past its memory
   FSFULL=true;for(int i=0;i<200;i++){leave(NEXT_NIGHT,BY_BOX);pass(1);}assert(unsaved.used<=sizeof(unsaved.text));FSFULL=false;pass(30);assert(!unsaved.used);
   // two files, never more, and the end is always there
-  for(int i=0;i<4000;i++){leave(NEXT_NIGHT,BY_BOX);pass(1);}assert(FILES.size()==2&&FILES[LOG_NOW].size()<LOG_FILE+2000&&FILES[LOG_OLD].size()<LOG_FILE+2000&&book().size()>LOG_FILE);assert(book().size()==FILES[LOG_OLD].size()+FILES[LOG_NOW].size()+unsaved.used);
+  for(size_t i=0;i<LOG_FILE/20;i++){leave(NEXT_NIGHT,BY_BOX);pass(1);}assert(FILES.count(LOG_NOW)+FILES.count(LOG_OLD)==2&&FILES[LOG_NOW].size()<LOG_FILE+2000&&FILES[LOG_OLD].size()<LOG_FILE+2000&&book().size()>LOG_FILE);assert(book().size()==FILES[LOG_OLD].size()+FILES[LOG_NOW].size()+unsaved.used);
+  // only the newest part, for the support file: whole lines, and the end is there
+  {AsyncWebServerRequest r;r.a["tail"]="5000";server.m.at("/logbook")(&r);const std::string t=r.r.body,all=book();assert(t.size()<=5000&&t.size()>4000&&all.substr(all.size()-t.size())==t&&all[all.size()-t.size()-1]=='\n');
+   AsyncWebServerRequest w;w.a["tail"]="99999999";server.m.at("/logbook")(&w);assert(w.r.body==all);puts("the newest part ok");}
   if(getenv("SHOW"))puts(before.c_str());puts("the log ok");}
  puts("INPUTS ALL OK");}

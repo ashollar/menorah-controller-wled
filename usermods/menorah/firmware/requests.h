@@ -205,10 +205,60 @@ static Tool toolWanted(Adjust* tried, bool& fresh) { // fresh = give me what is 
   return t;
 }
 
-// ---- one line for the log, from parts that come before logbook.h
+// ---- lines for the log, from parts that come before logbook.h. Written with the numbers of that moment, not of when the log gets to it.
+// A queue, so that two in the same moment both get there. When it is full, the newest are counted and left out, the log says how many. From any task
+constexpr int LOG_WAITING = 12;
+struct LogLine { uint32_t at = 0; char who[14] = ""; char text[200] = ""; }; // at = ms
+static LogLine logWaiting[LOG_WAITING];
+static uint8_t logFirst = 0, logCount = 0;
+static uint16_t logDropped = 0;
+// An incident: one problem, from the part that first notices it to the end. Its number is on every line of every part that handles it, "#14 ...", so it can be
+// followed through the branch watch, a probe, the overcurrent and the errors, also with other lines in between. One at a time: what goes wrong while one is open is part of it.
+// logbook.h ends it once everything is normal again for 5 seconds, or when nothing new came for 2 minutes (a branch that stays unplugged). Only from the loop
+static uint16_t incident = 0, incidents = 0; // the open one, 0 = none. And how many there were since the start
+static uint32_t incidentSince = 0, incidentLast = 0; // ms: when it began, and its last line
+static void openIncident() { if (!incident) { incident = ++incidents; incidentSince = millis(); } incidentLast = millis(); }
+static void closeIncident() { incident = 0; }
+
+static void leaveText(const char* who, bool tagged, const char* format, va_list values) {
+  LogLine l;
+  l.at = millis();
+  strlcpy(l.who, who, sizeof(l.who));
+  int n = tagged && incident ? snprintf(l.text, sizeof(l.text), "#%u ", (unsigned)incident) : 0;
+  if (n) incidentLast = l.at;
+  vsnprintf(l.text + n, sizeof(l.text) - n, format, values);
+  portENTER_CRITICAL(&requestLock);
+  if (logCount < LOG_WAITING) logWaiting[(logFirst + logCount++) % LOG_WAITING] = l;
+  else logDropped++;
+  portEXIT_CRITICAL(&requestLock);
+}
+static void leaveLog(const char* who, const char* format, ...) { va_list v; va_start(v, format); leaveText(who, false, format, v); va_end(v); }
+static void leaveFault(const char* who, const char* format, ...) { openIncident(); va_list v; va_start(v, format); leaveText(who, true, format, v); va_end(v); } // something is wrong: it starts an incident, or is part of the open one
+static void leaveStep(const char* who, const char* format, ...) { va_list v; va_start(v, format); leaveText(who, true, format, v); va_end(v); } // a step in handling it: with the number of the open incident, if there is one
+static bool nextLog(LogLine& l, uint16_t& dropped) { // the oldest first. dropped = how many were left out before it
+  portENTER_CRITICAL(&requestLock);
+  const bool any = logCount > 0;
+  if (any) { l = logWaiting[logFirst]; logFirst = (logFirst + 1) % LOG_WAITING; logCount--; }
+  dropped = logDropped;
+  logDropped = 0;
+  portEXIT_CRITICAL(&requestLock);
+  return any || dropped;
+}
+// More in the log, for finding a fault: every probe, every step of the calibration, the power every 10 seconds. From the Advanced page, POST /menorah ld=1 (0 = off).
+// It ends by itself after DETAIL_LASTS and at a restart, so it can't fill the log of a menorah that is sold. From any task
+constexpr uint32_t DETAIL_LASTS = 24 * 3600000UL;
+static std::atomic<uint32_t> detailSince{0}; // ms, 0 = off
+static void leaveDetail(bool on) { detailSince = on ? max(1UL, (unsigned long)millis()) : 0; }
+static bool detailed() { const uint32_t since = detailSince; return since && millis() - since < DETAIL_LASTS; }
+static long detailLeft() { const uint32_t since = detailSince; return detailed() ? (long)((DETAIL_LASTS - (millis() - since)) / 1000) : -1; } // seconds, for the page. -1 = off
+// The alarm's line gets the branches that are gone added by the log, so it keeps its own place. All others are lines like any other
 enum NoteFrom : uint8_t { NOTE_ALARM, NOTE_CHECK, NOTE_POWER, NOTE_FAKE, NOTES };
 static const char* notesLeft[NOTES] = {nullptr};
-static void leaveNote(NoteFrom from, const char* text) { notesLeft[from] = text; }
+static void leaveNote(NoteFrom from, const char* text) {
+  static const char* const WHO[NOTES] = {"ALARM", "check", "power", "sensor test"};
+  if (from == NOTE_ALARM) notesLeft[from] = text;
+  else leaveLog(WHO[from], "%s", text);
+}
 static const char* nextNote(NoteFrom from) { const char* text = notesLeft[from]; notesLeft[from] = nullptr; return text; }
 
 // ---- a new part of the day begins, from saving.h. Only the newest counts

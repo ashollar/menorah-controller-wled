@@ -166,6 +166,7 @@ static void changeShape(const Shape& shape) {
 
 // Everything back to new, except what kind of strips it has, the log, and the size where no switch decides it
 static void resetAll() {
+  shared.resetMark = esp_random() | 1;
   shared.demo = 0;
   shared.favorites = false;
   shared.night = 1;

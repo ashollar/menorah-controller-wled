@@ -60,6 +60,7 @@ struct BranchWatch {
   uint32_t testAt = 0, testScene = 0;     // another effect in the middle of a test looks like a drop, so that one doesn't count
   float z[MOST_READINGS], x[MOST_READINGS]; // of the readings around the test: what is missing, and what the test took away
   int n = 0, after = 0;
+  float share = 0;                        // for the log: the last answer's part of the test that the current followed, 1 = all of it
 };
 static BranchWatch watching;
 static Branches& found = shared.branches;  // what it found so far, for everyone to read. Only written here
@@ -97,6 +98,18 @@ static void startTest(uint32_t at) {
   w.testAt = at;
   w.n = w.after = 0;
 }
+// For the log: the suspects as places, "3, 7" or "the bulb of 4"
+static String suspectsText() {
+  const BranchWatch& w = watching;
+  String text;
+  char part[24];
+  for (int i = 0; i < w.count; i++) {
+    const int k = w.suspects[i];
+    snprintf(part, sizeof(part), k >= BULB_OF ? "%sthe bulb of %d" : "%s%d", i ? ", " : "", placeOf(k >= BULB_OF ? k - BULB_OF : k));
+    text += part;
+  }
+  return text;
+}
 static void endTests(uint32_t at) { BranchWatch& w = watching; w.testing = -1; w.count = 0; w.high = false; w.calmSince = w.dropSince = 0; startOver(at); }
 
 // One reading during a test. The first BEFORE ones are from before it, then the branch blinks, then as many after it. 1 = it is gone, 0 = it is there, -1 = not known yet, -2 = can't tell
@@ -119,6 +132,7 @@ static int answer(const CurrentReading& r) {
   const float share = xx > 0 ? xz / xx : 0.5f;
   if (w.high) { // how much more or less it went down than it should, as a part of what is too much
     const float change = sqrtf(xx / max(1, w.n - calm)), wrong = fabsf(share) * change, much = min(0.5f * -w.missing, 0.65f * change);
+    w.share = much > 0 ? wrong / much : 0;
     return wrong > much ? 1 : wrong < 0.55f * much ? 0 : -2;
   }
   if (w.suspects[w.testing] >= BULB_OF) { // so little that the picture alone could look like it
@@ -126,6 +140,7 @@ static int answer(const CurrentReading& r) {
     for (int i = 0; i < w.n; i++) if (fabsf(w.x[i]) <= 1) noise += squared(w.z[i] - usual);
     if (sqrtf(noise / max(1, calm)) > 0.15f * sqrtf(xx)) return -2;
   }
+  w.share = share;
   return share > 0.65f ? 1 : share < 0.35f ? 0 : -2;
 }
 
@@ -161,6 +176,12 @@ static void nextTest(uint32_t at) { // or it was the last one
 
 static void useAnswer(int how, const CurrentReading& r) {
   BranchWatch& w = watching;
+  if (detailed() && !(w.suspects[w.testing] < BULB_OF && isGone(w.suspects[w.testing]) && how == 1)) { // a branch that is gone, tested again every 2 seconds: only when that changes
+    const int k = w.suspects[w.testing];
+    static const char* const SAYS[] = {"can't tell", "", "is there", "is gone"};
+    leaveStep("probe", "test of %s %d: %s%s (the current followed %.2f of its test, try %u, %d readings). Measured %ld mA, expected %ld", k >= BULB_OF ? "the bulb of" : "branch", placeOf(k >= BULB_OF ? k - BULB_OF : k),
+             w.high ? "takes too much, " : "", w.high ? (how == 1 ? "yes" : how == 0 ? "no" : "can't tell") : SAYS[how + 2], w.share, w.tries + 1, w.n, lroundf(r.live), lroundf(r.predicted));
+  }
   if (w.suspects[w.testing] >= BULB_OF) { // once, whatever comes out of it
     if (how == 1) { found.deadBulbs |= 1 << (w.suspects[w.testing] - BULB_OF); sayIt(); }
     return endTests(r.at);
@@ -170,9 +191,9 @@ static void useAnswer(int how, const CurrentReading& r) {
   if (how == -2 && ++w.tries < MOST_TESTS) return startTest(r.at);
   if (w.high) {
     if (how == 1 && ++w.sure < 3) return startTest(r.at); // three times, a picture that jumps can look like it once
-    if (how == 1) found.leaks |= 1 << k;
+    if (how == 1) { found.leaks |= 1 << k; leaveStep("branch watch", "CONFIRMED branch %d: it went dark three times and the current didn't go down by what it should. It takes too much. Measured %ld mA, expected %ld", placeOf(k), lroundf(r.live), lroundf(r.predicted)); }
     else if (w.testing + 1 < w.count) return nextTest(r.at);
-    else found.strange = true;
+    else { found.strange = true; leaveStep("branch watch", "NOT FOUND: each branch went dark in turn, and none of them takes too much. Measured %ld mA, expected %ld", lroundf(r.live), lroundf(r.predicted)); }
     sayIt();
     const uint32_t since = w.foundAt;
     endTests(r.at);
@@ -189,12 +210,15 @@ static void useAnswer(int how, const CurrentReading& r) {
     if (shared.freshTrip.running() || (w.spikeAt && w.foundAt && (int32_t)(w.foundAt - w.spikeAt) < SPIKE_NEAR && (int32_t)(w.spikeAt - w.foundAt) < SPIKE_NEAR)) found.damaged |= 1 << k; // right after an overcurrent or a spike: its own fuse went
     else if (idle > (float)watchLeast && sqrtf(w.offLit[k]) + idle / 2 < sqrtf(w.off[k])) found.noData |= 1 << k; // its dark LEDs still take current: power, no data. Clearly so, or it is only gone
     else found.taken |= 1 << k;
+    leaveStep("branch watch", "CONFIRMED branch %d is gone: it went dark for its test and the current didn't change (it followed %.2f of the test, 0.65 or more is gone). %s. %ld mA missing, it took %ld", placeOf(k), w.share,
+             found.damaged >> k & 1 ? "Right after a trip or a spike: its own fuse" : found.noData >> k & 1 ? "Its dark LEDs still take current: power, no data" : "Taken off", lroundf(w.missing), lroundf(takesAll(r, k)));
     found.strange = w.wide = w.lookedWide = false;
     w.lookedAt = 0;
     sayIt();
     return endTests(r.at); // if there is another one, it stays off, and it looks again
   }
   if (w.testing + 1 >= w.count) {
+    leaveStep("branch watch", "NOT FOUND: %s (%s) %s there. Measured %ld mA, expected %ld%s", w.lookedWide ? "every branch that could be it" : "the suspects", suspectsText().c_str(), w.count > 1 ? "are all" : "is", lroundf(r.live), lroundf(r.predicted), w.lookedWide ? "" : ". Next: all branches that could be it");
     if (w.lookedWide) w.failed = true;
     else { w.wide = true; w.lookedAt = 0; }
   }
@@ -235,6 +259,7 @@ static void watchBulbs(const CurrentReading& r, float off, float ms) { // one re
   w.suspects[0] = BULB_OF + best;
   w.count = 1;
   w.testing = 0;
+  if (detailed()) leaveStep("branch watch", "%ld mA less, like one bulb: suspected the bulb of %d, testing it", lroundf(w.drop / w.dropped), placeOf(best));
   startTest(r.at);
 }
 
@@ -272,7 +297,11 @@ static void runBranchWatch() {
   float off = r.predicted - r.live, part[SECTIONS];
   for (int k = 0; k < SECTIONS; k++) if (found.deadBulbs >> k & 1 && !isGone(k)) off -= r.bulb[k];
   for (int k = 0; k < SECTIONS; k++) { part[k] = takesAll(r, k); if (isGone(k)) off -= part[k]; }
-  if (-off > SPIKE_MOST) w.spikeAt = max(1UL, (unsigned long)r.at);
+  if (-off > SPIKE_MOST) {
+    if (!w.foundAt && (!w.spikeAt || r.at - w.spikeAt > (uint32_t)SPIKE_NEAR)) keepBlackBox("a spike");
+    if (!w.foundAt && (!w.spikeAt || r.at - w.spikeAt > (uint32_t)SPIKE_NEAR)) leaveFault("branch watch", "a SPIKE: %ld mA, %ld more than the picture should take. A short, right before a fuse trips?", lroundf(r.live), lroundf(-off));
+    w.spikeAt = max(1UL, (unsigned long)r.at);
+  }
   const float limit = limitFor(r), sure = 1 / (1 + squared(0.3f * r.swing / limit)); // 0-1. While the picture jumps, a reading says little
   auto add = [&](float& average, float v, float ms) { average += (v - average) * sure * dt / (ms + dt); };
   add(w.now, off * off, watchSteady / 8.0f);
@@ -305,15 +334,15 @@ static void runBranchWatch() {
     for (int k = 0; k < SECTIONS; k++) if (canGo(k) && !isGone(k)) w.suspects[w.count++] = k;
     w.high = w.count > 0;
     w.testing = -1;
-    if (w.high) nextTest(r.at);
+    if (w.high) { leaveFault("branch watch", "ANOMALY: %ld mA too much for %lu ms (measured %ld, expected %ld). Each branch goes dark in turn, to find the one", lroundf(-w.missing), (unsigned long)(w.at - w.foundAt), lroundf(r.live), lroundf(r.predicted)); nextTest(r.at); }
     return;
   }
   if (lasts && w.failed) { w.failed = false; found.strange = true; sayIt(); }
   if (lasts && (!w.lookedAt || w.at - w.lookedAt >= (uint32_t)watchAgain)) {
     w.lookedAt = w.at;
     findSuspects(r);
-    if (!w.count) { if (!found.strange) { found.strange = true; sayIt(); } }
-    else { w.testing = -1; nextTest(r.at); }
+    if (!w.count) { if (!found.strange) { leaveFault("branch watch", "ANOMALY: %ld mA %s for %lu ms (measured %ld, expected %ld), and no branch fits it", lroundf(fabsf(w.missing)), w.missing < 0 ? "too much" : "missing", (unsigned long)(w.at - w.foundAt), lroundf(r.live), lroundf(r.predicted)); found.strange = true; sayIt(); } }
+    else { leaveFault("branch watch", "ANOMALY: %ld mA missing for %lu ms (measured %ld, expected %ld). Suspected, the likeliest first: %s%s. Testing them one at a time: each goes dark for two frames", lroundf(w.missing), (unsigned long)(w.at - w.foundAt), lroundf(r.live), lroundf(r.predicted), w.lookedWide ? "all that could be, " : "branch ", suspectsText().c_str()); w.testing = -1; nextTest(r.at); }
   } else if (found.gone && w.at - w.checkedAt >= STILL_GONE) { // is one of them back? In turn
     static int last = 0;
     w.checkedAt = w.at;

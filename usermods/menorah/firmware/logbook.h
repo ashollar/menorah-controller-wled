@@ -7,13 +7,18 @@
  * the customer's Wi-Fi, updates, chips that come and go, and once an hour how it is doing.
  * Never in it: Wi-Fi names and passwords.
  *
- * Space: two files of at most 64 KB. When the first is full it becomes the old one, and the old one goes. The Nano has 9.8 MB for files, the regular ESP32 1 MB.
+ * Space: two files of at most LOG_FILE, 512 KB on the Nano, 64 KB on the regular ESP32. When the first is full it becomes the old one, and the old one goes. The Nano has 9.8 MB for files, the regular ESP32 1 MB.
+ * ?tail=N sends only the newest N bytes, for the support file: it goes to the menorah and back (POST /download, at most 400 KB), and the whole log is its own download.
  * Every line first goes to a piece of memory that survives a crash or a restart, and to the file within 10 seconds. So pulling the plug loses 10 seconds at most, and a crash nothing.
  * Anything that could repeat all day has a Budget, so it can't push the rest out.
  * This part only looks: at the shared values, and at what the loop just carried out. Everything here runs in the loop, only sendLogbook is on another task.
  */
-static const char LOG_NOW[] = "/menorah-log.txt", LOG_OLD[] = "/menorah-log-old.txt";
-constexpr size_t LOG_FILE = 64 * 1024;
+static const char LOG_NOW[] = "/menorah-log.txt", LOG_OLD[] = "/menorah-log-old.txt", LOG_VERSION[] = "/menorah-log-version.txt"; // the last one: the firmware of the last start, to see an update
+#ifdef CONFIG_IDF_TARGET_ESP32S3
+constexpr size_t LOG_FILE = 512 * 1024; // the Nano: 1 MB of its 9.8 MB for files (Aharon, Jan 1), so that More detail keeps about 8 hours
+#else
+constexpr size_t LOG_FILE = 64 * 1024;  // the regular ESP32 has 1 MB for files in all
+#endif
 constexpr uint32_t LOG_MAGIC = 0x4D4C4F47, SAVE_LOG_AFTER = 10000; // ms
 
 struct Unsaved { // not in the file yet
@@ -58,6 +63,27 @@ static int logTime(char* to, size_t room) {
   return snprintf(to, room, "%04d-%02d-%02d %02d:%02d:%02d ", y, m, d, s / 3600, s / 60 % 60, s % 60);
 }
 
+// ---- every line also goes out on the USB cable (the serial port, 115200), to watch it live on the bench. It never waits for it: what doesn't fit right now waits here, and goes
+// out bit by bit from the loop. Nobody listening, or the buffer full: it is left out there, never in the file
+static char serialOut[2048];
+static size_t serialUsed = 0;
+static uint32_t serialLost = 0;
+static void sendSerial() {
+  if (!serialUsed || !serialCanTX) return;
+  const int room = Serial.availableForWrite();
+  if (room <= 0) return;
+  const size_t n = Serial.write((const uint8_t*)serialOut, min(serialUsed, (size_t)room));
+  memmove(serialOut, serialOut + n, serialUsed - n);
+  serialUsed -= n;
+}
+static void toSerial(const char* line, size_t n) {
+  if (!serialCanTX) return;
+  if (serialUsed + n > sizeof(serialOut)) { serialLost++; return; }
+  memcpy(serialOut + serialUsed, line, n);
+  serialUsed += n;
+  sendSerial();
+}
+
 static void note(const char* who, const char* format, ...) {
   static char line[1100];
   size_t n = logTime(line, sizeof(line));
@@ -73,6 +99,7 @@ static void note(const char* who, const char* format, ...) {
     unsaved.used = 0;
     portEXIT_CRITICAL(&logLock);
   }
+  toSerial(line, n);
   portENTER_CRITICAL(&logLock);
   memcpy(unsaved.text + unsaved.used, line, n);
   unsaved.used += n;
@@ -179,7 +206,7 @@ static uint32_t pageAt = 0, pageSince = 0; // 0 = nothing to write
 static void pageChanged() { pageAt = max(1UL, (unsigned long)millis()); if (!pageSince) pageSince = pageAt; }
 static void settlePage() { if (pageAt) logChange("page"); pageAt = pageSince = 0; }
 
-static void logStep(int step) { // right after it was carried out. asked = who wanted it
+static void logStep(int step, const char* skipped = nullptr) { // right after it was carried out. asked = who wanted it. skipped = why it wasn't
   static const char* const NAMES[] = {"on", "off", "brighter", "dimmer", "next night", "effect back", "next effect", "faster", "slower", "intensity", "color A", "color B",
     "brightness", "night by hand", "night at sunset", "night every 24 hours", "delay", "saving off", "eco", "HARD RESET",
     "", "measure the current", "restart", "self-check", "cancel the self-check", "use the lengths it found", "use the lengths that match the preset", "visual check", "stop the visual check", "24 hours are over", "sunset", "sunrise", "it was dark already", "time to light", "the date"};
@@ -188,7 +215,9 @@ static void logStep(int step) { // right after it was carried out. asked = who w
   char who[16] = "box";
   if (asked.who == BY_PAGE) strcpy(who, "page");
   else if (asked.who == BY_REMOTE) snprintf(who, sizeof(who), "remote %02x%02x%02x", asked.id[0], asked.id[1], asked.id[2]);
-  else if (asked.who == BY_ITSELF) strcpy(who, step == NIGHT_PASSED ? "timer" : step == CANDLE_TIME || step == DATE_SAYS ? "date" : step == TURN_ON || step == TURN_OFF ? "eco" : "sensor");
+  else if (asked.who == BY_ITSELF) strcpy(who, step == NIGHT_PASSED ? "timer" : step == CANDLE_TIME || step == DATE_SAYS ? "date" : step == TURN_ON || step == TURN_OFF ? "eco" : step == SUNSET || step == SUNRISE || step == STARTS_DARK ? "sensor" : "check");
+  if (skipped && asked.who == BY_REMOTE) return; // logIgnored() has it already
+  if (skipped) { note(who, "%s: did nothing, %s", NAMES[step], skipped); return; }
   logChange(who, NAMES[step]);
 }
 
@@ -245,20 +274,29 @@ static void startLog() {
   char before[40] = "";
   if (kept) snprintf(before, sizeof(before), " It ran %lu:%02lu:%02lu before.", (unsigned long)(ran / 3600), (unsigned long)(ran / 60 % 60), (unsigned long)(ran % 60));
   note("==== START", "%s (%d).%s Firmware %s, board %s %s", whyStarted(why), (int)why, before, MENORAH_VERSION, BOARD, escapedMac.c_str() + 6);
+  char had[24] = "";
+  if (File file = WLED_FS.open(LOG_VERSION, "r")) { had[file.read((uint8_t*)had, sizeof(had) - 1)] = 0; file.close(); }
+  if (strcmp(had, MENORAH_VERSION)) {
+    if (had[0]) note("update", "the firmware is new: %s > %s", had, MENORAH_VERSION);
+    if (File file = WLED_FS.open(LOG_VERSION, "w")) { file.write((const uint8_t*)MENORAH_VERSION, strlen(MENORAH_VERSION)); file.close(); }
+  }
   if (crashed(why)) logCrash();
 }
 
 // ---- once a second
 static int32_t leastVolts = -1, mostVolts = -1; // mV, since the last line about how it is doing
+static uint32_t longestLoop = 0;                 // ms between two loops, the longest since the last line about how it is doing
 
 static void logHealth() {
   char power[80] = "", wifi[40] = "", sun[40] = "";
   if (meter.milliVolts >= 0) snprintf(power, sizeof(power), ". Power %ld mV (%ld to %ld), %ld mA, most %ld", (long)meter.milliVolts, (long)leastVolts, (long)mostVolts, (long)meter.milliAmps, (long)meter.most);
   if (shared.homeWifi == HOME_ON) snprintf(wifi, sizeof(wifi), ". Home Wi-Fi %d dBm", (int)WiFi.RSSI());
   if (uvNow >= 0) snprintf(sun, sizeof(sun), ". UV %ld, %ld lux", (long)uvNow, (long)lightNow);
-  note("health", "runs %lu h. Memory free %lu, least %lu, biggest piece %lu. Chip %d C. %u pictures a second. Phones on its Wi-Fi: %d%s%s%s", (unsigned long)(unsaved.up / 3600),
-       (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getMinFreeHeap(), (unsigned long)ESP.getMaxAllocHeap(), (int)temperatureRead(), (unsigned)strip.getFps(), (int)WiFi.softAPgetStationNum(), wifi, power, sun);
+  note("health", "runs %lu h. Memory free %lu, least %lu, biggest piece %lu. Chip %d C. %u pictures a second, the longest loop %lu ms. Phones on its Wi-Fi: %d%s%s%s. Unanswered chip questions since the start: meter %lu, clock %lu, UV %lu. Lines not on the cable: %lu",
+       (unsigned long)(unsaved.up / 3600), (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getMinFreeHeap(), (unsigned long)ESP.getMaxAllocHeap(), (int)temperatureRead(), (unsigned)strip.getFps(), (unsigned long)longestLoop,
+       (int)WiFi.softAPgetStationNum(), wifi, power, sun, (unsigned long)chipFails[0], (unsigned long)chipFails[1], (unsigned long)chipFails[2], (unsigned long)serialLost);
   leastVolts = mostVolts = meter.milliVolts;
+  longestLoop = 0;
 }
 
 static void logSettings() { // everything, so that the log can be understood by itself
@@ -269,11 +307,49 @@ static void logSettings() { // everything, so that the log can be understood by 
   note("settings", "%s", text.c_str());
 }
 
+static String tag() { char t[10] = ""; if (incident) snprintf(t, sizeof(t), "#%u ", (unsigned)incident); return t; } // the open incident, see requests.h
+
 static String placesText(uint32_t sections, const char* what, const char* how) { // "BRANCH 2, 5 IS GONE (from the right, 5 = shamash)"
   String text;
   char part[8];
   for (int k = SECTIONS - 1; k >= 0; k--) if (sections >> k & 1) { snprintf(part, sizeof(part), "%s%d", text.length() ? ", " : "", placeOf(k)); text += part; }
   return String(what) + " " + text + " IS " + how + " (from the right, 5 = shamash)";
+}
+
+// The black box of power_meter.h: the 5 seconds around something that went wrong with the power. mV/mA, the older part as the average of every 10 readings, the last half second before it
+// and the half second after it each one, the reading when it happened marked with >. About 2.5 KB each time, so it has a Budget
+static void logBlackBox() {
+  static Budget budget;
+  if (!keptReady) return;
+  if (!budget.allows()) { blackBoxWritten(); return; }
+  const BlackBox& b = keptBox;
+  const uint32_t have = min((uint32_t)BOX_READINGS, b.n), first = b.n - have, close = keptEvent >= first + BOX_AFTER ? keptEvent - BOX_AFTER : first;
+  auto at = [&](uint32_t i) -> const BoxReading& { return b.r[(b.next + BOX_READINGS - (b.n - i)) % BOX_READINGS]; };
+  auto mV = [](const BoxReading& x) { return (long)x.volts * 5 / 4; };
+  auto mA = [](const BoxReading& x) { return (long)abs(x.shunt) * 25 / max(1, (int)shared.shunt); };
+  long leastV = 1L << 30, mostV = 0, leastA = 1L << 30, mostA = 0;
+  for (uint32_t i = first; i < b.n; i++) { leastV = min(leastV, mV(at(i))); mostV = max(mostV, mV(at(i))); leastA = min(leastA, mA(at(i))); mostA = max(mostA, mA(at(i))); }
+  if (!have) { note("BLACK BOX", "%s, but there are no readings", keptWhy); blackBoxWritten(); return; }
+  note("BLACK BOX", "%s%s. %lu readings, one every %d ms: %ld to %ld mV, %ld to %ld mA. mV/mA, > = when it happened", tag().c_str(), keptWhy, (unsigned long)have, (int)readEvery, leastV, mostV, leastA, mostA);
+  String line;
+  int inLine = 0;
+  char part[24];
+  auto flush = [&](const char* title) { if (inLine) note("BLACK BOX", "%s%s", title, line.c_str()); line = ""; inLine = 0; };
+  for (uint32_t i = first; i + 10 <= close; i += 10) {
+    long v = 0, a = 0;
+    for (uint32_t j = i; j < i + 10; j++) { v += mV(at(j)); a += mA(at(j)); }
+    snprintf(part, sizeof(part), " %ld/%ld", v / 10, a / 10);
+    line += part;
+    if (++inLine == 20) flush("every 10:");
+  }
+  flush("every 10:");
+  for (uint32_t i = close; i < b.n; i++) {
+    snprintf(part, sizeof(part), " %s%ld/%ld", i == keptEvent ? ">" : "", mV(at(i)), mA(at(i)));
+    line += part;
+    if (++inLine == 20) flush("each:");
+  }
+  flush("each:");
+  blackBoxWritten();
 }
 
 static void logParts() { // what comes and goes by itself
@@ -286,6 +362,7 @@ static void logParts() { // what comes and goes by itself
   static uint32_t time = 0, timeAt = 0;
   static Budget wifiBudget, chipBudget, otherBudget;
   static bool told = false;
+  logBlackBox();
   if (!told) { // once at every start: which of the three chips are there. After this only what changes
     told = true;
     chip = clockChip; uv = uvLive; volts = meterLive;
@@ -304,9 +381,8 @@ static void logParts() { // what comes and goes by itself
   if (error != errorFlag) { error = errorFlag; if (error && chipBudget.allows()) note("WLED", "error %u", error); }
   // the time: when it becomes known, and when the phone moves it
   const uint32_t now = clockNow();
-  const int64_t off = (int64_t)now - time - (int32_t)(unsaved.up - timeAt);
   if (now && (!time || unsaved.up < timeAt)) note("clock", "knows the time now, %lu seconds after the start", (unsigned long)unsaved.up);
-  else if (now && (off > 60 || off < -60)) note("clock", "was set, %ld seconds difference", (long)off);
+  // when it moves, clock.h says by how much and who moved it
   time = now;
   timeAt = unsaved.up;
   if (meter.milliVolts >= 0) {
@@ -319,7 +395,7 @@ static void logParts() { // what comes and goes by itself
   static Budget currentBudget;
   if (anomalies != shared.anomalyCount && currentBudget.allows()) {
     anomalies = shared.anomalyCount;
-    String what = shared.anomalyKind == OVERCURRENT && shared.flags & HARD_SHORT ? "E102 HARD SHORT, the strips stay without power" : shared.anomalyKind == OVERCURRENT ? "E103 OVERCURRENT, the hardware cut the strips' power" : "";
+    String what = shared.anomalyKind == OVERCURRENT && shared.flags & HARD_SHORT ? "E102 HARD SHORT, the strips stay without power" : shared.anomalyKind == OVERCURRENT ? "E103 OVERCURRENT, the strips' power was cut (the power lines before say by what)" : "";
     if (!what.length() && shared.branches.leaks) what = placesText(shared.branches.leaks, "E201 BRANCH", "DAMAGED, it takes too much");
     else if (!what.length() && shared.branches.damaged) what = placesText(shared.branches.damaged, "E201 BRANCH", "DAMAGED, a short");
     else if (!what.length() && shared.branches.gone & ~shared.branches.noData) what = placesText(shared.branches.gone & ~shared.branches.noData, "E202 BRANCH", "GONE");
@@ -327,17 +403,19 @@ static void logParts() { // what comes and goes by itself
     else if (!what.length() && shared.anomalyKind == SOMETHING_OFF) what = "E204 SOMETHING IS OFF, but no branch is gone";
     else if (!what.length() && shared.branches.deadBulbs) what = placesText(shared.branches.deadBulbs, "E203 THE BULB OF BRANCH", "DEAD");
     else if (!what.length()) what = "normal again";
-    note("current", "%s. It takes %ld mA, it should be %ld", what.c_str(), lroundf(lastReading.live), lroundf(lastReading.predicted));
+    if (what != "normal again") openIncident(); // what comes by itself, like a branch the calibration found missing
+    note("errors", "%s%s. It takes %ld mA, it should be %ld", tag().c_str(), what.c_str(), lroundf(lastReading.live), lroundf(lastReading.predicted));
   }
   static bool leakAll = false;
   if (leakAll != shared.branches.leakAll) {
     leakAll = shared.branches.leakAll;
-    note("current", leakAll ? "E208 A LEAK: much too much current for a long time, and no branch is it. It takes %ld mA, it should be %ld" : "E208 the leak is over. It takes %ld mA, it should be %ld", lroundf(lastReading.live), lroundf(lastReading.predicted));
+    if (leakAll) openIncident();
+    note("errors", leakAll ? "%sE208 A LEAK: much too much current for a long time, and no branch is it. It takes %ld mA, it should be %ld" : "%sE208 the leak is over. It takes %ld mA, it should be %ld", tag().c_str(), lroundf(lastReading.live), lroundf(lastReading.predicted));
   }
   static uint16_t flags = 0;
   if (flags != shared.flags) {
     static const char* const FLAG[] = {"E105 nearly no current", "E104 nearly no voltage", "looks like a battery", "E102 hard short", "E101 WRONG VOLTAGE, the strips get no power", "E301 THE POWER METER DOESN'T ANSWER", "E205 measured, but NO BRANCH TAKES ANY CURRENT: nothing is plugged in, or the meter is wired wrong", "E106 THE MOSFET IS STUCK ON, current flows while it is off"};
-    for (int i = 0; i < 8; i++) if ((flags ^ shared.flags) >> i & 1) note("power", "%s%s. %ld mV, %ld mA", FLAG[i], shared.flags >> i & 1 ? "" : ": over", (long)meter.milliVolts, (long)meter.milliAmps);
+    for (int i = 0; i < 8; i++) if ((flags ^ shared.flags) >> i & 1) { if (shared.flags >> i & 1 && (1 << i) != LIKELY_BATTERY) openIncident(); note("errors", "%s%s%s. Now %ld mV, %ld mA", tag().c_str(), FLAG[i], shared.flags >> i & 1 ? "" : ": over", (long)meter.milliVolts, (long)meter.milliAmps); }
     flags = shared.flags;
   }
   static uint32_t done = 0;
@@ -354,22 +432,47 @@ static void logParts() { // what comes and goes by itself
   }
   if (const char* alarmNote = nextNote(NOTE_ALARM)) { note("ALARM", "%s. %s", alarmNote, shared.branches.gone ? placesText(shared.branches.gone, "BRANCH", "GONE").c_str() : "All branches are there"); }
   static uint16_t hot = 0;
-  if (shared.hotPlug & ~hot) note("power", "%s", placesText(shared.hotPlug & ~hot, "E207 BRANCH", "PLUGGED IN WHILE THE MENORAH WAS ON").c_str());
+  if (shared.hotPlug & ~hot) note("errors", "%s%s", tag().c_str(), placesText(shared.hotPlug & ~hot, "E207 BRANCH", "PLUGGED IN WHILE THE MENORAH WAS ON").c_str());
   hot = shared.hotPlug;
-  if (const char* checkNote = nextNote(NOTE_CHECK)) note("check", "%s", checkNote);
-  if (const char* powerNote = nextNote(NOTE_POWER)) note("power", "%s", powerNote);
-  if (const char* fakeNote = nextNote(NOTE_FAKE)) note("sensor test", "%s", fakeNote);
   static uint32_t checks = 0;
   if (checks != checksDone) {
     checks = checksDone;
     note("check", "self-check done, %u dead pixels%s. rows [section,LEDs found,the shorter strip ends at,preset,as it was set]: %s", checked.deadCount, checked.deadCount ? " (E206)" : "", checkText().c_str());
   }
+  // more detail: the power every 10 seconds, with the lowest and highest second in between. And when it ends by itself
+  static int32_t detailLeast = -1, detailMost = -1, detailLeastMa = -1, detailMostMa = -1;
+  static uint32_t detailAt = 0;
+  static bool detailWas = false;
+  if (detailWas && !detailed() && detailSince) note("log", "more detail: ended by itself, after 24 hours");
+  detailWas = detailed();
+  if (detailWas && meter.milliVolts >= 0) {
+    auto widen = [](int32_t& least, int32_t& most, int32_t v) { least = least < 0 ? v : min(least, v); most = max(most, v); };
+    widen(detailLeast, detailMost, meter.milliVolts);
+    widen(detailLeastMa, detailMostMa, meter.milliAmps);
+    if (unsaved.up - detailAt >= 10) {
+      static const char* const STRIPS[] = {"off", "check", "rise", "on"};
+      const bool fresh = lastReading.at && millis() - lastReading.at < 2000;
+      note("power", "%ld mV (%ld to %ld), %ld mA (%ld to %ld), should be %ld. Strips %s%s%s, most since plugged in %ld mA", (long)meter.milliVolts, (long)detailLeast, (long)detailMost, (long)meter.milliAmps, (long)detailLeastMa, (long)detailMostMa,
+           fresh ? lroundf(lastReading.predicted) : -1L, STRIPS[shared.strips & 3], shared.powerCut ? ", CUT" : "", shared.powerSettles ? ", settling" : "", (long)meter.most);
+      detailAt = unsaved.up;
+      detailLeast = detailMost = detailLeastMa = detailMostMa = -1;
+    }
+  }
+  // the incident is over once everything is normal for 5 seconds
+  static uint32_t calmSince = 0;
+  const bool calm = !shared.anomaly && shared.anomalyKind == ALL_NORMAL && !(shared.flags & ~LIKELY_BATTERY) && !shared.powerCut && !shared.powerSettles && !shared.branches.leakAll && trip.state == POWER_OK && !calibrating();
+  if (!incident || !calm) calmSince = 0;
+  else if (!calmSince) calmSince = max(1UL, (unsigned long)millis());
+  else if (millis() - calmSince >= 5000) { note("errors", "%sover: all normal again, %lu seconds after it began", tag().c_str(), (unsigned long)((calmSince - incidentSince) / 1000)); closeIncident(); calmSince = 0; }
+  if (incident && !calm && millis() - incidentLast >= 120000) { note("errors", "%ssettled: nothing new for 2 minutes, what is wrong stays as the lines before say. The next problem gets a number of its own", tag().c_str()); closeIncident(); }
   // set by something else than us, like WLED's own page or app
   if (!pageAt && !toolOn() && unsaved.up % 5 == 0 && toldSettings) logChange("other", "", &otherBudget);
 }
 
 static void runLog() {
-  static uint32_t at = 0, healthAt = 0;
+  static uint32_t at = 0, healthAt = 0, loopAt = 0;
+  if (loopAt && !shared.updating) longestLoop = max(longestLoop, (uint32_t)(millis() - loopAt));
+  loopAt = millis();
   static bool updating = false;
   if (updating != shared.updating) {
     updating = shared.updating;
@@ -380,6 +483,17 @@ static void runLog() {
   if (updating) return;
   if (pageAt && (millis() - pageAt >= 1500 || millis() - pageSince >= 15000)) settlePage();
   logIgnored();
+  LogLine l;
+  uint16_t dropped;
+  while (nextLog(l, dropped)) {
+    if (dropped) note("log", "%u lines were left out here, too many at once", dropped);
+    if (!l.at) continue;
+    const uint32_t ago = millis() - l.at;
+    if (ago >= 2000) note(l.who, "%s (%lu.%lu s ago)", l.text, (unsigned long)(ago / 1000), (unsigned long)(ago / 100 % 10));
+    else note(l.who, "%s", l.text);
+    l.at = 0;
+  }
+  sendSerial();
   if (unsavedSince && millis() - unsavedSince >= SAVE_LOG_AFTER) unsavedSince = saveLog() ? 0 : millis();
   const uint32_t seconds = (millis() - at) / 1000;
   if (!seconds || !shared.started) return;
@@ -406,8 +520,8 @@ static void asFile(AsyncWebServerResponse* r, const char* name) {
   r->addHeader("Content-Disposition", text);
 }
 
-static void sendLogbook(AsyncWebServerRequest* request) { // ?dl=menorah-log-2027-01-01.txt: as a file with that name
-  struct Sending { File file[2]; size_t left[2] = {0, 0}; std::vector<uint8_t> rest; size_t sent = 0; };
+static void sendLogbook(AsyncWebServerRequest* request) { // ?dl=menorah-log-2027-01-01.txt: as a file with that name. ?tail=N: only the newest N bytes
+  struct Sending { File file[2]; size_t left[2] = {0, 0}; std::vector<uint8_t> rest; size_t sent = 0; bool skipLine = false; };
   auto s = std::make_shared<Sending>();
   s->rest.resize(sizeof(unsaved.text));
   portENTER_CRITICAL(&logLock);
@@ -417,7 +531,22 @@ static void sendLogbook(AsyncWebServerRequest* request) { // ?dl=menorah-log-202
   s->rest.resize(rest);
   const char* const names[2] = {LOG_OLD, LOG_NOW};
   for (int i = 0; i < 2; i++) if (WLED_FS.exists(names[i]) && (s->file[i] = WLED_FS.open(names[i], "r"))) s->left[i] = s->file[i].size(); // as it is now, more may come
+  if (request->hasArg("tail")) { // from the front: whole lines only, so the first one that was cut is skipped too
+    const size_t want = strtoul(request->arg("tail").c_str(), nullptr, 10), all = s->left[0] + s->left[1] + s->rest.size();
+    size_t skip = want < all ? all - want : 0;
+    for (int i = 0; i < 2 && skip; i++) { const size_t n = min(skip, s->left[i]); if (n) { s->file[i].seek(s->file[i].position() + n); s->left[i] -= n; skip -= n; } }
+    s->sent = min(skip, s->rest.size());
+    s->skipLine = want < all;
+  }
   AsyncWebServerResponse* r = request->beginChunkedResponse("text/plain; charset=utf-8", [s](uint8_t* to, size_t room, size_t) -> size_t {
+    while (s->skipLine) { // up to and with the end of the line that was cut
+      uint8_t c;
+      if (s->left[0]) { if (s->file[0].read(&c, 1) != 1) { s->left[0] = 0; continue; } s->left[0]--; }
+      else if (s->left[1]) { if (s->file[1].read(&c, 1) != 1) { s->left[1] = 0; continue; } s->left[1]--; }
+      else if (s->sent < s->rest.size()) c = s->rest[s->sent++];
+      else break;
+      if (c == '\n') s->skipLine = false;
+    }
     for (int i = 0; i < 2; i++) if (s->left[i]) {
       const size_t n = s->file[i].read(to, min(room, s->left[i]));
       s->left[i] = n ? s->left[i] - n : 0;

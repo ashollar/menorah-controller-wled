@@ -18,6 +18,7 @@ static void runSpareSwitch() {
   if (pin == before && !spareAgain) return;
   spareAgain = false;
   shared.spareSwitch = closedNow(pin);
+  leaveLog("switches", "spare DIP switch, pin %d: %s. Nothing uses it yet", pin, shared.spareSwitch ? "closed" : "open");
 }
 static void runSizeSwitch() {
   static int8_t pin = -1;
@@ -30,6 +31,7 @@ static void runSizeSwitch() {
   if (pin == before && !switchAgain) return;
   switchAgain = false;
   const int8_t size = closedNow(pin) ? 1 : 0;
+  leaveLog("switches", "size DIP switch, pin %d: %s = %s%s", pin, size ? "closed" : "open", size ? "6 ft" : "10 ft", size == shared.size ? ", as it was" : ", ANOTHER SIZE: that clears the calibration");
   if (size == shared.size) return;
   Change c;
   c.size = size;

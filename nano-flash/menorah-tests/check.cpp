@@ -65,4 +65,7 @@ int main(int argc,char**argv){setvbuf(stdout,0,_IONBF,0);const int size=argc>1?a
   assert(startSelfCheck(true));check(700);run(14);assert(!strcmp(shared.checkedVersion,MENORAH_VERSION)&&!shared.checkTries&&ledsOf(8)==had8+2&&ledsOf(7)==had7+70&&currentsFit()&&!checked.deadCount&&!has("206.")&&!shared.anomaly);
   // a branch that isn't there: 0 LEDs, and its length stays
   gone[2]=true;run(6);const int had2=ledsOf(2);post({{"check","1"}});check(700);assert(!checked.found[2]&&!lengthsFound(shared.adjust,false)&&ledsOf(2)==had2);gone[2]=false;puts("the self-check ok");}
+ {AsyncWebServerRequest b;server.m.at("/logbook")(&b);const std::string&t=b.r.body;if(getenv("BOOK"))fputs(t.c_str(),stderr); // every fault has its number on every step, and it ends
+  assert(t.find("power         #1 E106 CURRENT FLOWS WITH THE MOSFET OFF")!=std::string::npos&&t.find("errors        #1 E106 THE MOSFET IS STUCK ON")!=std::string::npos&&t.find("#1 over: all normal again")!=std::string::npos);
+  assert(t.find("overcurrent   #")!=std::string::npos&&t.find("branch watch  #")!=std::string::npos&&t.find("CONFIRMED branch")!=std::string::npos);puts("incidents in the log ok");}
  puts("CHECK ALL OK");}
