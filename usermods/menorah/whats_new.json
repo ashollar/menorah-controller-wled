@@ -1,8 +1,8 @@
 {
   "next": {
-    "en": ["With the branches at 0% and no bulb lit, the strips' power turns off after 3 seconds, as it does for Off"],
-    "he": ["כשהקנים ב-0% ואף נורה לא דולקת, החשמל של הרצועות נכבה אחרי 3 שניות, כמו בכיבוי"],
-    "zh": ["灯臂亮度为 0% 且没有灯泡亮着时，灯带电源会在 3 秒后关闭，和关灯时一样"]
+    "en": ["With the branches at 0% and no bulb lit, the strips' power turns off after 3 seconds, as it does for Off", "Too high a voltage, over 15.5 V, now shows as an error even while the lights are off"],
+    "he": ["כשהקנים ב-0% ואף נורה לא דולקת, החשמל של הרצועות נכבה אחרי 3 שניות, כמו בכיבוי", "מתח גבוה מדי, מעל 15.5 וולט, מוצג עכשיו כתקלה גם כשהאורות כבויים"],
+    "zh": ["灯臂亮度为 0% 且没有灯泡亮着时，灯带电源会在 3 秒后关闭，和关灯时一样", "电压过高（超过 15.5 V）现在即使在关灯时也会显示为错误"]
   },
   "0.6.2": {
     "en": ["With a clock chip, the 24-hour timer keeps its place after the plug was out, even before a phone has set the time", "The ends check in Advanced shows green on the first and last LED of every line, and red just past each end, so a wrong skip count shows right away", "Battery protection has a Custom level, with a warning that running a battery too low can damage it", "Once the Advanced code is entered, that phone stays open for 30 days or until a hard reset", "The log keeps much more: every power step, how the branch watch decided, and the last seconds of readings after a power fault. More detail in Advanced turns on even more for 24 hours", "A second DIP switch in the box, spare for later", "When something goes wrong with the power, the log gives it an incident number and writes the diagnosis step by step"],

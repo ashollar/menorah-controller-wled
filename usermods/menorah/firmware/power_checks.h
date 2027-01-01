@@ -134,8 +134,28 @@ static void lookForBattery(float volts, float mA) {
   if (b.window && down && b.start - rest >= batteryDrop) leaveFlag(LIKELY_BATTERY, true);
 }
 
+// Too high a voltage is a danger to the board too, so it is watched while the strips' power is off as well (Off, everything dark, a cut): E101, severe, the box flashes.
+// Too low is not: without the load it means little, so that one only counts on the way on and while lit (Aharon, Jan 1)
+static void watchOverWhileOff() {
+  static MeterTotal before;
+  static uint32_t at = 0;
+  static uint8_t over = 0;
+  if (!meterLive || shared.strips != STRIPS_OFF) { before = meterTotal(); at = millis(); over = 0; return; }
+  if (millis() - at < 500) return;
+  at = millis();
+  const MeterTotal now = meterTotal();
+  const float volts = milliVoltsBetween(before, now);
+  before = now;
+  if (volts < 0) return;
+  over = volts > voltMost ? min(over + 1, 9) : 0;
+  if (over == 2) { keepBlackBox("E101 too high a voltage while off"); leaveFault("power", "E101 TOO HIGH A VOLTAGE WHILE OFF: %ld mV, for 1 s. At most %d mV. The strips stay without power", lroundf(volts), (int)voltMost); }
+  leaveFlag(WRONG_VOLTAGE, over >= 2);
+}
+
 static void watchPower() { // from the loop, while they are on
-  if (!meterLive || offMode || (lightsDark() && shared.strips == STRIPS_OFF)) { leaveFlag(WRONG_VOLTAGE, false); cutForVolts = 0; } // nobody measures it, or nobody wants to turn anything on
+  if (!meterLive) leaveFlag(WRONG_VOLTAGE, false); // nobody measures it
+  if (meterLive && (offMode || (lightsDark() && shared.strips == STRIPS_OFF))) cutForVolts = 0; // nobody wants to turn anything on
+  watchOverWhileOff();
   static MeterTotal before;
   static uint32_t at = 0, wrongSince = 0;
   static uint8_t noVolts = 0;

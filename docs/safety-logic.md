@@ -92,6 +92,7 @@ flowchart TB
 - **A hard short ends the calibration.** The power isn't coming back.
 - **The self-check** runs by itself only once, on a new menorah. After an update or a restart it doesn't. If it is interrupted it tries again at the next start, at most 3 times. The button on the Advanced page starts it by hand.
 - **The same checks run every time the lights go on,** not only at the start: off at night, on again, through `mayTurnOn()` and `roseWell()`.
+- **Too high a voltage is watched while off too** (Aharon, Jan 1): over 15.5 V for 1 second with the strips' power off (Off, all dark, a cut) is E101 and the box flashes. Too low only counts on the way on and while lit, since without the load it means little.
 - **Everything dark counts as off** (Aharon, Jan 1): branches at 0% and no bulb lit (`lightsDark()` in `on_off.h`) for 3 seconds, and `runPower()` stops the data, then turns the MOSFET off 0.1 s later. Any step up goes through the same checks.
 
 ## 3. Every frame and every loop
