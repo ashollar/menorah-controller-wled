@@ -77,6 +77,14 @@ int main(int argc,char**argv){setvbuf(stdout,0,_IONBF,0);const int size=argc>1?a
   post({{"rec","0"}});run(2);assert(!rec.mask&&get("/record").find("\"on\":0")!=std::string::npos&&get("/record").find("\"mask\":3")!=std::string::npos); // what it recorded stays
   post({{"rec","15"},{"re","30"}});run(1);assert(get("/record").find("\"points\":0")!=std::string::npos);run(65);const std::string all=get("/record",{{"csv","1"}});assert(all.find(",UV,lux,chip C\n")!=std::string::npos&&std::count(all.begin(),all.end(),'\n')==3);
   run(24*3600.0/30);post({{"rec","0"}});puts("the sensor recorder ok");}
+ // ---- everything dark cuts the power, as Off does (Aharon, Jan 1). A branch plugged in while it was cut is no E207
+ {post({{"seen","207"}});run(1);assert(!shared.hotPlug);post({{"bri","0"},{"night","0"}});run(7);assert(!stripsOn()&&!PINOUT[1]&&bri&&!shared.anomaly&&!shared.boxFlashes); // 3 seconds after the night count went away: off, but WLED still says on
+  post({{"bri","1"}});run(1);assert(stripsOn()&&PINOUT[1]);post({{"bri","0"}});run(2);assert(stripsOn()&&PINOUT[1]);run(2);assert(!PINOUT[1]); // sliding through 0%: no blink, then off
+  post({{"night","3"}});run(1);assert(stripsOn()&&PINOUT[1]);run(8);assert(stripsOn()&&PINOUT[1]); // bulbs lit: not dark
+  post({{"bri","5"},{"night","8"}});run(5);assert(!shared.anomaly);gone[7]=true;run(6);assert(shared.anomaly==2);
+  post({{"bri","0"},{"night","0"}});run(6);assert(!PINOUT[1]);gone[7]=false;post({{"bri","5"},{"night","8"}});run(8);assert(PINOUT[1]&&!shared.anomaly&&!shared.hotPlug&&!has("207."));
+  gone[7]=true;run(6);assert(shared.anomaly==2);gone[7]=false;run(5);assert(shared.hotPlug==1<<7);post({{"seen","207"}});run(1);assert(!shared.hotPlug); // with the power on it still is
+  puts("dark cuts the power ok");}
  {AsyncWebServerRequest b;server.m.at("/logbook")(&b);const std::string&t=b.r.body;if(getenv("BOOK"))fputs(t.c_str(),stderr); // every fault has its number on every step, and it ends
   assert(t.find("power         #1 E106 CURRENT FLOWS WITH THE MOSFET OFF")!=std::string::npos&&t.find("errors        #1 E106 THE MOSFET IS STUCK ON")!=std::string::npos&&t.find("#1 over: all normal again")!=std::string::npos);
   assert(t.find("overcurrent   #")!=std::string::npos&&t.find("branch watch  #")!=std::string::npos&&t.find("CONFIRMED branch")!=std::string::npos);puts("incidents in the log ok");}

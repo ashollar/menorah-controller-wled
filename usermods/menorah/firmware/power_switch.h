@@ -6,6 +6,8 @@
  * On:   the checks of power_checks.h with the power still off, MOSFET on, wait for the rush of current to be over and look at it, then the data starts. About 0.1 seconds.
  * Off:  the lights go dark, the data stops after 0.5 seconds and its pins stay low, 0.1 seconds later MOSFET off.
  *       A strip without power would feed itself through its data wire, so there is never data without power.
+ * Dark: the branches at 0% and no bulb lit (on_off.h lightsDark) for 3 seconds: the data stops, 0.1 seconds later MOSFET off, as for Off. WLED still says on,
+ *       so the page and the remote go on as before, and any step up turns it back on through the checks. The 3 seconds are for sliding through 0%.
  * Held: overcurrent.h cut the power, or a check says no. Then nothing turns it on, whatever anyone presses.
  * Wrong voltage while it is on (power_checks.h leaves it): MOSFET off, and back to the checks, which keep it off until the voltage is right.
  * No pin: the strips always have power, and all of this only passes the data through.
@@ -15,6 +17,8 @@
  */
 static Tune inrushWait = {20, 1000, 60}; // ms from MOSFET on until the data starts
 static int8_t powerPin = -1;
+constexpr uint32_t DARK_WAIT = 3000, DARK_DATA = 100; // ms of everything dark before the data stops, and after that the MOSFET
+static uint32_t darkSince = 0;                       // 0 = not dark
 
 static void setPower(bool on) { if (powerPin >= 0) digitalWrite(powerPin, on ? HIGH : LOW); }
 static void powerGoesTo(PowerState state) { shared.strips = state; shared.stripsSince = millis(); }
@@ -32,13 +36,20 @@ static void runPower() {
   static bool held = false;
   const uint32_t t = millis() - shared.stripsSince;
   const bool voltsWrong = nextVoltsWrong(); // always taken, so an old one can't cut it later
-  if (offMode || shared.powerCut) { if (shared.strips != STRIPS_OFF) { setPower(false); powerGoesTo(STRIPS_OFF); } }
+  const bool dark = powerPin >= 0 && !offMode && lightsDark();
+  if (!dark) darkSince = 0;
+  else if (!darkSince) darkSince = max(1UL, (unsigned long)millis());
+  const uint32_t darkFor = darkSince ? millis() - darkSince : 0;
+  const bool darkOff = darkFor >= DARK_WAIT + DARK_DATA;
+  if (offMode || shared.powerCut || darkOff) {
+    if (shared.strips != STRIPS_OFF) { if (darkOff && !offMode && !shared.powerCut) leaveLog("power", "everything dark for %lu ms: branches at 0%%, no bulb lit. Data stopped, MOSFET off, as for Off", (unsigned long)darkFor); setPower(false); powerGoesTo(STRIPS_OFF); }
+  }
   else if (voltsWrong && shared.strips != STRIPS_CHECK) { setPower(false); powerGoesTo(STRIPS_CHECK); }
   else if (shared.strips == STRIPS_OFF) powerGoesTo(STRIPS_CHECK);
   else if (shared.strips == STRIPS_CHECK) { if (mayTurnOn()) { setPower(true); powerGoesTo(STRIPS_RISE); } }
   else if (shared.strips == STRIPS_RISE && (powerPin < 0 || t >= (uint32_t)(int)inrushWait)) { if (roseWell()) powerGoesTo(STRIPS_ON); }
   // the data
-  bool quiet = !stripsOn();
+  bool quiet = !stripsOn() || darkFor >= DARK_WAIT; // dark: the data stops first, the power after it
   if (powerPin >= 0 && !strip.getBrightness() && stripsOn()) {
     if (strip.needsUpdate() && millis() - lastOnTime > 400) lastOnTime = millis() - 400; // one more frame has to go out first
     quiet = millis() - lastOnTime > 500 && !strip.needsUpdate();

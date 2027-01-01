@@ -115,6 +115,14 @@ Only the bulbs count the nights.
 
 **Right when:** Bulbs look the same at every step.
 
+### Everything dark cuts the power
+
+**Decided** (Aharon, Jan 1) · In firmware on next · Waits on: The MOSFET on the prototype
+
+When the branches are at 0% and no bulb is lit, from the box, the remote or the app, the strips' power goes off after 3 seconds, as it does for Off. The 3 seconds are for sliding through 0%. Any step up turns it back on through the same checks as Off to On. While it is off, a branch taken off can't be noticed and the alarm can't go, the same as Off. A branch plugged in while the power was off is no "plugged in while on" (E207).
+
+**Right when:** 0% with no bulbs takes only what the box takes, and 20% comes back within a moment.
+
 ### Bulb dimming setting
 
 **Decided** · Not started · Waits on: Bulb, WS2811 module

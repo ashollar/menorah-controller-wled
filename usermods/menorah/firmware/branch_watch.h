@@ -68,6 +68,9 @@ static Branches& found = shared.branches;  // what it found so far, for everyone
 static int8_t placeOf(int section) { return section == 9 ? 5 : 9 - section; }
 static bool canGo(int section) { return lineFor(section) >= 0 && !(section == 4 && lineFor(9) >= 0); } // on the 10 ft the top comes off, the stem doesn't
 static bool isGone(int k) { return found.gone >> k & 1; }
+// when each branch was found gone: the strips' power at that moment. Back after the power was off in between (Off, everything dark, a trip) = it was plugged in without power, so not E207
+static uint32_t goneWhile[SECTIONS] = {};
+static void markGone(uint16_t bits) { for (int k = 0; k < SECTIONS; k++) if (bits >> k & 1) goneWhile[k] = shared.stripsSince; }
 static float limitFor(const CurrentReading& r) { return max((float)watchLeast, r.predicted * watchPercent / 100); }
 
 static float takesAll(const CurrentReading& r, int k) { return r.part[k] + watching.idleEach * ledsOf(k); } // on, dark or not
@@ -201,11 +204,12 @@ static void useAnswer(int how, const CurrentReading& r) {
     return;
   }
   if (check) {
-    if (how == 0) { found.gone &= ~(1 << k); found.damaged &= ~(1 << k); found.taken &= ~(1 << k); found.noData &= ~(1 << k); leaveHotPlug(k); found.strange = w.wide = w.lookedWide = false; w.lookedAt = 0; sayIt(); }
+    if (how == 0) { found.gone &= ~(1 << k); found.damaged &= ~(1 << k); found.taken &= ~(1 << k); found.noData &= ~(1 << k); if (goneWhile[k] == shared.stripsSince) leaveHotPlug(k); found.strange = w.wide = w.lookedWide = false; w.lookedAt = 0; sayIt(); }
     return endTests(r.at);
   }
   if (how == 1) {
     found.gone |= 1 << k;
+    markGone(1 << k);
     const float idle = watching.idleEach * ledsOf(k);
     if (shared.freshTrip.running() || (w.spikeAt && w.foundAt && (int32_t)(w.foundAt - w.spikeAt) < SPIKE_NEAR && (int32_t)(w.spikeAt - w.foundAt) < SPIKE_NEAR)) found.damaged |= 1 << k; // right after an overcurrent or a spike: its own fuse went
     else if (idle > (float)watchLeast && sqrtf(w.offLit[k]) + idle / 2 < sqrtf(w.off[k])) found.noData |= 1 << k; // its dark LEDs still take current: power, no data. Clearly so, or it is only gone
@@ -278,6 +282,7 @@ static void runBranchWatch() {
     found.damaged = damaged & missing;
     found.deadBulbs = dead;
     for (int k = 0; k < SECTIONS; k++) if (missing >> k & 1) { if (canGo(k)) found.gone |= 1 << k; else found.strange = true; }
+    markGone(found.gone);
     sayIt();
   }
   CurrentReading r;
