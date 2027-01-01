@@ -2,7 +2,7 @@
 // The log: what happened to this menorah, for when something is wrong. Kept in files on the chip, so it is still there after a power loss, an update and a hard reset.
 
 /*
- * http://4.3.2.1/logbook    the whole log as one text file, the oldest first. The button for it is under the log on the Advanced page.
+ * http://4.3.2.1/logbook    the whole log as one text file, the oldest first. The button for it is under the log on the Advanced page. ?dl=name sends it as a file to save
  * It writes down: every start and why (also a crash, with where in the code), who changed what (remote, page, box, timer, sensor), presses that did nothing and why,
  * the customer's Wi-Fi, updates, chips that come and go, and once an hour how it is doing.
  * Never in it: Wi-Fi names and passwords.
@@ -389,7 +389,22 @@ static void runLog() {
 }
 
 // ---- the whole log as one file, piece by piece, so it needs almost no memory
-static void sendLogbook(AsyncWebServerRequest* request) {
+// A file to save, not to show: with its name. A phone's pop-up browser for the menorah's Wi-Fi can't save what a page made itself, only what comes from an address (Aharon, Jan 1)
+static bool endsIn(const char* text, const char* end) { const size_t a = strlen(text), b = strlen(end); return a >= b && !strcmp(text + a - b, end); }
+static bool goodFileName(const String& name) {
+  const char* t = name.c_str();
+  const size_t n = strlen(t);
+  if (n < 5 || n > 47 || !(endsIn(t, ".txt") || endsIn(t, ".json"))) return false;
+  for (size_t i = 0; i < n; i++) if (!isalnum((unsigned char)t[i]) && t[i] != '.' && t[i] != '-' && t[i] != '_') return false;
+  return true;
+}
+static void asFile(AsyncWebServerResponse* r, const char* name) {
+  char text[80];
+  snprintf(text, sizeof(text), "attachment; filename=\"%s\"", name);
+  r->addHeader("Content-Disposition", text);
+}
+
+static void sendLogbook(AsyncWebServerRequest* request) { // ?dl=menorah-log-2027-01-01.txt: as a file with that name
   struct Sending { File file[2]; size_t left[2] = {0, 0}; std::vector<uint8_t> rest; size_t sent = 0; };
   auto s = std::make_shared<Sending>();
   s->rest.resize(sizeof(unsaved.text));
@@ -412,5 +427,6 @@ static void sendLogbook(AsyncWebServerRequest* request) {
     return n; // 0 = that was all
   });
   r->addHeader("Cache-Control", "no-store");
+  if (request->hasArg("dl") && goodFileName(request->arg("dl"))) asFile(r, request->arg("dl").c_str());
   request->send(r);
 }

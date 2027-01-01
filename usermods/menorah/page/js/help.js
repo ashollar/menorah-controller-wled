@@ -26,6 +26,6 @@ $('hs1').onclick=async()=>{if(!DEV)return toast(tr('Preview only: the file downl
   const get=async(to,ms=6000)=>{const c=new AbortController(),w=setTimeout(()=>c.abort(),ms);try{const q=await fetch(to,{cache:'no-store',signal:c.signal});if(!q.ok)throw 0;return await q.text()}finally{clearTimeout(w)}},json=async to=>{try{return JSON.parse(await get(to))}catch(e){return null}};
   try{const now=await json('/menorah');if(!now)throw 0;for(const k of['wn','wa'])delete now[k];
     const f={what:'Beams of Light menorah support file',made:new Date().toISOString(),version:now.ver,errors:now.es,setup:setupFile(),status:now,calibration:await json('/currents'),check:await json('/check'),log:null};try{f.log=(await get('/logbook',30000)).split('\n')}catch(e){}
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(f,null,1)+'\n'],{type:'application/json'}));a.download=`menorah-support-${new Date().toLocaleDateString('en-CA')}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast(f.log?tr('Support file downloaded'):tr('Support file downloaded, but without the log'),null)}
+    await saveFile(`menorah-support-${new Date().toLocaleDateString('en-CA')}.json`,JSON.stringify(f,null,1)+'\n');toast(f.log?tr('Support file downloaded'):tr('Support file downloaded, but without the log'),null)}
   catch(e){toast(tr("The file didn't come through. Try again."),null)}b.disabled=false};
 setInterval(()=>{if(pg==='help')helpUi()},1000);

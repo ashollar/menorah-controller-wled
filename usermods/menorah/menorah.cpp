@@ -96,6 +96,8 @@ public:
     server.on("/logbook", HTTP_GET, sendLogbook);
     server.on("/currents", HTTP_GET, sendCurrents);
     server.on("/check", HTTP_GET, sendCheck);
+    server.on("/download", HTTP_GET, sendDownload);
+    server.on("/download", HTTP_POST, receiveDownload, nullptr, receiveDownloadPart);
     server.on("/tool", HTTP_POST, receiveTool);
     server.on("/menorah", HTTP_GET, sendState);
     server.on("/updating", HTTP_GET, sendUpdating);

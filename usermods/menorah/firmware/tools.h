@@ -1,10 +1,12 @@
 #pragma once
-// Count LEDs and line up the lights: what the page asked for, and lighting it
+// Count LEDs, line up the lights and the alignment check: what the page asked for, and lighting it
 
 /*
  * The tools on the Advanced page light the real strips, whatever the lights were doing. Settings are not touched.
  * POST /tool  s=8&n=20    Count LEDs: the first 20 of section 8
  *             s=8&v=...   Line up the lights: a level line on the whole menorah, section 8 in yellow. v = the settings being tried, see readAdjust
+ *             a=3         The alignment check (Aharon, Jan 1): only to look at. Steps 0 to 7 are one level line each, from low to high, 8 to 15 one upright line each, from left to right,
+ *                         16 a level line that moves up and down, 17 an upright one that moves from side to side. The page moves the steps on. The same drawing is alignC() in line_up.js
  *             nothing     stop
  * The page repeats this every 2 seconds. If it goes quiet, the menorah goes back to normal by itself.
  * While counting or lining up, the section's line is made longer than its set length, so a longer strip works too. That is never saved.
@@ -18,6 +20,8 @@ static bool     wasOff = false;         // lights were off before counting
 static std::vector<BusConfig> lines;    // the data lines as they are set, to go back to
 
 static bool toolOn() { return tool.kind != NO_TOOL; }
+constexpr int ALIGN_LINES = 8, ALIGN_STEPS = 2 * ALIGN_LINES + 2; // level lines, and as many upright ones, then the two that move
+constexpr float ALIGN_LEVEL = 0.03f, ALIGN_UPRIGHT = 0.04f, ALIGN_PERIOD = 4000; // how thick, in the map's measures, and ms for the moving ones to go there and back
 
 static void turnLights(bool on) { if (on != (bri > 0)) toggleOnOff(); }
 
@@ -96,7 +100,8 @@ static void runTool() {
   if (!t.kind) endTool();
   else {
     if (!toolOn()) startTool((ToolKind)t.kind);
-    aim(t.section);
+    if (t.kind == ALIGN) stretch(-1); // all lines as they are set
+    else aim(t.section);
     tool = t;
   }
   stateChanged = true;
@@ -119,6 +124,17 @@ static void drawTool() {
     return;
   }
   for (unsigned i = 0; i < n; i++) strip.setPixelColor(i, BLACK);
+  if (tool.kind == ALIGN) {
+    const float wave = sinf((float)(fmod(millis() / (double)ALIGN_PERIOD, 1.0) * TWO_PI));
+    const int s = tool.n;
+    const bool level = s < ALIGN_LINES || s == 2 * ALIGN_LINES;
+    const float at = s < ALIGN_LINES ? (s + 1.0f) / (ALIGN_LINES + 1) : s < 2 * ALIGN_LINES ? -1 + 2 * (s - ALIGN_LINES + 1.0f) / (ALIGN_LINES + 1) : level ? 0.5f + 0.45f * wave : 0.95f * wave;
+    for (unsigned i = 0; i < n; i++) {
+      const Pixel p = pixelAt(i, n);
+      if (level ? fabsf(p.y - at) < ALIGN_LEVEL : fabsf(p.x - at) < ALIGN_UPRIGHT) strip.setPixelColor(i, white);
+    }
+    return;
+  }
   const Model& m = shared.model;
   const float level = (96.5f + 4 * sinf((float)fmod(millis() / 1100.0, TWO_PI))) / 120;
   // the line in hand is longer now, so the lines after it moved

@@ -108,7 +108,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
 #wh b{position:absolute;width:30px;height:30px;margin:-15px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #000,0 2px 8px #000a;pointer-events:none}
 :is(#wv,#whi){appearance:none;-webkit-appearance:none;height:28px;border-radius:14px;border:1px solid var(--line)}:is(#wv,#whi)::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid #03050b}:is(#wv,#whi)::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #03050b}
 #dots{display:grid;grid-template-columns:repeat(5,44px);gap:8px 14px;justify-content:center}
-#fs{display:grid;gap:16px}
+#fs,#am,[data-apg]{display:grid;gap:16px}#am{gap:12px}.bk2{justify-self:start}
 #dd{display:grid;gap:10px}#dd label{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}#dd input{font:inherit;color:var(--ink);color-scheme:dark;background:var(--key);border:1px solid var(--line);border-radius:12px;min-height:44px;min-width:130px;padding:6px 10px}
 #hwf,#hwl{display:grid;gap:10px}#hwi{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:6px 12px}
 .ln{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
@@ -188,42 +188,69 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
   <form class="card" id="fc"><h3>Factory settings</h3><p>Everything on this page is set at the factory. A wrong setting can stop the lights from working.</p>
     <label class="soft" for="fi">9-digit code<input class="txt" id="fi" inputmode="numeric" autocomplete="off" maxlength="11"></label><p id="fm" role="status" hidden></p><button class="go" style="justify-self:start">Open</button></form>
   <div id="fs" hidden>
-  <div class="card"><h3 tabindex="-1" style="outline:0">Log</h3><p>What the menorah was told to do, newest on top. Use it to check that every button on the remote gets through.</p>
-    <div class="row" id="lf" role="group" aria-label="What the log shows"><button data-k="all">All</button><button data-k="remote">Remote</button><button data-k="change">Changes</button><button data-k="system">System</button></div>
-    <div id="lg" tabindex="0" role="log" aria-label="Log"></div>
-    <div class="row"><button id="lp">Pause</button><button id="lc">Copy</button><button id="lx">Clear</button><button data-book>Download the log</button></div><p class="soft">This list is only since this page was opened. The download is the menorah's own log, which goes back much further.</p></div>
-  <div class="card"><h3>Calibration tools</h3><p>For setting up a new menorah, or after replacing a strip. Go in this order.</p>
-    <button id="st" class="nav"></button>
-    <button id="cn1" class="nav"><span>2. Count LEDs<small>Light up a strip one LED at a time to find its length</small></span></button>
-    <button id="cal" class="nav"><span>3. Line up the lights<small>Only if effects don't look level across the menorah</small></span></button>
+  <div id="am" role="group" aria-label="Advanced pages">
+    <button class="nav" data-ap="size"><span>Menorah &amp; strips<small>Size, strip type, color order, measures and LED counts</small></span></button>
+    <button class="nav" data-ap="cal"><span>Calibration<small>Measure the current, count LEDs, line up, alignment check, self-check</small></span></button>
+    <button class="nav" data-ap="cur"><span>Current check<small>What the menorah takes, and the numbers it judges it with</small></span></button>
+    <button class="nav" data-ap="sens"><span>Sensors &amp; clock<small>The chips in the box, the UV level for night, the power meter</small></span></button>
+    <button class="nav" data-ap="pins"><span>Pins<small>Which pin each part is wired to</small></span></button>
+    <button class="nav" data-ap="fw"><span>Firmware &amp; reset<small>Log, any version, export, hard reset</small></span></button>
   </div>
+  <div data-apg="size" hidden>
+  <div class="row" style="flex-wrap:nowrap"><button class="bk2" aria-label="Back to Advanced">← Advanced</button><h3 tabindex="-1" style="outline:0;margin:0">Menorah &amp; strips</h3></div>
   <div class="card"><h3>Menorah size</h3><p>Set at the factory. Only change it if this controller was moved to a different menorah.</p><div class="row" id="fts" role="group" aria-label="Menorah size"></div><p class="soft" id="fsw" hidden>The size switch in the box decides this when the menorah starts: open is 10 ft, closed is 6 ft. To pick the size here instead, set the Size switch pin below to Not used.</p><p class="soft">LEDs in each section, not counting the bulb. A ✓ means it was counted, the rest are estimates.</p><div id="fp"></div></div>
   <div class="card"><h3>Strips</h3><p>These two change the lights right away.</p>
     <div class="row"><b>Strip type</b><select id="sk" class="sel" aria-label="Strip type"></select></div><p class="soft" id="sh1"></p>
     <div class="row"><b>Strip color order</b><select id="co" class="sel" aria-label="Strip color order"></select></div><p class="soft">Press 1. Measure the current: the branches go red, then green, then blue. If the colors come in another order, try the others until they match.</p></div>
   <div class="card"><h3>Technical settings</h3><p>The measures and limits everything else is worked out from. The size button fills them in. Sections you counted keep their number of LEDs.</p><div id="tl"></div><p id="te" role="status" hidden></p>
     <div class="row"><button class="go" id="tg">Save</button><button id="tu">Undo changes</button><button id="tp">Back to preset</button></div></div>
+  </div>
+  <div data-apg="cal" hidden>
+  <div class="row" style="flex-wrap:nowrap"><button class="bk2" aria-label="Back to Advanced">← Advanced</button><h3 tabindex="-1" style="outline:0;margin:0">Calibration</h3></div>
+  <div class="card"><h3>Calibration tools</h3><p>For setting up a new menorah, or after replacing a strip. Go in this order.</p>
+    <button id="st" class="nav"></button>
+    <button id="cn1" class="nav"><span>2. Count LEDs<small>Light up a strip one LED at a time to find its length</small></span></button>
+    <button id="cal" class="nav"><span>3. Line up the lights<small>Only if effects don't look level across the menorah</small></span></button>
+    <button id="aln" class="nav"><span>4. Alignment check<small>Level and upright lines, one at a time, then moving. Only to look at</small></span></button>
+  </div>
+  <div class="card"><h3>Self-check</h3><p>Lights every LED alone, in every color, and measures it. It finds dead LEDs, and how long every strip is. The menorah is nearly dark while it runs, some minutes.</p><p class="soft">A new menorah does it once by itself, at its very first start.</p>
+    <p id="fk1" role="status"></p><progress id="fk2" max="100" value="0" aria-label="Self-check" hidden></progress><div class="row"><button id="fk3" class="go">Start the self-check</button><button id="fk4" hidden>Cancel</button></div><div id="fk5"></div><button id="fk6" style="justify-self:start" hidden>Use these lengths</button></div>
+  </div>
+  <div data-apg="cur" hidden>
+  <div class="row" style="flex-wrap:nowrap"><button class="bk2" aria-label="Back to Advanced">← Advanced</button><h3 tabindex="-1" style="outline:0;margin:0">Current check</h3></div>
+  <div class="card"><h3>Current check</h3><p>The menorah compares the current it takes with what the picture it shows should take. That is how it notices a branch or a bulb that is gone. After a short it tries the power once more, then it stays off.</p><p id="cu1" class="soft" role="status"></p><button id="cu5" style="justify-self:start" hidden>Start again</button><div id="cu2" hidden></div>
+    <details><summary>Numbers it works with</summary><p class="soft">Guesses, until they are tried on a real menorah.</p><div id="cu3"></div><button id="cu4">Factory numbers</button></details></div>
+  </div>
+  <div data-apg="sens" hidden>
+  <div class="row" style="flex-wrap:nowrap"><button class="bk2" aria-label="Back to Advanced">← Advanced</button><h3 tabindex="-1" style="outline:0;margin:0">Sensors &amp; clock</h3></div>
   <div class="card"><h3>Sensors</h3><p>Three small chips share two wires. They are looked for when the menorah starts, so unplug it before you connect one.</p><div id="nl2"></div>
     <label class="cq"><span>Night starts below this UV, 0 = off</span><input id="nv" type="text" inputmode="numeric" autocomplete="off"></label><div class="row"><button id="nw">Use the UV of right now</button></div><p class="soft" id="nst" role="status"></p>
     <label class="cq"><span>Resistor on the power meter, milliohms. R002 = 2</span><input id="nr" type="text" inputmode="decimal" autocomplete="off"></label></div>
-  <div class="card"><h3>Current check</h3><p>The menorah compares the current it takes with what the picture it shows should take. That is how it notices a branch or a bulb that is gone. After a short it tries the power once more, then it stays off.</p><p id="cu1" class="soft" role="status"></p><button id="cu5" style="justify-self:start" hidden>Start again</button><div id="cu2" hidden></div>
-    <details><summary>Numbers it works with</summary><p class="soft">Guesses, until they are tried on a real menorah.</p><div id="cu3"></div><button id="cu4">Factory numbers</button></details></div>
-  <div class="card"><h3>Self-check</h3><p>Lights every LED alone, in every color, and measures it. It finds dead LEDs, and how long every strip is. The menorah is nearly dark while it runs, some minutes.</p><p class="soft">A new menorah does it once by itself, at its very first start.</p>
-    <p id="fk1" role="status"></p><progress id="fk2" max="100" value="0" aria-label="Self-check" hidden></progress><div class="row"><button id="fk3" class="go">Start the self-check</button><button id="fk4" hidden>Cancel</button></div><div id="fk5"></div><button id="fk6" style="justify-self:start" hidden>Use these lengths</button></div>
+  </div>
+  <div data-apg="pins" hidden>
+  <div class="row" style="flex-wrap:nowrap"><button class="bk2" aria-label="Back to Advanced">← Advanced</button><h3 tabindex="-1" style="outline:0;margin:0">Pins</h3></div>
   <div class="card"><h3>Pinout</h3><p>Which pin on the controller each part is wired to. Pick a pin that's already taken and the two parts swap.</p>
     <div class="row pre" id="bds" role="group" aria-label="Controller board"></div>
     <p class="soft" id="pn1">The clock chip, the UV sensor and the power meter share the same two pins.</p><div id="pl"></div><p class="soft" id="pf"></p><p id="pm" role="status" hidden></p>
     <div class="row"><button class="go" id="pg">Save pins</button><button id="pu">Undo changes</button><button id="pd">Factory pins</button></div></div>
+  </div>
+  <div data-apg="fw" hidden>
+  <div class="row" style="flex-wrap:nowrap"><button class="bk2" aria-label="Back to Advanced">← Advanced</button><h3 tabindex="-1" style="outline:0;margin:0">Firmware &amp; reset</h3></div>
+  <div class="card"><h3 tabindex="-1" style="outline:0">Log</h3><p>What the menorah was told to do, newest on top. Use it to check that every button on the remote gets through.</p>
+    <div class="row" id="lf" role="group" aria-label="What the log shows"><button data-k="all">All</button><button data-k="remote">Remote</button><button data-k="change">Changes</button><button data-k="system">System</button></div>
+    <div id="lg" tabindex="0" role="log" aria-label="Log"></div>
+    <div class="row"><button id="lp">Pause</button><button id="lc">Copy</button><button id="lx">Clear</button><button data-book>Download the log</button></div><p class="soft">This list is only since this page was opened. The download is the menorah's own log, which goes back much further.</p></div>
   <div class="card"><h3>Any version</h3><p>Puts another version on the menorah: an older one, or the newest test build. Your settings stay.</p><p class="soft" id="vm" role="status"></p><select id="vs" class="sel" aria-label="Any version" hidden></select><ul id="vl" class="soft" style="margin:0;padding-inline-start:22px"></ul><p class="soft" id="vw" hidden></p>
     <div class="row"><button class="go" id="vb" disabled>Install</button><a class="ln" id="vd" download hidden>Download the file</a></div></div>
   <div class="card"><h3>Export setup</h3><p>Downloads this menorah's setup as a file: size, measures, LED counts, calibration, strips and pins. Use it to make this the preset for new menorahs. Save your changes first.</p><p class="soft">Effects, colors, nights and remotes are not in it. If nothing downloads, open 4.3.2.1 in your normal browser.</p><button id="ex" style="justify-self:start">Download setup file</button></div>
   <div class="card"><h3>Hard reset</h3><p>Erases everything on this menorah and starts it like new. Try this last, if nothing else fixes the problem.</p><p class="soft">Holding the green and blue buttons on the box for 10 seconds does the same thing.</p><button id="hb" style="justify-self:start">Hard reset</button></div>
   </div>
+  </div>
   <p class="soft" data-lk>Preview, not connected to a menorah.</p></div></section></div>
 </main>
 <!-- Pop-up: make a theme -->
 <dialog id="cd" aria-labelledby="ct"><form id="cf"><div class="dh"><h2 id="ct"></h2><button type="button" id="cx">Cancel</button><button class="go">Save</button></div><div class="cf" style="padding-bottom:40svh"><input class="txt" id="cn" maxlength="30" aria-label="Theme name" placeholder="Name, like Michigan blue and maize"><p class="soft" id="ce" role="status"></p><p class="soft">The first color is A, the second is B. Full theme effects, like Stripes and Circles, use them all.</p><div id="cb"></div><div id="cs"></div><div class="row"><button type="button" id="cp">Add color</button><button type="button" id="cdel" style="margin-inline-start:auto">Delete theme</button></div></div></form></dialog>
-<!-- Pop-ups: Count LEDs, line up the lights -->
+<!-- Pop-ups: Count LEDs, line up the lights, alignment check -->
 <dialog id="nd" aria-labelledby="nt"><div class="dh"><h2 id="nt">Count LEDs</h2><button class="go" id="nx">Done</button></div><div class="cf">
   <p>Add LEDs until the red one sits on the very last LED of the strip. If the red one disappears, you went past the end, so go back until you see it.</p>
   <div class="sc ch" id="np" role="group" aria-label="Strip to count"></div>
@@ -237,6 +264,10 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
   <div class="kr"><span>Move the light</span><button id="kd1" aria-label="Down">↓</button><b id="ko" aria-live="polite"></b><button id="ku1" aria-label="Up">↑</button></div>
   <div class="kr"><span>Number of LEDs</span><button id="kc0" aria-label="One less">−</button><b id="kn" aria-live="polite"></b><button id="kc1" aria-label="One more">+</button></div><p class="soft" id="kb"></p>
   <div class="row"><button id="kf">Runs backwards</button><button id="kr0">Reset this part</button><button id="kra">Back to factory setup</button></div></div></dialog>
+<dialog id="ad" aria-labelledby="adt"><div class="dh"><h2 id="adt">Alignment check</h2><button class="go" id="adx">Done</button></div><div class="cf">
+  <p>Only to look at. Level lines go from low to high, then upright lines from left to right, then one of each moves. Every line should look straight across the menorah.</p>
+  <p id="ads" role="status" aria-live="polite"></p><progress id="adp" max="17" value="0" aria-label="Alignment check"></progress>
+  <div class="row"><button id="adb">Back</button><button id="adh"></button><button id="adn">Next</button></div></div></dialog>
 <!-- Pop-up: color wheel -->
 <dialog id="wd" aria-labelledby="pt"><div class="dh"><i id="wn"></i><h2 id="pt"></h2><button class="go" id="px">Done</button></div><div class="cf">
   <div id="wh" role="slider" tabindex="0" aria-label="Color wheel. Left and right change the color, up and down change how strong it is" aria-valuemin="0" aria-valuemax="360"><b id="wk"></b></div>
@@ -266,6 +297,9 @@ const mix=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k],mu
 const hsv=h=>{h=fr(h)*6;const f=n=>255*cl(Math.abs(((h+n)%6)-3)-1);return[f(0),f(4),f(2)]},hash=n=>fr(Math.sin(n*127.1)*43758.5453),css=c=>`rgb(${c.map(Math.round).join()})`,W3=[255,255,255];
 const hex=c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''),un=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),press=(i,v)=>$(i).setAttribute('aria-pressed',!!v);
+/* saving a file. Never from a blob: a phone's pop-up browser for the menorah's Wi-Fi can't save what a page made itself, only what comes from an address (Aharon, Jan 1). See /download in firmware/web.h */
+const getFile=(to,name)=>{const a=document.createElement('a');a.href=to;a.download=name;document.body.append(a);a.click();a.remove()};
+const saveFile=async(name,text)=>{const c=new AbortController(),w=setTimeout(()=>c.abort(),30000);try{const q=await fetch('/download?name='+encodeURIComponent(name),{method:'POST',headers:{'Content-Type':'text/plain'},body:text,signal:c.signal});if(!q.ok)throw 0}finally{clearTimeout(w)}getFile('/download',name)};
 /* Languages. The English text itself is the key: tr('Settings'), or _`Added ${name}`, whose key is 'Added {0}'.
    lang/words.json has every text in English, Hebrew and Chinese, effects.json the effect names. Anything missing shows in English. The choice belongs to this phone, not to the menorah */
 const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现在的样子"],
@@ -971,6 +1005,30 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Some LEDs are dead, or miss a color. The menorah works without them. LED 1 is the first one after the bulb.","יש נורות LED שרופות, או שחסר להן צבע. החנוכייה עובדת גם בלעדיהן. LED 1 הוא הראשון אחרי הנורה.","有些 LED 已损坏或缺少某种颜色。没有它们烛台也能工作。LED 1 是灯泡后的第一颗。"],
 ["Dead LEDs","נורות LED שרופות","损坏的 LED"],
 ["Plugged in while on","חובר כשהחנוכייה דולקת","通电时插入"],
+["← Advanced","→ מתקדם","← 高级"],
+["Back to Advanced","חזרה למתקדם","返回高级"],
+["Advanced pages","דפי מתקדם","高级页面"],
+["Menorah & strips","חנוכייה ופסים","烛台和灯带"],
+["Size, strip type, color order, measures and LED counts","גודל, סוג פס, סדר צבעים, מידות ומספר נורות LED","尺寸、灯带类型、颜色顺序、尺寸数据和 LED 数量"],
+["Calibration","כיול","校准"],
+["Measure the current, count LEDs, line up, alignment check, self-check","מדידת זרם, ספירת נורות LED, יישור, בדיקת יישור, בדיקה עצמית","测量电流、数 LED、对齐、对齐检查、自检"],
+["What the menorah takes, and the numbers it judges it with","כמה החנוכייה צורכת, והמספרים שלפיהם היא שופטת את זה","烛台的耗电量，以及用于判断的数值"],
+["Sensors & clock","חיישנים ושעון","传感器和时钟"],
+["The chips in the box, the UV level for night, the power meter","השבבים בקופסה, רמת ה-UV ללילה, מד החשמל","控制盒中的芯片、夜间紫外线阈值、功率计"],
+["Pins","פינים","引脚"],
+["Which pin each part is wired to","לאיזה פין מחובר כל רכיב","每个部件连接到哪个引脚"],
+["Firmware & reset","קושחה ואיפוס","固件和重置"],
+["Log, any version, export, hard reset","יומן, כל גרסה, ייצוא, איפוס מלא","日志、任意版本、导出、完全重置"],
+["Alignment check","בדיקת יישור","对齐检查"],
+["4. Alignment check","4. בדיקת יישור","4. 对齐检查"],
+["Level and upright lines, one at a time, then moving. Only to look at","קווים אופקיים ואנכיים, אחד בכל פעם, ואז בתנועה. רק להסתכל","水平线和竖直线，一次一条，然后移动。仅供目视检查"],
+["Only to look at. Level lines go from low to high, then upright lines from left to right, then one of each moves. Every line should look straight across the menorah.","רק להסתכל. קווים אופקיים עולים מלמטה למעלה, אחר כך קווים אנכיים משמאל לימין, ואז אחד מכל סוג זז. כל קו צריך להיראות ישר לרוחב החנוכייה.","仅供目视检查。水平线从低到高，然后竖直线从左到右，最后各有一条线移动。每条线在整个烛台上都应看起来是直的。"],
+["Level line {0} of {1}","קו אופקי {0} מתוך {1}","第 {0} 条水平线，共 {1} 条"],
+["Upright line {0} of {1}","קו אנכי {0} מתוך {1}","第 {0} 条竖直线，共 {1} 条"],
+["A level line moving up and down","קו אופקי שזז למעלה ולמטה","一条上下移动的水平线"],
+["An upright line moving from side to side","קו אנכי שזז מצד לצד","一条左右移动的竖直线"],
+["Hold","עצור","暂停"],
+["Go on","המשך","继续"],
 ["A new menorah checks itself at its first start.","חנוכייה חדשה בודקת את עצמה בהפעלה הראשונה שלה.","新烛台会在首次启动时自检。"],
 ["A new menorah does it once by itself, at its very first start.","חנוכייה חדשה עושה את זה פעם אחת לבד, בהפעלה הראשונה שלה.","新烛台会在首次启动时自动执行一次。"],
 ["A leak","דליפת זרם","漏电"],
@@ -1691,10 +1749,10 @@ function draw(){
   const seg=(c,x0,y0,x1,y1,w,k)=>{c.strokeStyle=k;c.lineWidth=w;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke()};
   seg(x,X(-18*in1),Y(0),X(0),Y(5),3*sc*in1,'#5b6880');seg(x,X(18*in1),Y(0),X(0),Y(5),3*sc*in1,'#5b6880');
   for(const r of ARMS)seg(x,X(0),Y(r.y0),X(r.x1),Y(r.y1),Math.max(2.5,2.6*sc*in1),'#334059');
-  for(const p of LED){const r=ARMS[p.a],c=cal?calC(p):cnt?cntC(p):q?q.p>1&&q.s===p.sec?PASS[q.p][1]:[0,0,0]:mul(f.f(p,T,s),b),m=Math.max(...c);if(m<4)continue;const dx=r.x1/r.len,dy=(r.y1-r.y0)/r.len,k=css(mix(c,[m,m,m],.2)),x0=r.x1*p.u0,x1=r.x1*p.u1,y0=r.y0+(r.y1-r.y0)*p.u0,y1=r.y0+(r.y1-r.y0)*p.u1;
+  for(const p of LED){const r=ARMS[p.a],c=cal?calC(p):aln?alnC(p):cnt?cntC(p):q?q.p>1&&q.s===p.sec?PASS[q.p][1]:[0,0,0]:mul(f.f(p,T,s),b),m=Math.max(...c);if(m<4)continue;const dx=r.x1/r.len,dy=(r.y1-r.y0)/r.len,k=css(mix(c,[m,m,m],.2)),x0=r.x1*p.u0,x1=r.x1*p.u1,y0=r.y0+(r.y1-r.y0)*p.u0,y1=r.y0+(r.y1-r.y0)*p.u1;
     for(const o of[-.75*in1,.75*in1])seg(x,X(x0-dy*o),Y(y0+dx*o),X(x1-dy*o),Y(y1+dx*o),Math.max(1,.8*sc*in1),k);
     seg(l,X(x0)/8,Y(y0)/8,X(x1)/8,Y(y1)/8,Math.max(.6,2.4*sc*in1/8),css(c))}
-  for(const r of ARMS){if(!SEC[r.a===4&&E.G.top?9:r.a].bulb)continue;const on=cal||cnt?false:q?q.p===1&&q.s===(r.a===4&&E.G.top?9:r.a):S.on&&E.bulb(S.fx,r.a,T,warm),h=8.5*sc*in1,a=X(r.x1),c=Y(r.y1+in1);
+  for(const r of ARMS){if(!SEC[r.a===4&&E.G.top?9:r.a].bulb)continue;const on=cal||cnt||aln?false:q?q.p===1&&q.s===(r.a===4&&E.G.top?9:r.a):S.on&&E.bulb(S.fx,r.a,T,warm),h=8.5*sc*in1,a=X(r.x1),c=Y(r.y1+in1);
     const fl=(g,a,c,h)=>{g.beginPath();g.moveTo(a,c-h);g.bezierCurveTo(a+h*.5,c-h*.45,a+h*.3,c,a,c);g.bezierCurveTo(a-h*.3,c,a-h*.5,c-h*.45,a,c-h);g.fill()};
     x.fillStyle=on?'#ffc53a':'#56607a';fl(x,a,c,h);if(on){x.fillStyle='#fff3c4';fl(x,a,c-h*.05,h*.55);l.fillStyle='#d07818';fl(l,a/8,c/8,h/8*1.3)}}
   x.globalCompositeOperation='lighter';x.imageSmoothingQuality='high';x.globalAlpha=.8;x.drawImage(lo,0,0,lo.width*8,lo.height*8);x.globalAlpha=1;x.globalCompositeOperation='source-over';
@@ -1827,13 +1885,13 @@ const poll=async()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog
   for(const e of document.querySelectorAll('[data-lk]'))e.textContent=tr(link?'Connected to the menorah. Changes from the remote show here too.':"Not connected. Join the menorah's Wi-Fi, then come back to this page.")}setTimeout(poll,400)};
 /* on the controller: tell the menorah what to light, and repeat it every 2 seconds. If this page goes away, the menorah stops by itself after 10 */
 let one=null,lost=false,told='',telling=false;
-const push=async(again)=>{if(!DEV||telling)return;const w=cnt?`s=${cnt.s}&n=${cnt.n}`:cal?`s=${cal.s}&v=${calText(cal.v,0)}`:'';if(w===told&&!again)return;telling=true;const had=!!one;let ok=true;try{const q=JSON.parse(await ask({method:'POST',body:new URLSearchParams(w)},'/tool'));one=q.one?q:null}catch(e){ok=false}telling=false;told=ok?w:null;const was=lost;lost=!ok;if(cnt&&(was!==lost||had!==!!one||again))cntUi();else if(was!==lost)ui();else if(ok)push()};
-if(DEV)setInterval(()=>{if(cnt||cal||told!=='')push(true)},2000);
+const push=async(again)=>{if(!DEV||telling)return;const w=cnt?`s=${cnt.s}&n=${cnt.n}`:cal?`s=${cal.s}&v=${calText(cal.v,0)}`:aln?`a=${aln.n}`:'';if(w===told&&!again)return;telling=true;const had=!!one;let ok=true;try{const q=JSON.parse(await ask({method:'POST',body:new URLSearchParams(w)},'/tool'));one=q.one?q:null}catch(e){ok=false}telling=false;told=ok?w:null;const was=lost;lost=!ok;if(cnt&&(was!==lost||had!==!!one||again))cntUi();else if(was!==lost)ui();else if(ok)push()};
+if(DEV)setInterval(()=>{if(cnt||cal||aln||told!=='')push(true)},2000);
 /* ui() brings the whole page up to date after any change */
 function ui(){
   if(badL!==badW){badW=badL;pinSay('')}
   const k=S.mine.indexOf(S.fx),t=tune(S.fx);press('k0',S.on);press('k2',!S.on);
-  $('now').textContent=cal?tr('Line up the lights'):cnt?tr('Count LEDs'):chk.at>=0?tr('Self-check'):test?tr('Measuring the current'):by[S.fx].name;$('st').innerHTML=test?`<span>${tr('Measuring the current')}<small>${calName(test)}</small></span>`:`<span>${tr('1. Measure the current')}<small>${tr('Lights every bulb and branch by itself, right to left, and measures what each one takes. Takes 5 seconds.')}</small></span>`;$('st').disabled=!!test;$('dst').hidden=!demo;$('dst').setAttribute('aria-label',demo?.fav?tr('Stop favorites'):tr('Stop demo'));
+  $('now').textContent=cal?tr('Line up the lights'):aln?tr('Alignment check'):cnt?tr('Count LEDs'):chk.at>=0?tr('Self-check'):test?tr('Measuring the current'):by[S.fx].name;$('st').innerHTML=test?`<span>${tr('Measuring the current')}<small>${calName(test)}</small></span>`:`<span>${tr('1. Measure the current')}<small>${tr('Lights every bulb and branch by itself, right to left, and measures what each one takes. Takes 5 seconds.')}</small></span>`;$('st').disabled=!!test;$('dst').hidden=!demo;$('dst').setAttribute('aria-label',demo?.fav?tr('Stop favorites'):tr('Stop demo'));
   $('pos').textContent=DEV&&!link?(link===null?tr('Connecting…'):tr(LOST)):DEV&&lost&&cal?tr(LOST):cal?tr('Watch the line'):cnt?_`${SEC[cnt.s].n}, ${cnt.n} lit`:chk.at>=0?_`${chk.at}% done`:test?calName(test):note||(demo&&S.on?(demo.fav?_`Favorites ${demo.i+1} of ${demo.list.length}`:_`Demo ${demo.i+1} of ${demo.list.length}`)+' · ':'')+(S.on?(by[S.fx].color==='fixed'?tr('Fixed colors'):nameC()):tr('Lights are off'));
   badges();
   setup();techUi();curUi();checkUi();
@@ -1852,6 +1910,16 @@ $('kp').onclick=e=>{const i=e.target.dataset.s;if(i){const x=$('kp').scrollLeft;
 $('kd1').onclick=()=>calSet(0,Math.max(-20,cal.v[cal.s][0]-1));$('ku1').onclick=()=>calSet(0,Math.min(20,cal.v[cal.s][0]+1));$('kc0').onclick=()=>calSet(1,Math.max(2-SEC[cal.s].L.length,cal.v[cal.s][1]-1));$('kc1').onclick=()=>calSet(1,Math.min(CMAX-SEC[cal.s].L.length,cal.v[cal.s][1]+1));$('kf').onclick=()=>calSet(2,cal.v[cal.s][2]?0:1);
 $('kr0').onclick=()=>{cal.v[cal.s]=[0,0,0,cal.v[cal.s][3]];calUi()};$('kra').onclick=()=>{cal.v=fresh().map((v,i)=>[0,0,0,cal.v[i][3]]);cal.z=1;calUi()};
 $('kx').onclick=()=>$('kd').close();$('kg').onclick=()=>{S.cal=cal.v;if(S.cnt)for(const i in S.cnt)if(!cal.v[i][1]&&!cal.v[i][0]&&!cal.v[i][2]&&cal.z)delete S.cnt[i];$('kd').close();toast(tr('Calibration saved'),null)};$('kd').onclose=()=>{cal=null;ui()};
+/* the alignment check: level lines low to high, upright lines left to right, then one of each moving. Only to look at. The same drawing as drawTool() in firmware/tools.h */
+let aln=null;const AL=8,ALS=2*AL+2,ALT=[1500,8000];
+const alnAt=(n,t)=>{const w=Math.sin(t%4000/4000*2*Math.PI);return n<AL?(n+1)/(AL+1):n<2*AL?-1+2*(n-AL+1)/(AL+1):n===2*AL?.5+.45*w:.95*w},alnLevel=n=>n<AL||n===2*AL;
+const alnC=p=>{const at=alnAt(aln.n,performance.now());return(alnLevel(aln.n)?Math.abs(p.y-at)<.03:Math.abs(p.x-at)<.04)?W3:[0,0,0]};
+const alnUi=()=>{const n=aln.n;$('ads').textContent=n<AL?_`Level line ${n+1} of ${AL}`:n<2*AL?_`Upright line ${n-AL+1} of ${AL}`:n===2*AL?tr('A level line moving up and down'):tr('An upright line moving from side to side');$('adp').value=n;$('adh').textContent=aln.hold?tr('Go on'):tr('Hold');$('adb').disabled=!n;$('adn').disabled=n>=ALS-1;push();ui()};
+const alnTick=()=>{clearTimeout(aln.w);if(aln.hold)return;aln.w=setTimeout(()=>{if(!aln||aln.hold)return;if(aln.n>=ALS-1)return $('ad').close();aln.n++;alnUi();alnTick()},aln.n<2*AL?ALT[0]:ALT[1])};
+const alnGo=n=>{aln.n=Math.max(0,Math.min(ALS-1,n));alnUi();alnTick()};
+$('aln').onclick=()=>{test=null;demoStop();aln={n:0,hold:false,w:0};alnUi();alnTick();$('ad').showModal();$('ad').scrollTop=0};
+$('adb').onclick=()=>alnGo(aln.n-1);$('adn').onclick=()=>alnGo(aln.n+1);$('adh').onclick=()=>{aln.hold=!aln.hold;alnUi();alnTick()};
+$('adx').onclick=()=>$('ad').close();$('ad').onclose=()=>{if(aln)clearTimeout(aln.w);aln=null;push();ui()};
 /* Advanced: Count LEDs */
 /* LED counter: lights the first n LEDs of one section, the last of them red and every 10th blue. LED 1 is the one after the bulb. In the preview a strip ends at its estimated length. On the controller the real strip shows it, however long it is, and the picture stops at the estimate */
 let cnt=null,cw=0,auto=0;const lenOf=i=>SEC[i].L.length+(S.cal?.[i]?.[1]||0),CMAX=600;
@@ -1967,7 +2035,7 @@ $('lf').onclick=e=>{const k=e.target.dataset.k;if(k){logK=k;logUi();$('lg').scro
 $('lc').onclick=async()=>{const t=LOG.filter(e=>logK==='all'||e.k===logK).map(e=>`${e.t}  ${e.k.padEnd(7)} ${e.m}`).join('\n');let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch(e){}a.remove()}$('lc').textContent=ok?tr('Copied'):tr("Can't copy here");setTimeout(()=>$('lc').textContent=tr('Copy'),2000)};
 /* the log that the menorah keeps on its chip, see firmware/logbook.h. The same as 4.3.2.1/logbook */
 for(const b of document.querySelectorAll('[data-book]'))b.onclick=async()=>{if(!DEV)return toast(tr('Preview only: the file downloads from the menorah itself'),null);b.disabled=true;
-  try{const c=new AbortController(),w=setTimeout(()=>c.abort(),30000),q=await fetch('/logbook',{cache:'no-store',signal:c.signal});if(!q.ok)throw 0;const t=await q.blob();clearTimeout(w);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download=`menorah-log-${new Date().toLocaleDateString('en-CA')}.txt`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast(tr('Log downloaded'),null)}
+  try{const name=`menorah-log-${new Date().toLocaleDateString('en-CA')}.txt`;getFile('/logbook?dl='+encodeURIComponent(name),name);toast(tr('Log downloaded'),null)}
   catch(e){toast(tr("The log didn't come through. Try again."),null)}b.disabled=false};
 /* Advanced: strip type and color order */
 const STRIP=[['WS2812B, 5V','5V only. 12V would burn it.'],['WS2815, 12V','12V, and every LED is controlled by itself.'],['WS2811, 12V','12V. Usually 3 LEDs light as one, so counts are groups of 3.'],['WS2811, old slow kind','Only if the strip stays dark or flickers as WS2811, 12V.'],['SK6812 or WS2814, with white','4 colors in each LED. What the white does is under Technical settings.'],['TM1814, with white','12V, 4 colors in each LED.'],['WS2805, with two whites','5 colors in each LED: red, green, blue, warm and cool white.'],['UCS8903','16 bits for each color, so it dims more smoothly.'],['UCS8904, with white','16 bits for each color, 4 colors in each LED.'],['GS8608','Needs the signal all the time, also when it is dark.']];
@@ -1992,10 +2060,15 @@ const toast=(m,u)=>{log('system',m);undo=u;$('tm').textContent=m;$('un').hidden=
 $('un').onclick=()=>{$('toast').hidden=true;undo?.()};
 /* four pages: home, Settings, and Troubleshooting and Advanced inside Settings. The phone's back button steps back through them too */
 const PG={home:'home',set:'setp',help:'helpp',adv:'advp'},UP={set:'home',help:'set',adv:'set'};let pg='home';const pgY={home:0,set:0};
-const show=(to,back)=>{if(to===pg)return;pairEnd();const from=pg;if(from==='adv'&&!$('pg').disabled)toast(tr('Pin changes were not saved'),null);else if(from==='adv'&&techDirty())toast(tr('Technical settings were not saved'),null);if(!back)pgY[from]=scrollY;pg=to;for(const k in PG)$(PG[k]).hidden=k!==to;$('gear').hidden=to!=='home';if(from==='adv')codeLock();editing=false;if(to==='set'&&!back)autoLook();if(to==='adv'){pinNew();techNew();logUi()}ui();if(back)size();scrollTo(0,back?pgY[to]:0);(back?$(to!=='set'?'so':from==='adv'?'ao':from==='help'?'hlo':'so'):$({adv:'ah',help:'hh',set:'sh'}[to]||'so')).focus({preventScroll:true})};
-const open=to=>{show(to);try{history.pushState({pg:to},'')}catch(e){}},backUp=()=>{let h=0;try{h=history.state?.pg}catch(e){}show(UP[pg]||'home',true);if(h)try{history.back()}catch(e){}};
+const show=(to,back)=>{if(to===pg)return;pairEnd();const from=pg;if(from==='adv'&&!$('pg').disabled)toast(tr('Pin changes were not saved'),null);else if(from==='adv'&&techDirty())toast(tr('Technical settings were not saved'),null);if(!back)pgY[from]=scrollY;pg=to;for(const k in PG)$(PG[k]).hidden=k!==to;$('gear').hidden=to!=='home';if(from==='adv'){codeLock();advShow(null,true)}editing=false;if(to==='set'&&!back)autoLook();if(to==='adv'){pinNew();techNew();logUi()}ui();if(back)size();scrollTo(0,back?pgY[to]:0);(back?$(to!=='set'?'so':from==='adv'?'ao':from==='help'?'hlo':'so'):$({adv:'ah',help:'hh',set:'sh'}[to]||'so')).focus({preventScroll:true})};
+const open=to=>{show(to);try{history.pushState({pg:to},'')}catch(e){}},backUp=()=>{if(pg==='adv'&&advSub){let s=0;try{s=history.state?.sub}catch(e){}advShow(null);if(s)try{history.back()}catch(e){}return}let h=0;try{h=history.state?.pg}catch(e){}show(UP[pg]||'home',true);if(h)try{history.back()}catch(e){}};
 $('gear').onclick=$('so').onclick=()=>open('set');$('ao').onclick=()=>open('adv');$('hlo').onclick=()=>open('help');for(const b of document.querySelectorAll('.bk'))b.onclick=backUp;
-addEventListener('popstate',e=>{if(upping){try{history.pushState({pg},'')}catch(e){}return} /* leaving would stop the update */for(const d of document.querySelectorAll('dialog[open]'))d.close();const to=e.state?.pg||'home',o=['home','set','help','adv'];show(to,o.indexOf(to)<o.indexOf(pg))});try{history.scrollRestoration='manual';if(history.state?.pg)history.replaceState(null,'')}catch(e){}
+addEventListener('popstate',e=>{if(upping){try{history.pushState({pg},'')}catch(e){}return} /* leaving would stop the update */for(const d of document.querySelectorAll('dialog[open]'))d.close();const to=e.state?.pg||'home',o=['home','set','help','adv'];show(to,o.indexOf(to)<o.indexOf(pg));if(to==='adv')advShow(e.state?.sub||null)});try{history.scrollRestoration='manual';if(history.state?.pg)history.replaceState(null,'')}catch(e){}
+/* Advanced is a menu, and each button opens one page of it (Aharon, Jan 1). They are all inside Advanced, so the factory code opens all of them, and leaving Advanced locks them again */
+let advSub=null;
+const advShow=(k,quiet)=>{advSub=k;$('am').hidden=!!k;for(const g of document.querySelectorAll('[data-apg]'))g.hidden=g.dataset.apg!==k;if(quiet)return;scrollTo(0,0);const f=k?document.querySelector(`[data-apg="${k}"] h3`):$('am').querySelector('button');f?.focus({preventScroll:true})};
+$('am').onclick=e=>{const b=e.target.closest('[data-ap]');if(!b)return;advShow(b.dataset.ap);try{history.pushState({pg:'adv',sub:b.dataset.ap},'')}catch(e){}};
+for(const b of document.querySelectorAll('.bk2'))b.onclick=backUp;
 /* Advanced: which pin each part is on */
 /* pinout. Parts: 0-7 = nights 1-8, 8 stem, 9 top, 10 the MOSFET that cuts the strips' power while the lights are off, 11-14 buttons, 15-16 button lights (only blue and green have one), 17-18 the two wires of the small chips, 19 size switch. kind d = needs an output, i = input is enough, a = must be able to measure, on a pin that still works with Wi-Fi on */
 const PARTS=[...[1,2,3,4,5,6,7,8].map(n=>['Night '+n,'d']),['Stem','d'],['Top','d'],['Power switch (MOSFET)','d'],['Blue button','i'],['Green button','i'],['Brightness button','i'],['Night button','i'],['Blue light','d'],['Green light','d'],['Data (SDA)','d'],['Clock (SCL)','d'],['Size switch','i']],
@@ -2055,7 +2128,7 @@ $('nw').onclick=()=>{const was=S.sun;S.sun=Math.min(60000,sense.uv);ui();toast(_
 /* only to make people think twice. The code is right here for anyone to read, and the menorah itself doesn't ask for it. To change it, change this line */
 const FACTORY_CODE='250836044'; /* 25 Kislev, 8 nights, 36 lights, 44 with the shamash */
 const codeSay=m=>{$('fm').hidden=!m;$('fm').textContent=m};
-$('fc').onsubmit=e=>{e.preventDefault();const v=$('fi').value.replace(/\D/g,'');if(v!==FACTORY_CODE)return codeSay(v.length===9?tr("That's not the code."):tr('The code has 9 digits.'));$('fi').value='';codeSay('');$('fc').hidden=true;$('fs').hidden=false;pickLook();log('system',tr('Factory settings opened with the code'));$('fs').querySelector('h3').focus({preventScroll:true})};
+$('fc').onsubmit=e=>{e.preventDefault();const v=$('fi').value.replace(/\D/g,'');if(v!==FACTORY_CODE)return codeSay(v.length===9?tr("That's not the code."):tr('The code has 9 digits.'));$('fi').value='';codeSay('');$('fc').hidden=true;$('fs').hidden=false;pickLook();log('system',tr('Factory settings opened with the code'));advShow(null)};
 /* leaving Advanced locks them again */
 const codeLock=()=>{$('fc').hidden=false;$('fs').hidden=true;$('fi').value='';codeSay('')};
 /* Settings: update firmware. From the internet, or from a file. Either way it goes to WLED's own /update, which refuses anything that isn't made for this menorah, and then it starts again */
@@ -2195,7 +2268,7 @@ $('hs1').onclick=async()=>{if(!DEV)return toast(tr('Preview only: the file downl
   const get=async(to,ms=6000)=>{const c=new AbortController(),w=setTimeout(()=>c.abort(),ms);try{const q=await fetch(to,{cache:'no-store',signal:c.signal});if(!q.ok)throw 0;return await q.text()}finally{clearTimeout(w)}},json=async to=>{try{return JSON.parse(await get(to))}catch(e){return null}};
   try{const now=await json('/menorah');if(!now)throw 0;for(const k of['wn','wa'])delete now[k];
     const f={what:'Beams of Light menorah support file',made:new Date().toISOString(),version:now.ver,errors:now.es,setup:setupFile(),status:now,calibration:await json('/currents'),check:await json('/check'),log:null};try{f.log=(await get('/logbook',30000)).split('\n')}catch(e){}
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(f,null,1)+'\n'],{type:'application/json'}));a.download=`menorah-support-${new Date().toLocaleDateString('en-CA')}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast(f.log?tr('Support file downloaded'):tr('Support file downloaded, but without the log'),null)}
+    await saveFile(`menorah-support-${new Date().toLocaleDateString('en-CA')}.json`,JSON.stringify(f,null,1)+'\n');toast(f.log?tr('Support file downloaded'):tr('Support file downloaded, but without the log'),null)}
   catch(e){toast(tr("The file didn't come through. Try again."),null)}b.disabled=false};
 setInterval(()=>{if(pg==='help')helpUi()},1000);
 /* Settings: put the menorah on the customer's Wi-Fi. Its own Wi-Fi always stays on next to it */
@@ -2234,7 +2307,7 @@ for(const i in LOCKS)$(i).onclick=()=>{const q=LOCKS[i];S[q.k]=S[q.k]?0:1;ui();t
 const setupFile=()=>{const w=want(),leds={};for(const i of secs())leds[SEC_EN[i]]=lenOf(i)+(S.cnt?.[i]?' counted':' estimate');
   return{what:'Beams of Light menorah setup',made:new Date().toLocaleDateString('en-CA'),size:`${S.ft} ft`,board:S.board,strip:STRIP[S.st]?.[0]||'other',leds,settings:Object.fromEntries(['ft','sh','cal','st','co','wh','sp','mx','pins'].map(k=>[k,w[k]]))}};
 const SEC_EN=['Night 8','Night 7','Night 6','Night 5','Stem','Night 4','Night 3','Night 2','Night 1','Top'];
-$('ex').onclick=()=>{if(!DEV)return toast(tr('Preview only: the file downloads from the menorah itself'),null);const f=setupFile(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(f,null,2)+'\n'],{type:'application/json'}));a.download=`menorah-setup-${S.ft}ft-${f.made}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast(tr('Setup file downloaded'),null)};
+$('ex').onclick=()=>{if(!DEV)return toast(tr('Preview only: the file downloads from the menorah itself'),null);const f=setupFile();saveFile(`menorah-setup-${S.ft}ft-${f.made}.json`,JSON.stringify(f,null,2)+'\n').then(()=>toast(tr('Setup file downloaded'),null),()=>toast(tr("The file didn't come through. Try again."),null))};
 /* Settings: Wi-Fi password */
 /* Wi-Fi password, off unless the owner sets one. This preview only remembers that there is one, never the password. Wi-Fi allows 8-63 plain characters */
 $('wo').onclick=()=>{$('pwi').value='';$('pwe').textContent='';$('pw').showModal();$('pw').scrollTop=0;$('pwi').focus()};$('pwx').onclick=()=>$('pw').close();

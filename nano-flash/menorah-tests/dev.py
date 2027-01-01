@@ -1,14 +1,15 @@
 import subprocess,threading,json,re,time,http.server,urllib.parse
 from playwright.sync_api import sync_playwright
-P=subprocess.Popen(['/tmp/host/sim'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True);K=threading.Lock();down=False;posts=[];times=[];counts=[];uploads=[];scans=[];wrote=[-1];tell=[False]
+P=subprocess.Popen(['/tmp/host/sim'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True);K=threading.Lock();down=False;posts=[];times=[];counts=[];uploads=[];scans=[];wrote=[-1];tell=[False];saved=['',b'']
 def do(l):
     with K: P.stdin.write(l+'\n');P.stdin.flush();return P.stdout.readline().strip()
 h=open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'../../usermods/menorah/menorah_page.h')).read();page=bytes(map(int,re.search(r'\{(.*)\}',h,re.S)[1].strip().strip(',').split(',')))
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(s,*a):pass
-    def out(s,b,t,enc=None):
+    def out(s,b,t,enc=None,name=None):
         s.send_response(200);s.send_header('Content-Type',t)
         if enc:s.send_header('Content-Encoding',enc)
+        if name:s.send_header('Content-Disposition',f'attachment; filename="{name}"')
         s.send_header('Content-Length',str(len(b)));s.end_headers();s.wfile.write(b)
     def do_GET(s):
         if down:s.connection.close();return
@@ -18,12 +19,15 @@ class H(http.server.BaseHTTPRequestHandler):
         elif s.path=='/json/net':scans.append(1);s.out(json.dumps({'networks':[] if len(scans)<3 else [{'ssid':'Shop','rssi':-60,'enc':3},{'ssid':'Shop','rssi':-80,'enc':3},{'ssid':'<b>Free','rssi':-85,'enc':0},{'ssid':'Company','rssi':-40,'enc':5},{'ssid':'Menorah-aabbcc','rssi':-30,'enc':0}]}).encode(),'application/json')
         elif s.path=='/currents':s.out(do('CURRENTS').encode(),'application/json')
         elif s.path=='/check':s.out(do('CHECK').encode(),'application/json')
-        elif s.path=='/logbook':s.out(do('BOOK').replace('\t','\n').encode(),'text/plain')
+        elif s.path.split('?')[0]=='/logbook':q=urllib.parse.parse_qs(urllib.parse.urlparse(s.path).query).get('dl',[None])[0];s.out(do('BOOK').replace('\t','\n').encode(),'text/plain',name=q)
+        elif s.path=='/download':s.out(saved[1],'application/json' if saved[0].endswith('.json') else 'text/plain',name=saved[0]) # what the page sent to be saved, see web.h
         elif s.path.startswith('/log?after='):s.out(do('LOG '+s.path[11:]).encode(),'application/json')
         else:q=do('GET');s.out((q if tell[0] else re.sub(r'"es":"[^"]*"','"es":""',q)).encode(),'application/json') # the made-up menorah has no chips, and those messages would lie over everything
     def do_POST(s):
         if down:s.connection.close();return
-        raw=s.rfile.read(int(s.headers['Content-Length']));b=urllib.parse.unquote(raw.decode('latin1'));assert ('multipart' if s.path=='/update' else 'urlencoded') in s.headers['Content-Type'];
+        raw=s.rfile.read(int(s.headers['Content-Length']))
+        if s.path.startswith('/download?name='):assert 'text/plain' in s.headers['Content-Type'];saved[:]=[urllib.parse.unquote(s.path[15:]),raw];s.out(b'ok','text/plain');return
+        b=urllib.parse.unquote(raw.decode('latin1'));assert ('multipart' if s.path=='/update' else 'urlencoded') in s.headers['Content-Type'];
         if s.path=='/update':uploads.append(1);bad=b'OTHER' in raw;s.send_response(500 if bad else 200);q=b'Firmware release mismatch' if bad else b'ok';s.send_header('Content-Length',str(len(q)));s.end_headers();s.wfile.write(q);return
         if s.path=='/tool':counts.append(b);s.out(do('TOOL '+b).encode(),'application/json');return
         (times if b.startswith('tm=') else posts).append(b);s.out(do('POST '+b).encode(),'text/plain')
