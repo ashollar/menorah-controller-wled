@@ -58,6 +58,27 @@ static int logTime(char* to, size_t room) {
   return snprintf(to, room, "%04d-%02d-%02d %02d:%02d:%02d ", y, m, d, s / 3600, s / 60 % 60, s % 60);
 }
 
+// ---- every line also goes out on the USB cable (the serial port, 115200), to watch it live on the bench. It never waits for it: what doesn't fit right now waits here, and goes
+// out bit by bit from the loop. Nobody listening, or the buffer full: it is left out there, never in the file
+static char serialOut[2048];
+static size_t serialUsed = 0;
+static uint32_t serialLost = 0;
+static void sendSerial() {
+  if (!serialUsed || !serialCanTX) return;
+  const int room = Serial.availableForWrite();
+  if (room <= 0) return;
+  const size_t n = Serial.write((const uint8_t*)serialOut, min(serialUsed, (size_t)room));
+  memmove(serialOut, serialOut + n, serialUsed - n);
+  serialUsed -= n;
+}
+static void toSerial(const char* line, size_t n) {
+  if (!serialCanTX) return;
+  if (serialUsed + n > sizeof(serialOut)) { serialLost++; return; }
+  memcpy(serialOut + serialUsed, line, n);
+  serialUsed += n;
+  sendSerial();
+}
+
 static void note(const char* who, const char* format, ...) {
   static char line[1100];
   size_t n = logTime(line, sizeof(line));
@@ -73,6 +94,7 @@ static void note(const char* who, const char* format, ...) {
     unsaved.used = 0;
     portEXIT_CRITICAL(&logLock);
   }
+  toSerial(line, n);
   portENTER_CRITICAL(&logLock);
   memcpy(unsaved.text + unsaved.used, line, n);
   unsaved.used += n;
@@ -356,9 +378,6 @@ static void logParts() { // what comes and goes by itself
   static uint16_t hot = 0;
   if (shared.hotPlug & ~hot) note("power", "%s", placesText(shared.hotPlug & ~hot, "E207 BRANCH", "PLUGGED IN WHILE THE MENORAH WAS ON").c_str());
   hot = shared.hotPlug;
-  if (const char* checkNote = nextNote(NOTE_CHECK)) note("check", "%s", checkNote);
-  if (const char* powerNote = nextNote(NOTE_POWER)) note("power", "%s", powerNote);
-  if (const char* fakeNote = nextNote(NOTE_FAKE)) note("sensor test", "%s", fakeNote);
   static uint32_t checks = 0;
   if (checks != checksDone) {
     checks = checksDone;
@@ -380,6 +399,17 @@ static void runLog() {
   if (updating) return;
   if (pageAt && (millis() - pageAt >= 1500 || millis() - pageSince >= 15000)) settlePage();
   logIgnored();
+  LogLine l;
+  uint16_t dropped;
+  while (nextLog(l, dropped)) {
+    if (dropped) note("log", "%u lines were left out here, too many at once", dropped);
+    if (!l.at) continue;
+    const uint32_t ago = millis() - l.at;
+    if (ago >= 2000) note(l.who, "%s (%lu.%lu s ago)", l.text, (unsigned long)(ago / 1000), (unsigned long)(ago / 100 % 10));
+    else note(l.who, "%s", l.text);
+    l.at = 0;
+  }
+  sendSerial();
   if (unsavedSince && millis() - unsavedSince >= SAVE_LOG_AFTER) unsavedSince = saveLog() ? 0 : millis();
   const uint32_t seconds = (millis() - at) / 1000;
   if (!seconds || !shared.started) return;

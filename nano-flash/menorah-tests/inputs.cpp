@@ -269,6 +269,12 @@ int main(){
   unsaved.text[0]^=1;unsaved.used=9;restart(ESP_RST_POWERON);assert(unsaved.used<300); // nonsense in the memory
   // an update that breaks off
   pass(6);menorah.onUpdateBegin(true);menorah.loop();assert(!unsaved.used&&has("update        new firmware is coming in"));menorah.onUpdateBegin(false);pass(2);assert(has("update        BROKE OFF"));
+  // lines left by other parts: in the order they came, with the numbers of that moment, and none lost in silence. And all of it on the USB cable too
+  {for(int i=0;i<5;i++)leaveLog("power","left %d",i);leaveNote(NOTE_POWER,"a note");leaveNote(NOTE_CHECK,"another note");pass(1);const std::string b=book();size_t at=0;for(int i=0;i<5;i++){char t[16];snprintf(t,sizeof(t),"left %d\n",i);at=b.find(t,at);assert(at!=std::string::npos);}assert(b.find("power         a note\n",at)!=std::string::npos&&has("check         another note\n"));
+   for(int i=0;i<LOG_WAITING+4;i++)leaveLog("power","burst %d",i);pass(1);assert(has("4 lines were left out here")&&count("burst ")==LOG_WAITING);
+   leaveLog("power","late");MS+=3000;pass(1);assert(has("power         late (4.0 s ago)\n"));
+   Serial.out.clear();Serial.room=10;leaveLog("power","on the cable");pass(1);assert(Serial.out.size()<=20);Serial.room=1<<20;pass(1);assert(Serial.out.find("power         on the cable\n")!=std::string::npos);
+   serialCanTX=false;Serial.out.clear();leaveLog("power","pins taken");pass(1);assert(Serial.out.empty()&&has("pins taken"));serialCanTX=true;puts("lines from other parts, and the cable, ok");}
   // the chip is full: goes on, and never writes past its memory
   FSFULL=true;for(int i=0;i<200;i++){leave(NEXT_NIGHT,BY_BOX);pass(1);}assert(unsaved.used<=sizeof(unsaved.text));FSFULL=false;pass(30);assert(!unsaved.used);
   // two files, never more, and the end is always there
