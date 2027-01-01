@@ -36,6 +36,7 @@
 ["Friday, before Shabbos", "יום שישי, לפני שבת", "周五，安息日之前"],
 ["Saturday night, after Shabbos", "מוצאי שבת", "周六晚，安息日之后"],
 ["Knows by itself which night of Chanukah it is, and lights it at the time you set. The lights go on too, if they were off. After the eighth night everything stays on for a month.", "יודעת לבד איזה לילה של חנוכה היום, ומדליקה בשעה שקבעתם. גם האורות נדלקים, אם היו כבויים. אחרי הלילה השמיני הכול נשאר דולק חודש.", "自动判断今天是光明节的第几晚，并在您设定的时间点亮。如果灯是关着的，也会打开。第八晚之后，全部灯光会继续亮一个月。"],
+["By date needs a clock chip in the box, and none was found.", "לפי תאריך צריך שבב שעון בקופסה, ולא נמצא כזה.", "“按日期”需要盒子里有时钟芯片，但没有找到。"],
 ["Next night: {0}, {1}", "הלילה הבא: {0}, {1}", "下一晚：第 {0} 晚，{1}"],
 ["Next night: {0}", "הלילה הבא: {0}", "下一晚：{0}"],
 ["Next night: 24 hours after the menorah was turned on.", "הלילה הבא: 24 שעות אחרי שהחנוכייה הודלקה.", "下一晚：烛台打开 24 小时后。"],
