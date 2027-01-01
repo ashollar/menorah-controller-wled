@@ -35,7 +35,7 @@ static const char* waitSaid = nullptr;
 static void waitsFor(const char* why, float mV, float mA) {
   if (why == waitSaid) return;
   waitSaid = why;
-  if (why) leaveLog("power", "MOSFET WAITS: %s. %ld mV, %ld mA with it off", why, lroundf(mV), lroundf(mA));
+  if (why) leaveStep("power", "MOSFET WAITS: %s. %ld mV, %ld mA with it off", why, lroundf(mV), lroundf(mA));
 }
 
 static bool mayTurnOn() {
@@ -81,11 +81,11 @@ static bool roseWell() {
   if (now.n - before.n < 2) { if (millis() - shared.stripsSince <= 500) return false; leaveLog("power", "on, but the power meter said nothing after the MOSFET went on"); return true; } // no news: go on
   const float mA = milliAmpsBetween(before, now), most = (currentsFit() ? idleNow() : boxTakes + 1000.0f) + inrushMost;
   if (mA <= most) {
-    if (c.measured) leaveLog("power", "on: %ld mV, %ld mA before the MOSFET. %lu ms after it, %ld mA dark (%ld is too much)", lroundf(c.volts), lroundf(c.mA), (unsigned long)(millis() - shared.stripsSince), lroundf(mA), lroundf(most));
-    else leaveLog("power", "on. %lu ms after the MOSFET, %ld mA dark (%ld is too much)", (unsigned long)(millis() - shared.stripsSince), lroundf(mA), lroundf(most));
+    if (c.measured) leaveStep("power", "on: %ld mV, %ld mA before the MOSFET. %lu ms after it, %ld mA dark (%ld is too much)", lroundf(c.volts), lroundf(c.mA), (unsigned long)(millis() - shared.stripsSince), lroundf(mA), lroundf(most));
+    else leaveStep("power", "on. %lu ms after the MOSFET, %ld mA dark (%ld is too much)", (unsigned long)(millis() - shared.stripsSince), lroundf(mA), lroundf(most));
     return true;
   }
-  leaveLog("power", "E103 TOO MUCH RIGHT AFTER THE MOSFET WENT ON: %ld mA dark, %ld is too much. Cut by the firmware, not by the meter's alert. %ld mV before", lroundf(mA), lroundf(most), lroundf(c.volts));
+  leaveFault("power", "E103 TOO MUCH RIGHT AFTER THE MOSFET WENT ON: %ld mA dark, %ld is too much. Cut by the firmware, not by the meter's alert. %ld mV before", lroundf(mA), lroundf(most), lroundf(c.volts));
   leaveTooMuch();
   return false;
 }
@@ -105,7 +105,7 @@ static void watchStuck() { // from the loop, while the MOSFET is off
   times = mA > boxTakes + stuckMost ? min(times + 1, 3) : 0;
   static bool told = false;
   if (times == 3 && !told) keepBlackBox("E106 current with the MOSFET off");
-  if (times == 3 && !told) leaveLog("power", "E106 CURRENT FLOWS WITH THE MOSFET OFF: %ld mA for 0.6 seconds. The box takes %d, more than %d over that is too much", lroundf(mA), (int)boxTakes, (int)stuckMost);
+  if (times == 3 && !told) leaveFault("power", "E106 CURRENT FLOWS WITH THE MOSFET OFF: %ld mA for 0.6 seconds. The box takes %d, more than %d over that is too much", lroundf(mA), (int)boxTakes, (int)stuckMost);
   if (!times || times == 3) { told = times == 3; leaveFlag(STUCK_ON, times); }
   from = now;
 }
@@ -150,7 +150,7 @@ static void watchPower() { // from the loop, while they are on
   leaveFlag(NO_VOLTAGE, noVolts >= 2);
   if (noVolts || (volts >= voltLeast && volts <= voltMost)) wrongSince = 0; // none is a missing wire, not a wrong voltage
   else if (!wrongSince) wrongSince = at;
-  else if (at - wrongSince >= VOLT_WAIT) { keepBlackBox("E101 wrong voltage while on"); leaveLog("power", "E101 WRONG VOLTAGE WHILE ON: %ld mV at %ld mA, for %lu ms. Right is %d to %d mV. MOSFET off", lroundf(volts), lroundf(mA), (unsigned long)(at - wrongSince), (int)voltLeast, (int)voltMost); wrongSince = 0; cutForVolts = at; rightSince = 0; leaveFlag(WRONG_VOLTAGE, true); leaveVoltsWrong(); return; }
+  else if (at - wrongSince >= VOLT_WAIT) { keepBlackBox("E101 wrong voltage while on"); leaveFault("power", "E101 WRONG VOLTAGE WHILE ON: %ld mV at %ld mA, for %lu ms. Right is %d to %d mV. MOSFET off", lroundf(volts), lroundf(mA), (unsigned long)(at - wrongSince), (int)voltLeast, (int)voltMost); wrongSince = 0; cutForVolts = at; rightSince = 0; leaveFlag(WRONG_VOLTAGE, true); leaveVoltsWrong(); return; }
   if (noVolts || calibrating()) return;
   lookForBattery(volts, mA);
 }

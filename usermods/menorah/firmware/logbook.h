@@ -215,7 +215,7 @@ static void logStep(int step, const char* skipped = nullptr) { // right after it
   char who[16] = "box";
   if (asked.who == BY_PAGE) strcpy(who, "page");
   else if (asked.who == BY_REMOTE) snprintf(who, sizeof(who), "remote %02x%02x%02x", asked.id[0], asked.id[1], asked.id[2]);
-  else if (asked.who == BY_ITSELF) strcpy(who, step == NIGHT_PASSED ? "timer" : step == CANDLE_TIME || step == DATE_SAYS ? "date" : step == TURN_ON || step == TURN_OFF ? "eco" : "sensor");
+  else if (asked.who == BY_ITSELF) strcpy(who, step == NIGHT_PASSED ? "timer" : step == CANDLE_TIME || step == DATE_SAYS ? "date" : step == TURN_ON || step == TURN_OFF ? "eco" : step == SUNSET || step == SUNRISE || step == STARTS_DARK ? "sensor" : "check");
   if (skipped && asked.who == BY_REMOTE) return; // logIgnored() has it already
   if (skipped) { note(who, "%s: did nothing, %s", NAMES[step], skipped); return; }
   logChange(who, NAMES[step]);
@@ -307,6 +307,8 @@ static void logSettings() { // everything, so that the log can be understood by 
   note("settings", "%s", text.c_str());
 }
 
+static String tag() { char t[10] = ""; if (incident) snprintf(t, sizeof(t), "#%u ", (unsigned)incident); return t; } // the open incident, see requests.h
+
 static String placesText(uint32_t sections, const char* what, const char* how) { // "BRANCH 2, 5 IS GONE (from the right, 5 = shamash)"
   String text;
   char part[8];
@@ -328,7 +330,7 @@ static void logBlackBox() {
   long leastV = 1L << 30, mostV = 0, leastA = 1L << 30, mostA = 0;
   for (uint32_t i = first; i < b.n; i++) { leastV = min(leastV, mV(at(i))); mostV = max(mostV, mV(at(i))); leastA = min(leastA, mA(at(i))); mostA = max(mostA, mA(at(i))); }
   if (!have) { note("BLACK BOX", "%s, but there are no readings", keptWhy); blackBoxWritten(); return; }
-  note("BLACK BOX", "%s. %lu readings, one every %d ms: %ld to %ld mV, %ld to %ld mA. mV/mA, > = when it happened", keptWhy, (unsigned long)have, (int)readEvery, leastV, mostV, leastA, mostA);
+  note("BLACK BOX", "%s%s. %lu readings, one every %d ms: %ld to %ld mV, %ld to %ld mA. mV/mA, > = when it happened", tag().c_str(), keptWhy, (unsigned long)have, (int)readEvery, leastV, mostV, leastA, mostA);
   String line;
   int inLine = 0;
   char part[24];
@@ -401,17 +403,19 @@ static void logParts() { // what comes and goes by itself
     else if (!what.length() && shared.anomalyKind == SOMETHING_OFF) what = "E204 SOMETHING IS OFF, but no branch is gone";
     else if (!what.length() && shared.branches.deadBulbs) what = placesText(shared.branches.deadBulbs, "E203 THE BULB OF BRANCH", "DEAD");
     else if (!what.length()) what = "normal again";
-    note("current", "%s. It takes %ld mA, it should be %ld", what.c_str(), lroundf(lastReading.live), lroundf(lastReading.predicted));
+    if (what != "normal again") openIncident(); // what comes by itself, like a branch the calibration found missing
+    note("errors", "%s%s. It takes %ld mA, it should be %ld", tag().c_str(), what.c_str(), lroundf(lastReading.live), lroundf(lastReading.predicted));
   }
   static bool leakAll = false;
   if (leakAll != shared.branches.leakAll) {
     leakAll = shared.branches.leakAll;
-    note("current", leakAll ? "E208 A LEAK: much too much current for a long time, and no branch is it. It takes %ld mA, it should be %ld" : "E208 the leak is over. It takes %ld mA, it should be %ld", lroundf(lastReading.live), lroundf(lastReading.predicted));
+    if (leakAll) openIncident();
+    note("errors", leakAll ? "%sE208 A LEAK: much too much current for a long time, and no branch is it. It takes %ld mA, it should be %ld" : "%sE208 the leak is over. It takes %ld mA, it should be %ld", tag().c_str(), lroundf(lastReading.live), lroundf(lastReading.predicted));
   }
   static uint16_t flags = 0;
   if (flags != shared.flags) {
     static const char* const FLAG[] = {"E105 nearly no current", "E104 nearly no voltage", "looks like a battery", "E102 hard short", "E101 WRONG VOLTAGE, the strips get no power", "E301 THE POWER METER DOESN'T ANSWER", "E205 measured, but NO BRANCH TAKES ANY CURRENT: nothing is plugged in, or the meter is wired wrong", "E106 THE MOSFET IS STUCK ON, current flows while it is off"};
-    for (int i = 0; i < 8; i++) if ((flags ^ shared.flags) >> i & 1) note("power", "%s%s. Now %ld mV, %ld mA", FLAG[i], shared.flags >> i & 1 ? "" : ": over", (long)meter.milliVolts, (long)meter.milliAmps);
+    for (int i = 0; i < 8; i++) if ((flags ^ shared.flags) >> i & 1) { if (shared.flags >> i & 1 && (1 << i) != LIKELY_BATTERY) openIncident(); note("errors", "%s%s%s. Now %ld mV, %ld mA", tag().c_str(), FLAG[i], shared.flags >> i & 1 ? "" : ": over", (long)meter.milliVolts, (long)meter.milliAmps); }
     flags = shared.flags;
   }
   static uint32_t done = 0;
@@ -428,7 +432,7 @@ static void logParts() { // what comes and goes by itself
   }
   if (const char* alarmNote = nextNote(NOTE_ALARM)) { note("ALARM", "%s. %s", alarmNote, shared.branches.gone ? placesText(shared.branches.gone, "BRANCH", "GONE").c_str() : "All branches are there"); }
   static uint16_t hot = 0;
-  if (shared.hotPlug & ~hot) note("power", "%s", placesText(shared.hotPlug & ~hot, "E207 BRANCH", "PLUGGED IN WHILE THE MENORAH WAS ON").c_str());
+  if (shared.hotPlug & ~hot) note("errors", "%s%s", tag().c_str(), placesText(shared.hotPlug & ~hot, "E207 BRANCH", "PLUGGED IN WHILE THE MENORAH WAS ON").c_str());
   hot = shared.hotPlug;
   static uint32_t checks = 0;
   if (checks != checksDone) {
@@ -454,6 +458,13 @@ static void logParts() { // what comes and goes by itself
       detailLeast = detailMost = detailLeastMa = detailMostMa = -1;
     }
   }
+  // the incident is over once everything is normal for 5 seconds
+  static uint32_t calmSince = 0;
+  const bool calm = !shared.anomaly && shared.anomalyKind == ALL_NORMAL && !(shared.flags & ~LIKELY_BATTERY) && !shared.powerCut && !shared.powerSettles && !shared.branches.leakAll && trip.state == POWER_OK && !calibrating();
+  if (!incident || !calm) calmSince = 0;
+  else if (!calmSince) calmSince = max(1UL, (unsigned long)millis());
+  else if (millis() - calmSince >= 5000) { note("errors", "%sover: all normal again, %lu seconds after it began", tag().c_str(), (unsigned long)((calmSince - incidentSince) / 1000)); closeIncident(); calmSince = 0; }
+  if (incident && !calm && millis() - incidentLast >= 120000) { note("errors", "%ssettled: nothing new for 2 minutes, what is wrong stays as the lines before say. The next problem gets a number of its own", tag().c_str()); closeIncident(); }
   // set by something else than us, like WLED's own page or app
   if (!pageAt && !toolOn() && unsaved.up % 5 == 0 && toldSettings) logChange("other", "", &otherBudget);
 }
