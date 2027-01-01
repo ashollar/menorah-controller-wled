@@ -135,7 +135,7 @@ static void lookForBattery(float volts, float mA) {
 }
 
 static void watchPower() { // from the loop, while they are on
-  if (!meterLive || offMode) { leaveFlag(WRONG_VOLTAGE, false); cutForVolts = 0; } // nobody measures it, or nobody wants to turn anything on
+  if (!meterLive || offMode || (lightsDark() && shared.strips == STRIPS_OFF)) { leaveFlag(WRONG_VOLTAGE, false); cutForVolts = 0; } // nobody measures it, or nobody wants to turn anything on
   static MeterTotal before;
   static uint32_t at = 0, wrongSince = 0;
   static uint8_t noVolts = 0;

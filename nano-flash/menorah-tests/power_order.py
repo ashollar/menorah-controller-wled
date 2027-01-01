@@ -11,6 +11,9 @@ src = r'''
 #include <cstdio>
 #include <cstdint>
 #include <cassert>
+#include <algorithm>
+using std::max;
+static bool dark = false; static bool lightsDark() { return dark; } static void leaveLog(const char*, const char*, ...) {}
 #define OUTPUT 1
 #define OUTPUT_OPEN_DRAIN 2
 #define RELAY_DELAY %s
@@ -48,6 +51,12 @@ int main() { void handleOnOff(bool); powerPin = 1; handleOnOff(true); assert(!po
   for (int at = 0; at < 3; at++) { strip.b = 255; for (int i = 0; i < 100; i++) loop(); assert(power && sending); // the voltage goes wrong while it is on: off, data with it, until the checks say yes
     good = false; voltsWrong = true; loop(); assert(!power && !sending); for (int i = 0; i < 200; i++) { loop(); assert(!power && !sending); } good = true; const unsigned long back = T; for (int i = 0; i < 100; i++) { loop(); if (sending) assert(T - back >= 60); } assert(power && sending); strip.b = 0; for (int i = 0; i < 300; i++) loop(); assert(!power); }
   voltsWrong = true; for (int i = 0; i < 100; i++) loop(); strip.b = 255; for (int i = 0; i < 100; i++) loop(); assert(power && sending); strip.b = 0; for (int i = 0; i < 300; i++) loop(); // one that came while it was off is forgotten
+  for (int round = 0; round < 2; round++) { strip.b = 255; for (int i = 0; i < 100; i++) loop(); assert(power && sending); // everything dark on the page or the box: as for Off, after 3 seconds
+    dark = true; const unsigned long from = T; for (int i = 0; i < 590; i++) { loop(); assert(power && sending); } for (int i = 0; i < 100; i++) loop(); assert(!power && !sending && powerAt - dataAt >= 90 && powerAt - from >= 3100);
+    if (round) { dark = false; loop(); dark = true; for (int i = 0; i < 100; i++) loop(); assert(power && sending); for (int i = 0; i < 700; i++) loop(); assert(!power && !sending); } // a step up and right back down: on through the checks, then the 3 seconds start again
+    dark = false; const unsigned long back = T; for (int i = 0; i < 100; i++) { loop(); if (sending) assert(T - back >= 60 && T - powerAt >= 60); } assert(power && sending);
+    dark = true; for (int i = 0; i < 300; i++) loop(); dark = false; for (int i = 0; i < 100; i++) { loop(); assert(power && sending); } } // sliding through zero: no blink
+  strip.b = 0; for (int i = 0; i < 300; i++) loop(); assert(!power);
   TM1814 = true; for (int i = 0; i < 100; i++) loop(); assert(!sending);
   puts("POWER ORDER OK"); }
 ''' % (wait, f, hold, rule)
