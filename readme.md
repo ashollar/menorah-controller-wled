@@ -40,7 +40,7 @@ flowchart TB
   G[By date] --> R
   H[Power save] --> R
   J[Demo] --> R
-  F[Size switch] --> R
+  F[DIP switches<br>size and spare] --> R
   T[clock.h<br>the phone or internet sets the clock chip and the board clock<br>the chip corrects the board clock every hour] -.-> E & G & H
   R[requests.h<br>what the inputs ask for] --> P[apply.h<br>carries it out]
   P --> S[(shared.h<br>how everything is set)]
