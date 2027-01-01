@@ -1,8 +1,8 @@
 {
   "next": {
-    "en": ["With a clock chip, the 24-hour timer keeps its place after the plug was out, even before a phone has set the time"],
-    "he": ["עם שבב שעון, הטיימר של 24 שעות ממשיך מאותה נקודה אחרי שהתקע היה בחוץ, גם לפני שטלפון כיוון את השעה"],
-    "zh": ["有时钟芯片时，即使手机还没设置时间，拔掉电源后 24 小时定时器也会从原处继续"]
+    "en": ["With a clock chip, the 24-hour timer keeps its place after the plug was out, even before a phone has set the time", "The ends check in Advanced shows green on the first and last LED of every line, and red just past each end, so a wrong skip count shows right away", "Battery protection has a Custom level, with a warning that running a battery too low can damage it", "Once the Advanced code is entered, that phone stays open for 30 days or until a hard reset", "The log keeps much more: every power step, how the branch watch decided, and the last seconds of readings after a power fault. More detail in Advanced turns on even more for 24 hours", "A second DIP switch in the box, spare for later"],
+    "he": ["עם שבב שעון, הטיימר של 24 שעות ממשיך מאותה נקודה אחרי שהתקע היה בחוץ, גם לפני שטלפון כיוון את השעה", "בדיקת הקצוות במתקדם מראה ירוק על הנורית הראשונה והאחרונה בכל קו, ואדום מיד אחרי כל קצה, כך שמספר דילוג שגוי נראה מיד", "להגנת הסוללה יש רמה מותאמת, עם אזהרה שהורדת סוללה נמוך מדי עלולה להזיק לה", "אחרי שמזינים את קוד המתקדם, הטלפון הזה נשאר פתוח 30 יום או עד איפוס מלא", "היומן שומר הרבה יותר: כל שלב של הדלקת החשמל, איך בדיקת הקנים החליטה, והשניות האחרונות של המדידות אחרי תקלת חשמל. יותר פרטים במתקדם מוסיף עוד ל-24 שעות", "מתג DIP שני בקופסה, רזרבי לעתיד"],
+    "zh": ["有时钟芯片时，即使手机还没设置时间，拔掉电源后 24 小时定时器也会从原处继续", "高级页面的两端检查会在每条线的第一个和最后一个 LED 上显示绿色，并在每端之外显示红色，跳过数量设错时一眼就能看出", "电池保护新增自定义等级，并提醒电池放电过低可能会损坏电池", "输入高级代码后，这部手机会保持打开 30 天，或直到硬重置", "日志记录更多内容：每一步通电、灯臂检查如何判断，以及电源故障后最后几秒的读数。高级页面的“更多细节”可在 24 小时内记录更多", "盒子里有第二个 DIP 开关，留作以后使用"]
   },
   "0.6.0": {
     "en": ["By date shows on every menorah, greyed out when there is no clock chip", "Settings says when the next night comes", "Advanced has a sensor test: made-up voltage, current, UV and time, for 10 minutes", "Advanced has graphs of voltage, current and UV for the last 10 minutes", "A branch whose own fuse trips, at the start or while lit, is named as damaged, and the app says the fuse resets once it cools. A branch that has power but no data gets its own notice"],
