@@ -617,6 +617,14 @@ First tried as one line at a time with Next and Hold (0.5.7), then many moving l
 
 **In the code:** `drawTool()` and `startVisual()` in `firmware/tools.h`, `stepVisual()` in `firmware/self_check.h`, the end of `page/js/line_up.js`.
 
+### Sensor graphs
+
+**Decided** · Written, not on the board yet
+
+Aharon, Jan 1. A card on the Advanced page, Sensors & clock: line graphs of voltage, current and UV for the last 10 minutes, with the newest value and the highest and lowest. The page keeps a point every 2 seconds from what it reads anyway, only while it is open, so the menorah's memory isn't touched. Made-up readings from the sensor test show too. A longer history kept on the menorah is not decided.
+
+**In the code:** `page/js/graphs.js`.
+
 ### Sensor test
 
 **Decided** · Written, not on the board yet
