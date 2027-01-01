@@ -16,6 +16,7 @@ It is built on [WLED](https://github.com/wled/WLED) 16.1.0. WLED drives the LEDs
 | --- | --- |
 | [usermods/menorah/firmware](../../tree/next/usermods/menorah/firmware) | Our firmware, one file for each topic |
 | [usermods/menorah/page](../../tree/next/usermods/menorah/page) | The homepage for the phone, in parts |
+| [usermods/menorah/sim](../../tree/next/usermods/menorah/sim) | The simulated menorah online: the real firmware in the browser, with a Simulate menu |
 | [docs/features.md](../../blob/next/docs/features.md) | Every feature: what was decided, how it works, when it is right |
 | [docs/effects.md](../../blob/next/docs/effects.md) | Every effect, in use and cut |
 | [docs/chanukah-dates.csv](../../blob/next/docs/chanukah-dates.csv) | The dates of Chanukah, 2026 to 2125 |
@@ -40,7 +41,7 @@ flowchart TB
   G[By date] --> R
   H[Power save] --> R
   J[Demo] --> R
-  F[Size switch] --> R
+  F[DIP switches<br>size and spare] --> R
   T[clock.h<br>the phone or internet sets the clock chip and the board clock<br>the chip corrects the board clock every hour] -.-> E & G & H
   R[requests.h<br>what the inputs ask for] --> P[apply.h<br>carries it out]
   P --> S[(shared.h<br>how everything is set)]
@@ -49,11 +50,13 @@ flowchart TB
   S --> L3[Button lights]
   S --> L4[Phone page]
   S --> ER[errors.h<br>what is wrong, and how bad] --> L3 & L4
-  L1 & L2 --> X[The strips]
+  L1 & L2 -- data --> X[The strips]
+  S --> PS[power_switch.h<br>the MOSFET, on the output side:<br>12 V to the strips only after the checks] -- 12 V --> X
+  W -.-> PS
   S <--> M[settings.h<br>kept for a power loss]
   P -.-> K[logbook.h<br>the log on the chip]
   S -.-> K
-  W[The current, below] -- what is wrong --> R
+  W[Power sensing module<br>power_meter.h, power_checks.h, overcurrent.h,<br>current_monitor.h, branch_probe.h, branch_watch.h<br>at the start, every frame and every loop, see The current below] -- readings, faults --> R
 ```
 
 1. **An input only asks.** A press on the remote leaves a note like "next night". It changes nothing by itself.

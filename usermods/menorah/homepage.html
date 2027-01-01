@@ -19,6 +19,7 @@ button{touch-action:manipulation}input:disabled{opacity:.3}button:hover{backgrou
 .soft{color:var(--soft);font-size:15px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.go{background:var(--sun);color:#03050b;font-weight:700}.go:hover{background:#ffe07a}
 section{--g:16px;padding:28px var(--g)}.wrap{display:grid;gap:16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#simgo{position:fixed;left:12px;bottom:12px;z-index:50;padding:9px 14px;border-radius:20px;background:#ffb400;color:#000;font-weight:600;text-decoration:none;box-shadow:0 2px 8px #0006}
 /* The menorah on top */
 /* the menorah is pinned: above everything on a phone, beside everything on a wide screen */
 .pin{position:sticky;top:0;z-index:5;background:linear-gradient(#03050b,#0c1f49);box-shadow:0 8px 22px #000b}
@@ -935,6 +936,7 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Size switch","מתג גודל","尺寸开关"],
 ["Spare switch","מתג רזרבי","备用开关"],
 ["DIP switches","מתגי DIP","拨码开关"],
+["Try it on a simulated menorah","נסו על חנוכייה מדומה","在模拟烛台上试试"],
 ["The size switch in the box decides this when the menorah starts: open is 10 ft, closed is 6 ft. To pick the size here instead, set the Size switch pin below to Not used.","מתג הגודל שבקופסה קובע את זה כשהחנוכייה נדלקת: פתוח = 10 רגל, סגור = 6 רגל. כדי לבחור כאן, הגדירו למטה את הפין של מתג הגודל כלא בשימוש.","启动时由盒内的尺寸开关决定：断开为 10 英尺，闭合为 6 英尺。若要在此选择，请把下方尺寸开关的引脚设为“未使用”。"],
 ["Sensors","חיישנים","传感器"],
 ["Three small chips share two wires. They are looked for when the menorah starts, so unplug it before you connect one.","שלושה שבבים קטנים חולקים שני חוטים. החנוכייה מחפשת אותם כשהיא נדלקת, לכן נתקו אותה מהחשמל לפני שמחברים שבב.","三个小芯片共用两根线。烛台启动时会查找它们，所以连接前请先拔掉电源。"],
@@ -2444,9 +2446,11 @@ const still=matchMedia('(prefers-reduced-motion:reduce)').matches;let last=0;if(
 const frame=n=>{const dt=Math.min(.05,(n-last)/1000||0);last=n;if(!still)T+=dt*rate(tune(S.fx)[0],S.fx);else T=2.4;if(test&&!DEV){test.t+=dt;if(test.t>=(test.p?.1:.5))calPlay(test.i+1)}else if(demo&&S.on&&!DEV){demo.t+=dt*rate(tune(S.fx)[0],S.fx);demo.r+=dt;if(demo.t>=E.round(S.fx)){demo.t=0;if(!demo.fav||demo.r>=29.5)demoAt(demo.i+1)}}draw();requestAnimationFrame(frame)};
 const devText=()=>{if(DEV){$('hl').textContent=tr("tonight's number, speed, intensity, colors and brightness")}};
 if(DEV){for(const e of document.querySelectorAll('.pre'))e.hidden=true;$('rv').hidden=true;$('later').hidden=false;$('hw').hidden=$('prt').hidden=true;poll()}
-if(DEV)$('lic').href='/license';
+if(DEV)$('lic').href=window.SIM?'../LICENSE':'/license';
 /* ?demo at the end of the address: for people to play with, on the store. Without our own review tool and what only makes sense on a real menorah */
-if(!DEV&&/[?&]demo\b/.test(location.search)){$('rv').hidden=$('ao').hidden=$('ub').closest('.card').hidden=$('hwt').closest('.card').hidden=true;for(const e of document.querySelectorAll('[data-lk]'))e.hidden=true}
+if((!DEV||window.SIM)&&/[?&]demo\b/.test(location.search)){$('rv').hidden=$('ao').hidden=$('ub').closest('.card').hidden=$('hwt').closest('.card').hidden=true;for(const e of document.querySelectorAll('[data-lk]'))e.hidden=true}
+/* online: the same page on a simulated menorah, the real firmware in the browser (Aharon, Jan 1), see usermods/menorah/sim/README.md */
+if(!DEV&&/github\.io$/.test(location.hostname)){const a=document.createElement('a');a.id='simgo';a.href='sim/'+location.search;a.textContent=tr('Try it on a simulated menorah');document.body.appendChild(a)}
 speak(lang);const ro=new ResizeObserver(size);ro.observe(cv);requestAnimationFrame(frame);
 }
 </script>

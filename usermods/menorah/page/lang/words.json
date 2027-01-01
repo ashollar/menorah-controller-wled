@@ -627,6 +627,7 @@
 ["Size switch", "מתג גודל", "尺寸开关"],
 ["Spare switch", "מתג רזרבי", "备用开关"],
 ["DIP switches", "מתגי DIP", "拨码开关"],
+["Try it on a simulated menorah", "נסו על חנוכייה מדומה", "在模拟烛台上试试"],
 ["The size switch in the box decides this when the menorah starts: open is 10 ft, closed is 6 ft. To pick the size here instead, set the Size switch pin below to Not used.", "מתג הגודל שבקופסה קובע את זה כשהחנוכייה נדלקת: פתוח = 10 רגל, סגור = 6 רגל. כדי לבחור כאן, הגדירו למטה את הפין של מתג הגודל כלא בשימוש.", "启动时由盒内的尺寸开关决定：断开为 10 英尺，闭合为 6 英尺。若要在此选择，请把下方尺寸开关的引脚设为“未使用”。"],
 ["Sensors", "חיישנים", "传感器"],
 ["Three small chips share two wires. They are looked for when the menorah starts, so unplug it before you connect one.", "שלושה שבבים קטנים חולקים שני חוטים. החנוכייה מחפשת אותם כשהיא נדלקת, לכן נתקו אותה מהחשמל לפני שמחברים שבב.", "三个小芯片共用两根线。烛台启动时会查找它们，所以连接前请先拔掉电源。"],
