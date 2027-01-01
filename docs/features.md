@@ -207,7 +207,7 @@ One LED takes a few mA, and one short look is lost in the noise of the meter now
 
 It takes 4 to 10 minutes on the made-up menorah, by size and by whether there is a white LED. Lengths are only used when someone presses Use these lengths.
 
-It runs by itself only once: at the very first start of a new menorah (Aharon, Dec 31), not after updates. A menorah in use that gets this version by update doesn't count as new, and neither does one after a hard reset. Then a length within 10% of the preset is used, the others are only shown. It is skipped without a power meter, and waits for the next start after a crash or a voltage drop. Interrupted: again at the next start, 3 times at most in all.
+It runs by itself only once: at the very first start of a new menorah (Aharon, Dec 31), not after updates. A menorah in use that gets this version by update doesn't count as new. A hard reset forgets every self-check, so after one it runs again like on a new menorah (Aharon, Jan 1). After the one that runs by itself comes the visual check. Then a length within 10% of the preset is used, the others are only shown. It is skipped without a power meter, and waits for the next start after a crash or a voltage drop. Interrupted: again at the next start, 3 times at most in all.
 
 **In the code:** `firmware/self_check.h`.
 
@@ -439,7 +439,7 @@ Pogo connector pins can't change, so the electronics must survive reversed or sh
 
 **Decided** · In firmware · Waits on: Buttons
 
-Hold green and blue together for 10 seconds. All lights flash 5 times. Does exactly the same as Hard reset on the homepage.
+Hold green and blue together for 10 seconds. All lights flash 5 times. Does exactly the same as Hard reset on the homepage: everything back to new except the strip type and the log. The size switch decides the size again, and the self-check results are forgotten, so the menorah checks itself again like a new one, then shows the visual check (Aharon, Jan 1).
 
 **Right when:** Box starts fresh, and a phone and remote still connect.
 
@@ -605,27 +605,21 @@ On the Advanced page. For each of the 10 sections (9 on the 6 ft): move the ligh
 
 **Right when:** Line up a crooked test unit in under 5 minutes. The level line looks straight, and light crosses the stem joint with no jump.
 
-### Alignment check
+### Visual check
 
 **Decided** · Written, not on the board yet
 
-Aharon, Jan 1. The fourth calibration tool, only to look at. First many level lines a few rows apart (every sixth of the height), all moving up together, then many upright lines, all moving left to right, until Next. A crooked branch or a wrong LED count shows as a bend, a step or a gap in a moving line. If one bends, Next goes on to one still line at a time, eight level ones from low to high, then eight upright ones, 1.5 seconds each, with Hold, to find where. Changed the same day after Aharon tried 0.5.7: one line at a time first was slower to read. The page moves the steps on and the menorah draws them (POST /tool a=0 to 17), in the preview too.
+Aharon, Jan 1. The fourth calibration tool, only to look at, and nothing to press: the same code runs by itself after the self-check of a new menorah's first start (and after a hard reset), and from the Calibration page. 10 seconds of level lines a few rows apart (every sixth of the height), all moving up together, 10 seconds of upright lines, all moving left to right, then 10 seconds of a red dot on the lowest and the highest LED of every branch and the stem, bulbs left out. A crooked branch or a wrong LED count shows as a bend, a step or a gap in a moving line, or a dot that is hidden or short of the end: that strip needs Line up the lights. After the first-start self-check it waits until the current is measured again on the new lengths. Stop on the page ends it. POST /menorah visual=1 or 0; the page gets vc, the ms since it started, and draws the same in the preview.
 
-**In the code:** `drawTool()` in `firmware/tools.h`, the end of `page/js/line_up.js`.
+First tried as one line at a time with Next and Hold (0.5.7), then many moving lines with a separate ends check (0.5.8). Aharon wanted it non-interactive, the same at the first start and on the page.
 
-### Ends check
-
-**Decided** · Written, not on the board yet
-
-Aharon, Jan 1. The fifth calibration tool, only to look at: a red dot on the lowest and the highest LED of every branch and the stem, bulbs left out. Each dot should sit right at the end, where you see it. A dot that is hidden, or short of the end, means that strip needs Line up the lights. POST /tool e=1, in the preview too.
-
-**In the code:** `drawTool()` in `firmware/tools.h`, the end of `page/js/line_up.js`.
+**In the code:** `drawTool()` and `startVisual()` in `firmware/tools.h`, `stepVisual()` in `firmware/self_check.h`, the end of `page/js/line_up.js`.
 
 ### Advanced page
 
 **Decided** · In firmware · Waits on: Next flash
 
-A page of its own, opened from the bottom of Settings, with a warning on top. Only for factory settings and technical things, decided Dec 30. Since Jan 1 it is a menu (Aharon's Job 2, first part: today's settings, the new options come page by page): Menorah & strips (size, strips, technical settings), Calibration (measure the current, count LEDs, line up the lights, alignment check, ends check, self-check), Current check, Sensors & clock, Pins, and Firmware & reset (log, any version, export setup, hard reset). Each button opens its page, and ← Advanced or the phone's back button goes back to the menu. The factory code opens all of them, and leaving Advanced locks them again. The menorah stays in view.
+A page of its own, opened from the bottom of Settings, with a warning on top. Only for factory settings and technical things, decided Dec 30. Since Jan 1 it is a menu (Aharon's Job 2, first part: today's settings, the new options come page by page): Menorah & strips (size, strips, technical settings), Calibration (measure the current, count LEDs, line up the lights, visual check, self-check), Current check, Sensors & clock, Pins, and Firmware & reset (log, any version, export setup, hard reset). Each button opens its page, and ← Advanced or the phone's back button goes back to the menu. The factory code opens all of them, and leaving Advanced locks them again. The menorah stays in view.
 
 **Right when:** Opens and goes back to the same spot on iPhone and Android.
 

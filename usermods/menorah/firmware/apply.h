@@ -164,7 +164,7 @@ static void changeShape(const Shape& shape) {
   }
 }
 
-// Everything back to new, except the menorah size and what kind of strips it has
+// Everything back to new, except what kind of strips it has, the log, and the size where no switch decides it
 static void resetAll() {
   shared.demo = 0;
   shared.favorites = false;
@@ -195,6 +195,8 @@ static void resetAll() {
   const bool noSwitch = shared.pins[PIN_SIZE_SWITCH] < 0;
   memcpy(shared.pins, FACTORY_PINS, sizeof(shared.pins));
   if (noSwitch) shared.pins[PIN_SIZE_SWITCH] = -1; // or an unconnected switch would change the size
+  readSizeSwitchAgain(); // the switch decides the size again
+  forgetSelfCheck();     // starts like a new menorah: self-check, then the visual check
   wantLights(true);
 }
 
@@ -256,6 +258,8 @@ static void carryOut(int step) {
     case HARD_RESET: { Change c; c.reset = true; apply(c); shared.flash.start(5000); return; } // the same as on the Advanced page
     case MEASURE:         startCalibration(); return;
     case CHECK_ALL:       startSelfCheck(false); return;
+    case VISUAL_ALL:      wantVisual(); return;
+    case VISUAL_STOP:     stopVisual(); return;
     case CHECK_STOP:      cancelSelfCheck(); return;
     case USE_LENGTHS:
     case USE_MATCHING: {

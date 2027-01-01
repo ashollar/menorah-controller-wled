@@ -14,11 +14,12 @@ enum Step : uint8_t { TURN_ON, TURN_OFF, BRIGHTER, DIMMER, NEXT_NIGHT, EFFECT_BA
   MEASURE, // the calibration of the current, see current_calibration.h
   RESTART, // the way out of a hard short, see overcurrent.h
   CHECK_ALL, CHECK_STOP, USE_LENGTHS, USE_MATCHING, // the full self-check, see self_check.h. Use the lengths it found: all, or only those that match the preset
+  VISUAL_ALL, VISUAL_STOP, // the visual check, see tools.h
   // these happen by themselves, so they are never skipped. STARTS_DARK = it was already dark when the plug went in
   NIGHT_PASSED, SUNSET, SUNRISE, STARTS_DARK, CANDLE_TIME, DATE_SAYS };
 static bool byItself(int step) { return step >= NIGHT_PASSED; }
 // While a tool is on (tools.h, self_check.h) a press does nothing, it only shows in the log. These still count
-static bool worksWithTool(int step) { return byItself(step) || step == MEASURE || step == CHECK_STOP || step == RESTART || step == HARD_RESET; }
+static bool worksWithTool(int step) { return byItself(step) || step == MEASURE || step == CHECK_STOP || step == VISUAL_STOP || step == RESTART || step == HARD_RESET; }
 
 static portMUX_TYPE requestLock = portMUX_INITIALIZER_UNLOCKED;
 enum Who : uint8_t { BY_ITSELF, BY_REMOTE, BY_BOX, BY_PAGE }; // only for the log
@@ -168,7 +169,7 @@ static bool timeToSave() { // for menorah.cpp, true once
 
 // ---- the tools on the Advanced page, from the page every 2 seconds. It stays until another one comes, or until the page goes quiet
 constexpr uint32_t TOOL_TIMEOUT = 10000;
-enum ToolKind : uint8_t { NO_TOOL, COUNT, LINE_UP, SELF_CHECK, ALIGN, ENDS }; // SELF_CHECK is never asked for here, see self_check.h
+enum ToolKind : uint8_t { NO_TOOL, COUNT, LINE_UP, SELF_CHECK, VISUAL }; // SELF_CHECK and VISUAL are never asked for here, see self_check.h and startVisual()
 struct Tool { uint8_t kind = NO_TOOL; int8_t section = 0; uint16_t n = 0; uint32_t at = 0; };
 static Tool toolAsked;
 static Adjust triedAsked[SECTIONS];     // for LINE_UP

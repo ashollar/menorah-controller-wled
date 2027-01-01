@@ -182,7 +182,7 @@ static void settlePage() { if (pageAt) logChange("page"); pageAt = pageSince = 0
 static void logStep(int step) { // right after it was carried out. asked = who wanted it
   static const char* const NAMES[] = {"on", "off", "brighter", "dimmer", "next night", "effect back", "next effect", "faster", "slower", "intensity", "color A", "color B",
     "brightness", "night by hand", "night at sunset", "night every 24 hours", "delay", "saving off", "eco", "HARD RESET",
-    "", "measure the current", "restart", "self-check", "cancel the self-check", "use the lengths it found", "use the lengths that match the preset", "24 hours are over", "sunset", "sunrise", "it was dark already", "time to light", "the date"};
+    "", "measure the current", "restart", "self-check", "cancel the self-check", "use the lengths it found", "use the lengths that match the preset", "visual check", "stop the visual check", "24 hours are over", "sunset", "sunrise", "it was dark already", "time to light", "the date"};
   static_assert(sizeof(NAMES) / sizeof(NAMES[0]) == DATE_SAYS + 1, "a step without a name");
   if (step == NEXT_IN_DEMO || step > DATE_SAYS) return;
   char who[16] = "box";

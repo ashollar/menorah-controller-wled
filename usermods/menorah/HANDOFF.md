@@ -153,6 +153,7 @@ Aharon's prototype will tell most of these.
 - Any version on the Advanced page: every run of the build bot on next without a version number replaces the release "beta" and calls itself beta- and the commit. The homepage bot puts it and the 25 newest releases in update/all/, the list is update/all.json. The menorahs look there: don't move it.
 - Jan 1, after trying 0.5.6: Advanced is a menu of pages with today's settings (Job 2, first part; the new options are still to come, page by page). Files download from an address, never a blob. Calibration has an alignment check.
 - Jan 1, after trying 0.5.7: the alignment check starts with many lines moving together, one line at a time only after Next. New ends check: a red dot on the lowest and highest LED of every arm.
+- Jan 1, after 0.5.8: one visual check that runs by itself (lines moving, then the ends), the same after the first-start self-check and from Calibration. A hard reset forgets the self-check and reads the size switch again. No builds unless Aharon asks.
 - Versions (Aharon, Dec 31): a test build gets a regular number, like 0.5.6, and is a GitHub pre-release under Any version. The menorahs only offer the one in usermods/menorah/ready.txt, now 0.5.8 (Aharon, Jan 1). When Aharon says a build is ready, its number goes in that file on next, and the homepage bot puts it in update/. A fixed one is the next number.
 - The log on the chip: that it survives a power loss, and what it says after a real crash.
 - Everything in the firmware on next. It is on the board, nothing of it is confirmed yet.

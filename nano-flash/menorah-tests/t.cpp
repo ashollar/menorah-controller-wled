@@ -96,16 +96,21 @@ int main(){
   count(-1,0);assert(strip.s.px.size()==full);for(int i=0;i<MODELS[mdl].sections;i++)assert(BUSES[i].c.count==c[i]);
   wire({(int)full},mdl);count(5,28);unsigned f5=c[0]+c[1]+c[2];assert(lit(f5+1,28));count(-1,0);}
  puts("one line per section and all on one line, both sizes: right LEDs");
- {std::vector<int>c;for(int i=0;i<MODELS[0].sections;i++)c.push_back(MODELS[0].s[i].count+MODELS[0].s[i].bulb);wire(c,0); // the alignment check (Jan 1): many lines moving, then one line at a time; the ends check
-  auto align=[&](int a){AsyncWebServerRequest q;q.a={{"a",std::to_string(a)}};server.m.at("POST /tool")(&q);menorah.loop();strip.s.px.assign(strip.s.px.size(),0x777777);menorah.handleOverlayDraw();};
+ {std::vector<int>c;for(int i=0;i<MODELS[0].sections;i++)c.push_back(MODELS[0].s[i].count+MODELS[0].s[i].bulb);wire(c,0); // the visual check (Jan 1): by itself, 10 s level lines moving, 10 s upright lines moving, 10 s red dots on the ends
+  auto ask=[&](const char*k,const char*v){AsyncWebServerRequest q;q.a={{k,v}};server.m.at("POST /menorah")(&q);menorah.loop();menorah.loop();};
+  auto draw=[&]{menorah.loop();strip.s.px.assign(strip.s.px.size(),0x777777);menorah.handleOverlayDraw();};
   auto lights=[&]{std::vector<bool>v;for(size_t i=0;i<pixels.size();i++)v.push_back((strip.s.px[i]&0xFFFFFF)==0xFFFFFF);return v;};
-  for(int a=2;a<18;a++){align(a);const auto v=lights();int on=0;for(size_t i=0;i<pixels.size();i++){const Pixel&p=pixels[i];const bool want=a<10?fabsf(p.y-(a-1.0f)/9)<.03f:fabsf(p.x-(-1+2*(a-9.0f)/9))<.04f;assert(v[i]==want);on+=v[i];assert(v[i]||(strip.s.px[i]&0xFFFFFF)==0);}assert(on>0);}
-  for(int a=0;a<2;a++){align(a);const auto m1=lights();int lines=0;for(size_t i=0;i<pixels.size();i++)lines+=m1[i];assert(lines>3*(a?9:4)); // several lines at once
-   MS+=700;align(a);const auto m2=lights();assert(m2!=m1);MS+=ALIGN_PERIOD-700;align(a);assert(lights()==m1);} // they move, and after one period they are where they started
-  {AsyncWebServerRequest q;q.a={{"e","1"}};server.m.at("POST /tool")(&q);menorah.loop();strip.s.px.assign(strip.s.px.size(),0x777777);menorah.handleOverlayDraw();
-   int red=0;for(size_t i=0;i<pixels.size();i++){const uint32_t c=strip.s.px[i]&0xFFFFFF;if(!c)continue;assert(c==0xFF0000&&!pixels[i].bulb);red++;bool low=true,high=true;for(const Pixel&o:pixels)if(o.arm==pixels[i].arm&&!o.bulb){low&=o.u>=pixels[i].u;high&=o.u<=pixels[i].u;}assert(low||high);}assert(red==18);puts("ends check ok");}
-  {AsyncWebServerRequest q;q.a={{"a","18"}};server.m.at("POST /tool")(&q);menorah.loop();}assert(!toolOn()&&strip.s.px.size()==pixels.size());
-  puts("alignment check ok");}
+  auto near=[](float p,float off,float gap){float d=fmodf(p-off,gap);if(d<0)d+=gap;return std::min(d,gap-d);};
+  ask("visual","1");assert(tool.kind==VISUAL&&visualAt()>=0);{AsyncWebServerRequest q;server.m.at("/menorah")(&q);assert(q.r.body.find("\"vc\":")!=std::string::npos);}
+  for(int part=0;part<2;part++){std::vector<bool>first;for(int k=0;k<3;k++){draw();const auto v=lights();const float m=(float)(visualAt()%VISUAL_MOVE)/VISUAL_MOVE;int on=0;
+    for(size_t i=0;i<pixels.size();i++){const Pixel&p=pixels[i];const bool want=part==0?near(p.y,m/6.0f,1/6.0f)<.03f:near(p.x,m*.4f,.4f)<.04f;assert(v[i]==want);on+=v[i];assert(v[i]||(strip.s.px[i]&0xFFFFFF)==0);}
+    assert(on>3*(part?9:4));if(!k)first=v;else if(k==1)assert(v!=first);MS+=700;} // several lines, and they move
+   MS+=VISUAL_PART-2100;}
+  draw();{int red=0;for(size_t i=0;i<pixels.size();i++){const uint32_t c=strip.s.px[i]&0xFFFFFF;if(!c)continue;assert(c==0xFF0000&&!pixels[i].bulb);red++;bool low=true,high=true;for(const Pixel&o:pixels)if(o.arm==pixels[i].arm&&!o.bulb){low&=o.u>=pixels[i].u;high&=o.u<=pixels[i].u;}assert(low||high);}assert(red==18);}
+  MS+=VISUAL_PART;draw();assert(!toolOn()&&visualAt()<0&&strip.s.px.size()==pixels.size()); // over by itself
+  ask("visual","1");assert(tool.kind==VISUAL);ask("visual","0");assert(!toolOn()&&visualAt()<0); // and it stops when asked
+  {AsyncWebServerRequest q;q.a={{"a","3"}};server.m.at("POST /tool")(&q);menorah.loop();}assert(!toolOn()); // the page can't start it step by step anymore
+  puts("visual check ok");}
  // Advanced page: one data line per section, shared.pins, calibration, reset
  {auto wled=[&]{menorah.loop();if(doInitBusses){doInitBusses=false;strip.finalizeInit();for(auto&b:BUSES)assert(b.c.count<=COUNT_MAX+1);}menorah.loop();strip.s.px.assign(strip.s.px.size(),0xFFFFFF);menorah.handleOverlayDraw();};
  wire({30},0);BusManager::MAXMA=850;post({{"cal",""}});wled();assert(BUSES.size()==10&&strip.s.px.size()==722&&pixels.size()==722&&BusManager::MAXMA==0&&BUSES[0].c.maMax==LINE_MILLIAMPS&&BUSES[0].c.pins[0]==5&&BUSES[4].c.drv==1&&BUSES[0].c.colorOrder==1);
@@ -121,7 +126,10 @@ int main(){
  post({{"co","2"}});wled();for(auto&b:BUSES)assert(b.c.colorOrder==2);
  for(int k:{1,3,4,5,6,7,8,9,2,0}){post({{"st",std::to_string(k)}});wled();for(auto&b:BUSES)assert(b.c.type==STRIPS[k].type&&b.c.ma==STRIPS[k].milliAmps&&b.c.colorOrder==2&&b.c.maMax==3000);assert(get().find("\"st\":"+std::to_string(k))!=std::string::npos);}post({{"st","10"}});i0=inits;wled();assert(inits==i0);post({{"st","1"}});wled();
  post({{"ft","6"}});wled();assert(BUSES.size()==8&&BUSES[0].c.ma==255&&adjustText()==""&&pixels.size()==strip.s.px.size());
- setPaired(readPaired("090909"));post({{"reset","1"}});wled();assert(!paired.count);assert(BUSES.size()==9&&BUSES[0].c.pins[0]==5&&BUSES[0].c.colorOrder==2&&strip.s.mode==18&&shared.night==1);
+ strlcpy(shared.checkedVersion,"0.5.8",sizeof(shared.checkedVersion));checked.magic=CHECK_MAGIC;FILES[CHECK_FILE]="x";shared.checkTries=2;const int sz0=shared.size;PINLOW[FACTORY_PINS[PIN_SIZE_SWITCH]]=sz0==1; // the switch in the box says the size it is now
+ setPaired(readPaired("090909"));post({{"reset","1"}});wled();assert(!paired.count);assert(!shared.checkedVersion[0]&&checked.magic!=CHECK_MAGIC&&!FILES.count(CHECK_FILE)&&!shared.checkTries&&shared.size==sz0); // a hard reset forgets the self-check and reads the switch again (Aharon, Jan 1)
+ PINLOW[FACTORY_PINS[PIN_SIZE_SWITCH]]=false;
+ assert(BUSES.size()==9&&BUSES[0].c.pins[0]==5&&BUSES[0].c.colorOrder==2&&strip.s.mode==18&&shared.night==1);
  // the technical settings: refused, kept, saved, and gone again
  {post({{"cal","8:0:-10:1:1,0:2:0:0:0"}});wled();i0=inits;for(auto&b:{"","120","0,0,0,0,0,0,0,0,0","120,92,39.5,130,110,5,12,60,1","72,55,39.5,61,65.2,5,0,60,x","72,55,39.5,61,65.2,5,0,60,1,2","inf,55,39.5,61,65.2,5,0,60,1"})post({{"sh",b}});wled();assert(shared.shape.height==72&&inits==i0);
   for(auto&k:{"sp","wh","mx"})post({{k,"99999"}});wled();assert(inits==i0&&shared.skip==0&&shared.white==0);
@@ -131,7 +139,7 @@ int main(){
   const unsigned full=BUSES[0].c.count;post({{"cal","8:0:-10:1:1:1"}});wled();assert(BUSES[0].c.count==shared.model.s[0].count-10&&BUSES[0].c.count<full&&!pixels[0].bulb);count(8,3);assert(strip.s.px[0]&&strip.s.px[2]&&!strip.s.px[3]);count(-1,0);
   menorah.addToConfig(r);const std::string c0=adjustText();shared=Shared();MenorahUsermod boot;boot.readFromConfig(r);assert(shapeText()=="100,80,45,90,95.5,4,10,60,3"&&adjustText()==c0&&c0.find("8:0:-10:1:1:1")!=std::string::npos);
   CFGS.erase("shape");shared=Shared();assert(!boot.readFromConfig(r)&&shared.size==1&&shared.shape.height==72); // saved by an older version
-  menorah.setup();menorah.loop();wled();post({{"reset","1"}});wled();assert(shapeText()=="72,55,39.5,61,65.2,5,0,60,1"&&BUSES.size()==9&&BUSES[0].c.skip==2);post({{"sp","0"},{"wh","0"},{"mx","5000"}});wled();puts("technical settings ok");}
+  menorah.setup();menorah.loop();wled();PINLOW[FACTORY_PINS[PIN_SIZE_SWITCH]]=true;post({{"reset","1"}});wled();PINLOW[FACTORY_PINS[PIN_SIZE_SWITCH]]=false;assert(shapeText()=="72,55,39.5,61,65.2,5,0,60,1"&&BUSES.size()==9&&BUSES[0].c.skip==2); /* the switch says 6 ft */post({{"sp","0"},{"wh","0"},{"mx","5000"}});wled();puts("technical settings ok");}
  // a new start with the same settings changes nothing
  {menorah.addToConfig(r);i0=inits;shared=Shared();MenorahUsermod boot;boot.readFromConfig(r);boot.setup();boot.loop();assert(!doInitBusses&&inits==i0);menorah.setup();}
  puts("lines, shared.pins, calibration, size, reset ok");}

@@ -45,7 +45,9 @@ int main(int argc,char**argv){setvbuf(stdout,0,_IONBF,0);const int size=argc>1?a
   post({{"va","0"},{"seen","207"}});run(1);assert(!shared.anomaly);puts("the alarm ok");}
  // ---- the full self-check
  {realStrips=true;for(int k=0;k<SECTIONS;k++)realLen[k][0]=realLen[k][1]=ledsOf(k);post({{"measure","1"}});run(12);if(shared.anomaly)printf("anomaly %d kind %d es %s hot %d\n%s\n",shared.anomaly,(int)shared.anomalyKind,errorsText().c_str(),(int)shared.hotPlug,get("/currents").c_str());assert(!shared.anomaly);const std::string before=adjustText();
-  auto check=[&](double most){const uint32_t n=checksDone,t=MS;assert(selfChecking());while(selfChecking()&&MS<t+most*1000)run(.5);printf("  %.0f s: %s\n",(MS-t)/1000.0,get("/check").c_str());assert(checksDone==n+1&&!toolOn());return (MS-t)/1000.0;};
+  auto check=[&](double most){const uint32_t n=checksDone,t=MS;assert(selfChecking());while(selfChecking()&&MS<t+most*1000)run(.5);printf("  %.0f s: %s\n",(MS-t)/1000.0,get("/check").c_str());const double took=(MS-t)/1000.0;const bool alone=get("/check").find("\"auto\":1")!=std::string::npos;
+    assert(checksDone==n+1);if(!alone)assert(!toolOn()); // the one by itself goes on to the visual check (Aharon, Jan 1), after the current was measured again
+    else{const uint32_t w=MS;while(tool.kind!=VISUAL&&MS<w+30000)run(.5);assert(tool.kind==VISUAL&&!calibrating());run(3*VISUAL_PART/1000.0+1);assert(!toolOn());}return took;};
   assert(get("/check")=="{\"ok\":0}");post({{"check","1"}});run(5);assert(has("\"fc\":")&&!has("\"fc\":-1")&&has("\"fa\":0"));{int lit=0;for(uint32_t c:strip.s.px)lit+=c!=0;assert(lit<=1);}
   // cancel, buttons do nothing
   const uint8_t night=shared.night;leave(NEXT_NIGHT,BY_BOX);run(1);assert(shared.night==night&&selfChecking());post({{"check","0"}});run(1);assert(!selfChecking()&&!toolOn()&&get("/check")=="{\"ok\":0}"&&strip.getLengthTotal()==pixels.size()&&stripsOn());
