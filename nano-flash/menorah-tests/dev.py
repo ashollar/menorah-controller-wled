@@ -259,7 +259,7 @@ with sync_playwright() as p:
     g.click('#kf');w(300);n8=int(g.inner_text('#kn'));a=col();m=sum(int(v) for v in re.findall(r'\*(\d+)',a.split(']')[0]));chk('longer right away',m==n8,m,n8);g.screenshot(path='/tmp/dev_cal.png');g.click('#kg');w(900)
     print('  cal',st()['cal']);chk('calibration kept on the menorah',re.search(r'8:3:-?\d+:1:',st()['cal']) and int(do('LINES 0').split()[0].split(':')[1])==n8+1,do('LINES 0'))
     # the sensor test: made-up readings, a bar on every page while it is on
-    ap(g,'sens');g.fill('#sxu','777');m=len(posts);g.click('#sxg');w(1500);chk('sensor test on',any(q.startswith('fake=1') and 'fu=777' in q for q in posts[m:]) and st()['uv']==777 and st()['fk']>0 and g.is_visible('#sxb') and g.is_visible('#sxh'),posts[m:])
+    ap(g,'sens');w(4500);chk('graphs',g.locator('#grs canvas').count()==3 and 'Voltage' in g.inner_text('#grs'),g.inner_text('#grs'));g.fill('#sxu','777');m=len(posts);g.click('#sxg');w(1500);chk('sensor test on',any(q.startswith('fake=1') and 'fu=777' in q for q in posts[m:]) and st()['uv']==777 and st()['fk']>0 and g.is_visible('#sxb') and g.is_visible('#sxh'),posts[m:])
     g.click('#sxx');w(1500);chk('and off from the bar',posts[-1]=='fake=0' and st()['fk']==-1 and not g.is_visible('#sxb'),posts[-1:]);g.fill('#sxu','')
     # the visual check: runs by itself on the menorah, only to look at
     ap(g,'cal');m=len(posts);g.click('#vis');w(900);chk('visual check starts on the menorah','visual=1' in posts[m:] and st()['vc']>=0 and g.is_visible('#vis1') and g.is_disabled('#vis') and T('now')=='Visual check',posts[m:],T('vis1'))
