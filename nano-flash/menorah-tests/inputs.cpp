@@ -68,7 +68,8 @@ int main(){
   // clock times, over midnight
   post({{"ps","1,5;0.5.1;1.5.1;1.3.1;360.0.5.1;1020.1.5.1;1320.1.2.0"}});clock(1829682000);assert(!bri&&has("\"lm\":960"));clock(1829682000+3600);assert(bri&&row(true,5,true));clock(1829682000+6*3600);assert(row(true,2,false));clock(1829682000+10*3600);assert(row(true,2,false));clock(1829682000+14*3600+60);assert(!bri);
   post({{"ec","0"}});assert(bri&&shared.level==4&&shared.bulbs);
-  post({{"ec","1"}});pass(1);assert(!bri);post({{"reset","1"}});if(doInitBusses)doInitBusses=false;pass(1);assert(bri&&!shared.saving&&scheduleText()=="0,5;0.5.1;1.5.1;1.5.1;360.0.5.1;1020.1.5.1;1320.1.2.1"&&!shared.battery.used);
+  const uint32_t markWas=shared.resetMark;post({{"ec","1"}});pass(1);assert(!bri);post({{"reset","1"}});if(doInitBusses)doInitBusses=false;pass(1);assert(shared.resetMark&&shared.resetMark!=markWas);{const uint32_t m=shared.resetMark;post({{"reset","1"}});if(doInitBusses)doInitBusses=false;pass(1);assert(shared.resetMark!=m);} // a new mark at each hard reset: phones that stayed open lock again
+  assert(bri&&!shared.saving&&scheduleText()=="0,5;0.5.1;1.5.1;1.5.1;360.0.5.1;1020.1.5.1;1320.1.2.1"&&!shared.battery.used);
   clockTime=0;shared.level=5;post({{"md","1"},{"sl","100"}});light(800,30);puts("power save ok");}
  // ---- while a tool is on, nothing gets lost
  {post({{"md","2"},{"ec","0"}});shared.night=3;pass(23.99*HOUR,60000);AsyncWebServerRequest q;for(int i=0;i<100;i++){q.a={{"s","0"},{"n","1"}};server.m.at("POST /tool")(&q);pass(1);}assert(toolOn()&&shared.night==4);pass(12);assert(!toolOn()&&shared.night==4);}

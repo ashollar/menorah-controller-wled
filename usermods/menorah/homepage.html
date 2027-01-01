@@ -187,7 +187,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
   <div class="row" style="flex-wrap:nowrap"><button class="bk" aria-label="Back to Settings">← Back</button><h2 id="ah" tabindex="-1" style="outline:0">Advanced</h2></div>
   <p class="warn"><span><b>For setup and repairs only.</b> A wrong change here can stop some lights or buttons from working. Hard reset, at the bottom, brings back the factory pins and calibration.</span></p>
   <form class="card" id="fc"><h3>Factory settings</h3><p>Everything on this page is set at the factory. A wrong setting can stop the lights from working.</p>
-    <label class="soft" for="fi">9-digit code<input class="txt" id="fi" inputmode="numeric" autocomplete="off" maxlength="11"></label><p id="fm" role="status" hidden></p><button class="go" style="justify-self:start">Open</button></form>
+    <label class="soft" for="fi">9-digit code<input class="txt" id="fi" inputmode="numeric" autocomplete="off" maxlength="11"></label><p id="fm" role="status" hidden></p><p class="soft">This phone stays open for 30 days, or until a hard reset.</p><button class="go" style="justify-self:start">Open</button></form>
   <div id="fs" hidden>
   <div id="am" role="group" aria-label="Advanced pages">
     <button class="nav" data-ap="size"><span>Menorah &amp; strips<small>Size, strip type, color order, measures and LED counts</small></span></button>
@@ -196,6 +196,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
     <button class="nav" data-ap="sens"><span>Sensors &amp; clock<small>The chips in the box, the UV level for night, the power meter</small></span></button>
     <button class="nav" data-ap="pins"><span>Pins<small>Which pin each part is wired to</small></span></button>
     <button class="nav" data-ap="fw"><span>Firmware &amp; reset<small>Log, any version, export, hard reset</small></span></button>
+    <button id="fl0" type="button" style="justify-self:start">Lock on this phone</button>
   </div>
   <div data-apg="size" hidden>
   <div class="row" style="flex-wrap:nowrap"><button class="bk2" aria-label="Back to Advanced">← Advanced</button><h3 tabindex="-1" style="outline:0;margin:0">Menorah &amp; strips</h3></div>
@@ -569,6 +570,9 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["That's not the code.","זה לא הקוד.","代码不正确。"],
 ["The code has 9 digits.","הקוד בן 9 ספרות.","代码为 9 位数字。"],
 ["Factory settings opened with the code","הגדרות היצרן נפתחו עם הקוד","已用代码打开出厂设置"],
+["This phone stays open for 30 days, or until a hard reset.","הטלפון הזה נשאר פתוח 30 יום, או עד איפוס מלא.","这部手机会保持打开 30 天，或直到硬重置。"],
+["Lock on this phone","נעילה בטלפון הזה","在这部手机上锁定"],
+["Advanced is locked on this phone","המתקדם נעול בטלפון הזה","这部手机上的高级设置已锁定"],
 ["Effects","אפקטים","效果"],
 ["★ My effects","★ האפקטים שלי","★ 我的效果"],
 ["Scroll effects left","גלילה אחורה באפקטים","向前滚动效果"],
@@ -1940,7 +1944,7 @@ const take=s=>{const no=n=>FX.find(f=>f.no===n&&!cut.has(f.id)),f=no(s.fx);demo=
 /* the menorah numbers every press it hears, from any remote. Fetch the ones this page hasn't seen, with how long ago each was */
 let seen=0,newest=0;const heard=async()=>{const q=JSON.parse(await ask({},'/log?after='+seen));seen=q.n;for(const[ago,code,from,raw]of q.p){const i=CODE.indexOf(code),k=REM[i],who=' · '+_`remote ${from.toUpperCase()}`;
   log('remote',k?`${tr(k[3]||k[0])}, ${tr(k[1])} · ${_`code ${code}`}${who}`:code<0?`${tr('Unknown message')} · ${raw}${who}`:`${tr('Unknown button')} · ${_`code ${code}`}${who}`,newest=Math.max(newest,Date.now()-ago));}};
-const poll=async()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]:not(#po)')&&performance.now()>quiet){try{const j=JSON.parse(await ask()),lg=j.lg;delete j.lg;board=j.board;if(j.bad!==badL||j.sw!==sizeSw){badL=j.bad;sizeSw=j.sw;setTimeout(ui)}ver=j.ver;homeTake(j.wi,j.wn,j.wa);dateTake(j.ck,j.nw,j.nx,j.nc);nightTake(j.tn);fakeTake(j.fk);ldTake(j.ld);grTake(j);chipTake({uv:j.uv,lx:j.lx,mv:j.mv,ma:j.ma,mm:j.mm});curTake({an:j.an,ac:j.ac,li:j.li,pr:j.pr,cm:j.cm,cv:j.cv,gb:j.gb,ak:j.ak,bb:j.bb,fl:j.fl,es:esOf(j.es)},j.cl);powTake({sn:j.sn,nf:j.nf,lm:j.lm,ed:j.ed,er:j.er,eb:j.eb,ei:j.ei});checkTake(j.fc,j.fa,j.fn);visTake(j.vc);autoSoon();for(const k of['ld','fc','fa','fn','ag','uv','lx','mv','ma','mm','an','ac','li','pr','cm','cv','gb','ak','bb','fl','es','sn','nf','lm','ed','er','eb','ei','cl','wi','wn','wa','ck','nw','nx','nc','ver','board','bad','one','sw'])delete j[k];const t=JSON.stringify(j);miss=0;if(link!==true){link=true;raw='';ask({method:'POST',body:new URLSearchParams({tm:Math.floor(Date.now()/1000),tz:-new Date(new Date().getFullYear(),11,15).getTimezoneOffset()})}).catch(()=>{})} /* the phone sets the menorah's clock */
+const poll=async()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]:not(#po)')&&performance.now()>quiet){try{const j=JSON.parse(await ask()),lg=j.lg;delete j.lg;board=j.board;codeMark(j.rm);if(j.bad!==badL||j.sw!==sizeSw){badL=j.bad;sizeSw=j.sw;setTimeout(ui)}ver=j.ver;homeTake(j.wi,j.wn,j.wa);dateTake(j.ck,j.nw,j.nx,j.nc);nightTake(j.tn);fakeTake(j.fk);ldTake(j.ld);grTake(j);chipTake({uv:j.uv,lx:j.lx,mv:j.mv,ma:j.ma,mm:j.mm});curTake({an:j.an,ac:j.ac,li:j.li,pr:j.pr,cm:j.cm,cv:j.cv,gb:j.gb,ak:j.ak,bb:j.bb,fl:j.fl,es:esOf(j.es)},j.cl);powTake({sn:j.sn,nf:j.nf,lm:j.lm,ed:j.ed,er:j.er,eb:j.eb,ei:j.ei});checkTake(j.fc,j.fa,j.fn);visTake(j.vc);autoSoon();for(const k of['ld','fc','fa','fn','ag','uv','lx','mv','ma','mm','an','ac','li','pr','cm','cv','gb','ak','bb','fl','es','sn','nf','lm','ed','er','eb','ei','cl','wi','wn','wa','ck','nw','nx','nc','ver','board','bad','one','sw','rm'])delete j[k];const t=JSON.stringify(j);miss=0;if(link!==true){link=true;raw='';ask({method:'POST',body:new URLSearchParams({tm:Math.floor(Date.now()/1000),tz:-new Date(new Date().getFullYear(),11,15).getTimezoneOffset()})}).catch(()=>{})} /* the phone sets the menorah's clock */
   if(!busy&&performance.now()>quiet&&t!==raw){const same=dev&&raw===''&&Object.entries(JSON.parse(t)).every(([k,v])=>dev[k]===v);raw=t;if(!same)take(j)}if(lg!==seen)await heard()}catch(e){if(++miss>2&&link!==false){link=false;dev=null;ui()}}
   for(const e of document.querySelectorAll('[data-lk]'))e.textContent=tr(link?'Connected to the menorah. Changes from the remote show here too.':"Not connected. Join the menorah's Wi-Fi, then come back to this page.")}setTimeout(poll,400)};
 /* on the controller: tell the menorah what to light, and repeat it every 2 seconds. If this page goes away, the menorah stops by itself after 10 */
@@ -2141,7 +2145,7 @@ const toast=(m,u)=>{log('system',m);undo=u;$('tm').textContent=m;$('un').hidden=
 $('un').onclick=()=>{$('toast').hidden=true;undo?.()};
 /* four pages: home, Settings, and Troubleshooting and Advanced inside Settings. The phone's back button steps back through them too */
 const PG={home:'home',set:'setp',help:'helpp',adv:'advp'},UP={set:'home',help:'set',adv:'set'};let pg='home';const pgY={home:0,set:0};
-const show=(to,back)=>{if(to===pg)return;pairEnd();const from=pg;if(from==='adv'&&!$('pg').disabled)toast(tr('Pin changes were not saved'),null);else if(from==='adv'&&techDirty())toast(tr('Technical settings were not saved'),null);if(!back)pgY[from]=scrollY;pg=to;for(const k in PG)$(PG[k]).hidden=k!==to;$('gear').hidden=to!=='home';if(from==='adv'){codeLock();advShow(null,true)}editing=false;if(to==='set'&&!back)autoLook();if(to==='adv'){pinNew();techNew();logUi()}ui();if(back)size();scrollTo(0,back?pgY[to]:0);(back?$(to!=='set'?'so':from==='adv'?'ao':from==='help'?'hlo':'so'):$({adv:'ah',help:'hh',set:'sh'}[to]||'so')).focus({preventScroll:true})};
+const show=(to,back)=>{if(to===pg)return;pairEnd();const from=pg;if(from==='adv'&&!$('pg').disabled)toast(tr('Pin changes were not saved'),null);else if(from==='adv'&&techDirty())toast(tr('Technical settings were not saved'),null);if(!back)pgY[from]=scrollY;pg=to;for(const k in PG)$(PG[k]).hidden=k!==to;$('gear').hidden=to!=='home';if(from==='adv'){codeLock();advShow(null,true)}editing=false;if(to==='set'&&!back)autoLook();if(to==='adv'){codeEnter();pinNew();techNew();logUi()}ui();if(back)size();scrollTo(0,back?pgY[to]:0);(back?$(to!=='set'?'so':from==='adv'?'ao':from==='help'?'hlo':'so'):$({adv:'ah',help:'hh',set:'sh'}[to]||'so')).focus({preventScroll:true})};
 const open=to=>{show(to);try{history.pushState({pg:to},'')}catch(e){}},backUp=()=>{if(pg==='adv'&&advSub){let s=0;try{s=history.state?.sub}catch(e){}advShow(null);if(s)try{history.back()}catch(e){}return}let h=0;try{h=history.state?.pg}catch(e){}show(UP[pg]||'home',true);if(h)try{history.back()}catch(e){}};
 $('gear').onclick=$('so').onclick=()=>open('set');$('ao').onclick=()=>open('adv');$('hlo').onclick=()=>open('help');for(const b of document.querySelectorAll('.bk'))b.onclick=backUp;
 addEventListener('popstate',e=>{if(upping){try{history.pushState({pg},'')}catch(e){}return} /* leaving would stop the update */for(const d of document.querySelectorAll('dialog[open]'))d.close();const to=e.state?.pg||'home',o=['home','set','help','adv'];show(to,o.indexOf(to)<o.indexOf(pg));if(to==='adv')advShow(e.state?.sub||null)});try{history.scrollRestoration='manual';if(history.state?.pg)history.replaceState(null,'')}catch(e){}
@@ -2241,10 +2245,21 @@ const grDraw=()=>{const box=$('grs');if(!box||box.offsetParent===null)return;if(
 /* Advanced: the 9-digit code that opens the page */
 /* only to make people think twice. The code is right here for anyone to read, and the menorah itself doesn't ask for it. To change it, change this line */
 const FACTORY_CODE='250836044'; /* 25 Kislev, 8 nights, 36 lights, 44 with the shamash */
+/* once the code is right, this phone stays open for 30 days, or until a hard reset from any phone. The menorah makes a new mark at each hard reset (rm, apply.h resetAll) */
+const OPEN_KEY='bol-adv',OPEN_FOR=30*864e5;let resetMark=null;
+const openWas=()=>{try{const o=JSON.parse(localStorage.getItem(OPEN_KEY));return o&&Date.now()<o.u?o:null}catch(e){return null}},
+openKeep=o=>{try{localStorage.setItem(OPEN_KEY,JSON.stringify(o))}catch(e){}},openForget=()=>{try{localStorage.removeItem(OPEN_KEY)}catch(e){}};
 const codeSay=m=>{$('fm').hidden=!m;$('fm').textContent=m};
-$('fc').onsubmit=e=>{e.preventDefault();const v=$('fi').value.replace(/\D/g,'');if(v!==FACTORY_CODE)return codeSay(v.length===9?tr("That's not the code."):tr('The code has 9 digits.'));$('fi').value='';codeSay('');$('fc').hidden=true;$('fs').hidden=false;pickLook();log('system',tr('Factory settings opened with the code'));advShow(null)};
-/* leaving Advanced locks them again */
-const codeLock=()=>{$('fc').hidden=false;$('fs').hidden=true;$('fi').value='';codeSay('')};
+const codeOpen=()=>{$('fi').value='';codeSay('');$('fc').hidden=true;$('fs').hidden=false;pickLook()};
+$('fc').onsubmit=e=>{e.preventDefault();const v=$('fi').value.replace(/\D/g,'');if(v!==FACTORY_CODE)return codeSay(v.length===9?tr("That's not the code."):tr('The code has 9 digits.'));openKeep({u:Date.now()+OPEN_FOR,m:resetMark});codeOpen();log('system',tr('Factory settings opened with the code'));advShow(null)};
+/* leaving Advanced locks them again, unless this phone is still open */
+const codeLock=()=>{if(openWas())return;$('fc').hidden=false;$('fs').hidden=true;$('fi').value='';codeSay('')};
+const codeEnter=()=>{if(openWas())codeOpen();else codeLock()};
+/* Lock now, and a hard reset from this phone */
+const codeShut=()=>{openForget();codeLock()};
+/* from each poll: a new mark means someone did a hard reset */
+const codeMark=m=>{if(m==null)return;resetMark=m;const o=openWas();if(!o)return;if(o.m==null)openKeep({...o,m});else if(o.m!==m){codeShut();if(pg==='adv')advShow(null,true)}};
+$('fl0').onclick=()=>{codeShut();toast(tr('Advanced is locked on this phone'),null)};
 /* Settings: update firmware. From the internet, or from a file. Either way it goes to WLED's own /update, which refuses anything that isn't made for this menorah, and then it starts again */
 /* test builds don't have a number: test = made on the laptop, beta-1a2b3c4d = by the build bot, from that commit */
 const isTest=v=>!/^\d+\.\d+\.\d+$/.test(v);
@@ -2432,7 +2447,7 @@ $('wr').onclick=()=>{S.lock=0;ui();toast(tr('Password removed. Phones need to jo
 $('fts').onclick=e=>{const k=+e.target.dataset.ft;if(!k||k===S.ft)return;test=null;demoStop();const was=[S.ft,S.cal,S.cnt,S.shape],go=(f,c,n,g=null)=>{S.ft=f;S.shape=g;if(c)S.cal=c;else delete S.cal;if(n)S.cnt=n;else delete S.cnt;useModel();T=0;warm=false;pinNew();ui()};go(k);toast(_`Set to ${MODELS[k].n}`,()=>go(...was))};
 /* Advanced: hard reset */
 $('hb').onclick=()=>{$('hd').showModal();$('hd').scrollTop=0};$('hx').onclick=()=>$('hd').close();
-$('hg').onclick=async()=>{test=null;demoStop();if(DEV){try{await ask({method:'POST',body:new URLSearchParams({reset:1})})}catch(e){$('hd').close();return toast(tr("Not reset. Check that you're on the menorah's Wi-Fi, then try again"),null)}dev=null;raw='';S.own=[];S.two=null;S.tune={};editing=false;$('hd').close();ui();return toast(tr('Everything is back to new'),null)}const{ft,board,co,st,white,skip,limit}=S;for(const k in S)delete S[k];Object.assign(S,DEF(),{ft,board,co,st,white,skip,limit});useModel();pinNew();editing=false;$('hd').close();ui();rowAll();$('pals').scrollLeft=0;toast(tr('Everything is back to new'),null)};
+$('hg').onclick=async()=>{test=null;demoStop();codeShut();if(DEV){try{await ask({method:'POST',body:new URLSearchParams({reset:1})})}catch(e){$('hd').close();return toast(tr("Not reset. Check that you're on the menorah's Wi-Fi, then try again"),null)}dev=null;raw='';S.own=[];S.two=null;S.tune={};editing=false;$('hd').close();ui();return toast(tr('Everything is back to new'),null)}const{ft,board,co,st,white,skip,limit}=S;for(const k in S)delete S[k];Object.assign(S,DEF(),{ft,board,co,st,white,skip,limit});useModel();pinNew();editing=false;$('hd').close();ui();rowAll();$('pals').scrollLeft=0;toast(tr('Everything is back to new'),null)};
 /* The color wheel pop-up */
 /* the color wheel pop-up. One picker for the live colors and for the scheme editor: wheel(title, start color, called on every change, called at the end) */
 let wh=0,ws=0,wv=1,wf=null,we=null;
