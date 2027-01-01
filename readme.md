@@ -49,7 +49,9 @@ flowchart TB
   S --> L3[Button lights]
   S --> L4[Phone page]
   S --> ER[errors.h<br>what is wrong, and how bad] --> L3 & L4
-  L1 & L2 --> X[The strips]
+  L1 & L2 -- data --> X[The strips]
+  S --> PS[power_switch.h<br>the MOSFET, on the output side:<br>12 V to the strips only after the checks] -- 12 V --> X
+  W -.-> PS
   S <--> M[settings.h<br>kept for a power loss]
   P -.-> K[logbook.h<br>the log on the chip]
   S -.-> K
