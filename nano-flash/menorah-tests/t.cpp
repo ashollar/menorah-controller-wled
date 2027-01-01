@@ -96,11 +96,14 @@ int main(){
   count(-1,0);assert(strip.s.px.size()==full);for(int i=0;i<MODELS[mdl].sections;i++)assert(BUSES[i].c.count==c[i]);
   wire({(int)full},mdl);count(5,28);unsigned f5=c[0]+c[1]+c[2];assert(lit(f5+1,28));count(-1,0);}
  puts("one line per section and all on one line, both sizes: right LEDs");
- {std::vector<int>c;for(int i=0;i<MODELS[0].sections;i++)c.push_back(MODELS[0].s[i].count+MODELS[0].s[i].bulb);wire(c,0); // the alignment check (Jan 1): level lines, upright lines, then moving
+ {std::vector<int>c;for(int i=0;i<MODELS[0].sections;i++)c.push_back(MODELS[0].s[i].count+MODELS[0].s[i].bulb);wire(c,0); // the alignment check (Jan 1): many lines moving, then one line at a time; the ends check
   auto align=[&](int a){AsyncWebServerRequest q;q.a={{"a",std::to_string(a)}};server.m.at("POST /tool")(&q);menorah.loop();strip.s.px.assign(strip.s.px.size(),0x777777);menorah.handleOverlayDraw();};
   auto lights=[&]{std::vector<bool>v;for(size_t i=0;i<pixels.size();i++)v.push_back((strip.s.px[i]&0xFFFFFF)==0xFFFFFF);return v;};
-  for(int a=0;a<16;a++){align(a);const auto v=lights();int on=0;for(size_t i=0;i<pixels.size();i++){const Pixel&p=pixels[i];const bool want=a<8?fabsf(p.y-(a+1.0f)/9)<.03f:fabsf(p.x-(-1+2*(a-7.0f)/9))<.04f;assert(v[i]==want);on+=v[i];assert(v[i]||(strip.s.px[i]&0xFFFFFF)==0);}assert(on>0);}
-  align(16);const auto m1=lights();MS+=700;align(16);assert(lights()!=m1);align(17);const auto m2=lights();MS+=700;align(17);assert(lights()!=m2&&strip.s.px.size()==pixels.size());
+  for(int a=2;a<18;a++){align(a);const auto v=lights();int on=0;for(size_t i=0;i<pixels.size();i++){const Pixel&p=pixels[i];const bool want=a<10?fabsf(p.y-(a-1.0f)/9)<.03f:fabsf(p.x-(-1+2*(a-9.0f)/9))<.04f;assert(v[i]==want);on+=v[i];assert(v[i]||(strip.s.px[i]&0xFFFFFF)==0);}assert(on>0);}
+  for(int a=0;a<2;a++){align(a);const auto m1=lights();int lines=0;for(size_t i=0;i<pixels.size();i++)lines+=m1[i];assert(lines>3*(a?9:4)); // several lines at once
+   MS+=700;align(a);const auto m2=lights();assert(m2!=m1);MS+=ALIGN_PERIOD-700;align(a);assert(lights()==m1);} // they move, and after one period they are where they started
+  {AsyncWebServerRequest q;q.a={{"e","1"}};server.m.at("POST /tool")(&q);menorah.loop();strip.s.px.assign(strip.s.px.size(),0x777777);menorah.handleOverlayDraw();
+   int red=0;for(size_t i=0;i<pixels.size();i++){const uint32_t c=strip.s.px[i]&0xFFFFFF;if(!c)continue;assert(c==0xFF0000&&!pixels[i].bulb);red++;bool low=true,high=true;for(const Pixel&o:pixels)if(o.arm==pixels[i].arm&&!o.bulb){low&=o.u>=pixels[i].u;high&=o.u<=pixels[i].u;}assert(low||high);}assert(red==18);puts("ends check ok");}
   {AsyncWebServerRequest q;q.a={{"a","18"}};server.m.at("POST /tool")(&q);menorah.loop();}assert(!toolOn()&&strip.s.px.size()==pixels.size());
   puts("alignment check ok");}
  // Advanced page: one data line per section, shared.pins, calibration, reset

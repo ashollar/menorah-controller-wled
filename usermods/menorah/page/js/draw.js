@@ -11,10 +11,10 @@ function draw(){
   const seg=(c,x0,y0,x1,y1,w,k)=>{c.strokeStyle=k;c.lineWidth=w;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke()};
   seg(x,X(-18*in1),Y(0),X(0),Y(5),3*sc*in1,'#5b6880');seg(x,X(18*in1),Y(0),X(0),Y(5),3*sc*in1,'#5b6880');
   for(const r of ARMS)seg(x,X(0),Y(r.y0),X(r.x1),Y(r.y1),Math.max(2.5,2.6*sc*in1),'#334059');
-  for(const p of LED){const r=ARMS[p.a],c=cal?calC(p):aln?alnC(p):cnt?cntC(p):q?q.p>1&&q.s===p.sec?PASS[q.p][1]:[0,0,0]:mul(f.f(p,T,s),b),m=Math.max(...c);if(m<4)continue;const dx=r.x1/r.len,dy=(r.y1-r.y0)/r.len,k=css(mix(c,[m,m,m],.2)),x0=r.x1*p.u0,x1=r.x1*p.u1,y0=r.y0+(r.y1-r.y0)*p.u0,y1=r.y0+(r.y1-r.y0)*p.u1;
+  for(const p of LED){const r=ARMS[p.a],c=cal?calC(p):aln?alnC(p):ends?endC(p):cnt?cntC(p):q?q.p>1&&q.s===p.sec?PASS[q.p][1]:[0,0,0]:mul(f.f(p,T,s),b),m=Math.max(...c);if(m<4)continue;const dx=r.x1/r.len,dy=(r.y1-r.y0)/r.len,k=css(mix(c,[m,m,m],.2)),x0=r.x1*p.u0,x1=r.x1*p.u1,y0=r.y0+(r.y1-r.y0)*p.u0,y1=r.y0+(r.y1-r.y0)*p.u1;
     for(const o of[-.75*in1,.75*in1])seg(x,X(x0-dy*o),Y(y0+dx*o),X(x1-dy*o),Y(y1+dx*o),Math.max(1,.8*sc*in1),k);
     seg(l,X(x0)/8,Y(y0)/8,X(x1)/8,Y(y1)/8,Math.max(.6,2.4*sc*in1/8),css(c))}
-  for(const r of ARMS){if(!SEC[r.a===4&&E.G.top?9:r.a].bulb)continue;const on=cal||cnt||aln?false:q?q.p===1&&q.s===(r.a===4&&E.G.top?9:r.a):S.on&&E.bulb(S.fx,r.a,T,warm),h=8.5*sc*in1,a=X(r.x1),c=Y(r.y1+in1);
+  for(const r of ARMS){if(!SEC[r.a===4&&E.G.top?9:r.a].bulb)continue;const on=cal||cnt||aln||ends?false:q?q.p===1&&q.s===(r.a===4&&E.G.top?9:r.a):S.on&&E.bulb(S.fx,r.a,T,warm),h=8.5*sc*in1,a=X(r.x1),c=Y(r.y1+in1);
     const fl=(g,a,c,h)=>{g.beginPath();g.moveTo(a,c-h);g.bezierCurveTo(a+h*.5,c-h*.45,a+h*.3,c,a,c);g.bezierCurveTo(a-h*.3,c,a-h*.5,c-h*.45,a,c-h);g.fill()};
     x.fillStyle=on?'#ffc53a':'#56607a';fl(x,a,c,h);if(on){x.fillStyle='#fff3c4';fl(x,a,c-h*.05,h*.55);l.fillStyle='#d07818';fl(l,a/8,c/8,h/8*1.3)}}
   x.globalCompositeOperation='lighter';x.imageSmoothingQuality='high';x.globalAlpha=.8;x.drawImage(lo,0,0,lo.width*8,lo.height*8);x.globalAlpha=1;x.globalCompositeOperation='source-over';

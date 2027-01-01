@@ -111,6 +111,7 @@ static void receiveTool(AsyncWebServerRequest* request) {
   Adjust tried[SECTIONS];
   const int section = numberIn(request, "s", 0, SECTIONS - 1), step = numberIn(request, "a", 0, ALIGN_STEPS - 1);
   if (step >= 0) { t.kind = ALIGN; t.n = step; }
+  else if (numberIn(request, "e", 1, 1) == 1) t.kind = ENDS;
   else if (section >= 0) {
     t.kind = request->hasArg("v") ? LINE_UP : COUNT;
     t.section = section;

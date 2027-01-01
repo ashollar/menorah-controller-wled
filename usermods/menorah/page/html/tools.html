@@ -13,6 +13,9 @@
   <div class="kr"><span>Number of LEDs</span><button id="kc0" aria-label="One less">−</button><b id="kn" aria-live="polite"></b><button id="kc1" aria-label="One more">+</button></div><p class="soft" id="kb"></p>
   <div class="row"><button id="kf">Runs backwards</button><button id="kr0">Reset this part</button><button id="kra">Back to factory setup</button></div></div></dialog>
 <dialog id="ad" aria-labelledby="adt"><div class="dh"><h2 id="adt">Alignment check</h2><button class="go" id="adx">Done</button></div><div class="cf">
-  <p>Only to look at. Level lines go from low to high, then upright lines from left to right, then one of each moves. Every line should look straight across the menorah.</p>
-  <p id="ads" role="status" aria-live="polite"></p><progress id="adp" max="17" value="0" aria-label="Alignment check"></progress>
+  <p>Only to look at. Every line should stay straight across the whole menorah while it moves, with no bend, step or gap.</p>
+  <p id="ads" role="status" aria-live="polite"></p><p id="adm" class="soft" hidden>A line bends somewhere? Tap Next to see one line at a time and find where.</p><progress id="adp" max="17" value="0" aria-label="Alignment check"></progress>
   <div class="row"><button id="adb">Back</button><button id="adh"></button><button id="adn">Next</button></div></div></dialog>
+<dialog id="ed" aria-labelledby="edt"><div class="dh"><h2 id="edt">Ends check</h2><button class="go" id="edx">Done</button></div><div class="cf">
+  <p>Only to look at. A red dot lights the lowest and the highest LED of every branch and the stem. Each one should be right at the end, where you can see it.</p>
+  <p class="soft">A dot that is hidden or short of the end: that strip needs Line up the lights.</p></div></dialog>
