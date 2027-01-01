@@ -59,7 +59,10 @@ static void runSensor() {
   level += (now - level) * 0.1f;
   const bool dark = level < shared.sunLevel * (darkNow ? 1.2f : 1.0f); // a little more light to become day than to stay day
   if (dark != darkNow) { darkNow = dark; since = millis(); }
+  static uint32_t toldAt = 0;
+  if (detailed() && millis() - toldAt >= 60000) { toldAt = millis(); leaveLog("sensor", "UV %ld, smoothed %ld, %ld lux. Night is below %ld (%ld to become day). %s for %lu s", (long)uvNow, lroundf(level), (long)lightNow, (long)shared.sunLevel, lroundf(shared.sunLevel * 1.2f), darkNow ? "dark" : "light", (unsigned long)((millis() - since) / 1000)); }
   if (millis() - since < SURE_AFTER) return;
+  if (darkNow != shared.dark) leaveLog("sensor", "%s: UV %ld, smoothed %ld, for 10 minutes. Night is below %ld, day above %ld%s", darkNow ? "DARK" : "LIGHT", (long)uvNow, lroundf(level), (long)shared.sunLevel, lroundf(shared.sunLevel * 1.2f), sunKnown ? "" : ", just plugged in: no sunset");
   if (!sunKnown) { if (darkNow == shared.dark) sunKnown = true; else leave(darkNow ? STARTS_DARK : SUNRISE); } // just plugged in: that is no sunset. Known once apply.h has it, so nobody takes it for day in between
   else if (darkNow != shared.dark) leave(darkNow ? SUNSET : SUNRISE);
 }

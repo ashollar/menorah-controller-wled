@@ -173,7 +173,7 @@ public:
     SaveRow row;
     if (nextRow(row)) applyRow(row);
     if (!toolOn()) runDemo();
-    for (int step; (step = nextStep()) >= 0;) if (!toolOn() || worksWithTool(step)) { settlePage(); carryOut(step); logStep(step); } // while counting, presses only show in the log
+    for (int step; (step = nextStep()) >= 0;) if (!toolOn() || worksWithTool(step)) { settlePage(); carryOut(step); logStep(step); } else logStep(step, "a tool is on"); // while counting, presses only show in the log
     Change c;
     if (nextChange(c)) { apply(c); logRequest(c); }
     if (newlyPaired()) { changed(); logChange("remote", "paired"); }

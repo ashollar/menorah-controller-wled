@@ -12,7 +12,7 @@
  * Anything that could repeat all day has a Budget, so it can't push the rest out.
  * This part only looks: at the shared values, and at what the loop just carried out. Everything here runs in the loop, only sendLogbook is on another task.
  */
-static const char LOG_NOW[] = "/menorah-log.txt", LOG_OLD[] = "/menorah-log-old.txt";
+static const char LOG_NOW[] = "/menorah-log.txt", LOG_OLD[] = "/menorah-log-old.txt", LOG_VERSION[] = "/menorah-log-version.txt"; // the last one: the firmware of the last start, to see an update
 constexpr size_t LOG_FILE = 64 * 1024;
 constexpr uint32_t LOG_MAGIC = 0x4D4C4F47, SAVE_LOG_AFTER = 10000; // ms
 
@@ -201,7 +201,7 @@ static uint32_t pageAt = 0, pageSince = 0; // 0 = nothing to write
 static void pageChanged() { pageAt = max(1UL, (unsigned long)millis()); if (!pageSince) pageSince = pageAt; }
 static void settlePage() { if (pageAt) logChange("page"); pageAt = pageSince = 0; }
 
-static void logStep(int step) { // right after it was carried out. asked = who wanted it
+static void logStep(int step, const char* skipped = nullptr) { // right after it was carried out. asked = who wanted it. skipped = why it wasn't
   static const char* const NAMES[] = {"on", "off", "brighter", "dimmer", "next night", "effect back", "next effect", "faster", "slower", "intensity", "color A", "color B",
     "brightness", "night by hand", "night at sunset", "night every 24 hours", "delay", "saving off", "eco", "HARD RESET",
     "", "measure the current", "restart", "self-check", "cancel the self-check", "use the lengths it found", "use the lengths that match the preset", "visual check", "stop the visual check", "24 hours are over", "sunset", "sunrise", "it was dark already", "time to light", "the date"};
@@ -211,6 +211,8 @@ static void logStep(int step) { // right after it was carried out. asked = who w
   if (asked.who == BY_PAGE) strcpy(who, "page");
   else if (asked.who == BY_REMOTE) snprintf(who, sizeof(who), "remote %02x%02x%02x", asked.id[0], asked.id[1], asked.id[2]);
   else if (asked.who == BY_ITSELF) strcpy(who, step == NIGHT_PASSED ? "timer" : step == CANDLE_TIME || step == DATE_SAYS ? "date" : step == TURN_ON || step == TURN_OFF ? "eco" : "sensor");
+  if (skipped && asked.who == BY_REMOTE) return; // logIgnored() has it already
+  if (skipped) { note(who, "%s: did nothing, %s", NAMES[step], skipped); return; }
   logChange(who, NAMES[step]);
 }
 
@@ -267,20 +269,29 @@ static void startLog() {
   char before[40] = "";
   if (kept) snprintf(before, sizeof(before), " It ran %lu:%02lu:%02lu before.", (unsigned long)(ran / 3600), (unsigned long)(ran / 60 % 60), (unsigned long)(ran % 60));
   note("==== START", "%s (%d).%s Firmware %s, board %s %s", whyStarted(why), (int)why, before, MENORAH_VERSION, BOARD, escapedMac.c_str() + 6);
+  char had[24] = "";
+  if (File file = WLED_FS.open(LOG_VERSION, "r")) { had[file.read((uint8_t*)had, sizeof(had) - 1)] = 0; file.close(); }
+  if (strcmp(had, MENORAH_VERSION)) {
+    if (had[0]) note("update", "the firmware is new: %s > %s", had, MENORAH_VERSION);
+    if (File file = WLED_FS.open(LOG_VERSION, "w")) { file.write((const uint8_t*)MENORAH_VERSION, strlen(MENORAH_VERSION)); file.close(); }
+  }
   if (crashed(why)) logCrash();
 }
 
 // ---- once a second
 static int32_t leastVolts = -1, mostVolts = -1; // mV, since the last line about how it is doing
+static uint32_t longestLoop = 0;                 // ms between two loops, the longest since the last line about how it is doing
 
 static void logHealth() {
   char power[80] = "", wifi[40] = "", sun[40] = "";
   if (meter.milliVolts >= 0) snprintf(power, sizeof(power), ". Power %ld mV (%ld to %ld), %ld mA, most %ld", (long)meter.milliVolts, (long)leastVolts, (long)mostVolts, (long)meter.milliAmps, (long)meter.most);
   if (shared.homeWifi == HOME_ON) snprintf(wifi, sizeof(wifi), ". Home Wi-Fi %d dBm", (int)WiFi.RSSI());
   if (uvNow >= 0) snprintf(sun, sizeof(sun), ". UV %ld, %ld lux", (long)uvNow, (long)lightNow);
-  note("health", "runs %lu h. Memory free %lu, least %lu, biggest piece %lu. Chip %d C. %u pictures a second. Phones on its Wi-Fi: %d%s%s%s", (unsigned long)(unsaved.up / 3600),
-       (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getMinFreeHeap(), (unsigned long)ESP.getMaxAllocHeap(), (int)temperatureRead(), (unsigned)strip.getFps(), (int)WiFi.softAPgetStationNum(), wifi, power, sun);
+  note("health", "runs %lu h. Memory free %lu, least %lu, biggest piece %lu. Chip %d C. %u pictures a second, the longest loop %lu ms. Phones on its Wi-Fi: %d%s%s%s. Unanswered chip questions since the start: meter %lu, clock %lu, UV %lu. Lines not on the cable: %lu",
+       (unsigned long)(unsaved.up / 3600), (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getMinFreeHeap(), (unsigned long)ESP.getMaxAllocHeap(), (int)temperatureRead(), (unsigned)strip.getFps(), (unsigned long)longestLoop,
+       (int)WiFi.softAPgetStationNum(), wifi, power, sun, (unsigned long)chipFails[0], (unsigned long)chipFails[1], (unsigned long)chipFails[2], (unsigned long)serialLost);
   leastVolts = mostVolts = meter.milliVolts;
+  longestLoop = 0;
 }
 
 static void logSettings() { // everything, so that the log can be understood by itself
@@ -326,9 +337,8 @@ static void logParts() { // what comes and goes by itself
   if (error != errorFlag) { error = errorFlag; if (error && chipBudget.allows()) note("WLED", "error %u", error); }
   // the time: when it becomes known, and when the phone moves it
   const uint32_t now = clockNow();
-  const int64_t off = (int64_t)now - time - (int32_t)(unsaved.up - timeAt);
   if (now && (!time || unsaved.up < timeAt)) note("clock", "knows the time now, %lu seconds after the start", (unsigned long)unsaved.up);
-  else if (now && (off > 60 || off < -60)) note("clock", "was set, %ld seconds difference", (long)off);
+  // when it moves, clock.h says by how much and who moved it
   time = now;
   timeAt = unsaved.up;
   if (meter.milliVolts >= 0) {
@@ -407,7 +417,9 @@ static void logParts() { // what comes and goes by itself
 }
 
 static void runLog() {
-  static uint32_t at = 0, healthAt = 0;
+  static uint32_t at = 0, healthAt = 0, loopAt = 0;
+  if (loopAt && !shared.updating) longestLoop = max(longestLoop, (uint32_t)(millis() - loopAt));
+  loopAt = millis();
   static bool updating = false;
   if (updating != shared.updating) {
     updating = shared.updating;

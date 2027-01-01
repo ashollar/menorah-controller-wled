@@ -24,8 +24,15 @@ struct BoxButton {
 };
 static BoxButton button[BOX_BUTTONS];
 
+static const char* const BOX_NAMES[] = {"blue", "green", "brightness", "night"};
+static void lockedPress(int which) { // for the log, once in a while
+  static uint32_t at = 0;
+  if (at && millis() - at < 5000) return;
+  at = max(1UL, (unsigned long)millis());
+  leaveLog("box", "the %s button did nothing: the box is locked on the page", BOX_NAMES[which]);
+}
 static void shortPress(int which) {
-  if (shared.lockBox) return;
+  if (shared.lockBox) return lockedPress(which);
   switch (which) {
     case BOX_BLUE:       leave(shared.nightMode != BY_HAND ? NIGHT_BY_HAND : NIGHT_AT_SUNSET, BY_BOX); break;
     case BOX_GREEN:      leave(shared.askDelay.running() ? NEXT_DELAY : shared.saving != NO_SAVING ? SAVING_OFF : SAVING_ECO, BY_BOX); break;
@@ -35,7 +42,7 @@ static void shortPress(int which) {
 }
 
 static void longPress(int which) {
-  if (shared.lockBox) return;
+  if (shared.lockBox) return lockedPress(which);
   if (which == BOX_BLUE) leave(NIGHT_EVERY_24H, BY_BOX);
 }
 
@@ -62,6 +69,7 @@ static void runButton(int which) {
   if (raw != b.raw) { b.raw = raw; b.changedAt = now; }
   if (b.raw != b.down && now - b.changedAt >= STEADY) {
     b.down = b.raw;
+    if (detailed()) leaveLog("box", "%s button (pin %d) %s", BOX_NAMES[which], b.pin, b.down ? "down" : b.used ? "up" : "up, a short press");
     const bool holds = which == BOX_BLUE || which == BOX_GREEN;
     if (b.down) { b.since = now; b.used = !holds; }
     if (b.down ? !holds : !b.used) shortPress(which); // a button that can be held waits until it is let go
@@ -74,7 +82,7 @@ static void runReset() {
   static uint32_t since = 0;
   BoxButton& a = button[BOX_BLUE], &b = button[BOX_GREEN];
   if (!a.down || !b.down) { both = false; return; }
-  if (!both) { both = true; done = false; since = millis(); }
+  if (!both) { both = true; done = false; since = millis(); leaveLog("box", "blue and green held together: a hard reset after 10 seconds"); }
   a.used = b.used = true;
   if (!done && millis() - since >= HOLD_RESET) { done = true; leave(HARD_RESET, BY_BOX); }
 }
