@@ -259,19 +259,21 @@ static bool nextReading(CurrentReading& r) {
 }
 
 // ---- a branch or a bulb that took nothing in the calibration, from current_calibration.h after every one. One bit for each section, 0 = all there
-static uint16_t missingLeft = 0, deadBulbsLeft = 0;
+static uint16_t missingLeft = 0, deadBulbsLeft = 0, fusedLeft = 0; // fused = of the missing ones, those that took a spike first: their own fuse tripped
 static volatile bool missingWaiting = false;
-static void leaveMissing(uint16_t sections, uint16_t bulbs) {
+static void leaveMissing(uint16_t sections, uint16_t bulbs, uint16_t fused = 0) {
   portENTER_CRITICAL(&requestLock);
   missingLeft = sections;
+  fusedLeft = fused & sections;
   deadBulbsLeft = bulbs;
   missingWaiting = true;
   portEXIT_CRITICAL(&requestLock);
 }
-static bool nextMissing(uint16_t& sections, uint16_t& bulbs) {
+static bool nextMissing(uint16_t& sections, uint16_t& bulbs, uint16_t& fused) {
   if (!missingWaiting) return false;
   portENTER_CRITICAL(&requestLock);
   sections = missingLeft;
+  fused = fusedLeft;
   bulbs = deadBulbsLeft;
   missingWaiting = false;
   portEXIT_CRITICAL(&requestLock);

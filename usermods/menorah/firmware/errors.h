@@ -24,6 +24,7 @@ static const ErrorKind ERRORS[] = { // the most urgent first
   {302, MINOR_ERROR},  // no clock chip
   {303, MINOR_ERROR},  // its battery is empty
   {203, MINOR_ERROR},  // a dead bulb
+  {209, MINOR_ERROR},  // a branch has power but doesn't answer: its first LED or data wire is broken
   {206, MINOR_ERROR},  // dead pixels or colors, from the self-check
   {207, APP_ONLY},     // a branch was plugged in while the menorah was on
   {305, APP_ONLY},     // a data line that could not start
@@ -49,7 +50,8 @@ static int32_t detailOf(uint16_t code) { // -1 = that is all right
     case 105: return flag(NO_CURRENT);
     case 106: return flag(STUCK_ON);
     case 201: return bits(w.damaged | w.leaks);
-    case 202: return bits(w.gone & ~w.damaged);
+    case 202: return bits(w.gone & ~w.damaged & ~w.noData);
+    case 209: return bits(w.noData & ~w.damaged);
     case 203: return bits(w.deadBulbs & ~w.gone);
     case 204: return w.strange ? 0 : -1;
     case 205: return flag(NOBODY_THERE);

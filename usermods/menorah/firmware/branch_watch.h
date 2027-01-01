@@ -3,7 +3,8 @@
 
 /*
  * It says a place and a kind. 0 = normal.  1 to 9 = that branch, counted from right to left seen from the front, the shamash is 5.  -1 = something is off, but it isn't one branch.
- * The kinds: gone, damaged (gone right after an overcurrent trip, see overcurrent.h), its bulb is dead. If more than one thing is wrong, the worst counts.
+ * The kinds: gone, damaged (gone right after an overcurrent trip, see overcurrent.h, or right after a spike: its own fuse tripped), no data (it still takes what its dark LEDs take,
+ * so it has power, but its first LED or data wire is broken), its bulb is dead. The spike and the no data are from Aharon, Jan 1; their numbers are guesses for the prototype. If more than one thing is wrong, the worst counts.
  * 1. The menorah takes something else than it should, for watchSteady ms. Shorter is a flicker of a connector.
  * 2. Which branch? Each takes a known part, that changes with the picture. The one whose part is missing, frame after frame, is the first suspect. Others that fit too come after it,
  *    like the same branch on the other side.
@@ -29,12 +30,16 @@ constexpr uint32_t LEAK_FOR = 60000;            // ms that has to last
 constexpr float ROUGH = 0.3f;                   // how far off a suspect may be, as a part of what it should take
 constexpr uint32_t STILL_GONE = 2000;           // ms
 constexpr int BEFORE = 4, MOST_READINGS = 24, MOST_TESTS = 3;
+constexpr float SPIKE_MOST = 1500;              // mA more than it should for a moment: a short, right before a fuse trips
+constexpr int32_t SPIKE_NEAR = 2000;            // ms: a spike this close to when the branch's current went missing means its own fuse tripped. A steady leak before is no spike
 
 struct BranchWatch {
   int8_t said = 0;                        // the last anomaly it left, and its kind
   AnomalyKind saidKind = ALL_NORMAL;
   // how far off it is, squared, averaged: right now, and for each section "it is that one", since it is off
   float now = 0, off[SECTIONS] = {0}, missing = 0;
+  float offLit[SECTIONS] = {0};           // the same as off, but with its dark LEDs still taking current: it has power and no data
+  uint32_t spikeAt = 0;                   // the last spike, 0 = none
   float idleEach = 0;                     // mA of a dark LED
   uint32_t at = 0, since = 0;             // the last reading, and the first one after a pause
   uint32_t oddAt = 0, foundAt = 0;        // when it was last off, and since when. 0 = it isn't
@@ -73,7 +78,8 @@ static void sayIt() { // the worst first
   auto one = [&](uint16_t sections, AnomalyKind what) { kind = what; place = 0; for (int k = 0; k < SECTIONS; k++) if (sections >> k & 1) place = place ? -1 : placeOf(k); };
   if (shared.powerSettles) { place = -1; kind = OVERCURRENT; } // overcurrent.h. A hard short has a flag too
   else if (found.damaged | found.leaks) one(found.damaged | found.leaks, BRANCH_DAMAGED);
-  else if (found.gone) one(found.gone, BRANCH_GONE);
+  else if (found.gone & ~found.noData) one(found.gone & ~found.noData, BRANCH_GONE);
+  else if (found.noData) one(found.noData, BRANCH_NO_DATA);
   else if (found.strange) { place = -1; kind = SOMETHING_OFF; }
   else if (found.deadBulbs) one(found.deadBulbs, BULB_DEAD);
   if (found.strange && place > 0) place = -1;
@@ -174,12 +180,14 @@ static void useAnswer(int how, const CurrentReading& r) {
     return;
   }
   if (check) {
-    if (how == 0) { found.gone &= ~(1 << k); found.damaged &= ~(1 << k); found.taken &= ~(1 << k); leaveHotPlug(k); found.strange = w.wide = w.lookedWide = false; w.lookedAt = 0; sayIt(); }
+    if (how == 0) { found.gone &= ~(1 << k); found.damaged &= ~(1 << k); found.taken &= ~(1 << k); found.noData &= ~(1 << k); leaveHotPlug(k); found.strange = w.wide = w.lookedWide = false; w.lookedAt = 0; sayIt(); }
     return endTests(r.at);
   }
   if (how == 1) {
     found.gone |= 1 << k;
-    if (shared.freshTrip.running()) found.damaged |= 1 << k; // right after an overcurrent: its own fuse went
+    const float idle = watching.idleEach * ledsOf(k);
+    if (shared.freshTrip.running() || (w.spikeAt && w.foundAt && (int32_t)(w.foundAt - w.spikeAt) < SPIKE_NEAR && (int32_t)(w.spikeAt - w.foundAt) < SPIKE_NEAR)) found.damaged |= 1 << k; // right after an overcurrent or a spike: its own fuse went
+    else if (idle > (float)watchLeast && sqrtf(w.offLit[k]) + idle / 2 < sqrtf(w.off[k])) found.noData |= 1 << k; // its dark LEDs still take current: power, no data. Clearly so, or it is only gone
     else found.taken |= 1 << k;
     found.strange = w.wide = w.lookedWide = false;
     w.lookedAt = 0;
@@ -233,11 +241,11 @@ static void watchBulbs(const CurrentReading& r, float off, float ms) { // one re
 static void runBranchWatch() {
   BranchWatch& w = watching;
   sayIt(); // the power can be cut or back since the last time
-  uint16_t missing, dead;
-  if (nextMissing(missing, dead)) { // a new table, so start from there
+  uint16_t missing, dead, fused;
+  if (nextMissing(missing, dead, fused)) { // a new table, so start from there
     const int8_t said = w.said;
     const AnomalyKind saidKind = w.saidKind;
-    const uint16_t damaged = found.damaged | (shared.freshTrip.running() ? missing & ~found.gone : 0);
+    const uint16_t damaged = found.damaged | fused | (shared.freshTrip.running() ? missing & ~found.gone : 0); // fused: a spike when it was lit alone at the start
     w = BranchWatch();
     found = Branches();
     w.said = said;
@@ -264,13 +272,14 @@ static void runBranchWatch() {
   float off = r.predicted - r.live, part[SECTIONS];
   for (int k = 0; k < SECTIONS; k++) if (found.deadBulbs >> k & 1 && !isGone(k)) off -= r.bulb[k];
   for (int k = 0; k < SECTIONS; k++) { part[k] = takesAll(r, k); if (isGone(k)) off -= part[k]; }
+  if (-off > SPIKE_MOST) w.spikeAt = max(1UL, (unsigned long)r.at);
   const float limit = limitFor(r), sure = 1 / (1 + squared(0.3f * r.swing / limit)); // 0-1. While the picture jumps, a reading says little
   auto add = [&](float& average, float v, float ms) { average += (v - average) * sure * dt / (ms + dt); };
   add(w.now, off * off, watchSteady / 8.0f);
   const bool odd = sqrtf(w.now) > limit;
   if (odd) {
     w.oddAt = w.at;
-    if (!w.foundAt) { w.foundAt = w.at; w.missing = off; for (int k = 0; k < SECTIONS; k++) w.off[k] = squared(off - part[k]); }
+    if (!w.foundAt) { w.foundAt = w.at; w.missing = off; for (int k = 0; k < SECTIONS; k++) { w.off[k] = squared(off - part[k]); w.offLit[k] = squared(off - r.part[k]); } }
   } else if (w.at - w.oddAt > max((uint32_t)watchSteady, (uint32_t)1500)) { // a picture in which that branch is dark for a moment looks normal too
     w.foundAt = 0;
     w.wide = w.lookedWide = w.failed = false;
@@ -280,7 +289,7 @@ static void runBranchWatch() {
   if (w.foundAt) {
     const float seen = min((float)(w.at - w.foundAt), 3000.0f);
     add(w.missing, off, seen);
-    for (int k = 0; k < SECTIONS; k++) add(w.off[k], squared(off - part[k]), seen);
+    for (int k = 0; k < SECTIONS; k++) { add(w.off[k], squared(off - part[k]), seen); add(w.offLit[k], squared(off - r.part[k]), seen); }
   }
 
   const bool lasts = odd && w.at - w.foundAt >= (uint32_t)watchSteady;

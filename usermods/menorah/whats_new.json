@@ -1,8 +1,8 @@
 {
   "next": {
-    "en": ["By date shows on every menorah, greyed out when there is no clock chip", "Settings says when the next night comes", "Advanced has a sensor test: made-up voltage, current, UV and time, for 10 minutes", "Advanced has graphs of voltage, current and UV for the last 10 minutes"],
-    "he": ["לפי תאריך מופיע בכל חנוכייה, באפור כשאין שבב שעון", "ההגדרות אומרות מתי מגיע הלילה הבא", "במתקדם יש בדיקת חיישנים: מתח, זרם, UV ושעה מומצאים, ל-10 דקות", "במתקדם יש גרפים של מתח, זרם ו-UV ל-10 הדקות האחרונות"],
-    "zh": ["“按日期”在每个烛台上都会显示，没有时钟芯片时显示为灰色", "设置页会显示下一晚何时开始", "高级页面新增传感器测试：模拟电压、电流、紫外线和时间，持续 10 分钟", "高级页面新增最近 10 分钟的电压、电流和紫外线图表"]
+    "en": ["By date shows on every menorah, greyed out when there is no clock chip", "Settings says when the next night comes", "Advanced has a sensor test: made-up voltage, current, UV and time, for 10 minutes", "Advanced has graphs of voltage, current and UV for the last 10 minutes", "A branch whose own fuse trips, at the start or while lit, is named as damaged, and the app says the fuse resets once it cools. A branch that has power but no data gets its own notice"],
+    "he": ["לפי תאריך מופיע בכל חנוכייה, באפור כשאין שבב שעון", "ההגדרות אומרות מתי מגיע הלילה הבא", "במתקדם יש בדיקת חיישנים: מתח, זרם, UV ושעה מומצאים, ל-10 דקות", "במתקדם יש גרפים של מתח, זרם ו-UV ל-10 הדקות האחרונות", "קנה שהנתיך שלו נופל, בהתחלה או כשהוא דולק, מוצג כפגום, והאפליקציה אומרת שהנתיך חוזר לפעול כשהוא מתקרר. קנה שיש לו חשמל אבל אין נתונים מקבל הודעה משלו"],
+    "zh": ["“按日期”在每个烛台上都会显示，没有时钟芯片时显示为灰色", "设置页会显示下一晚何时开始", "高级页面新增传感器测试：模拟电压、电流、紫外线和时间，持续 10 分钟", "高级页面新增最近 10 分钟的电压、电流和紫外线图表", "灯臂自身的保险丝跳闸（启动时或点亮时）会被标为损坏，应用会提示冷却后保险丝自动复位。有电但没有数据的灯臂会有单独的提示"]
   },
   "0.5.9": {
     "en": ["The visual check runs by itself, nothing to press: moving lines, then a red dot on every end. A new menorah shows it after its first self-check", "A hard reset starts the menorah like a new one: it reads the size switch, checks itself again, then shows the visual check"],

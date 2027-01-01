@@ -322,7 +322,8 @@ static void logParts() { // what comes and goes by itself
     String what = shared.anomalyKind == OVERCURRENT && shared.flags & HARD_SHORT ? "E102 HARD SHORT, the strips stay without power" : shared.anomalyKind == OVERCURRENT ? "E103 OVERCURRENT, the hardware cut the strips' power" : "";
     if (!what.length() && shared.branches.leaks) what = placesText(shared.branches.leaks, "E201 BRANCH", "DAMAGED, it takes too much");
     else if (!what.length() && shared.branches.damaged) what = placesText(shared.branches.damaged, "E201 BRANCH", "DAMAGED, a short");
-    else if (!what.length() && shared.branches.gone) what = placesText(shared.branches.gone, "E202 BRANCH", "GONE");
+    else if (!what.length() && shared.branches.gone & ~shared.branches.noData) what = placesText(shared.branches.gone & ~shared.branches.noData, "E202 BRANCH", "GONE");
+    else if (!what.length() && shared.branches.noData) what = placesText(shared.branches.noData, "E209 BRANCH", "HAS POWER, NO DATA");
     else if (!what.length() && shared.anomalyKind == SOMETHING_OFF) what = "E204 SOMETHING IS OFF, but no branch is gone";
     else if (!what.length() && shared.branches.deadBulbs) what = placesText(shared.branches.deadBulbs, "E203 THE BULB OF BRANCH", "DEAD");
     else if (!what.length()) what = "normal again";

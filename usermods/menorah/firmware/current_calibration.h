@@ -94,6 +94,8 @@ struct Calibration {
   uint32_t since = 0, drawnAt = 0;   // drawnAt: when this step was really lit. 0 = not yet
   size_t step = 0;
   MeterTotal mark;                   // where the average of this step starts
+  uint16_t spiked = 0;               // branches that took more than FUSE_SPIKE for a moment in their own steps
+  float before = 0;                  // what the step before took: its tail shows at the start of the next one
   std::vector<CalStep> steps;
   CurrentTable table = {};
 };
@@ -174,10 +176,14 @@ static void drawCalibration() {
   if (!calibration.drawnAt) calibration.drawnAt = max(1UL, (unsigned long)millis());
 }
 
-static void keep(const CalStep& s, float milliAmps) { // one step is measured
+constexpr int32_t FUSE_SPIKE = 1500; // mA over idle for a moment, then nothing: a short that tripped the branch's own fuse (Aharon, Jan 1). A guess, for the prototype
+static void keep(const CalStep& s, float milliAmps, int32_t peak) { // one step is measured. peak = the most in it
   CurrentTable& t = calibration.table;
   if (milliAmps < 0) { calibration.failed = true; return; }
+  const float before = calibration.before;
+  calibration.before = milliAmps;
   if (s.pass == PASS_IDLE) { t.idle = milliAmps; return; }
+  if (peak - max(t.idle, before) > FUSE_SPIKE) calibration.spiked |= 1 << s.section; // its bulb step too: the short may already show there
   float v = max(0.0f, milliAmps - t.idle);
   if (s.pass == PASS_BULB) { t.bulb[s.section] = v; return; }
   if (shared.oneStrip) return;
@@ -266,7 +272,7 @@ static void finishCalibration() {
     currents = t;
     portEXIT_CRITICAL(&requestLock);
     currentsMade++;
-    leaveMissing(t.missing, t.deadBulbs);
+    leaveMissing(t.missing, t.deadBulbs, calibration.spiked);
     if (File file = WLED_FS.open(CURRENTS_FILE, "w")) { file.write((const uint8_t*)&t, sizeof(t)); file.close(); }
   }
   endCalibration();
@@ -296,6 +302,8 @@ static void stepCalibration() {
     if (strip.getBrightness() < bri && now - c.since < 3000) return; // still fading in
     makeSteps();
     c.table = CurrentTable();
+    c.spiked = 0;
+    takePeak(); // only what the steps take counts
     c.failed = c.marked = false;
     c.step = 0;
     c.drawnAt = 0;
@@ -307,9 +315,18 @@ static void stepCalibration() {
   const uint32_t length = c.steps[c.step].pass == PASS_IDLE ? idleTime : stepTime, settle = min((uint32_t)(int)settleTime, length * 4 / 5), t = now - c.drawnAt;
   if (!c.marked && t >= settle) { c.mark = meterTotal(); c.marked = true; }
   if (t < length) return;
-  keep(c.steps[c.step], c.marked ? milliAmpsBetween(c.mark, meterTotal()) : -1);
+  const uint16_t spiked = c.spiked;
+  keep(c.steps[c.step], c.marked ? milliAmpsBetween(c.mark, meterTotal()) : -1, takePeak());
   c.marked = false;
   c.drawnAt = 0;
+  takePeak();
+  if (c.spiked != spiked) { // a branch's own fuse just tripped: what was measured before it has that branch's idle in it. Once more from the start, it stays in spiked
+    c.table = CurrentTable();
+    c.failed = false;
+    c.step = 0;
+    strip.trigger();
+    return;
+  }
   if (++c.step >= c.steps.size()) finishCalibration(); else strip.trigger();
 }
 

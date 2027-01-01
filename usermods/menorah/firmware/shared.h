@@ -37,7 +37,7 @@ struct Battery {
 enum HomeWifi : uint8_t { HOME_NONE, HOME_JOINING, HOME_ON, HOME_AWAY, HOME_WRONG_PASSWORD, HOME_NOT_FOUND, HOME_FAILED };
 
 // What is wrong with the current
-enum AnomalyKind : uint8_t { ALL_NORMAL, BRANCH_GONE, BRANCH_DAMAGED, BULB_DEAD, OVERCURRENT, SOMETHING_OFF };
+enum AnomalyKind : uint8_t { ALL_NORMAL, BRANCH_GONE, BRANCH_DAMAGED, BULB_DEAD, OVERCURRENT, SOMETHING_OFF, BRANCH_NO_DATA };
 // More about it, one bit each. NO_ = nearly zero while the lights are on. LIKELY_BATTERY is no problem, only a hint
 enum PowerFlag : uint16_t { NO_CURRENT = 1, NO_VOLTAGE = 2, LIKELY_BATTERY = 4, HARD_SHORT = 8, WRONG_VOLTAGE = 16, // 32 was used until 0.5.1
   NOBODY_THERE = 64,  // the last calibration: no branch took any current
@@ -52,6 +52,7 @@ struct Branches {
   uint16_t leaks = 0;                 // one that takes too much, and doesn't follow its picture
   uint16_t deadBulbs = 0;
   uint16_t taken = 0;                 // of the ones that are gone: came off while it was lit, not by a short. For the alarm
+  uint16_t noData = 0;                // of the ones that are gone: it still takes what its dark LEDs take, so it has power but doesn't answer. Its first LED or data wire is broken
   bool     strange = false;           // something is off that no test explained
   bool     leakAll = false;           // much more than it should for a long time, and no branch is it: a leak across the wires, like water in a plug (E208)
 };
