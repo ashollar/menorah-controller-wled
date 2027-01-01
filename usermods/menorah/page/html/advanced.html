@@ -3,7 +3,7 @@
   <div class="row" style="flex-wrap:nowrap"><button class="bk" aria-label="Back to Settings">← Back</button><h2 id="ah" tabindex="-1" style="outline:0">Advanced</h2></div>
   <p class="warn"><span><b>For setup and repairs only.</b> A wrong change here can stop some lights or buttons from working. Hard reset, at the bottom, brings back the factory pins and calibration.</span></p>
   <form class="card" id="fc"><h3>Factory settings</h3><p>Everything on this page is set at the factory. A wrong setting can stop the lights from working.</p>
-    <label class="soft" for="fi">9-digit code<input class="txt" id="fi" inputmode="numeric" autocomplete="off" maxlength="11"></label><p id="fm" role="status" hidden></p><button class="go" style="justify-self:start">Open</button></form>
+    <label class="soft" for="fi">9-digit code<input class="txt" id="fi" inputmode="numeric" autocomplete="off" maxlength="11"></label><p id="fm" role="status" hidden></p><p class="soft">This phone stays open for 30 days, or until a hard reset.</p><button class="go" style="justify-self:start">Open</button></form>
   <div id="fs" hidden>
   <div id="am" role="group" aria-label="Advanced pages">
     <button class="nav" data-ap="size"><span>Menorah &amp; strips<small>Size, strip type, color order, measures and LED counts</small></span></button>
@@ -12,6 +12,7 @@
     <button class="nav" data-ap="sens"><span>Sensors &amp; clock<small>The chips in the box, the UV level for night, the power meter</small></span></button>
     <button class="nav" data-ap="pins"><span>Pins<small>Which pin each part is wired to</small></span></button>
     <button class="nav" data-ap="fw"><span>Firmware &amp; reset<small>Log, any version, export, hard reset</small></span></button>
+    <button id="fl0" type="button" style="justify-self:start">Lock on this phone</button>
   </div>
   <div data-apg="size" hidden>
   <div class="row" style="flex-wrap:nowrap"><button class="bk2" aria-label="Back to Advanced">← Advanced</button><h3 tabindex="-1" style="outline:0;margin:0">Menorah &amp; strips</h3></div>

@@ -272,6 +272,7 @@ static void saveSettings(JsonObject& root) {
   top[F("checked")] = String(shared.checkedVersion);
   top[F("checkTries")] = shared.checkTries;
   top[F("clockWasSet")] = shared.clockWasSet;
+  top[F("resetMark")] = shared.resetMark;
   top[F("theme")] = colorText(true);
   top[F("smooth")] = shared.demo && !shared.favorites ? shared.before.smooth : shared.themeSmooth;
   top[F("mine")] = mineText();
@@ -302,6 +303,7 @@ static bool loadSettings(JsonObject& root) { // false = something was missing, s
   shared.lockRemotes = lock;
   ok &= getJsonValue(top[F("lockBox")], shared.lockBox, false);
   ok &= getJsonValue(top[F("clockWasSet")], shared.clockWasSet, false);
+  getJsonValue(top[F("resetMark")], shared.resetMark, (uint32_t)0); // missing = never reset: not a reason to save
   ok &= getJsonValue(top[F("hotPlug")], shared.hotPlug, 0);
   ok &= getJsonValue(top[F("alarm")], shared.alarmOn, false);
   ok &= getJsonValue(top[F("checkTries")], shared.checkTries, 0);
