@@ -19,6 +19,7 @@ It is built on [WLED](https://github.com/wled/WLED) 16.1.0. WLED drives the LEDs
 | [docs/features.md](../../blob/next/docs/features.md) | Every feature: what was decided, how it works, when it is right |
 | [docs/effects.md](../../blob/next/docs/effects.md) | Every effect, in use and cut |
 | [docs/chanukah-dates.csv](../../blob/next/docs/chanukah-dates.csv) | The dates of Chanukah, 2026 to 2125 |
+| [docs/safety-logic.md](../../blob/next/docs/safety-logic.md) | The protections in one place: the parts in the box and at each branch, the checks at every start and with every frame |
 | [usermods/menorah/HANDOFF.md](../../blob/next/usermods/menorah/HANDOFF.md) | How we work, the details, and what is still open. Read it before starting work, people and AI |
 | [nano-flash](../../tree/next/nano-flash) | Building and flashing on Windows |
 | [nano-flash/menorah-tests](../../tree/next/nano-flash/menorah-tests) | Our tests |
@@ -40,7 +41,7 @@ flowchart TB
   H[Power save] --> R
   J[Demo] --> R
   F[Size switch] --> R
-  T[clock.h<br>the time, from the chip, phone or internet] -.-> E & G & H
+  T[clock.h<br>the phone or internet sets the clock chip and the board clock<br>the chip corrects the board clock every hour] -.-> E & G & H
   R[requests.h<br>what the inputs ask for] --> P[apply.h<br>carries it out]
   P --> S[(shared.h<br>how everything is set)]
   S --> L1[Effects]
@@ -182,7 +183,7 @@ flowchart TB
 ```
 
 - **An update is not a first boot.** The settings stay, and there is no self-check. Only a new menorah does the full self-check by itself, once (Aharon, Dec 31). If it is interrupted, it starts over at the next start, at most 3 times. After that it is started from the Advanced page.
-- **The made-up date is never used.** Until the phone or the internet brings the real time, the menorah doesn't know the date. It is only there to notice an empty battery: then the chip has lost it at the next start.
+- **The clock chip carries the time over a restart.** Once a phone or the internet has set it, the chip's time is read at every start, so the 24-hour timer goes on where it was and By date knows the date, before any phone connects. A chip that never got the real time gets a made-up date from 2001, so that it runs. Only the 24-hour timer uses it, as a stopwatch that goes on through a power loss (Aharon, Jan 1). Nothing else goes by that date. It also shows an empty battery: then the chip has lost it at the next start.
 - **The loop doesn't stand still while it starts.** From the first rounds on, the remote, the page and the box are heard. If the voltage is wrong, everything but the strips goes on.
 - **The size switch** is read at the end of the first full round. If it says another size than the settings, the data lines are made again for that one.
 
