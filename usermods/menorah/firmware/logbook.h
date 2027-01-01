@@ -309,6 +309,42 @@ static String placesText(uint32_t sections, const char* what, const char* how) {
   return String(what) + " " + text + " IS " + how + " (from the right, 5 = shamash)";
 }
 
+// The black box of power_meter.h: the 5 seconds around something that went wrong with the power. mV/mA, the older part as the average of every 10 readings, the last half second before it
+// and the half second after it each one, the reading when it happened marked with >. About 2.5 KB each time, so it has a Budget
+static void logBlackBox() {
+  static Budget budget;
+  if (!keptReady) return;
+  if (!budget.allows()) { blackBoxWritten(); return; }
+  const BlackBox& b = keptBox;
+  const uint32_t have = min((uint32_t)BOX_READINGS, b.n), first = b.n - have, close = keptEvent >= first + BOX_AFTER ? keptEvent - BOX_AFTER : first;
+  auto at = [&](uint32_t i) -> const BoxReading& { return b.r[(b.next + BOX_READINGS - (b.n - i)) % BOX_READINGS]; };
+  auto mV = [](const BoxReading& x) { return (long)x.volts * 5 / 4; };
+  auto mA = [](const BoxReading& x) { return (long)abs(x.shunt) * 25 / max(1, (int)shared.shunt); };
+  long leastV = 1L << 30, mostV = 0, leastA = 1L << 30, mostA = 0;
+  for (uint32_t i = first; i < b.n; i++) { leastV = min(leastV, mV(at(i))); mostV = max(mostV, mV(at(i))); leastA = min(leastA, mA(at(i))); mostA = max(mostA, mA(at(i))); }
+  if (!have) { note("BLACK BOX", "%s, but there are no readings", keptWhy); blackBoxWritten(); return; }
+  note("BLACK BOX", "%s. %lu readings, one every %d ms: %ld to %ld mV, %ld to %ld mA. mV/mA, > = when it happened", keptWhy, (unsigned long)have, (int)readEvery, leastV, mostV, leastA, mostA);
+  String line;
+  int inLine = 0;
+  char part[24];
+  auto flush = [&](const char* title) { if (inLine) note("BLACK BOX", "%s%s", title, line.c_str()); line = ""; inLine = 0; };
+  for (uint32_t i = first; i + 10 <= close; i += 10) {
+    long v = 0, a = 0;
+    for (uint32_t j = i; j < i + 10; j++) { v += mV(at(j)); a += mA(at(j)); }
+    snprintf(part, sizeof(part), " %ld/%ld", v / 10, a / 10);
+    line += part;
+    if (++inLine == 20) flush("every 10:");
+  }
+  flush("every 10:");
+  for (uint32_t i = close; i < b.n; i++) {
+    snprintf(part, sizeof(part), " %s%ld/%ld", i == keptEvent ? ">" : "", mV(at(i)), mA(at(i)));
+    line += part;
+    if (++inLine == 20) flush("each:");
+  }
+  flush("each:");
+  blackBoxWritten();
+}
+
 static void logParts() { // what comes and goes by itself
   static const char* const WIFI[] = {"not set", "trying to join", "joined", "lost, trying again", "wrong password", "not found", "could not join"};
   static const char* const CLOCK[] = {"no clock chip", "E303 clock chip lost its time, is the battery empty?", "clock chip is right", "clock chip runs, but nobody told it the real time yet"};
@@ -319,6 +355,7 @@ static void logParts() { // what comes and goes by itself
   static uint32_t time = 0, timeAt = 0;
   static Budget wifiBudget, chipBudget, otherBudget;
   static bool told = false;
+  logBlackBox();
   if (!told) { // once at every start: which of the three chips are there. After this only what changes
     told = true;
     chip = clockChip; uv = uvLive; volts = meterLive;

@@ -107,6 +107,7 @@ static void runOvercurrent() {
         if (!tripped()) { leaveFlag(NO_CURRENT, true); return; } // nothing goes through, and it wasn't the alert
       }
       shared.powerSettles = true;
+      keepBlackBox("the power was cut");
       goTo(TRIPPED);
       return;
     }
@@ -117,7 +118,7 @@ static void runOvercurrent() {
       goTo(RETRIED);
       return;
     case RETRIED:
-      if (tooMuch() || (!trip.ignoreUntil && currentIsGone() == 1 && tripped())) { leaveLog("power", "E102 HARD SHORT: it tripped again %lu ms after the power came back. The strips stay without power until a restart", (unsigned long)t); goTo(SHORTED); leaveFlag(HARD_SHORT, true); return; }
+      if (tooMuch() || (!trip.ignoreUntil && currentIsGone() == 1 && tripped())) { leaveLog("power", "E102 HARD SHORT: it tripped again %lu ms after the power came back. The strips stay without power until a restart", (unsigned long)t); keepBlackBox("E102 hard short"); goTo(SHORTED); leaveFlag(HARD_SHORT, true); return; }
       if (t < (uint32_t)tripLooks) return;
       leaveLog("power", "the power stays on: it was one trip. A branch that is gone in the next %lu seconds has a tripped fuse of its own", (unsigned long)(FRESH_BREAK / 1000));
       shared.powerSettles = false;

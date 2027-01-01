@@ -298,6 +298,7 @@ static void runBranchWatch() {
   for (int k = 0; k < SECTIONS; k++) if (found.deadBulbs >> k & 1 && !isGone(k)) off -= r.bulb[k];
   for (int k = 0; k < SECTIONS; k++) { part[k] = takesAll(r, k); if (isGone(k)) off -= part[k]; }
   if (-off > SPIKE_MOST) {
+    if (!w.foundAt && (!w.spikeAt || r.at - w.spikeAt > (uint32_t)SPIKE_NEAR)) keepBlackBox("a spike");
     if (!w.foundAt && (!w.spikeAt || r.at - w.spikeAt > (uint32_t)SPIKE_NEAR)) leaveLog("current", "a SPIKE: %ld mA, %ld more than the picture should take. A short, right before a fuse trips?", lroundf(r.live), lroundf(-off));
     w.spikeAt = max(1UL, (unsigned long)r.at);
   }

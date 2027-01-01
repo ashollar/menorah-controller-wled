@@ -104,6 +104,7 @@ static void watchStuck() { // from the loop, while the MOSFET is off
   const float mA = milliAmpsBetween(from, now);
   times = mA > boxTakes + stuckMost ? min(times + 1, 3) : 0;
   static bool told = false;
+  if (times == 3 && !told) keepBlackBox("E106 current with the MOSFET off");
   if (times == 3 && !told) leaveLog("power", "E106 CURRENT FLOWS WITH THE MOSFET OFF: %ld mA for 0.6 seconds. The box takes %d, more than %d over that is too much", lroundf(mA), (int)boxTakes, (int)stuckMost);
   if (!times || times == 3) { told = times == 3; leaveFlag(STUCK_ON, times); }
   from = now;
@@ -149,7 +150,7 @@ static void watchPower() { // from the loop, while they are on
   leaveFlag(NO_VOLTAGE, noVolts >= 2);
   if (noVolts || (volts >= voltLeast && volts <= voltMost)) wrongSince = 0; // none is a missing wire, not a wrong voltage
   else if (!wrongSince) wrongSince = at;
-  else if (at - wrongSince >= VOLT_WAIT) { leaveLog("power", "E101 WRONG VOLTAGE WHILE ON: %ld mV at %ld mA, for %lu ms. Right is %d to %d mV. MOSFET off", lroundf(volts), lroundf(mA), (unsigned long)(at - wrongSince), (int)voltLeast, (int)voltMost); wrongSince = 0; cutForVolts = at; rightSince = 0; leaveFlag(WRONG_VOLTAGE, true); leaveVoltsWrong(); return; }
+  else if (at - wrongSince >= VOLT_WAIT) { keepBlackBox("E101 wrong voltage while on"); leaveLog("power", "E101 WRONG VOLTAGE WHILE ON: %ld mV at %ld mA, for %lu ms. Right is %d to %d mV. MOSFET off", lroundf(volts), lroundf(mA), (unsigned long)(at - wrongSince), (int)voltLeast, (int)voltMost); wrongSince = 0; cutForVolts = at; rightSince = 0; leaveFlag(WRONG_VOLTAGE, true); leaveVoltsWrong(); return; }
   if (noVolts || calibrating()) return;
   lookForBattery(volts, mA);
 }

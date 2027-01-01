@@ -155,6 +155,7 @@ public:
     runCalendar();
     runSensor();
     runMeter();
+    runBlackBox();
     keepDraws();
     watchPower();
     watchStuck();
