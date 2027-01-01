@@ -96,6 +96,13 @@ int main(){
   count(-1,0);assert(strip.s.px.size()==full);for(int i=0;i<MODELS[mdl].sections;i++)assert(BUSES[i].c.count==c[i]);
   wire({(int)full},mdl);count(5,28);unsigned f5=c[0]+c[1]+c[2];assert(lit(f5+1,28));count(-1,0);}
  puts("one line per section and all on one line, both sizes: right LEDs");
+ {std::vector<int>c;for(int i=0;i<MODELS[0].sections;i++)c.push_back(MODELS[0].s[i].count+MODELS[0].s[i].bulb);wire(c,0); // the alignment check (Jan 1): level lines, upright lines, then moving
+  auto align=[&](int a){AsyncWebServerRequest q;q.a={{"a",std::to_string(a)}};server.m.at("POST /tool")(&q);menorah.loop();strip.s.px.assign(strip.s.px.size(),0x777777);menorah.handleOverlayDraw();};
+  auto lights=[&]{std::vector<bool>v;for(size_t i=0;i<pixels.size();i++)v.push_back((strip.s.px[i]&0xFFFFFF)==0xFFFFFF);return v;};
+  for(int a=0;a<16;a++){align(a);const auto v=lights();int on=0;for(size_t i=0;i<pixels.size();i++){const Pixel&p=pixels[i];const bool want=a<8?fabsf(p.y-(a+1.0f)/9)<.03f:fabsf(p.x-(-1+2*(a-7.0f)/9))<.04f;assert(v[i]==want);on+=v[i];assert(v[i]||(strip.s.px[i]&0xFFFFFF)==0);}assert(on>0);}
+  align(16);const auto m1=lights();MS+=700;align(16);assert(lights()!=m1);align(17);const auto m2=lights();MS+=700;align(17);assert(lights()!=m2&&strip.s.px.size()==pixels.size());
+  {AsyncWebServerRequest q;q.a={{"a","18"}};server.m.at("POST /tool")(&q);menorah.loop();}assert(!toolOn()&&strip.s.px.size()==pixels.size());
+  puts("alignment check ok");}
  // Advanced page: one data line per section, shared.pins, calibration, reset
  {auto wled=[&]{menorah.loop();if(doInitBusses){doInitBusses=false;strip.finalizeInit();for(auto&b:BUSES)assert(b.c.count<=COUNT_MAX+1);}menorah.loop();strip.s.px.assign(strip.s.px.size(),0xFFFFFF);menorah.handleOverlayDraw();};
  wire({30},0);BusManager::MAXMA=850;post({{"cal",""}});wled();assert(BUSES.size()==10&&strip.s.px.size()==722&&pixels.size()==722&&BusManager::MAXMA==0&&BUSES[0].c.maMax==LINE_MILLIAMPS&&BUSES[0].c.pins[0]==5&&BUSES[4].c.drv==1&&BUSES[0].c.colorOrder==1);
@@ -126,4 +133,15 @@ int main(){
  {menorah.addToConfig(r);i0=inits;shared=Shared();MenorahUsermod boot;boot.readFromConfig(r);boot.setup();boot.loop();assert(!doInitBusses&&inits==i0);menorah.setup();}
  puts("lines, shared.pins, calibration, size, reset ok");}
  {int ours=0;for(int i=0;i<223;i++)ours+=strip.names[i]!=WLEDS_RESERVED;assert(ours==1+(int)(sizeof(EFFECTS)/sizeof(EFFECTS[0]))&&strip.fx.size()+1==(size_t)ours&&!strcmp(strip.names[0],"Solid"));} // WLED's own are off the list
+ // files to save: a phone's pop-up browser can't save what the page made itself (Jan 1)
+ {auto post=[](const std::string&name,const std::string&text,size_t part){for(size_t i=0;i<text.size()||!i;i+=part){AsyncWebServerRequest q;const size_t n=std::min(part,text.size()-i);server.body.at("POST /download")(&q,(uint8_t*)text.data()+i,n,i,text.size());if(!text.size())break;}AsyncWebServerRequest q;q.a["name"]=name;server.m.at("POST /download")(&q);return q.r.code;};
+  auto get=[]{AsyncWebServerRequest q;server.m.at("/download")(&q);return q.r;};
+  assert(get().code==404);std::string big(1000,'x');for(int i=0;i<1000;i++)big[i]='a'+i%26;
+  assert(post("menorah-support-2027-01-01.json",big,300)==200);{auto r=get();assert(r.code==200&&r.body==big&&r.type=="application/json"&&r.h["Content-Disposition"]=="attachment; filename=\"menorah-support-2027-01-01.json\"");}
+  assert(post("../cfg.json",big,300)==400&&get().code==404);assert(post("a b.txt",big,300)==400);assert(post("menorah.exe",big,300)==400);
+  assert(post("menorah-setup.json",std::string(500*1024,'y'),4096)==400&&get().code==404); // too big
+  assert(post("menorah-setup-10ft.json","{}",10)==200&&get().body=="{}");
+  AsyncWebServerRequest q;q.a["dl"]="menorah-log-2027-01-01.txt";server.m.at("/logbook")(&q);assert(q.r.h["Content-Disposition"]=="attachment; filename=\"menorah-log-2027-01-01.txt\"");
+  AsyncWebServerRequest w;server.m.at("/logbook")(&w);assert(!w.r.h.count("Content-Disposition"));AsyncWebServerRequest b;b.a["dl"]="x\";\"y.txt";server.m.at("/logbook")(&b);assert(!b.r.h.count("Content-Disposition"));
+  puts("downloads ok");}
  puts("ALL OK");}

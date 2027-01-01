@@ -108,7 +108,9 @@ struct IP{uint8_t b[4];uint8_t operator[](int i){return b[i];}};
 struct Client{IP ip;IP remoteIP(){return ip;}};
 struct AsyncWebServerRequest{Client c;AsyncWebServerResponse r;std::map<std::string,std::string>a;Client*client(){return&c;}bool hasArg(const char*n){return a.count(n);}bool hasParam(const char*n){return a.count(n);}const std::string&arg(const char*n){return a[n];}AsyncWebServerResponse*beginResponse(int k,const char*t="",const char*b=""){r={k,t,b,{}};return&r;}AsyncWebServerResponse*beginChunkedResponse(const char*t,std::function<size_t(uint8_t*,size_t,size_t)>f){r={200,t,"",{}};uint8_t b[700];while(size_t n=f(b,sizeof b,r.body.size()))r.body.append((char*)b,n);return&r;}AsyncWebServerResponse*beginResponse_P(int k,const char*t,const uint8_t*b,size_t n){r={k,t,std::string((const char*)b,n),{}};return&r;}void send(AsyncWebServerResponse*){}};
 struct Hd{std::function<bool(AsyncWebServerRequest*)>f;void setFilter(std::function<bool(AsyncWebServerRequest*)>g){f=g;}};
-struct Srv{std::map<std::string,std::function<void(AsyncWebServerRequest*)>>m;std::map<std::string,Hd>hd;Hd&on(const char*p,int k,std::function<void(AsyncWebServerRequest*)>f){std::string q=(k==HTTP_POST?"POST ":"")+std::string(p);m[q]=f;return hd[q];}};extern Srv server;
+struct Srv{std::map<std::string,std::function<void(AsyncWebServerRequest*)>>m;std::map<std::string,Hd>hd;Hd&on(const char*p,int k,std::function<void(AsyncWebServerRequest*)>f){std::string q=(k==HTTP_POST?"POST ":"")+std::string(p);m[q]=f;return hd[q];}
+ std::map<std::string,std::function<void(AsyncWebServerRequest*,uint8_t*,size_t,size_t,size_t)>>body; // raw bodies, like POST /download
+ Hd&on(const char*p,int k,std::function<void(AsyncWebServerRequest*)>f,std::nullptr_t,std::function<void(AsyncWebServerRequest*,uint8_t*,size_t,size_t,size_t)>b){body[std::string("POST ")+p]=b;return on(p,k,f);}};extern Srv server;
 // home Wi-Fi: AIR is what is around, name -> password. DEAD = the router gives no address
 #define ARDUINO_EVENT_WIFI_STA_DISCONNECTED 5
 #define WIFI_SCAN_RUNNING -1

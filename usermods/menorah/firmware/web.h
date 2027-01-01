@@ -23,9 +23,11 @@
  * GET  /updating           how much of an update the menorah has written, 0-100. -1 = none is coming in
  * GET  /log?after=N        remote presses after number N. "lg" in /menorah is the newest number
  * GET  /logbook            the log on the chip, as a text file. See logbook.h
+ * POST /download?name=a.json  a file the page made, as text/plain: the setup or the support file. It is kept on the chip, the newest one only
+ * GET  /download           that file, to save. A phone's pop-up browser can't save what a page made itself, only what comes from an address (Aharon, Jan 1)
  * GET  /currents           the table of the last calibration, in mA. See currentsText()
  * GET  /check              the result of the last full self-check. See checkText()
- * POST /tool               Count LEDs and Line up the lights, see above
+ * POST /tool               Count LEDs, Line up the lights and the alignment check, see tools.h
  * The Advanced page's own settings go through /menorah too: ft 6 or 10, sh = the shape, cal, pins, reset=1,
  * and the strips: st = type, co = color order 0-5, wh = white LEDs 0-2, sp = LEDs to skip, mx = mA for a line
  * Requests arrive on another task, so they only leave a change, see requests.h.
@@ -107,8 +109,9 @@ static void sendUpdating(AsyncWebServerRequest* request) {
 static void receiveTool(AsyncWebServerRequest* request) {
   Tool t;
   Adjust tried[SECTIONS];
-  const int section = numberIn(request, "s", 0, SECTIONS - 1);
-  if (section >= 0) {
+  const int section = numberIn(request, "s", 0, SECTIONS - 1), step = numberIn(request, "a", 0, ALIGN_STEPS - 1);
+  if (step >= 0) { t.kind = ALIGN; t.n = step; }
+  else if (section >= 0) {
     t.kind = request->hasArg("v") ? LINE_UP : COUNT;
     t.section = section;
     t.n = max(0, numberIn(request, "n", 0, COUNT_MAX));
@@ -132,6 +135,38 @@ static void sendHomepage(AsyncWebServerRequest* request) {
   AsyncWebServerResponse* r = request->beginResponse_P(200, "text/html", PAGE_MENORAH, PAGE_MENORAH_LENGTH);
   r->addHeader(F("Content-Encoding"), F("gzip"));
   r->addHeader(F("Cache-Control"), F("no-store"));
+  request->send(r);
+}
+
+static const char DOWNLOAD_FILE[] = "/menorah-download.tmp";
+constexpr size_t DOWNLOAD_MOST = 400 * 1024;
+static File downloadFile;               // only on the web task
+static bool downloadDone = false;
+static char downloadName[48] = "";
+static void receiveDownloadPart(AsyncWebServerRequest*, uint8_t* data, size_t length, size_t index, size_t total) {
+  if (!index) {
+    if (downloadFile) downloadFile.close();
+    downloadDone = false;
+    if (total > DOWNLOAD_MOST) return;
+    downloadFile = WLED_FS.open(DOWNLOAD_FILE, "w");
+  }
+  if (!downloadFile) return;
+  if (downloadFile.write(data, length) != length) { downloadFile.close(); return; }
+  if (index + length >= total) { downloadFile.close(); downloadDone = true; }
+}
+static void receiveDownload(AsyncWebServerRequest* request) {
+  if (!downloadDone || !request->hasArg("name") || !goodFileName(request->arg("name"))) { downloadName[0] = 0; return sendFresh(request, 400, "text/plain", "no"); }
+  strlcpy(downloadName, request->arg("name").c_str(), sizeof(downloadName));
+  sendFresh(request, 200, "text/plain", "ok");
+}
+static void sendDownload(AsyncWebServerRequest* request) {
+  if (!downloadName[0] || !WLED_FS.exists(DOWNLOAD_FILE)) return sendFresh(request, 404, "text/plain", "There is no file. Press the button on the page again.");
+  auto file = std::make_shared<File>(WLED_FS.open(DOWNLOAD_FILE, "r"));
+  if (!*file) return sendFresh(request, 404, "text/plain", "There is no file. Press the button on the page again.");
+  const bool json = endsIn(downloadName, ".json");
+  AsyncWebServerResponse* r = request->beginChunkedResponse(json ? "application/json" : "text/plain; charset=utf-8", [file](uint8_t* to, size_t room, size_t) -> size_t { return file->read(to, room); });
+  r->addHeader("Cache-Control", "no-store");
+  asFile(r, downloadName);
   request->send(r);
 }
 

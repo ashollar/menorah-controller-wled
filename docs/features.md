@@ -605,11 +605,19 @@ On the Advanced page. For each of the 10 sections (9 on the 6 ft): move the ligh
 
 **Right when:** Line up a crooked test unit in under 5 minutes. The level line looks straight, and light crosses the stem joint with no jump.
 
+### Alignment check
+
+**Decided** · Written, not on the board yet
+
+Aharon, Jan 1. The fourth calibration tool, only to look at. Eight level lines one at a time, from low to high, then eight upright lines from left to right, 1.5 seconds each, then a level line that moves up and down and an upright one that moves from side to side, 8 seconds each. Back, Next and Hold on the page. It uses the map of where every LED is, so a crooked branch or a wrong LED count shows as a bend or a jump in the line. The page moves the steps on and the menorah draws them (POST /tool a=0 to 17), in the preview too.
+
+**In the code:** `drawTool()` in `firmware/tools.h`, the end of `page/js/line_up.js`.
+
 ### Advanced page
 
 **Decided** · In firmware · Waits on: Next flash
 
-A page of its own, opened from the bottom of Settings, with a warning on top. Only for factory settings and technical things, decided Dec 30. Holds the log, calibration tools (measure the current, count LEDs, line up the lights), the current check, menorah size, strips, technical settings, pinout, export setup and hard reset. The menorah stays in view. The phone's back button works.
+A page of its own, opened from the bottom of Settings, with a warning on top. Only for factory settings and technical things, decided Dec 30. Since Jan 1 it is a menu (Aharon's Job 2, first part: today's settings, the new options come page by page): Menorah & strips (size, strips, technical settings), Calibration (measure the current, count LEDs, line up the lights, alignment check, self-check), Current check, Sensors & clock, Pins, and Firmware & reset (log, any version, export setup, hard reset). Each button opens its page, and ← Advanced or the phone's back button goes back to the menu. The factory code opens all of them, and leaving Advanced locks them again. The menorah stays in view.
 
 **Right when:** Opens and goes back to the same spot on iPhone and Android.
 
@@ -663,7 +671,7 @@ Asked for Dec 31. On the Advanced page: a list of all versions, also older ones,
 
 **Decided** · Written, not on the board yet
 
-Asked for Dec 31, for troubleshooting. The menorah writes down what happens to it, in a file on its own chip: every start and why (plugged in, restarted itself, crash and where, voltage too low), who changed what and from what to what (which remote, page, box, timer, sensor, date), presses that did nothing and why, Wi-Fi, updates, chips that come and go, and once an hour how it is doing (memory, chip temperature, speed, volts and amps, UV). It stays through a power loss, an update and a hard reset, and the hard reset itself is in it. Only a flash by cable that erases everything takes it away. At most 128 KB of the 9.8 MB for files, then the oldest half goes. No Wi-Fi names or passwords. The button Download the log is in Settings, where a customer finds it without the code, and under the log on the Advanced page. Also at 4.3.2.1/logbook. The times are winter time.
+Asked for Dec 31, for troubleshooting. The menorah writes down what happens to it, in a file on its own chip: every start and why (plugged in, restarted itself, crash and where, voltage too low), who changed what and from what to what (which remote, page, box, timer, sensor, date), presses that did nothing and why, Wi-Fi, updates, chips that come and go, and once an hour how it is doing (memory, chip temperature, speed, volts and amps, UV). It stays through a power loss, an update and a hard reset, and the hard reset itself is in it. Only a flash by cable that erases everything takes it away. At most 128 KB of the 9.8 MB for files, then the oldest half goes. No Wi-Fi names or passwords. The button Download the log is in Settings, where a customer finds it without the code, and under the log on the Advanced page. Also at 4.3.2.1/logbook. The times are winter time. Files are never saved from a blob any more (Aharon, Jan 1: the phone's pop-up browser for the menorah's Wi-Fi says blob download not supported). The log comes straight from 4.3.2.1/logbook?dl=name, and the setup and support files go to the menorah first (POST /download) and come back from 4.3.2.1/download as a file to save.
 
 **In the code:** `firmware/logbook.h` and the end of `page/js/log.js`.
 

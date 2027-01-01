@@ -168,7 +168,7 @@ static bool timeToSave() { // for menorah.cpp, true once
 
 // ---- the tools on the Advanced page, from the page every 2 seconds. It stays until another one comes, or until the page goes quiet
 constexpr uint32_t TOOL_TIMEOUT = 10000;
-enum ToolKind : uint8_t { NO_TOOL, COUNT, LINE_UP, SELF_CHECK }; // the last one is never asked for here, see self_check.h
+enum ToolKind : uint8_t { NO_TOOL, COUNT, LINE_UP, SELF_CHECK, ALIGN }; // SELF_CHECK is never asked for here, see self_check.h
 struct Tool { uint8_t kind = NO_TOOL; int8_t section = 0; uint16_t n = 0; uint32_t at = 0; };
 static Tool toolAsked;
 static Adjust triedAsked[SECTIONS];     // for LINE_UP
