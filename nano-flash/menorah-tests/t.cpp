@@ -111,6 +111,14 @@ int main(){
   ask("visual","1");assert(tool.kind==VISUAL);ask("visual","0");assert(!toolOn()&&visualAt()<0); // and it stops when asked
   {AsyncWebServerRequest q;q.a={{"a","3"}};server.m.at("POST /tool")(&q);menorah.loop();}assert(!toolOn()); // the page can't start it step by step anymore
   puts("visual check ok");}
+ {auto ask=[&](std::map<std::string,std::string>m){AsyncWebServerRequest q;q.a=m;server.m.at("POST /menorah")(&q);for(int k=0;k<3;k++){MS+=600;menorah.loop();}}; // the sensor test (Jan 1): made-up readings in the same values, for 10 minutes
+  auto st=[&]{AsyncWebServerRequest q;server.m.at("/menorah")(&q);return q.r.body;};
+  const uint32_t real=clockNow();ask({{"fake","1"},{"fv","9000"},{"fi","2500"},{"fu","900"},{"fz","1800000000"}});
+  assert(fakeLeft()>590&&uvNow==900&&meter.milliVolts==9000&&abs((int)meter.milliAmps-2500)<30&&meterLive&&clockNow()>=1800000000u&&clockNow()<1800000010u);{const std::string s=st();assert(s.find("\"fk\":")!=std::string::npos&&s.find("\"fk\":-1")==std::string::npos);}
+  MS+=FAKE_LASTS;ask({});assert(fakeLeft()<0&&clockNow()<1800000000u&&(!real||clockNow()>=real)&&uvNow!=900); // over by itself
+  ask({{"fake","1"},{"fu","5"}});assert(uvNow==5&&clockNow()<1800000000u);ask({{"fake","0"}});assert(fakeLeft()<0&&uvNow!=5);
+  ask({{"fake","1"},{"fv","99999"}});assert(fakeLeft()<0); // nothing usable: stays off
+  puts("sensor test ok");}
  // Advanced page: one data line per section, shared.pins, calibration, reset
  {auto wled=[&]{menorah.loop();if(doInitBusses){doInitBusses=false;strip.finalizeInit();for(auto&b:BUSES)assert(b.c.count<=COUNT_MAX+1);}menorah.loop();strip.s.px.assign(strip.s.px.size(),0xFFFFFF);menorah.handleOverlayDraw();};
  wire({30},0);BusManager::MAXMA=850;post({{"cal",""}});wled();assert(BUSES.size()==10&&strip.s.px.size()==722&&pixels.size()==722&&BusManager::MAXMA==0&&BUSES[0].c.maMax==LINE_MILLIAMPS&&BUSES[0].c.pins[0]==5&&BUSES[4].c.drv==1&&BUSES[0].c.colorOrder==1);

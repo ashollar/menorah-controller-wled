@@ -357,6 +357,7 @@ static void logParts() { // what comes and goes by itself
   hot = shared.hotPlug;
   if (const char* checkNote = nextNote(NOTE_CHECK)) note("check", "%s", checkNote);
   if (const char* powerNote = nextNote(NOTE_POWER)) note("power", "%s", powerNote);
+  if (const char* fakeNote = nextNote(NOTE_FAKE)) note("sensor test", "%s", fakeNote);
   static uint32_t checks = 0;
   if (checks != checksDone) {
     checks = checksDone;

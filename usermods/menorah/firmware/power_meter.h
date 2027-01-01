@@ -67,6 +67,26 @@ static void readMeter() { // once. Returns how it went only through "meter"
   static uint32_t lookedAt = 0, secondAt = 0;
   static uint8_t fails = 0;
   static MeterTotal before;
+  static bool faked = false;
+  const Fake fake = fakeNow(); // the sensor test: made-up volts or amps. Without a meter the other one is 12 V or 0 A
+  if (fake.on && (fake.milliVolts >= 0 || fake.milliAmps >= 0)) {
+    uint16_t shunt = 0, volts = 12000 * 4 / 5;
+    if (meter.at) { meterGet(1, shunt); meterGet(2, volts); }
+    if (fake.milliVolts >= 0) volts = fake.milliVolts * 4 / 5;
+    if (fake.milliAmps >= 0) shunt = (uint16_t)min(32767L, (long)fake.milliAmps * max(1, (int)shared.shunt) / 25);
+    meterLive = true;
+    portENTER_CRITICAL(&meterLock);
+    meterAll.sum += (int16_t)shunt;
+    meterAll.volts += volts;
+    meterAll.n++;
+    const MeterTotal now = meterAll;
+    portEXIT_CRITICAL(&meterLock);
+    if (millis() - secondAt >= 1000 || meter.milliVolts < 0) { secondAt = millis(); meter.milliVolts = volts * 5 / 4; const float a = milliAmpsBetween(before, now); if (a >= 0) meter.milliAmps = (int32_t)a; before = now; }
+    fails = 0;
+    faked = true;
+    return;
+  }
+  if (faked) { faked = false; meter.milliVolts = -1; meter.milliAmps = 0; if (!meter.at) meterLive = false; } // the real one again, from its next reading
   if (!chipsOpen) return;
   if (!meter.at) { if (millis() - lookedAt >= LOOK_AGAIN) { lookedAt = millis(); fails = 0; findMeter(); } return; }
   uint16_t shunt = 0, volts = 0;

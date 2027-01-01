@@ -617,6 +617,14 @@ First tried as one line at a time with Next and Hold (0.5.7), then many moving l
 
 **In the code:** `drawTool()` and `startVisual()` in `firmware/tools.h`, `stepVisual()` in `firmware/self_check.h`, the end of `page/js/line_up.js`.
 
+### Sensor test
+
+**Decided** · Written, not on the board yet
+
+Aharon, Jan 1. A card on the Advanced page, Sensors & clock: made-up voltage, current, UV and date and time. They go into the same values that the real chips fill (Aharon: "it feeds the same global variables"), so every check after them works as usual: power_meter.h puts the volts and amps into its totals as if the chip had read them, sensor.h the UV, and clock.h hands out the made-up time from clockNow() while the clock chip keeps the real one. An empty box keeps the real reading. Without a meter, a made-up current comes with 12 V and a made-up voltage with 0 A. It ends by itself after 10 minutes and at a restart, since it is only in memory, and Stop on a bar at the top of every page ends it sooner. The hardware 16 A cut-off in the meter still only reacts to the real current. POST /menorah fake=1 with fv (mV), fi (mA), fu (UV), fz (seconds since 1970), fake=0 to end; fk in the state is the seconds left. Written to the log.
+
+**In the code:** `fakeNow()` in `firmware/requests.h`, `readMeter()`, `readUv()`, `runClock()`, `page/js/sensor_test.js`.
+
 ### Advanced page
 
 **Decided** · In firmware · Waits on: Next flash

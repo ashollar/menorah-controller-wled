@@ -42,6 +42,20 @@ static void receiveChange(AsyncWebServerRequest* request) {
   if (request->hasArg("tm")) { const int zone = request->hasArg("tz") ? atoi(request->arg("tz").c_str()) : (int)NO_ZONE; leaveTime(strtoul(request->arg("tm").c_str(), nullptr, 10), zone); return sendFresh(request, 200, "text/plain", "ok"); } // always sent by itself
   if (request->hasArg("measure")) { leave(MEASURE, BY_PAGE); return sendFresh(request, 200, "text/plain", "ok"); } // always sent by itself too
   if (request->hasArg("restart")) { leave(RESTART, BY_PAGE); return sendFresh(request, 200, "text/plain", "ok"); }
+  if (request->hasArg("fake")) { // the sensor test: fake=1 with fv (mV), fi (mA), fu (UV), fz (seconds since 1970, the UTC of it). Left out = the real one. fake=0 ends it
+    Fake f;
+    if (numberIn(request, "fake", 1, 1) == 1) {
+      f.on = true;
+      f.milliVolts = numberIn(request, "fv", 0, 60000);
+      f.milliAmps = numberIn(request, "fi", 0, 40000);
+      f.uv = numberIn(request, "fu", 0, 1000000);
+      if (request->hasArg("fz")) { const unsigned long t = strtoul(request->arg("fz").c_str(), nullptr, 10); if (t > 1700000000UL && t < 4100000000UL) f.time = t; }
+      if (f.milliVolts < 0 && f.milliAmps < 0 && f.uv < 0 && !f.time) f.on = false;
+    }
+    leaveFake(f);
+    leaveNote(NOTE_FAKE, f.on ? "ON, made-up readings for 10 minutes" : "off");
+    return sendFresh(request, 200, "text/plain", "ok");
+  }
   if (request->hasArg("visual")) { leave(numberIn(request, "visual", 1, 1) == 1 ? VISUAL_ALL : VISUAL_STOP, BY_PAGE); return sendFresh(request, 200, "text/plain", "ok"); }
   if (request->hasArg("check")) { const int v = numberIn(request, "check", 0, 2); if (v >= 0) leave(v == 2 ? USE_LENGTHS : v ? CHECK_ALL : CHECK_STOP, BY_PAGE); return sendFresh(request, 200, "text/plain", "ok"); }
   Change c;
@@ -216,7 +230,7 @@ static void sendState(AsyncWebServerRequest* request) {
   if (calibrating()) { snprintf(part, sizeof(part), "%u:%u", step >> 8, step & 255); text += part; }
   text += "\",\"es\":\"";
   text += errorsText();
-  snprintf(part, sizeof(part), "\",\"va\":%d,\"ag\":%d,\"vc\":%ld,\"fc\":%d,\"fa\":%d,\"fn\":%lu,\"tu\":\"", shared.alarmOn, shared.alarm.on, visualAt(), selfCheckPercent(), selfCheckAlone(), (unsigned long)checkNumber());
+  snprintf(part, sizeof(part), "\",\"va\":%d,\"ag\":%d,\"vc\":%ld,\"fk\":%ld,\"fc\":%d,\"fa\":%d,\"fn\":%lu,\"tu\":\"", shared.alarmOn, shared.alarm.on, visualAt(), fakeLeft(), selfCheckPercent(), selfCheckAlone(), (unsigned long)checkNumber());
   text += part;
   text += tunesText();
   text += "\"";

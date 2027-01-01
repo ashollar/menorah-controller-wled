@@ -27,6 +27,10 @@ static void readUv() {
   static uint32_t at = 0;
   static bool uv = true; // what it is measuring
   static uint8_t fails = 0;
+  static bool faked = false;
+  const Fake fake = fakeNow(); // the sensor test: a made-up UV
+  if (fake.on && fake.uv >= 0) { faked = true; uvNow = fake.uv; lightNow = -1; uvLive = true; return; }
+  if (faked) { faked = false; uvLive = false; uvNow = lightNow = -1; at = millis() - LOOK_AGAIN; } // look for the real one again
   if (!chipsOpen) return;
   const uint32_t t = millis() - at;
   if (!uvLive) { if (t >= LOOK_AGAIN) { at = millis(); uv = true; fails = 0; findUv(); } return; }
