@@ -200,6 +200,20 @@ int main(){
    setClock(T);assert(Wire.reg[a==0x68?0:2]==0x50&&Wire.reg[a==0x68?5:7]==0x12&&Wire.reg[a==0x68?6:8]==0x27&&Wire.reg[a==0x68?4:5]==0x31);replug();assert(clockChip==CHIP_OK&&clockNow()==T&&get().find("\"ck\":2")!=std::string::npos);
    clockTime+=100;pass(3601);assert(clockNow()<=T+1);} // once an hour the chip is asked again
   Wire.reg[7]=0x13;replug();assert(clockChip==CHIP_LOST_TIME&&!clockNow());puts("clock chip ok");} // month 13: nonsense
+ // ---- the 24-hour timer goes on through a power loss with a chip that only has its made-up date, and keeps its place when the real time comes (Aharon, Jan 1)
+ {Wire=Chip();Wire.at=0x68;Wire.reg[15]=0x80;shared.clockWasSet=false;knowTime(0);shared.pins[PIN_CLOCK]=-1;findChips();shared.pins[PIN_CLOCK]=11;shared.pins[PIN_CLOCK+1]=12;findChips();
+  assert(clockChip==CHIP_NO_DATE&&!clockLive&&steadyNow()>=MADE_UP&&steadyNow()<REAL_FROM);
+  // the plug out for some hours: the memory is gone, the chip went on by that much. This chip doesn't run by itself, so it gets the time it would have
+  auto restart=[&](double hours,bool empty=false,uint32_t was=0){if(!was)was=steadyNow();menorah.addToConfig(cfg);cfgHas=true;shared=Shared();knowTime(0);madeUpTime=0;stepsIn=stepsOut=0;MS+=1000;
+   writeChip(was+(uint32_t)(hours*3600));if(empty)Wire.reg[15]|=0x80;leaveLookAgain();menorah.readFromConfig(cfg);menorah.setup();menorah.loop();};
+  shared.night=1;post({{"md","0"}});post({{"md","2"}});pass(10*HOUR,60000);assert(shared.night==1);
+  restart(5);assert(!clockLive&&clockChip==CHIP_NO_DATE&&shared.night==1&&shared.nightMode==EVERY_24H);
+  pass(8.9*HOUR,60000);assert(shared.night==1);pass(.2*HOUR,60000);assert(shared.night==2); // 10 + 5 + 9 = 24
+  pass(5*HOUR,60000);post({{"tm",std::to_string(NOW)}});assert(clockLive&&clockChip==CHIP_OK&&steadyNow()/10==NOW/10);pass(10); // the first real time: saved again in real time
+  restart(2);assert(clockLive&&clockChip==CHIP_OK&&shared.night==2);pass(16.7*HOUR,60000);assert(shared.night==2);pass(.4*HOUR,60000);assert(shared.night==3); // 5 + 2 + 17 = 24
+  pass(3*HOUR,60000);restart(1,true);assert(clockChip==CHIP_LOST_TIME&&!steadyNow());pass(23.9*HOUR,60000);assert(shared.night==3);pass(.2*HOUR,60000);assert(shared.night==4); // the battery: from the start again
+  pass(1*HOUR,60000);restart(1,false,MADE_UP);assert(clockChip==CHIP_NO_DATE&&!clockLive&&shared.night==4);pass(23.9*HOUR,60000);assert(shared.night==4);pass(.2*HOUR,60000);assert(shared.night==5); // a new made-up count, and the saved one was from the count before: no harm
+  post({{"md","0"}});Wire=Chip();shared.pins[PIN_CLOCK]=-1;findChips();shared.pins[PIN_CLOCK]=11;knowTime(0);madeUpTime=0;puts("24-hour timer with the chip ok");}
  // ---- by date
  {Wire=Chip();shared.pins[PIN_CLOCK]=-1;findChips();clockTime=0;shared.zone=NO_ZONE;auto at=[&](int y,int m,int d,int h,int min){return dayOf(y,m,d)*86400UL+(h+5)*3600UL+min*60;}; // Detroit
   auto phone=[&](uint32_t t){post({{"tm",std::to_string(t)},{"tz","-300"}});pass(1);};

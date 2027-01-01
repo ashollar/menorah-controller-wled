@@ -247,7 +247,7 @@ static void saveSettings(JsonObject& root) {
   top[F("delay")] = shared.delay;
   top[F("lightAt")] = lightAtText();
   top[F("zone")] = shared.zone;
-  top[F("nextNight")] = shared.nightMode == EVERY_24H && clockLive ? clockNow() + timerLeft() / 1000 : shared.nextNightAt;
+  top[F("nextNight")] = shared.nightMode == EVERY_24H && steadyNow() ? steadyNow() + timerLeft() / 1000 : shared.nextNightAt; // also in the chip's made-up time, see clock.h
   top[F("saving")] = shared.saving;
   top[F("schedule")] = scheduleText();
   top[F("levelBefore")] = shared.levelBefore;
