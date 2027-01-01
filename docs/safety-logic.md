@@ -57,7 +57,8 @@ Every start, a plug-in or a restart. The firmware keeps the MOSFET off until it 
 flowchart TB
   ON(["Plug in or restart"]) --> OFF["MOSFET off<br>the driver's resistor to GND holds it off while WLED starts"]
   OFF --> CH["chips.h: look for the INA226, clock, UV sensor<br>power_meter.h writes the meter's setup"]
-  CH --> LIVE{"Meter live?"}
+  CH --> DIP["size_switch.h: read both DIP switches once<br>size A7: open 10 ft, closed 6 ft<br>spare D0: read, reserved, changes nothing yet"]
+  DIP --> LIVE{"Meter live?"}
   LIVE -->|"no"| NOM["E301 minor, no firmware checks<br>if there was a meter before, it looks once more"]
   NOM --> SW
   LIVE -->|"yes"| ARM["overcurrent.h: write the 16 A limit into the INA226<br>ALERT latches over it"]
@@ -193,12 +194,13 @@ flowchart LR
   SET --> BC["Board clock<br>last time + ESP32 millis()"]
   SET --> RTC["RTC chip, DS3231<br>keeps it while the plug is out"]
   RTC -->|"at every start, then once an hour"| BC
+  RTC -.->|"made-up date, never synced:<br>a stopwatch for the timer only"| USE
   BC --> USE["timer, By date, power save"]
 ```
 
 - **No RTC, or it stops answering:** the board clock runs on millis() from the last sync. After a power loss without an RTC the time is unknown until a phone or the internet brings it.
 - **After a restart** the RTC's time is used as soon as the board starts, if a phone or the internet set it once: the 24-hour timer goes on where it was and catches up on nights that went by, without waiting for a phone.
-- **An RTC that never got the real time** gets a made-up date from 2001 so that it runs. Nothing goes by it, so the 24-hour timer then counts again from the restart. At the next start, a lost date means the battery is empty (E303).
+- **An RTC that never got the real time** gets a made-up date from 2001 so that it runs. Only the 24-hour timer uses it, as a stopwatch: it still counts through a power loss (Aharon, Jan 1). When the first real time comes, the timer is saved again in real time. A saved time from another count (the battery was empty) is dropped, and the timer counts 24 hours from the start. At the next start, a lost date means the battery is empty (E303).
 
 ## The numbers
 
