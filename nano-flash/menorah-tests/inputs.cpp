@@ -287,6 +287,9 @@ int main(){
   // the chip is full: goes on, and never writes past its memory
   FSFULL=true;for(int i=0;i<200;i++){leave(NEXT_NIGHT,BY_BOX);pass(1);}assert(unsaved.used<=sizeof(unsaved.text));FSFULL=false;pass(30);assert(!unsaved.used);
   // two files, never more, and the end is always there
-  for(int i=0;i<4000;i++){leave(NEXT_NIGHT,BY_BOX);pass(1);}assert(FILES.count(LOG_NOW)+FILES.count(LOG_OLD)==2&&FILES[LOG_NOW].size()<LOG_FILE+2000&&FILES[LOG_OLD].size()<LOG_FILE+2000&&book().size()>LOG_FILE);assert(book().size()==FILES[LOG_OLD].size()+FILES[LOG_NOW].size()+unsaved.used);
+  for(size_t i=0;i<LOG_FILE/20;i++){leave(NEXT_NIGHT,BY_BOX);pass(1);}assert(FILES.count(LOG_NOW)+FILES.count(LOG_OLD)==2&&FILES[LOG_NOW].size()<LOG_FILE+2000&&FILES[LOG_OLD].size()<LOG_FILE+2000&&book().size()>LOG_FILE);assert(book().size()==FILES[LOG_OLD].size()+FILES[LOG_NOW].size()+unsaved.used);
+  // only the newest part, for the support file: whole lines, and the end is there
+  {AsyncWebServerRequest r;r.a["tail"]="5000";server.m.at("/logbook")(&r);const std::string t=r.r.body,all=book();assert(t.size()<=5000&&t.size()>4000&&all.substr(all.size()-t.size())==t&&all[all.size()-t.size()-1]=='\n');
+   AsyncWebServerRequest w;w.a["tail"]="99999999";server.m.at("/logbook")(&w);assert(w.r.body==all);puts("the newest part ok");}
   if(getenv("SHOW"))puts(before.c_str());puts("the log ok");}
  puts("INPUTS ALL OK");}
