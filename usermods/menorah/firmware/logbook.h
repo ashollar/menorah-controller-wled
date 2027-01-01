@@ -341,7 +341,7 @@ static void logParts() { // what comes and goes by itself
   static Budget currentBudget;
   if (anomalies != shared.anomalyCount && currentBudget.allows()) {
     anomalies = shared.anomalyCount;
-    String what = shared.anomalyKind == OVERCURRENT && shared.flags & HARD_SHORT ? "E102 HARD SHORT, the strips stay without power" : shared.anomalyKind == OVERCURRENT ? "E103 OVERCURRENT, the hardware cut the strips' power" : "";
+    String what = shared.anomalyKind == OVERCURRENT && shared.flags & HARD_SHORT ? "E102 HARD SHORT, the strips stay without power" : shared.anomalyKind == OVERCURRENT ? "E103 OVERCURRENT, the strips' power was cut (the power lines before say by what)" : "";
     if (!what.length() && shared.branches.leaks) what = placesText(shared.branches.leaks, "E201 BRANCH", "DAMAGED, it takes too much");
     else if (!what.length() && shared.branches.damaged) what = placesText(shared.branches.damaged, "E201 BRANCH", "DAMAGED, a short");
     else if (!what.length() && shared.branches.gone & ~shared.branches.noData) what = placesText(shared.branches.gone & ~shared.branches.noData, "E202 BRANCH", "GONE");
@@ -359,7 +359,7 @@ static void logParts() { // what comes and goes by itself
   static uint16_t flags = 0;
   if (flags != shared.flags) {
     static const char* const FLAG[] = {"E105 nearly no current", "E104 nearly no voltage", "looks like a battery", "E102 hard short", "E101 WRONG VOLTAGE, the strips get no power", "E301 THE POWER METER DOESN'T ANSWER", "E205 measured, but NO BRANCH TAKES ANY CURRENT: nothing is plugged in, or the meter is wired wrong", "E106 THE MOSFET IS STUCK ON, current flows while it is off"};
-    for (int i = 0; i < 8; i++) if ((flags ^ shared.flags) >> i & 1) note("power", "%s%s. %ld mV, %ld mA", FLAG[i], shared.flags >> i & 1 ? "" : ": over", (long)meter.milliVolts, (long)meter.milliAmps);
+    for (int i = 0; i < 8; i++) if ((flags ^ shared.flags) >> i & 1) note("power", "%s%s. Now %ld mV, %ld mA", FLAG[i], shared.flags >> i & 1 ? "" : ": over", (long)meter.milliVolts, (long)meter.milliAmps);
     flags = shared.flags;
   }
   static uint32_t done = 0;
