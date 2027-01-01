@@ -275,6 +275,9 @@ int main(){
    leaveLog("power","late");MS+=3000;pass(1);assert(has("power         late (4.0 s ago)\n"));
    Serial.out.clear();Serial.room=10;leaveLog("power","on the cable");pass(1);assert(Serial.out.size()<=20);Serial.room=1<<20;pass(1);assert(Serial.out.find("power         on the cable\n")!=std::string::npos);
    serialCanTX=false;Serial.out.clear();leaveLog("power","pins taken");pass(1);assert(Serial.out.empty()&&has("pins taken"));serialCanTX=true;puts("lines from other parts, and the cable, ok");}
+  // more detail: from the page, for 24 hours, then off by itself
+  {post({{"ld","1"}});pass(2);assert(detailed()&&has("log           more detail: on, for 24 hours"));AsyncWebServerRequest g;server.m.at("/menorah")(&g);assert(g.r.body.find("\"ld\":8639")!=std::string::npos);
+   pass(24*3600+5,60000);assert(!detailed()&&has("more detail: ended by itself"));post({{"ld","1"}});pass(1);post({{"ld","0"}});pass(1);assert(has("more detail: off")&&count("ended by itself")==1);puts("more detail ok");}
   // the chip is full: goes on, and never writes past its memory
   FSFULL=true;for(int i=0;i<200;i++){leave(NEXT_NIGHT,BY_BOX);pass(1);}assert(unsaved.used<=sizeof(unsaved.text));FSFULL=false;pass(30);assert(!unsaved.used);
   // two files, never more, and the end is always there

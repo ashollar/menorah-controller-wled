@@ -383,6 +383,25 @@ static void logParts() { // what comes and goes by itself
     checks = checksDone;
     note("check", "self-check done, %u dead pixels%s. rows [section,LEDs found,the shorter strip ends at,preset,as it was set]: %s", checked.deadCount, checked.deadCount ? " (E206)" : "", checkText().c_str());
   }
+  // more detail: the power every 10 seconds, with the lowest and highest second in between. And when it ends by itself
+  static int32_t detailLeast = -1, detailMost = -1, detailLeastMa = -1, detailMostMa = -1;
+  static uint32_t detailAt = 0;
+  static bool detailWas = false;
+  if (detailWas && !detailed() && detailSince) note("log", "more detail: ended by itself, after 24 hours");
+  detailWas = detailed();
+  if (detailWas && meter.milliVolts >= 0) {
+    auto widen = [](int32_t& least, int32_t& most, int32_t v) { least = least < 0 ? v : min(least, v); most = max(most, v); };
+    widen(detailLeast, detailMost, meter.milliVolts);
+    widen(detailLeastMa, detailMostMa, meter.milliAmps);
+    if (unsaved.up - detailAt >= 10) {
+      static const char* const STRIPS[] = {"off", "check", "rise", "on"};
+      const bool fresh = lastReading.at && millis() - lastReading.at < 2000;
+      note("power", "%ld mV (%ld to %ld), %ld mA (%ld to %ld), should be %ld. Strips %s%s%s, most since plugged in %ld mA", (long)meter.milliVolts, (long)detailLeast, (long)detailMost, (long)meter.milliAmps, (long)detailLeastMa, (long)detailMostMa,
+           fresh ? lroundf(lastReading.predicted) : -1L, STRIPS[shared.strips & 3], shared.powerCut ? ", CUT" : "", shared.powerSettles ? ", settling" : "", (long)meter.most);
+      detailAt = unsaved.up;
+      detailLeast = detailMost = detailLeastMa = detailMostMa = -1;
+    }
+  }
   // set by something else than us, like WLED's own page or app
   if (!pageAt && !toolOn() && unsaved.up % 5 == 0 && toldSettings) logChange("other", "", &otherBudget);
 }

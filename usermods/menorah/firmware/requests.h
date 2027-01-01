@@ -234,6 +234,13 @@ static bool nextLog(LogLine& l, uint16_t& dropped) { // the oldest first. droppe
   portEXIT_CRITICAL(&requestLock);
   return any || dropped;
 }
+// More in the log, for finding a fault: every probe, every step of the calibration, the power every 10 seconds. From the Advanced page, POST /menorah ld=1 (0 = off).
+// It ends by itself after DETAIL_LASTS and at a restart, so it can't fill the log of a menorah that is sold. From any task
+constexpr uint32_t DETAIL_LASTS = 24 * 3600000UL;
+static std::atomic<uint32_t> detailSince{0}; // ms, 0 = off
+static void leaveDetail(bool on) { detailSince = on ? max(1UL, (unsigned long)millis()) : 0; }
+static bool detailed() { const uint32_t since = detailSince; return since && millis() - since < DETAIL_LASTS; }
+static long detailLeft() { const uint32_t since = detailSince; return detailed() ? (long)((DETAIL_LASTS - (millis() - since)) / 1000) : -1; } // seconds, for the page. -1 = off
 // The alarm's line gets the branches that are gone added by the log, so it keeps its own place. All others are lines like any other
 enum NoteFrom : uint8_t { NOTE_ALARM, NOTE_CHECK, NOTE_POWER, NOTE_FAKE, NOTES };
 static const char* notesLeft[NOTES] = {nullptr};
