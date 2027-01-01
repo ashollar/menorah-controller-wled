@@ -37,6 +37,8 @@ UV sensor sees day turn to night and adds one night, always, also when someone s
 
 Used in place of the sensor. The 24 hours count from the button press. Blue light on the box breathes in this mode. Set on the box or in Setup on the homepage, never on the remote.
 
+After a power loss it goes on where it was, and catches up on nights that went by, as soon as it knows a time. The clock chip's time counts too, also the made-up date of a chip that never got the real time, because it still counts seconds while the plug is out (Aharon, Jan 1). When the first real time comes, the timer is saved again in real time. If what was saved and what the chip says don't belong to the same count (the battery was empty, or the real time came and the plug went out within seconds), it counts 24 hours from the start again. Without a chip it waits for a phone.
+
 **Right when:** Moves on within 5 minutes of 24 hours.
 
 ### By date
@@ -71,7 +73,7 @@ Lights stay on by day, unless power save is on and says off.
 
 **Decided** · In firmware, but not the clock chip · Waits on: Next flash, clock chip
 
-Night, mode, delay, effect, colors and brightness are saved. Speed and intensity are not: every effect starts at its own default. Keeps the clock chip and coin battery from the regular box, so it knows how long it was off and the night stays right. The clock chip is a DS3231 (Aharon, Dec 31), in the firmware since Dec 30, not tried yet. Without one, the 24-hour timer goes on where it was once a phone opens the homepage.
+Night, mode, delay, effect, colors and brightness are saved. Speed and intensity are not: every effect starts at its own default. Keeps the clock chip and coin battery from the regular box, so it knows how long it was off and the night stays right. The clock chip is a DS3231 (Aharon, Dec 31), in the firmware since Dec 30, not tried yet. With one, the 24-hour timer goes on at once after a power loss, even before any phone has set the time, see 24-hour timer. Without one, it goes on where it was once a phone opens the homepage.
 
 **Right when:** Pull the plug 20 times, and once overnight. Right every time.
 
