@@ -21,6 +21,8 @@
  *                          fa = 1 it runs by itself, fn = another number for another result, ag = 1 the alarm goes off now
  *                          pairing 1 = add the next remote that presses ON, 0 = stop waiting
  *                          ld = 1 more detail in the log for 24 hours, 0 = off. In GET: seconds left, -1 = off
+ *                          rec = the sensor recorder, one bit each: 1 voltage, 2 current, 4 UV and light, 8 chip temperature, 0 = stop. re = every 1, 5 or 30 seconds. In GET: rl = seconds left, -1 = off, rm and rv = what and how often
+ * GET  /record?last=3600&points=300   what the sensor recorder has, see recorder.h. ?csv=1 all of it as a table
  * GET  /updating           how much of an update the menorah has written, 0-100. -1 = none is coming in
  * GET  /log?after=N        remote presses after number N. "lg" in /menorah is the newest number
  * GET  /logbook            the log on the chip, as a text file. See logbook.h
@@ -57,6 +59,7 @@ static void receiveChange(AsyncWebServerRequest* request) {
     leaveNote(NOTE_FAKE, f.on ? "ON, made-up readings for 10 minutes" : "off");
     return sendFresh(request, 200, "text/plain", "ok");
   }
+  if (request->hasArg("rec")) { const int m = numberIn(request, "rec", 0, REC_ALL), e = numberIn(request, "re", 1, 60); if (m >= 0) leaveRecording(m, e == 1 || e == 5 || e == 30 ? e : 5); return sendFresh(request, 200, "text/plain", "ok"); }
   if (request->hasArg("ld")) { const int v = numberIn(request, "ld", 0, 1); if (v >= 0) { leaveDetail(v); leaveLog("log", v ? "more detail: on, for 24 hours" : "more detail: off"); } return sendFresh(request, 200, "text/plain", "ok"); }
   if (request->hasArg("visual")) { leave(numberIn(request, "visual", 1, 1) == 1 ? VISUAL_ALL : VISUAL_STOP, BY_PAGE); return sendFresh(request, 200, "text/plain", "ok"); }
   if (request->hasArg("check")) { const int v = numberIn(request, "check", 0, 2); if (v >= 0) leave(v == 2 ? USE_LENGTHS : v ? CHECK_ALL : CHECK_STOP, BY_PAGE); return sendFresh(request, 200, "text/plain", "ok"); }
@@ -232,7 +235,7 @@ static void sendState(AsyncWebServerRequest* request) {
   if (calibrating()) { snprintf(part, sizeof(part), "%u:%u", step >> 8, step & 255); text += part; }
   text += "\",\"es\":\"";
   text += errorsText();
-  snprintf(part, sizeof(part), "\",\"va\":%d,\"ag\":%d,\"vc\":%ld,\"fk\":%ld,\"ld\":%ld,\"fc\":%d,\"fa\":%d,\"fn\":%lu,\"tu\":\"", shared.alarmOn, shared.alarm.on, visualAt(), fakeLeft(), detailLeft(), selfCheckPercent(), selfCheckAlone(), (unsigned long)checkNumber());
+  snprintf(part, sizeof(part), "\",\"va\":%d,\"ag\":%d,\"vc\":%ld,\"fk\":%ld,\"ld\":%ld,\"rl\":%ld,\"rm\":%u,\"rv\":%u,\"fc\":%d,\"fa\":%d,\"fn\":%lu,\"tu\":\"", shared.alarmOn, shared.alarm.on, visualAt(), fakeLeft(), detailLeft(), recLeft(), rec.mask, rec.every, selfCheckPercent(), selfCheckAlone(), (unsigned long)checkNumber());
   text += part;
   text += tunesText();
   text += "\"";

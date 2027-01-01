@@ -230,7 +230,12 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
   <div class="card"><h3>Sensors</h3><p>Three small chips share two wires. They are looked for when the menorah starts, so unplug it before you connect one.</p><div id="nl2"></div>
     <label class="cq"><span>Night starts below this UV, 0 = off</span><input id="nv" type="text" inputmode="numeric" autocomplete="off"></label><div class="row"><button id="nw">Use the UV of right now</button></div><p class="soft" id="nst" role="status"></p>
     <label class="cq"><span>Resistor on the power meter, milliohms. R002 = 2</span><input id="nr" type="text" inputmode="decimal" autocomplete="off"></label></div>
-  <div class="card"><h3>Graphs</h3><p class="soft">The last 10 minutes, while this page is open. Nothing is kept on the menorah.</p><div id="grs"></div></div>
+  <div class="card"><h3>Graphs</h3><p class="soft" id="grn">The last 10 minutes, while this page is open.</p>
+    <div class="row" id="grw" role="group" aria-label="How far back"><button data-w="live" aria-pressed="true">Live, 10 minutes</button><button data-w="3600">Recorded, 1 hour</button><button data-w="86400">Recorded, 24 hours</button></div>
+    <div id="grs"></div>
+    <h3>Recording on the menorah</h3><p class="soft">For testing: the menorah keeps the sensors you pick, so the graphs can go back 1 or 24 hours, also from before this page was opened. A new recording replaces the last one. It turns itself off after 24 hours and at a restart.</p>
+    <div class="row" id="grk" role="group" aria-label="What to record"><button data-b="1" aria-pressed="true">Voltage</button><button data-b="2" aria-pressed="true">Current</button><button data-b="4" aria-pressed="false">UV and light</button><button data-b="8" aria-pressed="false">Chip temperature</button></div>
+    <div class="row"><select id="gre" class="sel" aria-label="How often"><option value="1">Every second</option><option value="5" selected>Every 5 seconds</option><option value="30">Every 30 seconds</option></select><button class="go" id="grb">Start recording</button><button id="grd">Download the table</button></div><p class="soft" id="grm" role="status"></p></div>
   <div class="card"><h3>Sensor test</h3><p>Made-up readings go where the real ones go, so you can see what the menorah does with them. Leave a box empty to keep the real reading.</p><p class="soft">It stops by itself after 10 minutes, and when the menorah starts again. The box's own 16 A cut-off still only reacts to the real current.</p>
     <label class="cq"><span>Voltage, V</span><input id="sxv" type="text" inputmode="decimal" autocomplete="off"></label>
     <label class="cq"><span>Current, A</span><input id="sxi" type="text" inputmode="decimal" autocomplete="off"></label>
@@ -390,6 +395,26 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Download the log","הורדת היומן","下载日志"],
 ["Log downloaded","היומן הורד","日志已下载"],
 ["More detail in the log","יותר פרטים ביומן","日志中更多细节"],
+["Live, 10 minutes","חי, 10 דקות","实时，10分钟"],
+["Recorded, 1 hour","מוקלט, שעה","已记录，1小时"],
+["Recorded, 24 hours","מוקלט, 24 שעות","已记录，24小时"],
+["Recording on the menorah","הקלטה בחנוכייה","在烛台上记录"],
+["For testing: the menorah keeps the sensors you pick, so the graphs can go back 1 or 24 hours, also from before this page was opened. A new recording replaces the last one. It turns itself off after 24 hours and at a restart.","לבדיקות: החנוכייה שומרת את החיישנים שבחרתם, כך שהגרפים יכולים לחזור שעה או 24 שעות אחורה, גם מלפני שהדף נפתח. הקלטה חדשה מחליפה את הקודמת. היא נכבית מעצמה אחרי 24 שעות ובהפעלה מחדש.","用于测试：烛台会保存你选择的传感器数据，图表可以回看1小时或24小时，包括打开本页面之前。新的记录会替换上一次的。24小时后或重启时自动关闭。"],
+["UV and light","UV ואור","紫外线和光"],
+["Chip temperature","טמפרטורת השבב","芯片温度"],
+["Every second","כל שנייה","每秒"],
+["Every 5 seconds","כל 5 שניות","每5秒"],
+["Every 30 seconds","כל 30 שניות","每30秒"],
+["Start recording","התחלת הקלטה","开始记录"],
+["Stop recording","עצירת ההקלטה","停止记录"],
+["Download the table","הורדת הטבלה","下载表格"],
+["Recording, {0} hours left","מקליט, נשארו {0} שעות","记录中，还剩 {0} 小时"],
+["Nothing recorded yet. Start a recording below.","עוד לא הוקלט כלום. אפשר להתחיל הקלטה למטה.","尚未记录。请在下方开始记录。"],
+["The last 10 minutes, while this page is open.","10 הדקות האחרונות, כל עוד הדף פתוח.","最近10分钟，仅在本页面打开时。"],
+["Not recorded","לא הוקלט","未记录"],
+["Loading...","טוען...","加载中..."],
+["Sensor recording on","הקלטת חיישנים פועלת","传感器记录：开"],
+["Sensor recording off","הקלטת חיישנים כבויה","传感器记录：关"],
 ["More detail in the log: on","יותר פרטים ביומן: פועל","日志中更多细节：开"],
 ["More detail in the log: off","יותר פרטים ביומן: כבוי","日志中更多细节：关"],
 ["On, {0} hours left","פועל, נשארו {0} שעות","开启，还剩 {0} 小时"],
@@ -1944,7 +1969,7 @@ const take=s=>{const no=n=>FX.find(f=>f.no===n&&!cut.has(f.id)),f=no(s.fx);demo=
 /* the menorah numbers every press it hears, from any remote. Fetch the ones this page hasn't seen, with how long ago each was */
 let seen=0,newest=0;const heard=async()=>{const q=JSON.parse(await ask({},'/log?after='+seen));seen=q.n;for(const[ago,code,from,raw]of q.p){const i=CODE.indexOf(code),k=REM[i],who=' · '+_`remote ${from.toUpperCase()}`;
   log('remote',k?`${tr(k[3]||k[0])}, ${tr(k[1])} · ${_`code ${code}`}${who}`:code<0?`${tr('Unknown message')} · ${raw}${who}`:`${tr('Unknown button')} · ${_`code ${code}`}${who}`,newest=Math.max(newest,Date.now()-ago));}};
-const poll=async()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]:not(#po)')&&performance.now()>quiet){try{const j=JSON.parse(await ask()),lg=j.lg;delete j.lg;board=j.board;codeMark(j.rm);if(j.bad!==badL||j.sw!==sizeSw){badL=j.bad;sizeSw=j.sw;setTimeout(ui)}ver=j.ver;homeTake(j.wi,j.wn,j.wa);dateTake(j.ck,j.nw,j.nx,j.nc);nightTake(j.tn);fakeTake(j.fk);ldTake(j.ld);grTake(j);chipTake({uv:j.uv,lx:j.lx,mv:j.mv,ma:j.ma,mm:j.mm});curTake({an:j.an,ac:j.ac,li:j.li,pr:j.pr,cm:j.cm,cv:j.cv,gb:j.gb,ak:j.ak,bb:j.bb,fl:j.fl,es:esOf(j.es)},j.cl);powTake({sn:j.sn,nf:j.nf,lm:j.lm,ed:j.ed,er:j.er,eb:j.eb,ei:j.ei});checkTake(j.fc,j.fa,j.fn);visTake(j.vc);autoSoon();for(const k of['ld','fc','fa','fn','ag','uv','lx','mv','ma','mm','an','ac','li','pr','cm','cv','gb','ak','bb','fl','es','sn','nf','lm','ed','er','eb','ei','cl','wi','wn','wa','ck','nw','nx','nc','ver','board','bad','one','sw','rm'])delete j[k];const t=JSON.stringify(j);miss=0;if(link!==true){link=true;raw='';ask({method:'POST',body:new URLSearchParams({tm:Math.floor(Date.now()/1000),tz:-new Date(new Date().getFullYear(),11,15).getTimezoneOffset()})}).catch(()=>{})} /* the phone sets the menorah's clock */
+const poll=async()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]:not(#po)')&&performance.now()>quiet){try{const j=JSON.parse(await ask()),lg=j.lg;delete j.lg;board=j.board;codeMark(j.rm);if(j.bad!==badL||j.sw!==sizeSw){badL=j.bad;sizeSw=j.sw;setTimeout(ui)}ver=j.ver;homeTake(j.wi,j.wn,j.wa);dateTake(j.ck,j.nw,j.nx,j.nc);nightTake(j.tn);fakeTake(j.fk);ldTake(j.ld);recTake(j.rl,j.rm,j.rv);grTake(j);chipTake({uv:j.uv,lx:j.lx,mv:j.mv,ma:j.ma,mm:j.mm});curTake({an:j.an,ac:j.ac,li:j.li,pr:j.pr,cm:j.cm,cv:j.cv,gb:j.gb,ak:j.ak,bb:j.bb,fl:j.fl,es:esOf(j.es)},j.cl);powTake({sn:j.sn,nf:j.nf,lm:j.lm,ed:j.ed,er:j.er,eb:j.eb,ei:j.ei});checkTake(j.fc,j.fa,j.fn);visTake(j.vc);autoSoon();for(const k of['ld','rl','rm','rv','fc','fa','fn','ag','uv','lx','mv','ma','mm','an','ac','li','pr','cm','cv','gb','ak','bb','fl','es','sn','nf','lm','ed','er','eb','ei','cl','wi','wn','wa','ck','nw','nx','nc','ver','board','bad','one','sw','rm'])delete j[k];const t=JSON.stringify(j);miss=0;if(link!==true){link=true;raw='';ask({method:'POST',body:new URLSearchParams({tm:Math.floor(Date.now()/1000),tz:-new Date(new Date().getFullYear(),11,15).getTimezoneOffset()})}).catch(()=>{})} /* the phone sets the menorah's clock */
   if(!busy&&performance.now()>quiet&&t!==raw){const same=dev&&raw===''&&Object.entries(JSON.parse(t)).every(([k,v])=>dev[k]===v);raw=t;if(!same)take(j)}if(lg!==seen)await heard()}catch(e){if(++miss>2&&link!==false){link=false;dev=null;ui()}}
   for(const e of document.querySelectorAll('[data-lk]'))e.textContent=tr(link?'Connected to the menorah. Changes from the remote show here too.':"Not connected. Join the menorah's Wi-Fi, then come back to this page.")}setTimeout(poll,400)};
 /* on the controller: tell the menorah what to light, and repeat it every 2 seconds. If this page goes away, the menorah stops by itself after 10 */
@@ -2226,22 +2251,42 @@ $('sxg').onclick=async()=>{if(!DEV)return toast(tr('Only on the menorah itself')
 const fakeStop=async()=>{try{await ask({method:'POST',body:new URLSearchParams({fake:0})});fakeTake(-1);log('system',tr('Sensor test off'))}catch(e){toast(tr(LOST),null)}};
 $('sxh').onclick=fakeStop;$('sxx').onclick=fakeStop;
 fakeUi();
-/* Advanced, Sensors & clock: graphs of voltage, current and UV (Aharon, Jan 1). The page keeps a point every 2 seconds from poll(), for 10 minutes, only while it is open.
-   Nothing is kept on the menorah, so its memory isn't touched. A made-up reading from the sensor test shows too */
+/* Advanced, Sensors & clock: graphs of voltage, current and UV (Aharon, Jan 1). Live: the page keeps a point every 2 seconds from poll(), for 10 minutes, only while it is open.
+   Recorded: what the sensor recorder on the menorah kept (firmware/recorder.h), 1 or 24 hours back, with the lowest and highest between points as a band. A made-up reading from the sensor test shows too */
 const GRS=[['mv','Voltage','V',1000],['ma','Current','A',1000],['uv','UV','',1]],GR_KEEP=600000,GR_EVERY=2000;
 const gr={mv:[],ma:[],uv:[]};let grAt=0;
 const grTake=j=>{const now=Date.now();if(now-grAt<GR_EVERY)return;grAt=now;for(const[k]of GRS){const a=gr[k],v=j[k];a.push([now,typeof v==='number'&&v>=0?v:null]);while(a.length&&now-a[0][0]>GR_KEEP)a.shift()}grDraw()};
-const grDraw=()=>{const box=$('grs');if(!box||box.offsetParent===null)return;if(!box.children.length)box.innerHTML=GRS.map(([k])=>`<div><p class="soft" id="grt_${k}"></p><canvas id="grc_${k}" style="width:100%;height:90px;display:block"></canvas></div>`).join('');
+let grW='live',grR=null;
+/* the recorded points as the live ones are kept: [time ms, value], with the band in lo and hi. rows: time, mV, lowest, highest, mA, lowest, highest, UV, lux, chip C */
+const grRec=()=>{const o={mv:[],ma:[],uv:[],tc:[]},R=grR;if(!R||!R.rows.length)return o;const last=R.rows[R.rows.length-1][0],now=Date.now();
+  for(const r of R.rows){const t=now-(last-r[0])*1000;if(R.mask&1)o.mv.push([t,r[1],r[2],r[3]]);if(R.mask&2)o.ma.push([t,r[4],r[5],r[6]]);if(R.mask&4)o.uv.push([t,r[7]]);if(R.mask&8)o.tc.push([t,r[9]])}return o};
+const grDraw=()=>{const box=$('grs');if(!box||box.offsetParent===null)return;const rec=grW!=='live',L=rec?[...GRS,['tc','Chip temperature','C',1]]:GRS;
+  if(box.children.length!==L.length)box.innerHTML=L.map(([k])=>`<div><p class="soft" id="grt_${k}"></p><canvas id="grc_${k}" style="width:100%;height:90px;display:block"></canvas></div>`).join('');
+  const data=rec?grRec():gr,span=rec?+grW*1000:GR_KEEP;
+  $('grn').textContent=rec?(grR?(grR.points?'':tr('Nothing recorded yet. Start a recording below.')):tr('Loading...')):tr('The last 10 minutes, while this page is open.');
   const cs=getComputedStyle(document.body),ink=cs.getPropertyValue('--ink').trim()||'#fff',line=cs.getPropertyValue('--line').trim()||'#444',sun=cs.getPropertyValue('--sun').trim()||'#fc0',now=Date.now();
-  for(const[k,name,unit,div]of GRS){const cv=$('grc_'+k),ctx=cv.getContext('2d'),w=cv.clientWidth,h=cv.clientHeight,r=devicePixelRatio||1;cv.width=w*r;cv.height=h*r;ctx.setTransform(r,0,0,r,0,0);ctx.clearRect(0,0,w,h);
-    const pts=gr[k].filter(p=>p[1]!==null),fmt=v=>(v/div).toFixed(div>1?2:0)+(unit?' '+unit:'');
+  for(const[k,name,unit,div]of L){const cv=$('grc_'+k),ctx=cv.getContext('2d'),w=cv.clientWidth,h=cv.clientHeight,r=devicePixelRatio||1;cv.width=w*r;cv.height=h*r;ctx.setTransform(r,0,0,r,0,0);ctx.clearRect(0,0,w,h);
+    const pts=data[k].filter(p=>p[1]!==null),fmt=v=>(v/div).toFixed(div>1?2:0)+(unit?' '+unit:'');
     ctx.strokeStyle=line;ctx.lineWidth=1;ctx.strokeRect(.5,.5,w-1,h-1);
-    if(!pts.length){$('grt_'+k).textContent=`${tr(name)}: ${tr('Not found')}`;continue}
-    let lo=Math.min(...pts.map(p=>p[1])),hi=Math.max(...pts.map(p=>p[1]));if(hi-lo<1e-9){hi+=div/10||1;lo-=div/10||1}
-    const X=t=>w-(now-t)/GR_KEEP*w,Y=v=>h-4-(v-lo)/(hi-lo)*(h-8);
-    ctx.strokeStyle=sun;ctx.lineWidth=2;ctx.beginPath();let up=false;for(const[t,v]of gr[k]){if(v===null){up=false;continue}up?ctx.lineTo(X(t),Y(v)):ctx.moveTo(X(t),Y(v));up=true}ctx.stroke();
+    if(!pts.length){$('grt_'+k).textContent=`${tr(name)}: ${tr(rec?'Not recorded':'Not found')}`;continue}
+    let lo=Math.min(...pts.map(p=>p.length>2?p[2]:p[1])),hi=Math.max(...pts.map(p=>p.length>2?p[3]:p[1]));if(hi-lo<1e-9){hi+=div/10||1;lo-=div/10||1}
+    const X=t=>w-(now-t)/span*w,Y=v=>h-4-(v-lo)/(hi-lo)*(h-8);
+    if(pts[0].length>2){ctx.fillStyle=sun;ctx.globalAlpha=.25;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(X(p[0]),Y(p[3])):ctx.moveTo(X(p[0]),Y(p[3])));for(let i=pts.length-1;i>=0;i--)ctx.lineTo(X(pts[i][0]),Y(pts[i][2]));ctx.closePath();ctx.fill();ctx.globalAlpha=1}
+    ctx.strokeStyle=sun;ctx.lineWidth=2;ctx.beginPath();let up=false;for(const[t,v]of data[k]){if(v===null){up=false;continue}up?ctx.lineTo(X(t),Y(v)):ctx.moveTo(X(t),Y(v));up=true}ctx.stroke();
     ctx.fillStyle=ink;ctx.font='11px sans-serif';ctx.fillText(fmt(hi),4,12);ctx.fillText(fmt(lo),4,h-4);
     $('grt_'+k).textContent=`${tr(name)}: ${fmt(pts[pts.length-1][1])}`}};
+/* the sensor recorder on the menorah. rl = seconds left, -1 = off, rm and rv = what and how often, from the menorah */
+let rl=-1,rlAt=0,rmPick=3;
+const recUi=()=>{for(const b of $('grk').children)b.setAttribute('aria-pressed',!!(rmPick&+b.dataset.b));const on=rl>=0;$('grb').textContent=on?tr('Stop recording'):tr('Start recording');$('grb').disabled=!on&&!rmPick;
+  $('grm').textContent=on?_`Recording, ${Math.max(1,Math.ceil(Math.max(0,rl-(performance.now()-rlAt)/1000)/3600))} hours left`:'';for(const b of $('grw').children)b.setAttribute('aria-pressed',b.dataset.w===grW)};
+const recTake=(l,m,v)=>{if(l===undefined)return;const was=rl;rl=l;rlAt=performance.now();if(l>=0&&(was<0||m!==rmPick)){rmPick=m;$('gre').value=String(v)}if((was<0)!==(l<0)||!$('advp').hidden)recUi()};
+const grFetch=async()=>{if(grW==='live')return;if(!DEV){grR={rows:[],points:0,mask:0};return grDraw()}try{const a=new AbortController(),t=setTimeout(()=>a.abort(),15000);try{const q=await fetch('/record?last='+grW+'&points=300',{cache:'no-store',signal:a.signal});if(q.ok)grR=JSON.parse(await q.text())}finally{clearTimeout(t)}}catch(e){}grDraw()};
+$('grk').onclick=e=>{const b=+e.target.dataset.b;if(!b||rl>=0)return;rmPick^=b;recUi()};
+$('grw').onclick=e=>{const w=e.target.dataset.w;if(!w)return;grW=w;grR=null;recUi();grDraw();grFetch()};
+$('grb').onclick=async()=>{if(!DEV)return toast(tr('Preview only: the file downloads from the menorah itself'),null);const on=rl<0;
+  try{await ask({method:'POST',body:new URLSearchParams(on?{rec:rmPick,re:$('gre').value}:{rec:0})});recTake(on?86400:-1,rmPick,+$('gre').value);log('system',tr(on?'Sensor recording on':'Sensor recording off'));grFetch()}catch(e){toast(tr(LOST),null)}};
+$('grd').onclick=()=>{if(!DEV)return toast(tr('Preview only: the file downloads from the menorah itself'),null);const name=`menorah-sensors-${new Date().toLocaleDateString('en-CA')}.csv`;getFile('/record?csv=1&dl='+encodeURIComponent(name),name)};
+setInterval(()=>{if(grW!=='live'&&!$('advp').hidden)grFetch()},30000);
 /* Advanced: the 9-digit code that opens the page */
 /* only to make people think twice. The code is right here for anyone to read, and the menorah itself doesn't ask for it. To change it, change this line */
 const FACTORY_CODE='250836044'; /* 25 Kislev, 8 nights, 36 lights, 44 with the shamash */

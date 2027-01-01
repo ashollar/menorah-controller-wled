@@ -70,6 +70,7 @@
 #include "firmware/settings.h"
 #include "firmware/crash.h"     // where a crash was
 #include "firmware/logbook.h"   // the log on the chip
+#include "firmware/recorder.h"  // the sensors every few seconds, for the graphs
 #include "firmware/web.h"       // input: the page
 #include "firmware/apply.h"     // carries out what the inputs ask for
 
@@ -94,6 +95,7 @@ public:
     server.on("/remote", HTTP_GET, sendRemotePage);
     server.on("/log", HTTP_GET, sendLog);
     server.on("/logbook", HTTP_GET, sendLogbook);
+    server.on("/record", HTTP_GET, sendRecord);
     server.on("/currents", HTTP_GET, sendCurrents);
     server.on("/check", HTTP_GET, sendCheck);
     server.on("/download", HTTP_GET, sendDownload);
@@ -156,6 +158,7 @@ public:
     runSensor();
     runMeter();
     runBlackBox();
+    runRecorder();
     keepDraws();
     watchPower();
     watchStuck();

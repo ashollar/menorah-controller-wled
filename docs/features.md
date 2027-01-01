@@ -707,6 +707,8 @@ For debugging the prototype (Aharon, Jan 1, options 1 to 3 of the logging audit)
 - More detail in the log: a button under the log on the Advanced page, 24 hours, off by itself and at a restart. Adds every probe, every calibration step, every box press, the UV every minute and the power every 10 seconds.
 - Black box: the meter's last 512 readings (10 ms each, about 5 seconds) are always kept. After a cut, a hard short, a wrong voltage while lit, a stuck MOSFET or a spike, they are written in with half a second after it, about 2.5 KB each time. 4 KB of memory.
 
+- Sensor recorder (Aharon, Jan 1, for testing): under the graphs on the Advanced page, pick voltage, current, UV and light, chip temperature, and every 1, 5 or 30 seconds. The menorah keeps them in a file of its own (not the log): the average, and for voltage and current the lowest and highest of 50 ms pieces in between, so a spike shows. The graphs can then show 1 or 24 hours back, with that band. Download the table gives it all as CSV. A new recording replaces the last one, it ends after 24 hours and at a restart, and what it recorded stays. 2 x 512 KB on the Nano (voltage and current every second: about 18 hours, every 5 seconds: 4 days), 2 x 64 KB on the regular ESP32. `firmware/recorder.h`, GET /record.
+
 **In the code:** `firmware/logbook.h`, leaveLog and detailed() in `firmware/requests.h`, the black box in `firmware/power_meter.h`, and the end of `page/js/log.js`.
 
 **Right when:** After a week of use someone can read in it what went wrong and when. On the prototype: each fault on the bench can be followed in it step by step, with its numbers.

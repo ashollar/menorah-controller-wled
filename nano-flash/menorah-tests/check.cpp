@@ -65,6 +65,18 @@ int main(int argc,char**argv){setvbuf(stdout,0,_IONBF,0);const int size=argc>1?a
   assert(startSelfCheck(true));check(700);run(14);assert(!strcmp(shared.checkedVersion,MENORAH_VERSION)&&!shared.checkTries&&ledsOf(8)==had8+2&&ledsOf(7)==had7+70&&currentsFit()&&!checked.deadCount&&!has("206.")&&!shared.anomaly);
   // a branch that isn't there: 0 LEDs, and its length stays
   gone[2]=true;run(6);const int had2=ledsOf(2);post({{"check","1"}});check(700);assert(!checked.found[2]&&!lengthsFound(shared.adjust,false)&&ledsOf(2)==had2);gone[2]=false;puts("the self-check ok");}
+ // ---- the sensor recorder: every second, the average with the lowest and highest, for the graphs. A spike between two points still shows
+ {auto get=[](const std::string&path,std::map<std::string,std::string>a={}){AsyncWebServerRequest q;q.a=a;server.m.at(path)(&q);return q.r.body;};
+  post({{"bri","2"}});run(3);post({{"rec","3"},{"re","1"}});run(1);assert(rec.mask==3&&rec.every==1&&get("/menorah").find("\"rm\":3,\"rv\":1")!=std::string::npos);
+  run(20);extra=3000;run(.1);extra=0;run(20);
+  const std::string j=get("/record",{{"last","60"},{"points","300"}});int rows=0;for(size_t i=0;(i=j.find("],[",i))!=std::string::npos;i++)rows++;rows++;
+  assert(j.find("\"on\":1")!=std::string::npos&&j.find("\"mask\":3,\"every\":1")!=std::string::npos&&rows>=38&&rows<=42);
+  double high=0;{size_t i=0;while((i=j.find('[',i+1))!=std::string::npos){double t,v,vl,vh,a,al,ah;if(sscanf(j.c_str()+i,"[%lf,%lf,%lf,%lf,%lf,%lf,%lf",&t,&v,&vl,&vh,&a,&al,&ah)==7){assert(vl<=v&&v<=vh&&al<=a+1&&a<=ah+1&&fabs(v-12000)<200);high=std::max(high,ah);}}}if(!(high>lastReading.live+2000))printf("high %.0f live %.0f on %d\n%s\n",high,lastReading.live,stripsOn(),j.substr(0,400).c_str());assert(high>lastReading.live+2000);
+  const std::string few=get("/record",{{"last","60"},{"points","10"}});rows=0;for(size_t i=0;(i=few.find("],[",i))!=std::string::npos;i++)rows++;assert(rows+1<=10);
+  const std::string csv=get("/record",{{"csv","1"}});assert(csv.rfind("time,mV,mV lowest,mV highest,mA,mA lowest,mA highest\n",0)==0&&std::count(csv.begin(),csv.end(),'\n')>=40);
+  post({{"rec","0"}});run(2);assert(!rec.mask&&get("/record").find("\"on\":0")!=std::string::npos&&get("/record").find("\"mask\":3")!=std::string::npos); // what it recorded stays
+  post({{"rec","15"},{"re","30"}});run(1);assert(get("/record").find("\"points\":0")!=std::string::npos);run(65);const std::string all=get("/record",{{"csv","1"}});assert(all.find(",UV,lux,chip C\n")!=std::string::npos&&std::count(all.begin(),all.end(),'\n')==3);
+  run(24*3600.0/30);post({{"rec","0"}});puts("the sensor recorder ok");}
  {AsyncWebServerRequest b;server.m.at("/logbook")(&b);const std::string&t=b.r.body;if(getenv("BOOK"))fputs(t.c_str(),stderr); // every fault has its number on every step, and it ends
   assert(t.find("power         #1 E106 CURRENT FLOWS WITH THE MOSFET OFF")!=std::string::npos&&t.find("errors        #1 E106 THE MOSFET IS STUCK ON")!=std::string::npos&&t.find("#1 over: all normal again")!=std::string::npos);
   assert(t.find("overcurrent   #")!=std::string::npos&&t.find("branch watch  #")!=std::string::npos&&t.find("CONFIRMED branch")!=std::string::npos);puts("incidents in the log ok");}

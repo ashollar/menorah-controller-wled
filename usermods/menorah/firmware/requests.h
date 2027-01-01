@@ -251,6 +251,11 @@ static std::atomic<uint32_t> detailSince{0}; // ms, 0 = off
 static void leaveDetail(bool on) { detailSince = on ? max(1UL, (unsigned long)millis()) : 0; }
 static bool detailed() { const uint32_t since = detailSince; return since && millis() - since < DETAIL_LASTS; }
 static long detailLeft() { const uint32_t since = detailSince; return detailed() ? (long)((DETAIL_LASTS - (millis() - since)) / 1000) : -1; } // seconds, for the page. -1 = off
+// The sensor recorder (recorder.h), from the Advanced page: POST /menorah rec=which (one bit each: 1 voltage, 2 current, 4 UV and light, 8 chip temperature, 0 = stop) and re=seconds
+struct RecordAsk { uint8_t mask = 0, every = 5; bool fresh = false; };
+static RecordAsk recordAsked;
+static void leaveRecording(uint8_t mask, uint8_t every) { portENTER_CRITICAL(&requestLock); recordAsked.mask = mask; recordAsked.every = every; recordAsked.fresh = true; portEXIT_CRITICAL(&requestLock); }
+static bool nextRecording(RecordAsk& r) { portENTER_CRITICAL(&requestLock); r = recordAsked; recordAsked.fresh = false; portEXIT_CRITICAL(&requestLock); return r.fresh; }
 // The alarm's line gets the branches that are gone added by the log, so it keeps its own place. All others are lines like any other
 enum NoteFrom : uint8_t { NOTE_ALARM, NOTE_CHECK, NOTE_POWER, NOTE_FAKE, NOTES };
 static const char* notesLeft[NOTES] = {nullptr};
