@@ -149,7 +149,7 @@ struct Shared {
   Seen     seen[MOST_SEEN];           // the errors that someone pressed "Got it" for
   uint8_t  seenCount = 0;
   uint16_t hotPlug = 0;               // branches that were plugged in while the menorah was on, one bit for each section. Until someone has seen it
-  uint32_t resetMark = 0;            // new after each hard reset, so a phone that kept Advanced open knows to lock it again (page/js/factory_code.js)
+  uint32_t resetMark = 0;            // new after each hard reset, so a phone that kept Advanced open knows to lock it again (page/js/factory_code.js, rk in the poll)
   bool     clockWasSet = false;       // the clock chip was set once, see clock.h. Before that, not knowing the time doesn't mean that its battery is empty
 
   // power_switch.h: the strips' power and data
