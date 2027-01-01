@@ -117,6 +117,7 @@ static void startCalibration() {
   calibration.on = true;
   calibration.offAfter = bri == 0;
   calibration.since = millis();
+  leaveLog("calibration", "starts");
   turnLights(true);
   askForFrame();
 }
@@ -130,6 +131,7 @@ static void endCalibration() {
 
 static void restartCalibration() { // the menorah was set up differently in the middle of it
   if (!calibrating()) return;
+  leaveLog("calibration", "starts over, the menorah was set up differently in the middle of it");
   calibration.ready = false;
   calibration.since = millis();
 }
@@ -179,6 +181,7 @@ static void drawCalibration() {
 constexpr int32_t FUSE_SPIKE = 1500; // mA over idle for a moment, then nothing: a short that tripped the branch's own fuse (Aharon, Jan 1). A guess, for the prototype
 static void keep(const CalStep& s, float milliAmps, int32_t peak) { // one step is measured. peak = the most in it
   CurrentTable& t = calibration.table;
+  if (detailed()) { static const char* const PASSES[] = {"dark", "bulb", "red", "green", "blue", "white"}; leaveLog("calibration", "step %u, %s of branch %d: %ld mA, most %ld", (unsigned)calibration.step, PASSES[s.pass], s.section == 9 ? 5 : 9 - s.section, lroundf(milliAmps), (long)peak); }
   if (milliAmps < 0) { calibration.failed = true; return; }
   const float before = calibration.before;
   calibration.before = milliAmps;
@@ -258,8 +261,10 @@ static bool findMissing(CurrentTable& t) { // false = none of them took anything
   return true;
 }
 
+static uint32_t calibrationFrom = 0; // ms, when its steps began, for the log
 static void finishCalibration() {
   CurrentTable& t = calibration.table;
+  leaveLog("calibration", "done: %u steps in %lu ms, %ld mA all dark%s", (unsigned)calibration.steps.size(), (unsigned long)(millis() - calibrationFrom), lroundf(t.idle), calibration.failed ? ". THE POWER METER SAID NOTHING in a step" : "");
   t.magic = CURRENTS_MAGIC;
   t.layout = layoutNow();
   t.madeAt = clockNow();
@@ -297,7 +302,10 @@ static void stepCalibration() {
   if (toolOn()) { c.offAfter = false; endCalibration(); return; }
   if (shared.flags & HARD_SHORT) return endCalibration(); // the power doesn't come back
   const uint32_t now = millis();
-  if (shared.powerCut || shared.powerSettles || !stripsOn()) { c.ready = false; c.since = now; return; } // see overcurrent.h
+  if (shared.powerCut || shared.powerSettles || !stripsOn()) { // see overcurrent.h
+    if (c.ready) leaveLog("calibration", "waits, the strips' power %s. It starts over once it is back", shared.powerCut ? "is cut" : shared.powerSettles ? "was just cut" : "is off");
+    c.ready = false; c.since = now; return;
+  }
   if (!c.ready) {
     if (strip.getBrightness() < bri && now - c.since < 3000) return; // still fading in
     makeSteps();
@@ -308,6 +316,8 @@ static void stepCalibration() {
     c.step = 0;
     c.drawnAt = 0;
     c.ready = true;
+    calibrationFrom = now;
+    if (detailed()) leaveLog("calibration", "%u steps, %d ms each", (unsigned)c.steps.size(), (int)stepTime);
     strip.trigger();
     return;
   }
@@ -321,6 +331,7 @@ static void stepCalibration() {
   c.drawnAt = 0;
   takePeak();
   if (c.spiked != spiked) { // a branch's own fuse just tripped: what was measured before it has that branch's idle in it. Once more from the start, it stays in spiked
+    for (int k = 0; k < SECTIONS; k++) if ((c.spiked ^ spiked) >> k & 1) leaveLog("calibration", "starts over: a SPIKE in the step of branch %d, its own fuse may have tripped", k == 9 ? 5 : 9 - k);
     c.table = CurrentTable();
     c.failed = false;
     c.step = 0;
