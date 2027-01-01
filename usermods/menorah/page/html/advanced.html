@@ -28,9 +28,9 @@
     <button id="st" class="nav"></button>
     <button id="cn1" class="nav"><span>2. Count LEDs<small>Light up a strip one LED at a time to find its length</small></span></button>
     <button id="cal" class="nav"><span>3. Line up the lights<small>Only if effects don't look level across the menorah</small></span></button>
-    <button id="vis" class="nav"><span>4. Visual check<small>30 seconds, only to look at: level lines moving up, upright lines moving across, then a red dot on every end</small></span></button>
+    <button id="vis" class="nav"><span>4. Visual check<small>30 seconds, only to look at: level lines moving up, upright lines moving across, then the ends of every strip</small></span></button>
     <p id="vis1" role="status" hidden></p><button id="vis2" style="justify-self:start" hidden>Stop</button>
-    <p class="soft">Every line should stay straight across the whole menorah, with no bend, step or gap, and every red dot should sit right at the end of its branch, where you see it. If not, that strip needs Line up the lights. A new menorah shows this by itself after its first self-check.</p>
+    <p class="soft">Every line should stay straight across the whole menorah, with no bend, step or gap. Then every strip should show green on its first and last LED, and no red. Red on a strip means it is longer than set, a missing green means it is shorter, and green or red in the wrong place means the LEDs to skip are set wrong. If the lines aren't straight, that strip needs Line up the lights. A new menorah shows this by itself after its first self-check.</p>
   </div>
   <div class="card"><h3>Self-check</h3><p>Lights every LED alone, in every color, and measures it. It finds dead LEDs, and how long every strip is. The menorah is nearly dark while it runs, some minutes.</p><p class="soft">A new menorah does it once by itself, at its very first start, and again after a hard reset.</p>
     <p id="fk1" role="status"></p><progress id="fk2" max="100" value="0" aria-label="Self-check" hidden></progress><div class="row"><button id="fk3" class="go">Start the self-check</button><button id="fk4" hidden>Cancel</button></div><div id="fk5"></div><button id="fk6" style="justify-self:start" hidden>Use these lengths</button></div>

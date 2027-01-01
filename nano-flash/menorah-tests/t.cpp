@@ -106,8 +106,15 @@ int main(){
     for(size_t i=0;i<pixels.size();i++){const Pixel&p=pixels[i];const bool want=part==0?near(p.y,m/6.0f,1/6.0f)<.03f:near(p.x,m*.4f,.4f)<.04f;assert(v[i]==want);on+=v[i];assert(v[i]||(strip.s.px[i]&0xFFFFFF)==0);}
     assert(on>3*(part?9:4));if(!k)first=v;else if(k==1)assert(v!=first);MS+=700;} // several lines, and they move
    MS+=VISUAL_PART-2100;}
-  draw();{int red=0;for(size_t i=0;i<pixels.size();i++){const uint32_t c=strip.s.px[i]&0xFFFFFF;if(!c)continue;assert(c==0xFF0000&&!pixels[i].bulb);red++;bool low=true,high=true;for(const Pixel&o:pixels)if(o.arm==pixels[i].arm&&!o.bulb){low&=o.u>=pixels[i].u;high&=o.u<=pixels[i].u;}assert(low||high);}assert(red==18);}
+  // the ends (Aharon, Jan 1): every line a little longer, its first and last LED green, red after the last and on the last LED to skip, never on a bulb
+  auto ends=[&]{draw();assert(countLine==ENDS_LINES);size_t at=0;int bulbs=0;for(size_t i=0;i<lines.size();i++){const int sk=lines[i].skipAmount,cnt=lines[i].count,b=endsBulb[i];bulbs+=b;
+    for(int j=0;j<sk+cnt+1;j++){const uint32_t c=strip.s.px[at+j]&0xFFFFFF,want=j==sk+b||j==sk+cnt-1?0x00FF00:j==sk+cnt||(sk&&j==sk-1)?0xFF0000:0;assert(c==want);}at+=sk+cnt+1;}
+    assert(at==strip.s.px.size()&&bulbs==9);};
+  ends();
   MS+=VISUAL_PART;draw();assert(!toolOn()&&visualAt()<0&&strip.s.px.size()==pixels.size()); // over by itself
+  auto skipAll=[&](int k){for(auto&b:BUSES){b.c.skipAmount=k;busConfigs.push_back(b.c);}strip.finalizeInit();};
+  skipAll(2);ask("visual","1");MS+=2*VISUAL_PART;ends();assert(strip.s.px.size()==pixels.size()+10*3); // 2 LEDs to skip on every line: the second one red
+  ask("visual","0");assert(!toolOn()&&BUSES.size()==10&&BUSES[0].c.skipAmount==2&&strip.s.px.size()==pixels.size());skipAll(0);
   ask("visual","1");assert(tool.kind==VISUAL);ask("visual","0");assert(!toolOn()&&visualAt()<0); // and it stops when asked
   {AsyncWebServerRequest q;q.a={{"a","3"}};server.m.at("POST /tool")(&q);menorah.loop();}assert(!toolOn()); // the page can't start it step by step anymore
   puts("visual check ok");}
@@ -141,13 +148,13 @@ int main(){
  // the technical settings: refused, kept, saved, and gone again
  {post({{"cal","8:0:-10:1:1,0:2:0:0:0"}});wled();i0=inits;for(auto&b:{"","120","0,0,0,0,0,0,0,0,0","120,92,39.5,130,110,5,12,60,1","72,55,39.5,61,65.2,5,0,60,x","72,55,39.5,61,65.2,5,0,60,1,2","inf,55,39.5,61,65.2,5,0,60,1"})post({{"sh",b}});wled();assert(shared.shape.height==72&&inits==i0);
   for(auto&k:{"sp","wh","mx"})post({{k,"99999"}});wled();assert(inits==i0&&shared.skip==0&&shared.white==0);
-  post({{"sh","100,80,45,90,95.5,4,10,60,3"},{"sp","2"},{"wh","1"},{"mx","2500"}});wled();menorah.loop();assert(BUSES.size()==10&&shared.model.sections==10&&BUSES[0].c.count==56+1&&BUSES[0].c.skip==2&&BUSES[0].c.aw==1&&BUSES[9].c.maMax==2500&&pixels.size()==strip.s.px.size());
+  post({{"sh","100,80,45,90,95.5,4,10,60,3"},{"sp","2"},{"wh","1"},{"mx","2500"}});wled();menorah.loop();assert(BUSES.size()==10&&shared.model.sections==10&&BUSES[0].c.count==56+1&&BUSES[0].c.skipAmount==2&&BUSES[0].c.aw==1&&BUSES[9].c.maMax==2500&&pixels.size()==strip.s.px.size());
   assert(shapeText()=="100,80,45,90,95.5,4,10,60,3"&&get().find("\"wh\":1,\"sp\":2,\"mx\":2500")!=std::string::npos);
   for(auto&e:EFFECTS){strip.s.mode=e.id;strip.s.call=1;for(uint32_t t:{16000u*3,16000u*11,16000u*19}){strip.s.step=t;e.run();}}
   const unsigned full=BUSES[0].c.count;post({{"cal","8:0:-10:1:1:1"}});wled();assert(BUSES[0].c.count==shared.model.s[0].count-10&&BUSES[0].c.count<full&&!pixels[0].bulb);count(8,3);assert(strip.s.px[0]&&strip.s.px[2]&&!strip.s.px[3]);count(-1,0);
   menorah.addToConfig(r);const std::string c0=adjustText();shared=Shared();MenorahUsermod boot;boot.readFromConfig(r);assert(shapeText()=="100,80,45,90,95.5,4,10,60,3"&&adjustText()==c0&&c0.find("8:0:-10:1:1:1")!=std::string::npos);
   CFGS.erase("shape");shared=Shared();assert(!boot.readFromConfig(r)&&shared.size==1&&shared.shape.height==72); // saved by an older version
-  menorah.setup();menorah.loop();wled();PINLOW[FACTORY_PINS[PIN_SIZE_SWITCH]]=true;post({{"reset","1"}});wled();PINLOW[FACTORY_PINS[PIN_SIZE_SWITCH]]=false;assert(shapeText()=="72,55,39.5,61,65.2,5,0,60,1"&&BUSES.size()==9&&BUSES[0].c.skip==2); /* the switch says 6 ft */post({{"sp","0"},{"wh","0"},{"mx","5000"}});wled();puts("technical settings ok");}
+  menorah.setup();menorah.loop();wled();PINLOW[FACTORY_PINS[PIN_SIZE_SWITCH]]=true;post({{"reset","1"}});wled();PINLOW[FACTORY_PINS[PIN_SIZE_SWITCH]]=false;assert(shapeText()=="72,55,39.5,61,65.2,5,0,60,1"&&BUSES.size()==9&&BUSES[0].c.skipAmount==2); /* the switch says 6 ft */post({{"sp","0"},{"wh","0"},{"mx","5000"}});wled();puts("technical settings ok");}
  // a new start with the same settings changes nothing
  {menorah.addToConfig(r);i0=inits;shared=Shared();MenorahUsermod boot;boot.readFromConfig(r);boot.setup();boot.loop();assert(!doInitBusses&&inits==i0);menorah.setup();}
  puts("lines, shared.pins, calibration, size, reset ok");}

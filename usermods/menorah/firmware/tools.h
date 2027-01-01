@@ -8,8 +8,11 @@
  *             nothing     stop
  * The visual check (Aharon, Jan 1) is not asked for here: POST /menorah visual=1 from Advanced, and by itself after the self-check of a new menorah's first start
  * or after a hard reset. It runs on its own, nothing to press, only to look at: 10 seconds of level lines a few rows apart, all moving up, 10 seconds of upright lines,
- * all moving left to right, then 10 seconds of a red dot on the lowest and the highest LED of every branch and the stem. A bend, a step or a gap in a line,
- * or a dot that is hidden or short of the end, means that strip needs Line up the lights. The preview draws the same, see visualC() in line_up.js.
+ * all moving left to right, then 10 seconds of the ends of every data line (Aharon, Jan 1): its first and last LED green, and red on the one after the last
+ * and on the one before the first, but never on the bulb: that one is the last LED to skip at the start (the buffer), so it only shows when there is one.
+ * For that part every line is a little longer: the LEDs to skip are lit too, and one more at the end. So a strip that is longer than set shows its red,
+ * one that is shorter misses its green, and a wrong number of LEDs to skip shows as red or green in the wrong place.
+ * A bend, a step or a gap in a line means that strip needs Line up the lights. The preview draws the same, without the LEDs past the ends, see visualC() in line_up.js.
  * The page repeats this every 2 seconds. If it goes quiet, the menorah goes back to normal by itself.
  * While counting or lining up, the section's line is made longer than its set length, so a longer strip works too. That is never saved.
  */
@@ -50,6 +53,26 @@ static void stretch(int line, int more = COUNT_MAX + 1) {
     moved = room - busConfigs[i].count;
     busConfigs[i].count = room;
   }
+  strip.finalizeInit();
+  BusManager::setBrightness(scaledBri(bri));
+}
+
+// For the ends of the visual check: every line starts with its LEDs to skip, lit like any other, and has one LED more at the end. Nothing of it is saved
+constexpr int ENDS_LINES = -2;
+static std::vector<uint8_t> endsBulb; // for each line: 1 = its first LED after the ones to skip is a bulb. Taken before the lines change
+static void stretchEnds() {
+  if (countLine == ENDS_LINES) return;
+  const Model& m = shared.model;
+  endsBulb.assign(lines.size(), 0);
+  for (int i = 0; i < (int)lines.size(); i++) {
+    if (shared.oneStrip) endsBulb[i] = shared.bulbFirst;
+    else for (int k = 0; k < m.sections; k++) if (lineFirst[k] == (int)lines[i].start) endsBulb[i] = bulbOf(m, k, shared.adjust);
+  }
+  countLine = ENDS_LINES;
+  longerBy = 0;
+  busConfigs = lines;
+  unsigned at = 0;
+  for (BusConfig& c : busConfigs) { c.start = at; c.count += c.skipAmount + 1; c.skipAmount = 0; at += c.count; }
   strip.finalizeInit();
   BusManager::setBrightness(scaledBri(bri));
 }
@@ -102,6 +125,7 @@ static void endTool() {
 static void runTool() {
   if (tool.kind == SELF_CHECK) return;
   if (tool.kind == VISUAL) {
+    if (millis() - visualSince >= 2 * VISUAL_PART && millis() - visualSince < 3 * VISUAL_PART) stretchEnds(); // here, not while drawing: it starts the lines again
     if (millis() - visualSince < 3 * VISUAL_PART) return;
     endTool(); // over: back to what it was
     stateChanged = true;
@@ -151,17 +175,18 @@ static void drawTool() {
       }
       return;
     }
-    int low[9], high[9]; // the ends: the lowest and the highest LED of every arm, bulbs left out
-    for (int a = 0; a < 9; a++) low[a] = high[a] = -1;
-    for (unsigned i = 0; i < n; i++) {
-      const Pixel p = pixelAt(i, n);
-      if (p.bulb || p.arm > 8) continue;
-      if (low[p.arm] < 0 || p.u < pixelAt(low[p.arm], n).u) low[p.arm] = i;
-      if (high[p.arm] < 0 || p.u > pixelAt(high[p.arm], n).u) high[p.arm] = i;
-    }
-    for (int a = 0; a < 9; a++) {
-      if (low[a] >= 0) strip.setPixelColor(low[a], RGBW32(255, 0, 0, 0));
-      if (high[a] >= 0) strip.setPixelColor(high[a], RGBW32(255, 0, 0, 0));
+    if (countLine != ENDS_LINES) return; // the longer lines come in the next round of the loop
+    unsigned first = 0;
+    for (int i = 0; i < (int)lines.size() && i < (int)endsBulb.size(); i++) {
+      const unsigned skip = lines[i].skipAmount, count = lines[i].count;
+      const int bulb = endsBulb[i];
+      if ((int)count > bulb) {
+        strip.setPixelColor(first + skip + bulb, RGBW32(0, 255, 0, 0));  // the first LED of the strip
+        strip.setPixelColor(first + skip + count - 1, RGBW32(0, 255, 0, 0)); // the last one
+      }
+      strip.setPixelColor(first + skip + count, RGBW32(255, 0, 0, 0)); // the one after the last
+      if (skip) strip.setPixelColor(first + skip - 1, RGBW32(255, 0, 0, 0)); // the last one to skip, before the bulb or the first LED
+      first += skip + count + 1;
     }
     return;
   }
