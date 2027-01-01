@@ -42,6 +42,7 @@ static void receiveChange(AsyncWebServerRequest* request) {
   if (request->hasArg("tm")) { const int zone = request->hasArg("tz") ? atoi(request->arg("tz").c_str()) : (int)NO_ZONE; leaveTime(strtoul(request->arg("tm").c_str(), nullptr, 10), zone); return sendFresh(request, 200, "text/plain", "ok"); } // always sent by itself
   if (request->hasArg("measure")) { leave(MEASURE, BY_PAGE); return sendFresh(request, 200, "text/plain", "ok"); } // always sent by itself too
   if (request->hasArg("restart")) { leave(RESTART, BY_PAGE); return sendFresh(request, 200, "text/plain", "ok"); }
+  if (request->hasArg("visual")) { leave(numberIn(request, "visual", 1, 1) == 1 ? VISUAL_ALL : VISUAL_STOP, BY_PAGE); return sendFresh(request, 200, "text/plain", "ok"); }
   if (request->hasArg("check")) { const int v = numberIn(request, "check", 0, 2); if (v >= 0) leave(v == 2 ? USE_LENGTHS : v ? CHECK_ALL : CHECK_STOP, BY_PAGE); return sendFresh(request, 200, "text/plain", "ok"); }
   Change c;
   int v;
@@ -109,10 +110,8 @@ static void sendUpdating(AsyncWebServerRequest* request) {
 static void receiveTool(AsyncWebServerRequest* request) {
   Tool t;
   Adjust tried[SECTIONS];
-  const int section = numberIn(request, "s", 0, SECTIONS - 1), step = numberIn(request, "a", 0, ALIGN_STEPS - 1);
-  if (step >= 0) { t.kind = ALIGN; t.n = step; }
-  else if (numberIn(request, "e", 1, 1) == 1) t.kind = ENDS;
-  else if (section >= 0) {
+  const int section = numberIn(request, "s", 0, SECTIONS - 1);
+  if (section >= 0) {
     t.kind = request->hasArg("v") ? LINE_UP : COUNT;
     t.section = section;
     t.n = max(0, numberIn(request, "n", 0, COUNT_MAX));
@@ -216,7 +215,7 @@ static void sendState(AsyncWebServerRequest* request) {
   if (calibrating()) { snprintf(part, sizeof(part), "%u:%u", step >> 8, step & 255); text += part; }
   text += "\",\"es\":\"";
   text += errorsText();
-  snprintf(part, sizeof(part), "\",\"va\":%d,\"ag\":%d,\"fc\":%d,\"fa\":%d,\"fn\":%lu,\"tu\":\"", shared.alarmOn, shared.alarm.on, selfCheckPercent(), selfCheckAlone(), (unsigned long)checkNumber());
+  snprintf(part, sizeof(part), "\",\"va\":%d,\"ag\":%d,\"vc\":%ld,\"fc\":%d,\"fa\":%d,\"fn\":%lu,\"tu\":\"", shared.alarmOn, shared.alarm.on, visualAt(), selfCheckPercent(), selfCheckAlone(), (unsigned long)checkNumber());
   text += part;
   text += tunesText();
   text += "\"";

@@ -4,7 +4,8 @@
 /*
  * Started from the Advanced page (POST /menorah check=1, 0 = cancel), and by itself once: at the very first start of a new menorah, right after the calibration of the current (Aharon, Dec 31).
  * Not after updates. shared.checkedVersion is empty only on a menorah that has never been set up: settings.h fills it for one that comes from an older version,
- * and a saved result counts as done too. A hard reset keeps it, so that doesn't start it again.
+ * and a saved result counts as done too. A hard reset forgets all of it, so the menorah starts like a new one (Aharon, Jan 1).
+ * After the one that runs by itself, the visual check follows (tools.h).
  * While it runs it is a tool like Count LEDs (tools.h): the lights, the remote and the box wait, nobody judges the current, and the line that it is on is made longer.
  * For each section: one pixel after the other from the bulb on, red, green, blue, and white if there is one. All dark again every DARK_EVERY pixels, that is what a pixel is compared with.
  * The end of a strip: ENDS_AFTER pixels in a row that take nothing. So it needs no length to begin with.
@@ -248,6 +249,7 @@ static void finishSelfCheck() {
   shared.checkTries = 0;
   saveSoon(1000);
   leave(USE_MATCHING);
+  leave(VISUAL_ALL); // then the visual check, once the lengths are in (Aharon, Jan 1)
 }
 
 static bool litPixel(const float* mA) {
@@ -322,21 +324,35 @@ static void keepPixel(float mA) { // one step is measured
   if (checkFirst() + self.pixel >= longEnds()) aimCheck(); // it is longer than anyone thought
 }
 
+static bool checkDecided = false, checkCounted = false; // decided = whether this start needs one, counted = it does, and starts in a moment
+
+// A hard reset forgets every self-check, so the menorah starts like a new one: the self-check runs again, then the visual check (Aharon, Jan 1)
+static void forgetSelfCheck() {
+  stopSelfCheck("self-check: stopped by the hard reset");
+  portENTER_CRITICAL(&requestLock); // the page may be reading it
+  checked = CheckResult();
+  portEXIT_CRITICAL(&requestLock);
+  checksDone++;
+  WLED_FS.remove(CHECK_FILE);
+  shared.checkedVersion[0] = 0;
+  shared.checkTries = 0;
+  checkDecided = checkCounted = false;
+}
+
 static void stepSelfCheck() {
-  static bool decided = false, counted = false; // decided = whether this start needs one, counted = it does, and starts in a moment
   if (!shared.started || !startDone) return;
-  if (!decided && !calibrating() && !toolOn() && !shared.rebuild && stripsOn() && !shared.powerSettles) {
-    decided = true;
+  if (!checkDecided && !calibrating() && !toolOn() && !shared.rebuild && stripsOn() && !shared.powerSettles) {
+    checkDecided = true;
     if (!shared.checkedVersion[0] && checked.magic == CHECK_MAGIC) { strlcpy(shared.checkedVersion, checked.version, sizeof(shared.checkedVersion)); saveSoon(); } // it was checked before, the settings were lost
     else if (!shared.checkedVersion[0]) { // the very first start of this menorah
       if (!meterLive) leaveNote(NOTE_CHECK, "self-check of the first start: skipped, there is no power meter");
       else if (shared.oneStrip) leaveNote(NOTE_CHECK, "self-check of the first start: skipped, this is one test strip");
       else if (startedBadly()) leaveNote(NOTE_CHECK, "self-check of the first start: not now, because of how it started");
       else if (shared.checkTries >= MOST_TRIES) { leaveNote(NOTE_CHECK, "self-check of the first start: GAVE UP, it was interrupted every time"); strlcpy(shared.checkedVersion, MENORAH_VERSION, sizeof(shared.checkedVersion)); shared.checkTries = 0; saveSoon(); }
-      else if (canSelfCheck()) { shared.checkTries++; saveSoon(0); counted = true; }
+      else if (canSelfCheck()) { shared.checkTries++; saveSoon(0); checkCounted = true; }
     }
   }
-  if (counted && !shared.saveAt && !configNeedsWrite) { counted = false; startSelfCheck(true); } // only once it is saved: a power loss would forget it, and later the lines are longer than their settings
+  if (checkCounted && !shared.saveAt && !configNeedsWrite) { checkCounted = false; startSelfCheck(true); } // only once it is saved: a power loss would forget it, and later the lines are longer than their settings
   SelfCheck& c = self;
   if (!c.on) return;
   const uint32_t now = millis();
@@ -362,7 +378,10 @@ static void stepSelfCheck() {
   if (c.on) nextStep_();
 }
 
-static void runSelfCheck() { stepSelfCheck(); showCheck(); }
+// the visual check (tools.h) waits until nothing else runs. After the self-check of a first start the lengths change, and the current is measured again first
+static void stepVisual() { if (visualWaits() && !self.on && !toolOn() && !calibrating() && !shared.rebuild && stripsOn()) startVisual(); }
+
+static void runSelfCheck() { stepSelfCheck(); stepVisual(); showCheck(); }
 
 static uint32_t checkNumber() { return checked.magic == CHECK_MAGIC ? checked.check : 0; } // another number for another result
 

@@ -1,5 +1,10 @@
 {
   "next": {
+    "en": ["The visual check runs by itself, nothing to press: moving lines, then a red dot on every end. A new menorah shows it after its first self-check", "A hard reset starts the menorah like a new one: it reads the size switch, checks itself again, then shows the visual check"],
+    "he": ["הבדיקה החזותית רצה לבד, בלי ללחוץ: קווים בתנועה, ואז נקודה אדומה בכל קצה. חנוכייה חדשה מראה אותה אחרי הבדיקה העצמית הראשונה", "איפוס מלא מפעיל את החנוכייה כמו חדשה: היא קוראת את מתג הגודל, בודקת את עצמה שוב, ואז מראה את הבדיקה החזותית"],
+    "zh": ["目视检查自动运行，无需操作：移动的线，然后每个末端一个红点。新烛台在首次自检后显示", "硬重置让烛台像新的一样启动：读取尺寸开关，重新自检，然后显示目视检查"]
+  },
+  "0.5.8": {
     "en": ["The alignment check shows many lines at once, all moving, then one line at a time if one bends", "Calibration has an ends check: a red dot on the lowest and the highest LED of every branch and the stem"],
     "he": ["בדיקת היישור מראה הרבה קווים בבת אחת, כולם בתנועה, ואחר כך קו אחד בכל פעם אם אחד מתעקם", "בכיול יש בדיקת קצוות: נקודה אדומה על הנורית הנמוכה והגבוהה ביותר בכל קנה ובגזע"],
     "zh": ["对齐检查同时显示许多线，全部在移动；如有弯曲，再逐条查看", "校准中新增末端检查：每个分支和主干最低和最高的 LED 上各亮一个红点"]

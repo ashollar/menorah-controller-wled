@@ -64,7 +64,7 @@ with sync_playwright() as p:
     chk('start',T('now')=='Rise to the flames' and not posts,T('now'),posts)
     chk('hidden',not g.is_visible('#rv') and g.is_visible('#so'))
     chk('cards',g.locator('#all .fx').count()==FXN+2,g.inner_text('#mh'),g.locator('#all .star[aria-pressed=true]').count()==MN)
-    g.screenshot(path='/tmp/dev1.png');g.click('#gear');w(200);print('  settings:',g.inner_text('#setp').replace(chr(10),' | '));g.click('#ao');g.fill('#fi','250836044');g.click('#fc button');w(200);do('PRESS 19');w();do('PRESS 18');w();print('  adv:',g.inner_text('#advp').replace(chr(10),' | '));chk('Advanced opens on its menu',g.is_visible('#am') and g.locator('#am [data-ap]').count()==6 and not any(x.is_visible() for x in g.locator('[data-apg]').all()));g.click('#am [data-ap=cal]');w(300);chk('a menu page',g.is_visible('#fk3') and g.is_visible('#aln') and not g.is_visible('#am'));g.locator('[data-apg=cal] .bk2').click();w(300);chk('its back button goes to the menu',g.is_visible('#am') and not g.is_visible('#fk3'));g.click('#am [data-ap=fw]');w(300);g.go_back();w(400);chk('and so does the phone',g.is_visible('#am') and g.is_visible('#advp') and not g.is_visible('#lg'));g.click('#am [data-ap=pins]');w(300);g.locator('#advp .bk').click();w(300);chk('the top back button goes to the menu first',g.is_visible('#am') and g.is_visible('#advp'));g.locator('#advp .bk').click();w(200);g.locator('#setp .bk').click();w(200)
+    g.screenshot(path='/tmp/dev1.png');g.click('#gear');w(200);print('  settings:',g.inner_text('#setp').replace(chr(10),' | '));g.click('#ao');g.fill('#fi','250836044');g.click('#fc button');w(200);do('PRESS 19');w();do('PRESS 18');w();print('  adv:',g.inner_text('#advp').replace(chr(10),' | '));chk('Advanced opens on its menu',g.is_visible('#am') and g.locator('#am [data-ap]').count()==6 and not any(x.is_visible() for x in g.locator('[data-apg]').all()));g.click('#am [data-ap=cal]');w(300);chk('a menu page',g.is_visible('#fk3') and g.is_visible('#vis') and not g.is_visible('#am'));g.locator('[data-apg=cal] .bk2').click();w(300);chk('its back button goes to the menu',g.is_visible('#am') and not g.is_visible('#fk3'));g.click('#am [data-ap=fw]');w(300);g.go_back();w(400);chk('and so does the phone',g.is_visible('#am') and g.is_visible('#advp') and not g.is_visible('#lg'));g.click('#am [data-ap=pins]');w(300);g.locator('#advp .bk').click();w(300);chk('the top back button goes to the menu first',g.is_visible('#am') and g.is_visible('#advp'));g.locator('#advp .bk').click();w(200);g.locator('#setp .bk').click();w(200)
     # remote -> page
     for code,what in [(19,'S4'),(3,'moon'),(8,'dim'),(16,'S1'),(17,'S2'),(20,'S5'),(21,'S6'),(22,'S7'),(2,'off')]:
         t=time.time();a=g.evaluate("document.body.innerText+document.querySelector('#lv').innerHTML");do(f'PRESS {code}')
@@ -190,7 +190,7 @@ with sync_playwright() as p:
     down=True;w(4500);chk('lost','Lost' in T('pos'),T('pos'));do('PRESS 19');down=False;w(1500);chk('back','Lost' not in T('pos'),T('pos'))
     # the log on the board: real presses, once each, newest on top
     g.goto('http://127.0.0.1:8099/');w();g.click('#gear');g.click('#ao');g.fill('#fi','250836044');g.click('#fc button');w(300);vis=lambda k,*q:(ap(g,k),all(g.is_visible(x) for x in q))[1]
-    chk('board shows the tools',vis('cal','#cn1','#st','#cal','#aln','#edo') and vis('size','#co','#fp','#fts') and vis('pins','#pl') and not g.is_visible('#bds') and vis('fw','#hb'));ap(g,'cal');print('  card:',g.inner_text('#cn1').replace(chr(10),' | '));ap(g,'fw');g.click('#lf [data-k=remote]');g.click('#lx')
+    chk('board shows the tools',vis('cal','#cn1','#st','#cal','#vis') and vis('size','#co','#fp','#fts') and vis('pins','#pl') and not g.is_visible('#bds') and vis('fw','#hb'));ap(g,'cal');print('  card:',g.inner_text('#cn1').replace(chr(10),' | '));ap(g,'fw');g.click('#lf [data-k=remote]');g.click('#lx')
     from pathlib import Path;codes=[1,2,1,3,8,9,16,17,18,19,20,21,22,77]
     for q in codes:do(f'PRESS {q}');w(120)
     w();L=g.inner_text('#lg').split(chr(10));print('  '+chr(10).join(L).replace(chr(10),chr(10)+'  '));got=[int(m) for m in re.findall(r'code (\d+)',chr(10).join(L))]
@@ -258,12 +258,9 @@ with sync_playwright() as p:
     for _ in range(3):g.click('#kc1');g.click('#ku1')
     g.click('#kf');w(300);n8=int(g.inner_text('#kn'));a=col();m=sum(int(v) for v in re.findall(r'\*(\d+)',a.split(']')[0]));chk('longer right away',m==n8,m,n8);g.screenshot(path='/tmp/dev_cal.png');g.click('#kg');w(900)
     print('  cal',st()['cal']);chk('calibration kept on the menorah',re.search(r'8:3:-?\d+:1:',st()['cal']) and int(do('LINES 0').split()[0].split(':')[1])==n8+1,do('LINES 0'))
-    # the alignment check: many lines moving, then one at a time; the ends check. Only to look at
-    ap(g,'cal');n=len(counts);g.click('#aln');w(500);chk('alignment check: level lines moving',g.is_visible('#ad') and counts[n:n+1]==['a=0'] and T('ads')=='Level lines moving up' and g.is_disabled('#adb') and not g.is_visible('#adh'),counts[n:],T('ads'))
-    w(2500);chk('moving lines wait for Next',counts[-1]=='a=0',counts[n:]);g.click('#adn');w(400);chk('upright lines moving',counts[-1]=='a=1' and 'Upright lines' in T('ads') and g.is_visible('#adm'),T('ads'))
-    g.click('#adn');w(400);chk('then one line at a time',counts[-1]=='a=2' and 'Level line 1 of 8' in T('ads') and g.is_visible('#adh'),T('ads'));g.click('#adh');w(2000);chk('held: it stays',counts[-1]=='a=2' and g.inner_text('#adh')=='Go on',counts[n:])
-    g.click('#adx');w(600);chk('done: the tool stops',not g.is_visible('#ad') and counts[-1]=='',counts[n:])
-    g.click('#edo');w(600);chk('ends check',g.is_visible('#ed') and counts[-1]=='e=1' and T('now')=='Ends check',counts[-3:]);g.click('#edx');w(600);chk('ends check stops',not g.is_visible('#ed') and counts[-1]=='',counts[-3:])
+    # the visual check: runs by itself on the menorah, only to look at
+    ap(g,'cal');m=len(posts);g.click('#vis');w(900);chk('visual check starts on the menorah','visual=1' in posts[m:] and st()['vc']>=0 and g.is_visible('#vis1') and g.is_disabled('#vis') and T('now')=='Visual check',posts[m:],T('vis1'))
+    g.click('#vis2');w(900);chk('and stops',posts[-1]=='visual=0' and st()['vc']==-1 and not g.is_visible('#vis1') and g.is_enabled('#vis'),posts[-2:])
     # technical settings
     ap(g,'size');val=lambda k:g.input_value(f'[data-t="{k}"]');L0=do('LINES 0').split();chk('preset is shown',[val(k) for k in('H','W','angle','tip','stem','foot','top','density','per','limit')]==['120','92','39.5','105','110.7','5','12','60','1','5000'] and st()['sh']=='120,92,39.5,105,110.7,5,12,60,1',st()['sh'])
     bad=lambda k,v:(g.fill(f'[data-t="{k}"]',v),g.is_visible('#te') and g.is_disabled('#tg') and T('te'))[1]

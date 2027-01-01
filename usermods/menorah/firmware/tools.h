@@ -5,11 +5,11 @@
  * The tools on the Advanced page light the real strips, whatever the lights were doing. Settings are not touched.
  * POST /tool  s=8&n=20    Count LEDs: the first 20 of section 8
  *             s=8&v=...   Line up the lights: a level line on the whole menorah, section 8 in yellow. v = the settings being tried, see readAdjust
- *             a=0         The alignment check (Aharon, Jan 1): only to look at. 0 = level lines a few rows apart, all moving up together, 1 = upright lines, all moving left to right.
- *                         2 to 9 one level line each, still, from low to high, 10 to 17 one upright line each, from left to right, to find where a bend is. The page moves the steps on.
- *                         The same drawing is alnC() in line_up.js
- *             e=1         The ends check (Aharon, Jan 1): a red dot on the lowest and the highest LED of every branch and the stem, so you see that each end is where it should be
  *             nothing     stop
+ * The visual check (Aharon, Jan 1) is not asked for here: POST /menorah visual=1 from Advanced, and by itself after the self-check of a new menorah's first start
+ * or after a hard reset. It runs on its own, nothing to press, only to look at: 10 seconds of level lines a few rows apart, all moving up, 10 seconds of upright lines,
+ * all moving left to right, then 10 seconds of a red dot on the lowest and the highest LED of every branch and the stem. A bend, a step or a gap in a line,
+ * or a dot that is hidden or short of the end, means that strip needs Line up the lights. The preview draws the same, see visualC() in line_up.js.
  * The page repeats this every 2 seconds. If it goes quiet, the menorah goes back to normal by itself.
  * While counting or lining up, the section's line is made longer than its set length, so a longer strip works too. That is never saved.
  */
@@ -22,10 +22,12 @@ static bool     wasOff = false;         // lights were off before counting
 static std::vector<BusConfig> lines;    // the data lines as they are set, to go back to
 
 static bool toolOn() { return tool.kind != NO_TOOL; }
-constexpr int ALIGN_MOVING = 2, ALIGN_LINES = 8, ALIGN_STEPS = ALIGN_MOVING + 2 * ALIGN_LINES; // the two moving steps, then the still lines: level ones, and as many upright ones
-constexpr float ALIGN_LEVEL = 0.03f, ALIGN_UPRIGHT = 0.04f;   // how thick, in the map's measures (height 0 to 1, width -1 to 1)
-constexpr float ALIGN_GAP_Y = 1 / 6.0f, ALIGN_GAP_X = 0.4f;   // how far apart the moving lines are
-constexpr uint32_t ALIGN_PERIOD = 3000;                      // ms for the moving lines to move on by one gap
+constexpr uint32_t VISUAL_PART = 10000;                       // ms for each of the three parts of the visual check
+constexpr float VISUAL_LEVEL = 0.03f, VISUAL_UPRIGHT = 0.04f; // how thick a line is, in the map's measures (height 0 to 1, width -1 to 1)
+constexpr float VISUAL_GAP_Y = 1 / 6.0f, VISUAL_GAP_X = 0.4f; // how far apart the lines are
+constexpr uint32_t VISUAL_MOVE = 3000;                        // ms for the lines to move on by one gap
+static uint32_t visualSince = 0;
+static bool visualWanted = false;
 
 // how far p is from the nearest of lines every gap apart, moved on by off
 static float toLines(float p, float off, float gap) { float d = fmodf(p - off, gap); if (d < 0) d += gap; return min(d, gap - d); }
@@ -99,6 +101,13 @@ static void endTool() {
 
 static void runTool() {
   if (tool.kind == SELF_CHECK) return;
+  if (tool.kind == VISUAL) {
+    if (millis() - visualSince < 3 * VISUAL_PART) return;
+    endTool(); // over: back to what it was
+    stateChanged = true;
+    stateUpdated(CALL_MODE_BUTTON);
+    return;
+  }
   Adjust now[SECTIONS];
   bool fresh = tool.kind != LINE_UP;
   const Tool t = toolWanted(now, fresh);
@@ -107,8 +116,7 @@ static void runTool() {
   if (!t.kind) endTool();
   else {
     if (!toolOn()) startTool((ToolKind)t.kind);
-    if (t.kind == ALIGN || t.kind == ENDS) stretch(-1); // all lines as they are set
-    else aim(t.section);
+    aim(t.section);
     tool = t;
   }
   stateChanged = true;
@@ -131,22 +139,19 @@ static void drawTool() {
     return;
   }
   for (unsigned i = 0; i < n; i++) strip.setPixelColor(i, BLACK);
-  if (tool.kind == ALIGN) {
-    const int st = tool.n;
-    const float moved = (float)fmod(millis() / (double)ALIGN_PERIOD, 1.0);
-    for (unsigned i = 0; i < n; i++) {
-      const Pixel p = pixelAt(i, n);
-      bool on;
-      if (st == 0) on = toLines(p.y, moved * ALIGN_GAP_Y, ALIGN_GAP_Y) < ALIGN_LEVEL;
-      else if (st == 1) on = toLines(p.x, moved * ALIGN_GAP_X, ALIGN_GAP_X) < ALIGN_UPRIGHT;
-      else if (st < ALIGN_MOVING + ALIGN_LINES) on = fabsf(p.y - (st - ALIGN_MOVING + 1.0f) / (ALIGN_LINES + 1)) < ALIGN_LEVEL;
-      else on = fabsf(p.x - (-1 + 2 * (st - ALIGN_MOVING - ALIGN_LINES + 1.0f) / (ALIGN_LINES + 1))) < ALIGN_UPRIGHT;
-      if (on) strip.setPixelColor(i, white);
+  if (tool.kind == VISUAL) {
+    const uint32_t at = millis() - visualSince;
+    const int part = min(2, (int)(at / VISUAL_PART));
+    if (part < 2) {
+      const float moved = (float)(at % VISUAL_MOVE) / VISUAL_MOVE;
+      for (unsigned i = 0; i < n; i++) {
+        const Pixel p = pixelAt(i, n);
+        if (part == 0 ? toLines(p.y, moved * VISUAL_GAP_Y, VISUAL_GAP_Y) < VISUAL_LEVEL : toLines(p.x, moved * VISUAL_GAP_X, VISUAL_GAP_X) < VISUAL_UPRIGHT)
+          strip.setPixelColor(i, white);
+      }
+      return;
     }
-    return;
-  }
-  if (tool.kind == ENDS) { // the lowest and the highest LED of every arm, bulbs left out
-    int low[9], high[9];
+    int low[9], high[9]; // the ends: the lowest and the highest LED of every arm, bulbs left out
     for (int a = 0; a < 9; a++) low[a] = high[a] = -1;
     for (unsigned i = 0; i < n; i++) {
       const Pixel p = pixelAt(i, n);
@@ -179,3 +184,18 @@ static void drawTool() {
     }
   }
 }
+
+// the visual check, see the top. It waits until nothing else is lit
+static void wantVisual() { if (tool.kind != SELF_CHECK && tool.kind != VISUAL) visualWanted = true; }
+static bool visualWaits() { return visualWanted; } // self_check.h starts it once nothing else runs: no tool, no calibration of the current
+static void startVisual() {
+  visualWanted = false;
+  if (toolOn()) return;
+  startTool(VISUAL);
+  stretch(-1);
+  visualSince = millis();
+  stateChanged = true;
+  stateUpdated(CALL_MODE_BUTTON);
+}
+static void stopVisual() { visualWanted = false; if (tool.kind == VISUAL) { endTool(); stateChanged = true; stateUpdated(CALL_MODE_BUTTON); } }
+static long visualAt() { return tool.kind == VISUAL ? (long)(millis() - visualSince) : visualWanted ? 0 : -1; } // ms since it started, for the page. -1 = not now
