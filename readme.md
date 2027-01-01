@@ -226,7 +226,7 @@ Every code the menorah can show. The list and the level of each is `ERRORS` in `
 
 | Code | Name | Level | What starts it | Found by | What to do |
 | --- | --- | --- | --- | --- | --- |
-| E101 | Wrong voltage | Severe | Under 9 V or over 15.5 V. Lit, it cuts after 3 seconds, and the voltage must be right for 30 seconds before the lights come back | `power_checks.h` | Use a 12 V supply or battery |
+| E101 | Wrong voltage | Severe | Under 9 V or over 15.5 V when turning on, or for 3 seconds while lit: it cuts, and the voltage must be right for 30 seconds before the lights come back. Over 15.5 V for 1 second counts while the lights are off too | `power_checks.h` | Use a 12 V supply or battery |
 | E102 | Short circuit | Severe | Too much current twice in a row. The strips stay without power | `overcurrent.h` | Find the short, then start the menorah again |
 | E103 | Too much current | Severe | The power meter's alert cut the power. It tries once more | `overcurrent.h`, `branch_watch.h` | Wait 2 seconds. If it was only a moment, all is well again |
 | E106 | The power switch is stuck on | Severe | Current flows while the MOSFET is off | `power_checks.h` | Unplug the menorah, change the MOSFET |

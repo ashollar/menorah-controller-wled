@@ -7,7 +7,7 @@ The app shows them in a pop-up, the log on the chip has them too. A number is ne
 
 | Code | What it means | What to do | Level |
 | --- | --- | --- | --- |
-| E101 | The voltage is under 9 or over 15.5 V. The lights stay off, and go off when it lasts 3 seconds while they are on. After that it has to be right for 30 seconds | Use a 12 V supply or battery | Severe |
+| E101 | The voltage is under 9 or over 15.5 V. The lights stay off, and go off when it lasts 3 seconds while they are on. After that it has to be right for 30 seconds. Over 15.5 V also counts while the lights are off, after 1 second: too high is a danger to the board even then | Use a 12 V supply or battery | Severe |
 | E102 | Short circuit: too much current twice in a row. The strips stay without power | Find the short, then start the menorah again | Severe |
 | E103 | Too much current. The power was cut and is tried once more | Wait 2 seconds. If it was only a moment, all is well again | Severe |
 | E104 | The power meter sees no voltage | Its V+ wire is missing | App only |

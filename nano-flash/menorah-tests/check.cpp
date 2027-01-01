@@ -85,6 +85,13 @@ int main(int argc,char**argv){setvbuf(stdout,0,_IONBF,0);const int size=argc>1?a
   post({{"bri","0"},{"night","0"}});run(6);assert(!PINOUT[1]);gone[7]=false;post({{"bri","5"},{"night","8"}});run(8);assert(PINOUT[1]&&!shared.anomaly&&!shared.hotPlug&&!has("207."));
   gone[7]=true;run(6);assert(shared.anomaly==2);gone[7]=false;run(5);assert(shared.hotPlug==1<<7);post({{"seen","207"}});run(1);assert(!shared.hotPlug); // with the power on it still is
   puts("dark cuts the power ok");}
+ // ---- too high a voltage is watched while the power is off too, too low only on the way on and while lit (Aharon, Jan 1)
+ {post({{"on","0"}});run(2);assert(!PINOUT[1]&&!has("101."));Wire.volts=13200;run(1.6);assert(shared.flags&WRONG_VOLTAGE&&has("101.3")&&shared.boxFlashes&&!PINOUT[1]);
+  Wire.volts=9600;run(1.6);assert(!(shared.flags&WRONG_VOLTAGE)&&!has("101."));Wire.volts=6400;run(5);assert(!has("101."));Wire.volts=9600;
+  post({{"on","1"}});run(3);assert(stripsOn()&&PINOUT[1]);post({{"bri","0"},{"night","0"}});run(7);assert(!PINOUT[1]);
+  Wire.volts=13200;run(1.6);assert(has("101.3")&&!PINOUT[1]);post({{"bri","5"},{"night","8"}});run(3);assert(!PINOUT[1]&&has("101.3")); // and nothing turns on over it
+  Wire.volts=9600;run(3);assert(stripsOn()&&PINOUT[1]&&!has("101."));run(5);assert(!shared.anomaly);
+  puts("too high a voltage while off ok");}
  {AsyncWebServerRequest b;server.m.at("/logbook")(&b);const std::string&t=b.r.body;if(getenv("BOOK"))fputs(t.c_str(),stderr); // every fault has its number on every step, and it ends
   assert(t.find("power         #1 E106 CURRENT FLOWS WITH THE MOSFET OFF")!=std::string::npos&&t.find("errors        #1 E106 THE MOSFET IS STUCK ON")!=std::string::npos&&t.find("#1 over: all normal again")!=std::string::npos);
   assert(t.find("overcurrent   #")!=std::string::npos&&t.find("branch watch  #")!=std::string::npos&&t.find("CONFIRMED branch")!=std::string::npos);puts("incidents in the log ok");}
