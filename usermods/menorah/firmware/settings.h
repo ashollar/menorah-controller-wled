@@ -195,17 +195,23 @@ static bool readSchedule(const char* text, Schedule& to) { // all of it and all 
   return true;
 }
 
-// The battery, as "1,0,1000,1": used or not, chemistry, tenths of an amp hour, protection
+// The battery, as "1,0,1000,1": used or not, chemistry, tenths of an amp hour, protection. Custom protection (3) has a fifth: the percent that stays in it, "1,0,1000,3,15"
+constexpr int KEEP_LEAST = 5, KEEP_MOST = 95; // percent. The firmware cuts the strips at 9 V whatever is set here, see power_checks.h
 static String batteryText() {
-  char text[24];
+  char text[28];
   snprintf(text, sizeof(text), "%d,%u,%u,%u", shared.battery.used, shared.battery.chemistry, shared.battery.capacity, shared.battery.protection);
-  return text;
+  String t = text;
+  if (shared.battery.protection == 3) { snprintf(text, sizeof(text), ",%u", shared.battery.keep); t += text; }
+  return t;
 }
 static bool readBattery(const char* text, Battery& to) {
-  int used, chemistry, capacity, protection, end = 0;
-  if (sscanf(text, "%d,%d,%d,%d%n", &used, &chemistry, &capacity, &protection, &end) != 4 || text[end]) return false;
-  if ((used & ~1) || chemistry < 0 || chemistry >= CHEMISTRIES || capacity < 0 || capacity > 20000 || protection < 0 || protection > 2 || (used && !capacity)) return false;
-  to.used = used; to.chemistry = chemistry; to.capacity = capacity; to.protection = protection;
+  int used, chemistry, capacity, protection, keep = 0, end = 0;
+  if (sscanf(text, "%d,%d,%d,%d%n", &used, &chemistry, &capacity, &protection, &end) != 4) return false;
+  const char* rest = text + end;
+  if (*rest) { int more = 0; if (sscanf(rest, ",%d%n", &keep, &more) != 1 || rest[more]) return false; }
+  if ((used & ~1) || chemistry < 0 || chemistry >= CHEMISTRIES || capacity < 0 || capacity > 20000 || protection < 0 || protection > 3 || (used && !capacity)) return false;
+  if (protection == 3 && (keep < KEEP_LEAST || keep > KEEP_MOST)) return false;
+  to.used = used; to.chemistry = chemistry; to.capacity = capacity; to.protection = protection; to.keep = protection == 3 ? keep : 0;
   return true;
 }
 

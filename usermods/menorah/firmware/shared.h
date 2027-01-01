@@ -30,7 +30,8 @@ struct Battery {
   bool     used = false;              // false = a power supply
   uint8_t  chemistry = LIFEPO4;
   uint16_t capacity = 0;              // in tenths of an amp hour. 0 = not known
-  uint8_t  protection = 1;            // 0 low, 1 medium, 2 high: how much stays in it
+  uint8_t  protection = 1;            // 0 low, 1 medium, 2 high: how much stays in it. 3 custom: keep, set by the owner (Aharon, Jan 1)
+  uint8_t  keep = 0;                  // custom: percent that stays in it, KEEP_LEAST to KEEP_MOST
 };
 
 // the customer's Wi-Fi. The page shows these, see js/home_wifi.js

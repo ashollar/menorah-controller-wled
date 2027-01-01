@@ -45,7 +45,10 @@ int main(){
   post({{"ps","0,2;1.1.0;1.4.1;1.0.0;600.1.5.1"}});pass(5);assert(!shared.bulbs);leave(NEXT_NIGHT);pass(1);assert(shared.bulbs); // the moon shows the night
   // wrong ones are refused
   for(const char*bad:{"","0","2,5;1.1.1;1.1.1;1.1.1;0.1.1.1","0,0;1.1.1;1.1.1;1.1.1;0.1.1.1","0,5;1.6.1;1.1.1;1.1.1;0.1.1.1","0,5;1.1.1;1.1.1;1.1.1","0,5;1.1.1;1.1.1;1.1.1;1440.1.1.1","0,5;1.1.1;1.1.1;1.1.1;9.1.1.1;9.1.1.1","0,5;1.1.1;1.1.1;1.1.1;9.1.1.1x","0,5;1.1.1;1.1.1;1.1.1;0.1.1.1;1.1.1.1;2.1.1.1;3.1.1.1;4.1.1.1;5.1.1.1;6.1.1.1"}){const String was=scheduleText();post({{"ps",bad}});assert(scheduleText()==was);}
-  for(const char*bad:{"","1,0,0,1","1,3,100,1","1,0,100,3","1,0,20001,1","1,0,100,1x"}){post({{"bt",bad}});assert(batteryText()=="0,0,0,1");}post({{"bt","1,2,1005,0"}});assert(batteryText()=="1,2,1005,0"&&has("\"bt\":\"1,2,1005,0\""));
+  for(const char*bad:{"","1,0,0,1","1,3,100,1","1,0,100,3","1,0,20001,1","1,0,100,1x","1,0,100,3,4","1,0,100,3,96","1,0,100,3,15x","1,0,100,4,15","1,0,100,3,"}){post({{"bt",bad}});assert(batteryText()=="0,0,0,1");}
+  post({{"bt","1,0,100,3,15"}});assert(batteryText()=="1,0,100,3,15"&&has("\"bt\":\"1,0,100,3,15\"")&&shared.battery.keep==15); // custom: 15% stays in it (Aharon, Jan 1)
+  post({{"bt","1,0,100,1,15"}});assert(batteryText()=="1,0,100,1"&&!shared.battery.keep); // only custom keeps its own number
+  post({{"bt","1,2,1005,0"}});assert(batteryText()=="1,2,1005,0"&&has("\"bt\":\"1,2,1005,0\""));
   light(800,30);assert(row(true,1,false));post({{"ec","0"}});
   // eco from the button: the same power save, by day and night, off by day. The rest of the rows stay
   post({{"ps","1,2;1.1.0;1.4.1;1.2.0;600.1.5.1"}});leave(SAVING_ECO);pass(2);assert(shared.saving==ECO&&!shared.schedule.timed&&!bri&&scheduleText()=="0,2;0.1.0;1.4.1;1.2.0;600.1.5.1");leave(SAVING_OFF);pass(1);assert(bri&&!shared.saving);
