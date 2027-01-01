@@ -482,66 +482,64 @@ static void mode_worm(void) {
 }
 static const char _data_WORM[] PROGMEM = "Caterpillar@!,!;!,!;;1;sx=128,ix=128";
 
-// The marbles of one round: when each starts, how it swings in its V, when it drops and when it lands on the pile. The same as marbles() in js/effects/moving.js.
+// The marbles of one round, one at a time: the next one starts when the last one lies on the pile. The same as marbles() in js/effects/moving.js.
 // V = two branches from the same joint, seen as one track: 0 is the joint, minus is left, plus is right. Everything is known from the start, so nothing has to be simulated.
-constexpr int MOST_MARBLES = 20, MOST_ROUNDS = 6; // rounds overlap: the next marbles are already swinging when the gate opens
+constexpr int MOST_MARBLES = 20;
 struct MarbleSize {
-  float R, D, roll, fall, lead, every, gate, period; // half a marble, how far apart they lie, gravity in a branch and in the stem, seconds
-  int n;                                             // in the pile, up to the first joint
+  float R, D, roll, fall, moving = 0, gate, period; // half a marble, how far apart they lie, gravity in a branch and in the stem, seconds
+  int n;                                            // in the pile, up to the first joint
   float down(int v, int i) const { return sqrtf(2 * (armStart[v] - (i + 0.5f) * D) / fall); }
-  float swings(float d, float keep) const { // seconds until it lies still at the joint
-    float at = 0;
+  float swings(int v, float keep) const { // seconds until it lies still at the joint
+    float at = 0, d = armLen[v] - R;
     for (int i = 0; i < 8 && (!i || d > 1.5f * R); i++, d *= keep) at += (i ? 2 : 1) * sqrtf(2 * d / roll);
     return at;
   }
   MarbleSize() {
     const float U = fullHeight / 120;
-    R = max(2.4f * U, 2.5f * 39.37f / shared.shape.perMeter * shared.shape.perPixel);
+    R = max(2.4f * U * strength(0.8f, 1, 1.7f), 2.5f * 39.37f / shared.shape.perMeter * shared.shape.perPixel);
     D = 2 * R + 0.5f * U; roll = 100 * U; fall = 130 * U;
     n = min((int)MOST_MARBLES, max(2, (int)floorf(armStart[0] / D + 0.4f)));
-    lead = swings(armLen[0] - R, 0.6f) + 0.2f + down(0, 0);
-    every = strength(2.4f, 1.15f, 0.55f);
-    gate = lead + n * every + 0.9f;
-    period = n * every + 1.6f;
+    for (int i = 0; i < n; i++) moving += swings(i % 4, 0.54f) + 0.45f + down(3, i); // the longest it can take. What is left over goes into the pauses, so every round is equally long
+    gate = moving + 0.3f;
+    period = gate + n * 0.045f + sqrtf(2 * armStart[0] / fall) + 0.3f;
   }
 };
-struct Marble { uint8_t v, two; int8_t side; float keep, color, start, still, drop, land, y; }; // two = 1 and 2 start together, one from each side, and bounce off each other
+struct Marble { uint8_t v; int8_t side; float keep, color, start, still, drop, land, y; };
 struct MarbleRound {
   long k = -1;
-  float R = 0, every = 0, outer = 0, joint = 0; // what it was made for
+  float R = 0, outer = 0, joint = 0; // what it was made for
   Marble m[MOST_MARBLES];
   void make(long round, const MarbleSize& s) {
-    if (k == round && R == s.R && every == s.every && outer == armLen[0] && joint == armStart[0]) return;
-    k = round; R = s.R; every = s.every; outer = armLen[0]; joint = armStart[0];
+    if (k == round && R == s.R && outer == armLen[0] && joint == armStart[0]) return;
+    k = round; R = s.R; outer = armLen[0]; joint = armStart[0];
     auto r = [&](int i, int j) { return hashOf((double)k * 37 + i * 11 + j * 3.7 + 1); };
-    float share[MOST_MARBLES], sum = 0, at = s.lead;
-    int last = -1;
+    float sum = 0, at = 0;
+    int last = -1, order[4] = {0, 1, 2, 3};
     for (int i = 0; i < s.n; i++) {
-      Marble& a = m[i];
-      if (i && m[i - 1].two == 1) { a = m[i - 1]; a.side = -a.side; a.two = 2; }
-      else {
-        a.v = min(3, (int)(r(i, 1) * 4));
-        a.side = r(i, 3) < 0.5f ? -1 : 1;
-        a.keep = 0.42f + 0.18f * r(i, 4);
-        if (a.v == last) a.v = (a.v + 1 + (int)(r(i, 2) * 3)) % 4;
-        a.two = i < s.n - 1 && r(i, 5) < 0.3f;
+      if (i % 4 == 0) { // all four V's take a turn, in a new order each time
+        for (int q = 0; q < 4; q++) order[q] = q;
+        for (int q = 3; q > 0; q--) std::swap(order[q], order[min(q, (int)(r(i + q, 1) * (q + 1)))]);
+        if (order[0] == last) std::swap(order[0], order[1]);
       }
-      last = a.v;
+      Marble& a = m[i];
+      a.v = last = order[i % 4];
+      a.side = r(i, 3) < 0.5f ? -1 : 1;
+      a.keep = 0.42f + 0.12f * r(i, 4);
       a.color = r(i, 7);
       a.y = (i + 0.5f) * s.D;
-      a.still = s.swings(armLen[a.v] - s.R - (a.two ? s.R : 0), a.keep);
-      sum += share[i] = a.two == 2 ? 0.05f : 0.3f + r(i, 6);
+      a.still = s.swings(a.v, a.keep);
+      sum += a.still + 0.2f + s.down(a.v, i);
     }
     for (int i = 0; i < s.n; i++) {
       Marble& a = m[i];
-      at += 0.35f + share[i] / sum * s.n * (s.every - 0.35f);
-      a.land = at;
-      a.drop = at - s.down(a.v, i);
-      a.start = a.two == 2 ? m[i - 1].start : a.drop - 0.2f - a.still;
+      a.start = at;
+      a.drop = at + a.still + 0.2f;
+      a.land = a.drop + s.down(a.v, i);
+      at = a.land + (s.moving - sum) / s.n;
     }
   }
 };
-static MarbleRound marbleRounds[MOST_ROUNDS];
+static MarbleRound marbleRound;
 
 // Where a marble is now: in its V, or how high in the stem. hit = seconds since it hit something
 struct MarbleNow { bool stem; uint8_t v; float at, hit, grow; uint32_t color; };
@@ -550,15 +548,15 @@ static bool findMarble(const Marble& m, int i, float c, const MarbleSize& s, Mar
   o.stem = false; o.v = m.v; o.hit = 9; o.grow = 1;
   float e = c - m.start;
   if (e < m.still) {
-    float d = armLen[m.v] - s.R - (m.two ? s.R : 0), T = sqrtf(2 * d / s.roll);
+    float d = armLen[m.v] - s.R, T = sqrtf(2 * d / s.roll);
     int j = 0;
     for (; j < 7 && e >= (j ? 2 : 1) * T && d * m.keep > 1.5f * s.R; j++) { e -= (j ? 2 : 1) * T; d *= m.keep; T = sqrtf(2 * d / s.roll); }
     const float x = j ? s.roll * T * e - s.roll * e * e / 2 : d - s.roll * e * e / 2;
-    if (m.two) { if (j) o.hit = e; o.at = m.side * (s.R + x); }
-    else { o.at = m.side * (j & 1 ? -x : x); o.grow = clamp1((c - m.start) / 0.25f); }
+    o.at = m.side * (j & 1 ? -x : x);
+    o.grow = clamp1((c - m.start) / 0.25f);
     return true;
   }
-  if (c < m.drop) { o.at = m.two ? m.side * s.R * (1 - smooth(1 - (m.drop - c) / 0.2f)) : 0; return true; }
+  if (c < m.drop) { o.at = 0; return true; }
   o.stem = true;
   if (c < m.land) { e = c - m.drop; o.at = armStart[m.v] - s.fall * e * e / 2; return true; }
   e = c - m.land;
@@ -569,7 +567,7 @@ static bool findMarble(const Marble& m, int i, float c, const MarbleSize& s, Mar
   return o.at >= -s.R;
 }
 
-// 137. Marbles swing in the V of two branches, drop into the stem and pile up to the first branch. Then a gate opens and they pour out. B is the background, they take the other colors. Intensity makes more at once.
+// 137. One marble at a time swings in the V of two branches and drops into the stem. When the pile reaches the first branch, a gate opens and they pour out. B is the background, they take the other colors. Intensity makes them bigger.
 static void mode_marbles(void) {
   const MarbleSize s;
   const double t = fxTime();
@@ -578,16 +576,10 @@ static void mode_marbles(void) {
   int colors = 0, seen = 0;
   for (int i = 0; i < shared.themeSize; i++) if (themeStep(i) != B) color[colors++] = themeStep(i);
   if (!colors) color[colors++] = colorA();
-  marbleRounds[0].make(0, s);
-  float early = 1e9f;
-  for (int i = 0; i < s.n; i++) early = min(early, marbleRounds[0].m[i].start);
-  const double e = t + early;
-  static MarbleNow now[64];
-  for (long k = max(0L, (long)floor((e - s.gate - 2) / s.period)); k <= e / s.period; k++) {
-    MarbleRound& round = marbleRounds[k % MOST_ROUNDS];
-    round.make(k, s);
-    for (int i = 0; i < s.n && seen < 64; i++) if (findMarble(round.m[i], i, (float)(e - k * s.period), s, now[seen])) now[seen++].color = color[min(colors - 1, (int)(round.m[i].color * colors))];
-  }
+  static MarbleNow now[MOST_MARBLES];
+  const long k = (long)floor(t / s.period);
+  marbleRound.make(k, s);
+  for (int i = 0; i < s.n; i++) if (findMarble(marbleRound.m[i], i, (float)(t - k * s.period), s, now[seen])) now[seen++].color = color[min(colors - 1, (int)(marbleRound.m[i].color * colors))];
   paint([&](const Pixel& p) {
     const float h = p.u * armLen[p.arm], joint = p.arm == 4 ? 0 : armStart[p.arm];
     uint32_t o = B;
@@ -730,3 +722,38 @@ static void mode_paints(void) {
   });
 }
 static const char _data_PAINTS[] PROGMEM = "Mixing paint@!,!;!,!;;1;sx=128,ix=128";
+
+// 140. Ball pit: big balls fly in from every side, across the picture and out again. They fall a little on the way. B is the background, they take the other colors. Intensity makes them bigger.
+static void mode_ballpit(void) {
+  constexpr int MOST = 8;       // in the air at once
+  constexpr float TURN = 3.2f;  // seconds one takes to cross. Then the next one starts
+  const double t = fxTime();
+  const float big = strength(0.07f, 0.135f, 0.22f);
+  const uint32_t B = colorB(), white = RGBW32(255, 255, 255, 0);
+  uint32_t color[6];
+  int colors = 0, n = 0;
+  for (int i = 0; i < shared.themeSize; i++) if (themeStep(i) != B) color[colors++] = themeStep(i);
+  if (!colors) color[colors++] = colorA();
+  struct { float x, y, r; uint32_t color; } ball[MOST];
+  for (int i = 0; i < MOST; i++) {
+    const double e = t / TURN - (i + 0.6 * hashOf(i * 3.3 + 1)) / MOST, k = floor(e), q = i * 7.7 + k * 3.1; // k = how many times this one flew already
+    if (k < 0) continue;
+    const float r = big * (0.8f + 0.4f * hashOf(q)), angle = hashOf(q + 1) * (float)TWO_PI, f = frac(e) * 2 - 1; // f = -1 to 1, in the middle at 0. At both ends it is out of the picture
+    ball[n++] = {(hashOf(q + 2) - 0.5f) * 0.3f + 1.15f * f * cosf(angle), 0.5f + (hashOf(q + 3) - 0.5f) * 0.3f + 1.15f * f * sinf(angle) - 0.12f * f * f, r, color[min(colors - 1, (int)(hashOf(q + 4) * colors))]};
+  }
+  paint([&](const Pixel& p) {
+    uint32_t o = B;
+    for (int i = 0; i < n; i++) {
+      const float x = p.x * WIDE - ball[i].x, y = p.y - ball[i].y, r = ball[i].r;
+      if (fabsf(x) > r * 1.3f || fabsf(y) > r * 1.3f) continue;
+      const float d = hypotf(x, y) / r;
+      if (d > 1.3f) continue;
+      if (d >= 1) o = dim(o, 0.1f + 0.9f * clamp1((d - 1) / 0.3f)); // a dark rim, so that balls in front of each other stay apart
+      const float in = clamp1((1 - d) * r / 0.012f + 0.5f);
+      if (in <= 0) continue;
+      o = colorMix(o, colorMix(dim(ball[i].color, 1 - 0.6f * min(1.0f, squared(d * d))), white, 0.65f * bell(hypotf(x + r * 0.35f, y - r * 0.4f) / r, 0.3f)), in);
+    }
+    return o;
+  });
+}
+static const char _data_BALLPIT[] PROGMEM = "Ball pit@!,!;!,!;;1;sx=128,ix=128";

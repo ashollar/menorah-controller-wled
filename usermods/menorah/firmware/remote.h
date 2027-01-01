@@ -74,7 +74,7 @@ static bool remoteMessage(const uint8_t* from, const uint8_t* data, uint8_t len)
     } else if (remote && (!paired.count || paired.has(from + 3))) step = stepOf(p.code);
   }
   portEXIT_CRITICAL(&pressLock);
-  if (step >= 0 && !shared.lockRemotes) leave((Step)step);
+  if (step >= 0 && !shared.lockRemotes) leave((Step)step, BY_REMOTE, from + 3);
   return remote;
 }
 
@@ -97,6 +97,22 @@ static bool newlyPaired() { // true once
   pairedNew = false;
   portEXIT_CRITICAL(&pressLock);
   return yes;
+}
+
+static uint32_t pressesSoFar() {
+  portENTER_CRITICAL(&pressLock);
+  const uint32_t n = pressCount;
+  portEXIT_CRITICAL(&pressLock);
+  return n;
+}
+// The press after number "heard", for the log. stranger = not one of the paired remotes. false = no more
+static bool nextPress(uint32_t& heard, Press& p, bool& stranger) {
+  portENTER_CRITICAL(&pressLock);
+  if (heard > pressCount || pressCount - heard > KEEP) heard = pressCount > KEEP ? pressCount - KEEP : 0;
+  const bool more = heard < pressCount;
+  if (more) { p = presses[heard++ % KEEP]; stranger = paired.count && !paired.has(p.from + 3); }
+  portEXIT_CRITICAL(&pressLock);
+  return more;
 }
 
 // "4A2F1C,91B07E"

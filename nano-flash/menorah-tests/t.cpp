@@ -69,6 +69,8 @@ int main(){
  assert(!configNeedsWrite);MS+=6000;menorah.loop();assert(configNeedsWrite);JsonObject r;menorah.addToConfig(r);cfgHas=true;MenorahUsermod two;JsonObject r2;assert(two.readFromConfig(r2));printf("saved: night %u level %u effect %u smooth %u theme %s mine %s\n",CFG["night"],CFG["level"],CFG["effect"],CFG["smooth"],CFGS["theme"].c_str(),CFGS["mine"].c_str());
  std::string b4=get();s.mode=0;shared.themeSize=2;shared.themeSmooth=false;s.colors[0]=s.colors[1]=0;s.speed=s.intensity=128;{shared=Shared();MenorahUsermod boot;assert(boot.readFromConfig(r2));boot.setup();boot.loop();std::string a=get();puts(b4.c_str());puts(a.c_str());assert(shared.themeSize==6&&shared.themeSmooth&&s.colors[0]==0x102030&&s.mode==124&&shared.moreColors[3]==0xffffff&&s.speed==128&&s.intensity==128);}menorah.setup();
  {auto keep=CFGS;CFGS.clear();CFG["effect"]=200;shared=Shared();MenorahUsermod old;assert(!old.readFromConfig(r2));old.setup();old.loop();assert(s.mode==18&&s.colors[0]==START_A);CFGS=keep;menorah.setup();}
+ {auto keep=CFGS;const bool had=cfgHas;CFGS.erase("checked");cfgHas=true;shared=Shared();MenorahUsermod upd;JsonObject r3;upd.readFromConfig(r3);assert(!strcmp(shared.checkedVersion,"older")); // updated from a version without the self-check: not a first start
+  cfgHas=false;shared=Shared();MenorahUsermod fresh;fresh.readFromConfig(r3);assert(!shared.checkedVersion[0]);CFGS=keep;cfgHas=had;shared=Shared();menorah.readFromConfig(r3);menorah.setup();} // never set up: it is
  // bench: one strip shows the shared.night, then one-branch mode
  s.px.assign(60,0x102030);push(3);menorah.handleOverlayDraw();int w=0;for(int i=0;i<9;i++)w+=s.px[i]==0xFFFFFF;assert(w==shared.night);
  CFGS.erase("shape");CFG["model"]=2;menorah.readFromConfig(r);menorah.loop();assert(pixels.size()==60&&pixels[0].bulb);s.px.assign(60,0);menorah.handleOverlayDraw();printf("one branch: bulb %06X at shared.night %d\n",s.px[0],shared.night);s.px.assign(111,0);menorah.loop();assert(pixels.size()==111);
@@ -94,12 +96,35 @@ int main(){
   count(-1,0);assert(strip.s.px.size()==full);for(int i=0;i<MODELS[mdl].sections;i++)assert(BUSES[i].c.count==c[i]);
   wire({(int)full},mdl);count(5,28);unsigned f5=c[0]+c[1]+c[2];assert(lit(f5+1,28));count(-1,0);}
  puts("one line per section and all on one line, both sizes: right LEDs");
+ {std::vector<int>c;for(int i=0;i<MODELS[0].sections;i++)c.push_back(MODELS[0].s[i].count+MODELS[0].s[i].bulb);wire(c,0); // the visual check (Jan 1): by itself, 10 s level lines moving, 10 s upright lines moving, 10 s red dots on the ends
+  auto ask=[&](const char*k,const char*v){AsyncWebServerRequest q;q.a={{k,v}};server.m.at("POST /menorah")(&q);menorah.loop();menorah.loop();};
+  auto draw=[&]{menorah.loop();strip.s.px.assign(strip.s.px.size(),0x777777);menorah.handleOverlayDraw();};
+  auto lights=[&]{std::vector<bool>v;for(size_t i=0;i<pixels.size();i++)v.push_back((strip.s.px[i]&0xFFFFFF)==0xFFFFFF);return v;};
+  auto near=[](float p,float off,float gap){float d=fmodf(p-off,gap);if(d<0)d+=gap;return std::min(d,gap-d);};
+  ask("visual","1");assert(tool.kind==VISUAL&&visualAt()>=0);{AsyncWebServerRequest q;server.m.at("/menorah")(&q);assert(q.r.body.find("\"vc\":")!=std::string::npos);}
+  for(int part=0;part<2;part++){std::vector<bool>first;for(int k=0;k<3;k++){draw();const auto v=lights();const float m=(float)(visualAt()%VISUAL_MOVE)/VISUAL_MOVE;int on=0;
+    for(size_t i=0;i<pixels.size();i++){const Pixel&p=pixels[i];const bool want=part==0?near(p.y,m/6.0f,1/6.0f)<.03f:near(p.x,m*.4f,.4f)<.04f;assert(v[i]==want);on+=v[i];assert(v[i]||(strip.s.px[i]&0xFFFFFF)==0);}
+    assert(on>3*(part?9:4));if(!k)first=v;else if(k==1)assert(v!=first);MS+=700;} // several lines, and they move
+   MS+=VISUAL_PART-2100;}
+  draw();{int red=0;for(size_t i=0;i<pixels.size();i++){const uint32_t c=strip.s.px[i]&0xFFFFFF;if(!c)continue;assert(c==0xFF0000&&!pixels[i].bulb);red++;bool low=true,high=true;for(const Pixel&o:pixels)if(o.arm==pixels[i].arm&&!o.bulb){low&=o.u>=pixels[i].u;high&=o.u<=pixels[i].u;}assert(low||high);}assert(red==18);}
+  MS+=VISUAL_PART;draw();assert(!toolOn()&&visualAt()<0&&strip.s.px.size()==pixels.size()); // over by itself
+  ask("visual","1");assert(tool.kind==VISUAL);ask("visual","0");assert(!toolOn()&&visualAt()<0); // and it stops when asked
+  {AsyncWebServerRequest q;q.a={{"a","3"}};server.m.at("POST /tool")(&q);menorah.loop();}assert(!toolOn()); // the page can't start it step by step anymore
+  puts("visual check ok");}
+ {auto ask=[&](std::map<std::string,std::string>m){AsyncWebServerRequest q;q.a=m;server.m.at("POST /menorah")(&q);for(int k=0;k<3;k++){MS+=600;menorah.loop();}}; // the sensor test (Jan 1): made-up readings in the same values, for 10 minutes
+  auto st=[&]{AsyncWebServerRequest q;server.m.at("/menorah")(&q);return q.r.body;};
+  const uint32_t real=clockNow();ask({{"fake","1"},{"fv","9000"},{"fi","2500"},{"fu","900"},{"fz","1800000000"}});
+  assert(fakeLeft()>590&&uvNow==900&&meter.milliVolts==9000&&abs((int)meter.milliAmps-2500)<30&&meterLive&&clockNow()>=1800000000u&&clockNow()<1800000010u);{const std::string s=st();assert(s.find("\"fk\":")!=std::string::npos&&s.find("\"fk\":-1")==std::string::npos);}
+  MS+=FAKE_LASTS;ask({});assert(fakeLeft()<0&&clockNow()<1800000000u&&(!real||clockNow()>=real)&&uvNow!=900); // over by itself
+  ask({{"fake","1"},{"fu","5"}});assert(uvNow==5&&clockNow()<1800000000u);ask({{"fake","0"}});assert(fakeLeft()<0&&uvNow!=5);
+  ask({{"fake","1"},{"fv","99999"}});assert(fakeLeft()<0); // nothing usable: stays off
+  puts("sensor test ok");}
  // Advanced page: one data line per section, shared.pins, calibration, reset
  {auto wled=[&]{menorah.loop();if(doInitBusses){doInitBusses=false;strip.finalizeInit();for(auto&b:BUSES)assert(b.c.count<=COUNT_MAX+1);}menorah.loop();strip.s.px.assign(strip.s.px.size(),0xFFFFFF);menorah.handleOverlayDraw();};
  wire({30},0);BusManager::MAXMA=850;post({{"cal",""}});wled();assert(BUSES.size()==10&&strip.s.px.size()==722&&pixels.size()==722&&BusManager::MAXMA==0&&BUSES[0].c.maMax==LINE_MILLIAMPS&&BUSES[0].c.pins[0]==5&&BUSES[4].c.drv==1&&BUSES[0].c.colorOrder==1);
  int i0=inits;post({{"cal","8:2:0:0:0"}});wled();assert(inits==i0&&get().find("8:2:0:0:0")!=std::string::npos); // a shift alone doesn't restart the lights
  post({{"cal","8:0:-10:1:1,9:1:2:0:1,12:1:1:1:1"}});wled();assert(BUSES[0].c.count==101&&BUSES[9].c.count==21&&strip.s.px.size()==714&&pixels[1].u<.01f&&pixels[100].u>.99f);
- BUSES[0].c.maMax=3000;std::string bad[]={"5,5,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,11,12","5,6","-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,1,2,3,4,13,47,48,11,12","5,6,7,8,9,10,17,18,21,99,1,2,3,4,13,47,48,11,12"};i0=inits;std::string g1=get();for(auto&b:bad){post({{"pins",b}});wled();}assert(inits==i0&&pinsText()=="5,6,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,11,12,14");
+ BUSES[0].c.maMax=3000;std::string bad[]={"5,5,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,11,12","5,6","-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,1,2,3,4,13,47,48,11,12","5,6,7,8,9,10,17,18,21,99,1,2,3,4,13,47,48,11,12"};i0=inits;std::string g1=get();for(auto&b:bad){post({{"pins",b}});wled();}assert(inits==i0&&pinsText()=="5,6,7,8,9,10,17,18,21,38,1,2,3,4,13,47,48,11,12,14,44");
  post({{"pins","6,-1,7,8,9,10,17,18,20,38,1,2,3,4,13,47,48,11,12"}});wled();menorah.loop();assert(BUSES.size()==9&&BUSES[0].c.maMax==3000&&BUSES[1].c.pins[0]==7&&pixels.size()==strip.s.px.size()&&get().find("\"bad\":16")!=std::string::npos); // shared.night 2 not used, the stem's pin refused
  count(7,5);for(auto c:strip.s.px)assert(!c);count(6,5);{int n=0;for(auto c:strip.s.px)n+=c!=0;assert(n==5);}count(-1,0);
  // saved and read back
@@ -109,7 +134,10 @@ int main(){
  post({{"co","2"}});wled();for(auto&b:BUSES)assert(b.c.colorOrder==2);
  for(int k:{1,3,4,5,6,7,8,9,2,0}){post({{"st",std::to_string(k)}});wled();for(auto&b:BUSES)assert(b.c.type==STRIPS[k].type&&b.c.ma==STRIPS[k].milliAmps&&b.c.colorOrder==2&&b.c.maMax==3000);assert(get().find("\"st\":"+std::to_string(k))!=std::string::npos);}post({{"st","10"}});i0=inits;wled();assert(inits==i0);post({{"st","1"}});wled();
  post({{"ft","6"}});wled();assert(BUSES.size()==8&&BUSES[0].c.ma==255&&adjustText()==""&&pixels.size()==strip.s.px.size());
- setPaired(readPaired("090909"));post({{"reset","1"}});wled();assert(!paired.count);assert(BUSES.size()==9&&BUSES[0].c.pins[0]==5&&BUSES[0].c.colorOrder==2&&strip.s.mode==18&&shared.night==1);
+ strlcpy(shared.checkedVersion,"0.5.8",sizeof(shared.checkedVersion));checked.magic=CHECK_MAGIC;FILES[CHECK_FILE]="x";shared.checkTries=2;const int sz0=shared.size;PINLOW[FACTORY_PINS[PIN_SIZE_SWITCH]]=sz0==1; // the switch in the box says the size it is now
+ setPaired(readPaired("090909"));post({{"reset","1"}});wled();assert(!paired.count);assert(!shared.checkedVersion[0]&&checked.magic!=CHECK_MAGIC&&!FILES.count(CHECK_FILE)&&!shared.checkTries&&shared.size==sz0); // a hard reset forgets the self-check and reads the switch again (Aharon, Jan 1)
+ PINLOW[FACTORY_PINS[PIN_SIZE_SWITCH]]=false;
+ assert(BUSES.size()==9&&BUSES[0].c.pins[0]==5&&BUSES[0].c.colorOrder==2&&strip.s.mode==18&&shared.night==1);
  // the technical settings: refused, kept, saved, and gone again
  {post({{"cal","8:0:-10:1:1,0:2:0:0:0"}});wled();i0=inits;for(auto&b:{"","120","0,0,0,0,0,0,0,0,0","120,92,39.5,130,110,5,12,60,1","72,55,39.5,61,65.2,5,0,60,x","72,55,39.5,61,65.2,5,0,60,1,2","inf,55,39.5,61,65.2,5,0,60,1"})post({{"sh",b}});wled();assert(shared.shape.height==72&&inits==i0);
   for(auto&k:{"sp","wh","mx"})post({{k,"99999"}});wled();assert(inits==i0&&shared.skip==0&&shared.white==0);
@@ -119,9 +147,20 @@ int main(){
   const unsigned full=BUSES[0].c.count;post({{"cal","8:0:-10:1:1:1"}});wled();assert(BUSES[0].c.count==shared.model.s[0].count-10&&BUSES[0].c.count<full&&!pixels[0].bulb);count(8,3);assert(strip.s.px[0]&&strip.s.px[2]&&!strip.s.px[3]);count(-1,0);
   menorah.addToConfig(r);const std::string c0=adjustText();shared=Shared();MenorahUsermod boot;boot.readFromConfig(r);assert(shapeText()=="100,80,45,90,95.5,4,10,60,3"&&adjustText()==c0&&c0.find("8:0:-10:1:1:1")!=std::string::npos);
   CFGS.erase("shape");shared=Shared();assert(!boot.readFromConfig(r)&&shared.size==1&&shared.shape.height==72); // saved by an older version
-  menorah.setup();menorah.loop();wled();post({{"reset","1"}});wled();assert(shapeText()=="72,55,39.5,61,65.2,5,0,60,1"&&BUSES.size()==9&&BUSES[0].c.skip==2);post({{"sp","0"},{"wh","0"},{"mx","5000"}});wled();puts("technical settings ok");}
+  menorah.setup();menorah.loop();wled();PINLOW[FACTORY_PINS[PIN_SIZE_SWITCH]]=true;post({{"reset","1"}});wled();PINLOW[FACTORY_PINS[PIN_SIZE_SWITCH]]=false;assert(shapeText()=="72,55,39.5,61,65.2,5,0,60,1"&&BUSES.size()==9&&BUSES[0].c.skip==2); /* the switch says 6 ft */post({{"sp","0"},{"wh","0"},{"mx","5000"}});wled();puts("technical settings ok");}
  // a new start with the same settings changes nothing
  {menorah.addToConfig(r);i0=inits;shared=Shared();MenorahUsermod boot;boot.readFromConfig(r);boot.setup();boot.loop();assert(!doInitBusses&&inits==i0);menorah.setup();}
  puts("lines, shared.pins, calibration, size, reset ok");}
  {int ours=0;for(int i=0;i<223;i++)ours+=strip.names[i]!=WLEDS_RESERVED;assert(ours==1+(int)(sizeof(EFFECTS)/sizeof(EFFECTS[0]))&&strip.fx.size()+1==(size_t)ours&&!strcmp(strip.names[0],"Solid"));} // WLED's own are off the list
+ // files to save: a phone's pop-up browser can't save what the page made itself (Jan 1)
+ {auto post=[](const std::string&name,const std::string&text,size_t part){for(size_t i=0;i<text.size()||!i;i+=part){AsyncWebServerRequest q;const size_t n=std::min(part,text.size()-i);server.body.at("POST /download")(&q,(uint8_t*)text.data()+i,n,i,text.size());if(!text.size())break;}AsyncWebServerRequest q;q.a["name"]=name;server.m.at("POST /download")(&q);return q.r.code;};
+  auto get=[]{AsyncWebServerRequest q;server.m.at("/download")(&q);return q.r;};
+  assert(get().code==404);std::string big(1000,'x');for(int i=0;i<1000;i++)big[i]='a'+i%26;
+  assert(post("menorah-support-2027-01-01.json",big,300)==200);{auto r=get();assert(r.code==200&&r.body==big&&r.type=="application/json"&&r.h["Content-Disposition"]=="attachment; filename=\"menorah-support-2027-01-01.json\"");}
+  assert(post("../cfg.json",big,300)==400&&get().code==404);assert(post("a b.txt",big,300)==400);assert(post("menorah.exe",big,300)==400);
+  assert(post("menorah-setup.json",std::string(500*1024,'y'),4096)==400&&get().code==404); // too big
+  assert(post("menorah-setup-10ft.json","{}",10)==200&&get().body=="{}");
+  AsyncWebServerRequest q;q.a["dl"]="menorah-log-2027-01-01.txt";server.m.at("/logbook")(&q);assert(q.r.h["Content-Disposition"]=="attachment; filename=\"menorah-log-2027-01-01.txt\"");
+  AsyncWebServerRequest w;server.m.at("/logbook")(&w);assert(!w.r.h.count("Content-Disposition"));AsyncWebServerRequest b;b.a["dl"]="x\";\"y.txt";server.m.at("/logbook")(&b);assert(!b.r.h.count("Content-Disposition"));
+  puts("downloads ok");}
  puts("ALL OK");}

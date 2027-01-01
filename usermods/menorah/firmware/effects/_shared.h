@@ -142,8 +142,8 @@ static uint32_t themeColor(float h, bool blend = shared.themeSmooth) {
 }
 
 // A and B for the two-color effects. On a blended theme with more than two colors they move through it slowly, half a theme apart.
-// Otherwise they are its first two colors. Solid, Falling blocks, Glitter and Marbles never move them. The same as pair() in js/colors.js.
-static bool colorsMove() { const uint8_t n = SEGMENT.mode; return shared.themeSmooth && shared.themeSize > 2 && n != 9 && n != 8 && n != 132 && n != 137; }
+// Otherwise they are its first two colors. Solid, Falling blocks, Glitter, Marbles and Ball pit never move them. The same as pair() in js/colors.js.
+static bool colorsMove() { const uint8_t n = SEGMENT.mode; return shared.themeSmooth && shared.themeSize > 2 && n != 9 && n != 8 && n != 132 && n != 137 && n != 140; }
 static uint32_t colorA() { return colorsMove() ? themeColor(frac(SEGENV.step / 16000.0 * 0.04)) : (uint32_t)SEGCOLOR(0); }
 static uint32_t colorB() { return colorsMove() ? themeColor(frac(SEGENV.step / 16000.0 * 0.04 + 0.5)) : (uint32_t)SEGCOLOR(1); }
 

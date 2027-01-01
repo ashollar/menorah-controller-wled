@@ -9,3 +9,18 @@ $('kp').onclick=e=>{const i=e.target.dataset.s;if(i){const x=$('kp').scrollLeft;
 $('kd1').onclick=()=>calSet(0,Math.max(-20,cal.v[cal.s][0]-1));$('ku1').onclick=()=>calSet(0,Math.min(20,cal.v[cal.s][0]+1));$('kc0').onclick=()=>calSet(1,Math.max(2-SEC[cal.s].L.length,cal.v[cal.s][1]-1));$('kc1').onclick=()=>calSet(1,Math.min(CMAX-SEC[cal.s].L.length,cal.v[cal.s][1]+1));$('kf').onclick=()=>calSet(2,cal.v[cal.s][2]?0:1);
 $('kr0').onclick=()=>{cal.v[cal.s]=[0,0,0,cal.v[cal.s][3]];calUi()};$('kra').onclick=()=>{cal.v=fresh().map((v,i)=>[0,0,0,cal.v[i][3]]);cal.z=1;calUi()};
 $('kx').onclick=()=>$('kd').close();$('kg').onclick=()=>{S.cal=cal.v;if(S.cnt)for(const i in S.cnt)if(!cal.v[i][1]&&!cal.v[i][0]&&!cal.v[i][2]&&cal.z)delete S.cnt[i];$('kd').close();toast(tr('Calibration saved'),null)};$('kd').onclose=()=>{cal=null;ui()};
+/* the alignment check: level lines low to high, upright lines left to right, then one of each moving. Only to look at. The same drawing as drawTool() in firmware/tools.h */
+/* the visual check (Aharon, Jan 1): runs by itself on the menorah, nothing to press. 10 s level lines a few rows apart, all moving up, 10 s upright lines, all moving across,
+   10 s a red dot on the lowest and the highest LED of every branch and the stem. The same drawing is in firmware/tools.h. vis.at = when it started, on this phone's clock */
+let vis=null,visEnds=null,visFor=null;const VP=10000,VMOVE=3000,VGY=1/6,VGX=.4;
+const visNear=(v,off,gap)=>{const d=((v-off)%gap+gap)%gap;return Math.min(d,gap-d)};
+const visPart=()=>Math.min(2,Math.floor((performance.now()-vis.at)/VP));
+const visualC=p=>{const t=performance.now()-vis.at,part=visPart();if(part===2){if(visFor!==LED){const lo={},hi={};for(const q of LED){if(!lo[q.a]||q.u<lo[q.a].u)lo[q.a]=q;if(!hi[q.a]||q.u>hi[q.a].u)hi[q.a]=q}visEnds=new Set([...Object.values(lo),...Object.values(hi)]);visFor=LED}return visEnds.has(p)?[255,0,0]:[0,0,0]}
+  const m=t%VMOVE/VMOVE;return(part===0?visNear(p.y,m*VGY,VGY)<.03:visNear(p.x,m*VGX,VGX)<.04)?W3:[0,0,0]};
+const visUi=()=>{$('vis').disabled=!!vis;$('vis1').hidden=$('vis2').hidden=!vis;if(!vis)return;const left=Math.max(0,Math.ceil((3*VP-(performance.now()-vis.at))/1000));$('vis1').textContent=`${[tr('Level lines moving up'),tr('Upright lines moving across'),tr('A red dot on every end')][visPart()]} · ${_`${left} seconds left`}`};
+/* from the menorah: vc = ms since it started, -1 = not now. It may wait a moment for the current to be measured first */
+const visTake=vc=>{if(vc===undefined)return;const was=!!vis;if(vc>=0){const at=performance.now()-vc;if(!vis||Math.abs(vis.at-at)>1500)vis={at}}else vis=null;if(was!==!!vis)setTimeout(ui)};
+let visEnd=0;const visLocal=on=>{clearTimeout(visEnd);vis=on?{at:performance.now()}:null;if(on)visEnd=setTimeout(()=>visLocal(false),3*VP);ui()}; // the preview without a menorah
+$('vis').onclick=async()=>{test=null;demoStop();log('system',tr('Visual check'));if(!DEV)return visLocal(true);try{await ask({method:'POST',body:new URLSearchParams({visual:1})});visTake(0)}catch(e){toast(tr(LOST),null)}};
+$('vis2').onclick=async()=>{if(!DEV)return visLocal(false);try{await ask({method:'POST',body:new URLSearchParams({visual:0})});visTake(-1)}catch(e){toast(tr(LOST),null)}};
+setInterval(()=>{if(vis)visUi()},1000);

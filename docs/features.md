@@ -23,13 +23,13 @@ Shamash is on whenever any other bulb is on. Night 1 is at the far right, seen f
 
 ### Night moves on at sunset
 
-**Decided** · In firmware · Waits on: UV sensor, threshold from the logger
+**Decided** · In firmware · Waits on: The LTR390 outside, to find the threshold
 
-UV sensor sees day turn to night and adds one night, always, also when someone set the night by hand that day (Aharon, Dec 30). The timer does the same. Blue light on the box is solid in this mode. The code is written Dec 30, but it stays off until we have the threshold from the logger.
+UV sensor sees day turn to night and adds one night, always, also when someone set the night by hand that day (Aharon, Dec 30). The timer does the same. Blue light on the box is solid in this mode. It stays off until a threshold is set, on the Advanced page under Sensors: type it, or press Use the UV of right now at the moment that should count as sunset. UV because street lights and the menorah itself give almost none.
 
 **Right when:** Right for 7 days outdoors, cloudy days included.
 
-**In the code:** `firmware/sensor.h`. The threshold is `sunLevel` in `shared.h`, set with POST /menorah `sl=mV`. Without it, "At sunset", eco and dimmer do nothing. The 10 minutes and the 1.2 in `sensor.h` are guesses.
+**In the code:** `firmware/sensor.h`. The chip is an LTR390 on the two shared wires, see Sensors on two wires. The threshold is `sunLevel` in `shared.h`, set with POST /menorah `sl`, in the chip's own UV counts. Without it, "At sunset", eco and dimmer do nothing. The 10 minutes and the 1.2 in `sensor.h` are guesses.
 
 ### 24-hour timer
 
@@ -37,7 +37,21 @@ UV sensor sees day turn to night and adds one night, always, also when someone s
 
 Used in place of the sensor. The 24 hours count from the button press. Blue light on the box breathes in this mode. Set on the box or in Setup on the homepage, never on the remote.
 
+After a power loss it goes on where it was, and catches up on nights that went by, as soon as it knows a time. The clock chip's time counts too, also the made-up date of a chip that never got the real time, because it still counts seconds while the plug is out (Aharon, Jan 1). When the first real time comes, the timer is saved again in real time. If what was saved and what the chip says don't belong to the same count (the battery was empty, or the real time came and the plug went out within seconds), it counts 24 hours from the start again. Without a chip it waits for a phone.
+
 **Right when:** Moves on within 5 minutes of 24 hours.
+
+### By date
+
+**Decided** · In firmware · Waits on: A clock chip on the prototype
+
+A fourth choice under When the night moves on (Aharon, Dec 30). The menorah knows by itself which night of Chanukah it is, and lights that candle at the time the owner sets. The lights go on too, if they were off. Friday and Saturday night have their own time, so Friday is before Shabbos and Saturday after it. That part and the starting times (5:30, 4:00 and 6:15 PM) are Claude's suggestion. Without a clock chip the button shows greyed out, with a line that it needs one (Aharon, Jan 1). If it is already on, it stays usable. Before Chanukah it is night 0, after night 8 everything stays on for a month. Changing the night by hand works, and the next candle puts it right again.
+
+Under the four choices the page says when the next night comes (Aharon, Jan 1): by date the night and the time, every 24 hours the time the timer gets there (tn from the menorah, seconds), at sunset which sunset, by hand the moon button.
+
+**Right when:** Lights candle 1 on the right evening after months in a closet, without a phone. Friday before the set time, Saturday after it.
+
+**In the code:** `firmware/calendar.h`, dates from `docs/chanukah-dates.csv` through `make_page.py` (`firmware/chanukah.h`). The phone brings the time zone along with the time, the one of December. `clock.h` finds the chip by its address: DS3231 or DS1307, and PCF8563. Another kind has to be added there. Never tried with a real chip.
 
 ### After night 8
 
@@ -51,19 +65,19 @@ Everything stays on. It stays on night 8, all the bulbs and branches lit, until 
 
 **Decided** · In firmware · Waits on: Next flash
 
-Lights stay on by day, unless eco mode is on.
+Lights stay on by day, unless power save is on and says off.
 
-**Right when:** Stays lit for 2 days with eco off.
+**Right when:** Stays lit for 2 days with power save off.
 
 ### Remember after power loss
 
 **Decided** · In firmware, but not the clock chip · Waits on: Next flash, clock chip
 
-Night, mode, delay, effect, colors and brightness are saved. Speed and intensity are not: every effect starts at its own default. Keeps the clock chip and coin battery from the regular box, so it knows how long it was off and the night stays right. The clock chip isn't in the firmware yet. Until then, the 24-hour timer goes on where it was once a phone opens the homepage.
+Night, mode, delay, effect, colors and brightness are saved. Speed and intensity are not: every effect starts at its own default. Keeps the clock chip and coin battery from the regular box, so it knows how long it was off and the night stays right. The clock chip is a DS3231 (Aharon, Dec 31), in the firmware since Dec 30, not tried yet. With one, the 24-hour timer goes on at once after a power loss, even before any phone has set the time, see 24-hour timer. Without one, it goes on where it was once a phone opens the homepage.
 
 **Right when:** Pull the plug 20 times, and once overnight. Right every time.
 
-**In the code:** `readChip()` and `writeChip()` in `clock.h` are empty until the chip is known. Nothing catches up on missed sunsets yet.
+**In the code:** The chip is in `clock.h`. Nothing catches up on missed sunsets yet.
 
 ### Delay setting
 
@@ -141,21 +155,101 @@ On the Advanced page. Color menorah only for now: 10 ft and 6 ft. Same firmware 
 
 **Right when:** Effects look right on both sizes. Switching size on one controller works with no new code.
 
-### Eco mode
+### Power save
 
-**Decided** · In firmware · Waits on: UV sensor
+**Decided** · Written, not on the board yet · Waits on: UV sensor or clock chip
 
-Turns on at sunset, then off after 5 hours, every night. Does nothing until the sunset sensor works.
+In Settings, in the Battery section, for a power supply too (Aharon, Dec 31). It takes the place of the old eco, off after 5 hours. A schedule of rows, and each row says: power on or off, brightness, bulbs on or off. Power off cuts the strips' power, so they take 0 A.
+- Day / night: Day, Night (so many hours after nightfall, 5 to start with), Late night. What night is comes from "When the night moves on": at sunset or by hand = the UV sensor, every 24 hours = each round of the timer begins at nightfall, by date = when the candles are lit. The last two count a night as 15 hours, on the Advanced page.
+- Clock times: up to 6, each lasts until the next.
 
-**Right when:** Right for 3 nights.
+Eco on the box (green) turns the same thing on: day / night, off by day. The other rows stay as they were set. A change by hand, also on or off, stays until the next row begins. Turned off, the brightness from before comes back. If it can't know the time of day, it does nothing, and the page says why.
 
-### Dimmer at night
+**How much it takes.** Every row shows its amps: what the effect that is on takes on average, times the row's brightness, plus tonight's bulbs, plus what the dark LEDs take. The average is collected while the effect plays, from the pictures and the measured table, over exactly one cycle. Every effect says how long its cycle is ("cycle" in effects.json): seconds, "round", "stripes", or "random". Random ones count until the average moves less than 2% in a second, 30 seconds at most. After that it goes on and gets better, because slow ones like Aurora stop moving too early (28% off on the made-up menorah, 2% after a minute). Nothing is calculated without playing it: an effect that never played says so (Aharon, Dec 31). The controller's own current is not counted while the lights are off.
 
-**Decided** · In firmware · Waits on: UV sensor
+**How long a battery lasts:** what the protection level leaves of the capacity, divided by the average. With the sensor by whole days of 15 hours night and 9 hours day, with a timer or times counted from now.
 
-Lowers brightness by 20% at night, from the current setting. Never all the way off. Does nothing until the sunset sensor works.
+**In the code:** `firmware/saving.h` (the schedule), `firmware/effect_draw.h` (the average), `page/js/battery.js` (the rest).
 
-**Right when:** Dims at night, back to normal by day.
+**Right when:** Right for 3 nights. A battery lasts as long as it said, give or take a fifth.
+
+### Pop-ups
+
+**Decided** · Written, not on the board yet · Waits on: Next flash
+
+Messages that matter lie over the page (Aharon, Dec 31): a new version, everything that is wrong, and parts that are missing. One at a time, the most urgent first, the next one when it is closed. Closed stays closed until it happens again, and it goes away by itself when the problem is over. Errors have a code, the same one is in the log: [error-codes.md](error-codes.md). A missing clock chip or power meter shows some seconds after the page opens. Nothing shows while something is being measured, updated or calibrated.
+
+**In the code:** `page/js/popups.js`. A new message: `popSet(id, message)`.
+
+**Right when:** Unplug a branch: the message is there within 3 seconds, and gone when it is back.
+
+### Error levels
+
+**Decided** · Written, not on the board yet · Waits on: Next test build
+
+Aharon, Dec 31. Everything that can be wrong is severe, minor or app only. Severe flashes the box until it is over. Minor flashes it for 3 minutes after the plug goes in, until it is over or someone presses Got it. Got it is saved on the menorah, so it counts for every phone, and it comes back when something else is wrong with the same thing. App only never flashes. Which is which: [error-codes.md](error-codes.md).
+
+The meter, the time and the light each have one status that says whether it works right now: `meterLive`, `clockLive` and `uvLive` in `firmware/chips.h`. Only its own module sets it, and everything that depends on it does without when it is false (Aharon, Dec 31). The power checks are only a second layer: when the meter stops, the menorah goes on, also after it has measured a wrong voltage.
+
+A branch that comes back while the menorah is on was plugged in with the power on, and that can damage parts. It only pops up in the app, the box doesn't flash for it (Aharon, Dec 31).
+
+A missing power meter or clock chip is minor. No UV sensor is no error: At sunset can't be picked then, the app says why, and the blue light on the box stays off. A MOSFET that is stuck on is severe: more than 200 mA over what the box takes, for 0.6 seconds, while it should be off. It is also looked at before the lights go on.
+
+**In the code:** `firmware/errors.h`.
+
+**Right when:** Pull the clock chip's wire: the box flashes at the next start, and not anymore after Got it.
+
+### Full self-check, dead LEDs and strip lengths
+
+**Decided** · Written, not on the board yet · Waits on: A try on real strips
+
+Aharon, Dec 31. Started from the Advanced page (it was in Settings until Dec 31). It lights every LED alone, in every color, and measures it. So it finds dead LEDs and colors, and how long each strip really is: it goes on until 5 LEDs in a row don't light. Dead LEDs are a minor error until a check finds none.
+
+A branch has two strips on one data line, and one can be longer. That isn't a dead LED: an LED is only compared with its neighbours on the same stretch. The length is that of the longer one.
+
+One LED takes a few mA, and one short look is lost in the noise of the meter now and then. So what looks dead is looked at up to two more times, 4 and 16 times as long. Dead is less than 70% of what the neighbours take, `deadBelow` in Tune. It was 40% at first, but with two strips an LED that is dead in one of them still takes 50%. Only an LED that was looked at again can be dead: on Dec 31 a good one was called dead because the new looks moved its neighbours. All dark is the average of the last looks of a branch, so one bad look at it doesn't move 16 LEDs. On the made-up menorah no good LED is called dead in 120 tries, but one color that is dead in only one of the two strips is missed about 1 time in 17.
+
+It takes 4 to 10 minutes on the made-up menorah, by size and by whether there is a white LED. Lengths are only used when someone presses Use these lengths.
+
+It runs by itself only once: at the very first start of a new menorah (Aharon, Dec 31), not after updates. A menorah in use that gets this version by update doesn't count as new. A hard reset forgets every self-check, so after one it runs again like on a new menorah (Aharon, Jan 1). After the one that runs by itself comes the visual check. Then a length within 10% of the preset is used, the others are only shown. It is skipped without a power meter, and waits for the next start after a crash or a voltage drop. Interrupted: again at the next start, 3 times at most in all.
+
+**In the code:** `firmware/self_check.h`.
+
+**Right when:** It finds the real lengths, and no dead LED on a menorah where every LED lights.
+
+### Troubleshooting page and support file
+
+**Decided** · Written, not on the board yet · Waits on: Next test build
+
+Aharon, Dec 31. A button in Settings opens it: everything that is wrong now, also what someone pressed Got it for. Then what is set in a way that can look broken, with a button to change it: lights off, low brightness, power save, locks, paired remotes, a night that can't move on. Start again, hard reset, and the files for support.
+
+The support file is one JSON file with the log, the setup, the measurements, the last self-check and the status. No Wi-Fi names or passwords.
+
+**In the code:** `page/js/help.js`.
+
+**Right when:** The file downloads on a phone, and nobody can find a Wi-Fi name in it.
+
+### Alarm when a branch is taken
+
+**Decided** · Written, not on the board yet · Waits on: Next test build
+
+Aharon, Dec 31. Off by default. A branch disappears while the lights are on: the others show black and yellow stripes that trade places every second, until it is back, someone turns the lights off, or 2 minutes are over. Not for a damaged branch, and not for one that was missing at the start.
+
+**In the code:** `firmware/alarm.h`.
+
+**Right when:** Pull a branch: the stripes start within some seconds, and stop when it is back.
+
+### Battery
+
+**Decided** · Written, not on the board yet · Waits on: Power meter
+
+Power supply or Battery, always set by hand. Battery asks for the type and the capacity right away. Only 12 V. Protection level: how much stays in it. Low, medium, high = 10, 20, 30% for LiFePO4 and lithium-ion, 50, 60, 70% for lead-acid (chosen by Claude, Aharon left it open). It only counts for how long it lasts: turning everything off at that point is not written yet.
+
+If it looks like a battery, the homepage asks once: at the start the voltage isn't the one of a 12 V supply (over 12.4 or under 11.7 V), and later it goes down by 0.08 V, slowly and only down. It never sets anything by itself.
+
+**In the code:** `lookForBattery()` in `firmware/power_checks.h`, `page/js/battery.js`.
+
+**Right when:** It asks within a few hours on a real battery, and never on the supply.
 
 ### Removable top section
 
@@ -181,7 +275,7 @@ What the lights do. The list is in [effects.md](effects.md).
 
 **Decided** · In firmware · Waits on: Next flash, a strip. Check the speed on the heavy ones: Fireworks and Growing tree
 
-Each kept effect is rewritten in C++ as a normal WLED effect, using WLED's own speed, intensity and colors. All 78 are written since Dec 30. A test compares each one with the preview, LED by LED: they match on both sizes. They build, but aren't flashed yet. The board still has the 18 from Dec 29, and 6 of those are cut. First strip test Dec 29: mostly works, some colors off, being looked into.
+Each kept effect is rewritten in C++ as a normal WLED effect, using WLED's own speed, intensity and colors. All 79 are written. A test compares each one with the preview, LED by LED: they match on both sizes. They build, but aren't flashed yet. The board still has the 18 from Dec 29, and 6 of those are cut. First strip test Dec 29: mostly works, some colors off, being looked into.
 
 **Right when:** Matches the preview, at 30 frames a second.
 
@@ -214,6 +308,16 @@ The menorah runs it by itself, so it goes on when the phone is gone, and starts 
 **Right when:** Runs a full round on the real menorah with no phone near it, then restores the old settings.
 
 **In the code:** `firmware/demo.h` keeps the time and has the themes, `apply.h` does the rest. `page/js/demo.js` plays it in the preview. Its number is 136, but it is not an effect of its own. "demo" in `effects.json` says which themes suit an effect, and the `match` test checks that page and firmware agree.
+
+### Favorites
+
+**Decided** · In firmware on next · Waits on: Next release
+
+A tile next to DEMO with a big star (Aharon, Dec 31). Plays all of My effects over and over, in their own order. In the owner's colors, and another theme doesn't stop it. Each one for at least 30 seconds, and always to the end of a round. Those last two are Claude's choice. The menorah runs it by itself, also after a power loss. Stop brings back the effect from before. S3 and S4 stop it and go on from the effect that shows. It has no star of its own.
+
+**Right when:** Runs through all the favorites without a phone, and changes when the list changes.
+
+**In the code:** The demo's own code with `shared.favorites` on, in `firmware/demo.h` and `apply.h`, number 139. POST /menorah `dm=1&df=1`. In the preview `page/js/demo.js`.
 
 ### Background color on dark effects
 
@@ -323,7 +427,7 @@ Corrected Dec 30: only blue and green have a backlight. Night and brightness are
 
 **Decided** · In firmware · Waits on: Buttons
 
-Blue, with light: sunset or 24-hour. Green, with light: eco or dimmer at night, and sets the delay. Brightness, no light: steps 100 to 0%. Night, no light: steps the night.
+Blue, with light: sunset or 24-hour. Green, with light: eco, which is power save by day and night, off by day, and sets the delay. Something wrong: both lights flash, see Error levels, and the app says what it is (Aharon, Dec 31). Holding green does nothing: dimmer at night is dropped (Aharon, Dec 31). Brightness, no light: steps 100 to 0%. Night, no light: steps the night.
 
 **Right when:** Someone new works it without help.
 
@@ -339,13 +443,15 @@ Pogo connector pins can't change, so the electronics must survive reversed or sh
 
 **Decided** · In firmware · Waits on: Buttons
 
-Hold green and blue together for 10 seconds. All lights flash 5 times. Does exactly the same as Hard reset on the homepage.
+Hold green and blue together for 10 seconds. All lights flash 5 times. Does exactly the same as Hard reset on the homepage: everything back to new except the strip type and the log. The size switch decides the size again, and the self-check results are forgotten, so the menorah checks itself again like a new one, then shows the visual check (Aharon, Jan 1).
 
 **Right when:** Box starts fresh, and a phone and remote still connect.
 
 ### Dead clock battery warning
 
-**Decided** · Not started · Waits on: Clock chip
+**Decided** · Written, not on the board yet · Waits on: Clock chip
+
+A new chip that was never set says the same as one with an empty battery. So at its first start the firmware gives it a made-up date (Aharon, Dec 31), January 1, 2001, and from then on it runs. If it has lost that at a later start, the battery is empty. By date only goes by the real time, which the app or the internet brings.
 
 The blue and green buttons flash for 3 minutes when power is connected (the other two have no light). Timing still works from the processor.
 
@@ -385,7 +491,7 @@ A filter on the effects, not a section of its own, and a star on every card says
 
 **Decided** · In firmware · Waits on: Next flash
 
-Sideways row of the 78 kept effects. The full list is effects.json, with notes in effects.md. Two filters that work together, as two menus side by side, in place of rows of buttons (Aharon, Dec 30). Show: all, My effects, Chanukah, Nature and fire, Calm, Playful, Patterns. Colors: two colors (A and B), full theme (every color in the theme), fixed colors (themes don't change them). No search box. No effects named after a color theme or program. New: Stripes in 6 directions, Circles and Arrows in 2, each one solid and smooth, all using the whole theme. Also Confetti and Glitter.
+Sideways row of the 79 kept effects. The full list is effects.json, with notes in effects.md. Two filters that work together, as two menus side by side, in place of rows of buttons (Aharon, Dec 30). Show: all, My effects, Chanukah, Nature and fire, Calm, Playful, Patterns. Colors: two colors (A and B), full theme (every color in the theme), fixed colors (themes don't change them). No search box. No effects named after a color theme or program. New: Stripes in 6 directions, Circles and Arrows in 2, each one solid and smooth, all using the whole theme. Also Confetti and Glitter.
 
 **Right when:** Every kept effect plays from the page.
 
@@ -421,7 +527,7 @@ App only, and separate from effects. One sideways row: Add custom, yours, then 1
 
 **Decided** · In firmware · Waits on: Next flash
 
-In Setup: sunset, 24-hour or by hand, delay 0-8, and eco or dimmer at night. Same rules as the box.
+In Settings: sunset, 24-hour, by date or by hand, delay 0-8, and power save. Same rules as the box.
 
 **Right when:** Box and page always show the same settings.
 
@@ -445,7 +551,7 @@ Two codes on the box and in the manual. 1: joins the menorah's Wi-Fi, no typing.
 
 **Decided** · In firmware, but not the clock chip · Waits on: Next flash, clock chip
 
-Opening the homepage sets the menorah's clock to the phone's date and time. Automatic, nothing to press, no internet needed. That part is written Dec 30. The clock chip would keep the time while unplugged.
+Every time the homepage connects, it sets the menorah's clock to the phone's date and time. Automatic, nothing to press, no internet needed. On a Wi-Fi with internet the menorah also gets the time from there, twice a day (Aharon, Dec 31). For a day after that the phone only brings its time zone, because the internet is right more often. That part is written Dec 30. The clock chip would keep the time while unplugged.
 
 **Right when:** Set by a phone, unplugged overnight, still within 1 minute. Works on iPhone and Android.
 
@@ -457,13 +563,47 @@ Changes from the remote or another phone show on every open page within about ha
 
 **Right when:** Press a remote button with 2 phones open: both update within half a second.
 
-### Self-test
+### Measure the current
 
-**Decided** · In firmware · Waits on: Next flash, 9 branches
+**Decided** · Written, not on the board yet · Waits on: Power meter, 9 branches
 
-On the Advanced page, first of the calibration tools. Lights each bulb alone, then each branch alone in red, green, blue and white, left to right. The page names what should be lit. S3 and S4 step back and forward. The 4 strips in a branch light together, since they share one data line.
+Asked for Dec 31, in place of the self-test. First of the calibration tools on the Advanced page, and at every start by itself if there is a power meter. All dark for half a second, then each bulb alone, then each branch alone in red, green and blue, and white if the strip has a white LED. From right to left, the shamash in its place in the middle, about 0.1 seconds each, 4.5 seconds together on the 10 ft. Then the lights go on as they were set. The 10 ft top and stem are two steps, because the top can be gone without the stem. The table (idle, every bulb, every branch in every color) is saved on the chip and shows on the Advanced page. Without a power meter the start skips it, and the button only lights everything.
 
-**Right when:** Unplug one bulb and one strip: a new person spots both. Settings are the same afterwards.
+A branch that adds nothing is missing (Aharon, Dec 31). The table marks it, but keeps its numbers from before, and the current check hears about it right away. If none of them adds anything, it's the meter, and the old table stays. After a crash or a voltage drop the start skips the measuring, so a weak battery can't make it go around forever.
+
+**In the code:** `firmware/current_calibration.h`, `page/js/current.js`.
+
+**Right when:** The table hardly changes from one start to the next. Unplug a bulb and a strip: a new person spots both.
+
+### Current check
+
+**Decided** · Written, not on the board yet · Waits on: Power meter, 9 branches
+
+Asked for Dec 31. For every frame the menorah works out what the picture should take, from its pixels and the table, and compares it with what it takes. The meter runs on its own, no frame waits for it. The part that measures decides nothing. Another part decides: 0 = normal, 1 to 9 = that branch is gone, from right to left, the shamash is 5, -1 = something is off but it isn't one branch. It leaves that as a request only when it changes, so a message in the app can come once for each time. Now it only shows on the Advanced page and in the log.
+
+How it knows which branch (Aharon, Dec 31): when something is off for 0.6 seconds, so not from a short flicker of a connector, the size of the drop says which branch it could be. Then it tests that one: dark for two frames. If the current follows, the branch is still there, and it tests the next one that fits, like the same branch on the other side. If the current doesn't follow, it is gone. A branch that is dark in the picture already gets a short flash instead, just bright enough to measure. If no test finds it: -1. A branch that is gone is tested again every 2 seconds, nobody sees that, so it notices by itself when the branch is back.
+
+More than one branch gone is -1 too, because the number has room for one. The app and the log name all of them.
+
+Tried on a made-up menorah with uneven strips, noise and a late meter (`nano-flash/menorah-tests/current.cpp`), all effects, 864 times a branch came off: 848 times the right one, after 1.2 seconds, never a wrong one. The other 16 took too little in that effect to be named within 12 seconds. In one more run it said a wrong branch for 0.3 seconds, and then the right one. With an effect that changes every 5 seconds all of them were found. No false alarm. A real menorah will be worse, so the thresholds can be changed on the Advanced page.
+
+**A bulb** (Aharon, Dec 31): when the current drops by what one bulb takes, and stays there for 2.5 seconds, the bulb that fits best goes dark for two frames, once. If the current doesn't follow, that bulb is dead or missing. If it does, nothing is said and it isn't tested again for this. The weak point: all bulbs take about the same, so the size of the drop hardly says which one it is. On the made-up menorah with bulbs that are nearly equal and normal noise it named none of 9, and no wrong one. With bulbs that differ and a quiet meter 9 of 9. The calibration at the start measures every bulb alone, so there a dead one is found for sure: less than a quarter of what the others take.
+
+**A branch that takes too much** (Aharon, Dec 31): more than the picture should take, for 0.6 seconds. Then every branch goes dark in turn for two frames. The one whose current doesn't go down by what it should, or goes down by much more, is damaged. It has to fail that three times. If all of them do what they should, it is "something is off". On the made-up menorah about three out of four are named, 1 of about 140 was the wrong one, the others say something is off.
+
+**A short** (Aharon, Dec 31): the power meter cuts the strips' power by itself when they take more than 16 A (a guess, on the Advanced page), through its ALERT pin, and keeps it off. The menorah notices that nothing goes through, holds the MOSFET off itself, and only then asks the chip, because asking clears the alert. It says "too much current", waits 2 seconds, and gives the power back once. If it trips again within a second: a hard short, the power stays off until the menorah is restarted, by the plug or the button Start again in the app. If not, and a branch is gone within 15 seconds after that, its own fuse went: "damaged" and not "gone". Until all of that is over nobody judges the current or the voltage. **The board needs ALERT wired so that it pulls the input of the driver transistor low, never the MOSFET's gate:** FET 2 is a P-channel MOSFET, and pulling its gate low turns it ON. The parts spreadsheet has it that way. Without ALERT nothing cuts a short but the fuses. The chip keeps the 16 A in its own memory, so a dip in its 3.3 V can make it forget it while it still measures: the firmware reads it back every 5 seconds and writes it again (Aharon, Dec 31).
+
+**A popped fuse** (Aharon, Jan 1): each branch has its own resettable fuse in the box. When it trips, the current jumps for a moment, then that branch takes nothing. While lit: a jump of more than 1.5 A above the picture, then a branch gone within 2 seconds of it, is damaged (E201), not removed. At the start: a jump while one branch lights alone in the calibration marks that branch, and the calibration starts over, because what was measured before it still had that branch in it. The branch is then missing and counts as damaged. The app says the fuse resets once it cools. The power is never cut on purpose to test again. The 1.5 A and the 2 seconds are guesses, reviewed on the prototype.
+
+**Power but no data** (Aharon, Jan 1): a branch that goes dark but still takes what its dark LEDs take has power and no data, like a loose data wire or a dead first LED. It is E209, minor, and the app says to check the plug and the data wire. A branch that takes nothing at all is gone (E202). Too few LEDs to tell the two apart: it counts as gone.
+
+**A leak** (Aharon, Dec 31): the menorah takes about 3 A more than its picture should, for a minute, and flashing the branches one by one found none that does it. That is something like water in a plug, across the wires, which dark LEDs don't stop. It is the severe error E208, the box flashes and the lights stay on. The app says to unplug the branches one at a time until it stops. It is over when the current is normal again. When the flashing does find the branch, it is E201 as before.
+
+**What it can say:** normal, branch gone, branch damaged, branch with power but no data, bulb dead or missing, too much current, something is off, each with the branch if it is one. Next to that there are flags: nearly no current, nearly no voltage, looks like a battery, hard short, wrong voltage, the power meter doesn't answer, no branch took any current in the last calibration. The log says at every start which of the three chips are there, and why a calibration made no table.
+
+**In the code:** `firmware/power_checks.h` looks at the power, `firmware/overcurrent.h` is what comes after a short, `firmware/current_monitor.h` measures, `firmware/branch_watch.h` decides, `firmware/branch_probe.h` does the test, `firmware/power_meter.h` reads the chip.
+
+**Right when:** Take off each branch once while the demo runs: it names the right one. A whole evening without a false alarm. A short on one branch: the others come back, and that one is named.
 
 ### Line up the lights (calibration)
 
@@ -473,11 +613,37 @@ On the Advanced page. For each of the 10 sections (9 on the 6 ft): move the ligh
 
 **Right when:** Line up a crooked test unit in under 5 minutes. The level line looks straight, and light crosses the stem joint with no jump.
 
+### Visual check
+
+**Decided** · Written, not on the board yet
+
+Aharon, Jan 1. The fourth calibration tool, only to look at, and nothing to press: the same code runs by itself after the self-check of a new menorah's first start (and after a hard reset), and from the Calibration page. 10 seconds of level lines a few rows apart (every sixth of the height), all moving up together, 10 seconds of upright lines, all moving left to right, then 10 seconds of a red dot on the lowest and the highest LED of every branch and the stem, bulbs left out. A crooked branch or a wrong LED count shows as a bend, a step or a gap in a moving line, or a dot that is hidden or short of the end: that strip needs Line up the lights. After the first-start self-check it waits until the current is measured again on the new lengths. Stop on the page ends it. POST /menorah visual=1 or 0; the page gets vc, the ms since it started, and draws the same in the preview.
+
+First tried as one line at a time with Next and Hold (0.5.7), then many moving lines with a separate ends check (0.5.8). Aharon wanted it non-interactive, the same at the first start and on the page.
+
+**In the code:** `drawTool()` and `startVisual()` in `firmware/tools.h`, `stepVisual()` in `firmware/self_check.h`, the end of `page/js/line_up.js`.
+
+### Sensor graphs
+
+**Decided** · Written, not on the board yet
+
+Aharon, Jan 1. A card on the Advanced page, Sensors & clock: line graphs of voltage, current and UV for the last 10 minutes, with the newest value and the highest and lowest. The page keeps a point every 2 seconds from what it reads anyway, only while it is open, so the menorah's memory isn't touched. Made-up readings from the sensor test show too. A longer history kept on the menorah is not decided.
+
+**In the code:** `page/js/graphs.js`.
+
+### Sensor test
+
+**Decided** · Written, not on the board yet
+
+Aharon, Jan 1. A card on the Advanced page, Sensors & clock: made-up voltage, current, UV and date and time. They go into the same values that the real chips fill (Aharon: "it feeds the same global variables"), so every check after them works as usual: power_meter.h puts the volts and amps into its totals as if the chip had read them, sensor.h the UV, and clock.h hands out the made-up time from clockNow() while the clock chip keeps the real one. An empty box keeps the real reading. Without a meter, a made-up current comes with 12 V and a made-up voltage with 0 A. It ends by itself after 10 minutes and at a restart, since it is only in memory, and Stop on a bar at the top of every page ends it sooner. The hardware 16 A cut-off in the meter still only reacts to the real current. POST /menorah fake=1 with fv (mV), fi (mA), fu (UV), fz (seconds since 1970), fake=0 to end; fk in the state is the seconds left. Written to the log.
+
+**In the code:** `fakeNow()` in `firmware/requests.h`, `readMeter()`, `readUv()`, `runClock()`, `page/js/sensor_test.js`.
+
 ### Advanced page
 
 **Decided** · In firmware · Waits on: Next flash
 
-A page of its own, opened from the bottom of Settings, with a warning on top. Only for factory settings and technical things, decided Dec 30. Holds the log, calibration tools (self-test, count LEDs, line up the lights), menorah size, strips, technical settings, pinout, export setup and hard reset. The menorah stays in view. The phone's back button works.
+A page of its own, opened from the bottom of Settings, with a warning on top. Only for factory settings and technical things, decided Dec 30. Since Jan 1 it is a menu (Aharon's Job 2, first part: today's settings, the new options come page by page): Menorah & strips (size, strips, technical settings), Calibration (measure the current, count LEDs, line up the lights, visual check, self-check), Current check, Sensors & clock, Pins, and Firmware & reset (log, any version, export setup, hard reset). Each button opens its page, and ← Advanced or the phone's back button goes back to the menu. The factory code opens all of them, and leaving Advanced locks them again. The menorah stays in view.
 
 **Right when:** Opens and goes back to the same spot on iPhone and Android.
 
@@ -516,6 +682,26 @@ A page of its own for the owner: when the night moves on, delay, saving power, r
 On the Advanced page. Lists remote presses with button name, code and which remote sent them (the last 6 characters of its address), every setting change, and system messages, with the time. Newest on top, last 200. Show all, remote, changes or system. Pause, copy, clear. The menorah keeps the last 32 presses, so ones from before the page was opened show too. Flashed Dec 29, not checked with a real remote yet.
 
 **Right when:** Every button on the real remote shows up in the log, once per press.
+
+### Any version
+
+**Decided** · Written, not on the board yet
+
+Asked for Dec 31. On the Advanced page: a list of all versions, also older ones, with the newest test build of the branch next on top. Pick one, see what was new in it, install it or download the file. No menorah hears about a test build by itself, it only shows here. It goes the same way as the normal update, so the phone and the menorah have to be on the same Wi-Fi. The phone gets the list from our page on GitHub.
+
+**In the code:** the end of `page/js/update.js`. The two bots in `.github/workflows` make the list.
+
+**Right when:** Going to an older version and back works, and the settings are still there.
+
+### Log on the chip
+
+**Decided** · Written, not on the board yet
+
+Asked for Dec 31, for troubleshooting. The menorah writes down what happens to it, in a file on its own chip: every start and why (plugged in, restarted itself, crash and where, voltage too low), who changed what and from what to what (which remote, page, box, timer, sensor, date), presses that did nothing and why, Wi-Fi, updates, chips that come and go, and once an hour how it is doing (memory, chip temperature, speed, volts and amps, UV). It stays through a power loss, an update and a hard reset, and the hard reset itself is in it. Only a flash by cable that erases everything takes it away. At most 128 KB of the 9.8 MB for files, then the oldest half goes. No Wi-Fi names or passwords. The button Download the log is in Settings, where a customer finds it without the code, and under the log on the Advanced page. Also at 4.3.2.1/logbook. The times are winter time. Files are never saved from a blob any more (Aharon, Jan 1: the phone's pop-up browser for the menorah's Wi-Fi says blob download not supported). The log comes straight from 4.3.2.1/logbook?dl=name, and the setup and support files go to the menorah first (POST /download) and come back from 4.3.2.1/download as a file to save.
+
+**In the code:** `firmware/logbook.h` and the end of `page/js/log.js`.
+
+**Right when:** After a week of use someone can read in it what went wrong and when.
 
 ### Count LEDs
 
@@ -607,7 +793,7 @@ A card on the Settings page (Aharon, Dec 30). It lists the Wi-Fi networks nearby
 
 **Decided** · In firmware, on the board since 0.5.1 · Waits on: The next release, to try the button
 
-A button under Update firmware in Settings that installs the newest release with one press (Aharon, Dec 30). It says Update to version, or that this is the newest one. Without internet it is gray and says Connect to Wi-Fi to update automatically. The phone gets the file and hands it to the menorah, so the phone has to be on the customer's Wi-Fi together with the menorah. If only the menorah is on it, the card says which address to open. Choosing a file by hand stays, with a link to the update files on GitHub next to it.
+A button under Update firmware in Settings that installs the newest release with one press (Aharon, Dec 30). It says Update to version, or that this is the newest one. Without internet it is gray and says Connect to Wi-Fi to update automatically. The phone gets the file and hands it to the menorah, so the phone has to be on the customer's Wi-Fi together with the menorah. If only the menorah is on it, the card says which address to open. When a newer version is out, a notice on the homepage says so, with a list of what changed since the version on this menorah, and Update now and Later (Aharon, Dec 30). The list is `whats_new.json`, written by hand in plain words, not made from the commits. Later keeps it away for a week on that phone, unless an even newer one comes. The page looks when it opens, and every 15 minutes while it is on the screen, so also when someone comes back to it. While it runs, a full screen shows one bar, the three steps and a line that says to stay (Aharon, Dec 30: it wasn't clear, and he left in the middle). The bar is what the menorah really has written, GET /updating, because the phone's own count is at 100% right away. The menorah has to start again for new firmware, so that is the last step on the screen. If someone left, the homepage says next time that it didn't finish, or that it worked. Choosing a file by hand stays, with a link to the update files on GitHub next to it.
 
 Why the phone and not the menorah itself: GitHub changes its security certificates now and then. A menorah would need new ones built in, and one that was in a closet for some years could never update again. A phone keeps its own up to date.
 
@@ -631,11 +817,31 @@ On the Advanced page, with a second screen to confirm. Same as holding green and
 
 **Right when:** Unit starts like new, still lines up, and a phone and remote still connect.
 
+### Sensors on two wires
+
+**Decided** · In firmware on next · Waits on: The chips on the prototype
+
+The clock chip, the UV sensor and the power meter share two pins, A4 (SDA) and A5 (SCL) (Aharon, Dec 31): DS3231, LTR390 and an INA226 board for 20 A. A card on the Advanced page shows which ones answer and what they measure: UV and lux, volts, amps, watts, and the most amps since it was plugged in. The power meter only shows. What it should do when something is wrong isn't decided.
+
+**Right when:** All three show up after connecting them, the volts match a multimeter, and pulling one out doesn't disturb the lights.
+
+**In the code:** `firmware/chips.h` has the two wires, `clock.h`, `sensor.h` and `power_meter.h` have one chip each. A chip that stops answering is looked for again every minute. The power meter has to know the resistor on its board, 2 milliohms unless changed. Check what is printed on it.
+
+### Power switch for the strips
+
+**Decided** · In firmware on next · Waits on: The MOSFET on the prototype
+
+A MOSFET cuts the strips' power while the lights are off (Aharon, Dec 31). Power up, every time the lights go on and at the start (Aharon, Dec 31): does the power meter answer, is the voltage between 9 and 15.5 V, then MOSFET on, 60 ms, is there no more than 2.5 A over the dark current, then the data. The wrong voltage: the strips get no power until it is right, so a 24 V supply can't burn them. While they are on it is watched too (Aharon, Dec 31): wrong for 3 seconds, like 18 V mid-evening, and the MOSFET goes off, with E101, until it was right for 30 seconds. The range stays 9 to 15.5 V, so a 12 V car at 13.5 to 14.8 V stays on, and the 3 seconds let the starter pass. Too much current: the same as a short. A power meter that doesn't answer never keeps the lights off. Power down: the data stops first, 0.1 seconds later the MOSFET goes off. High = on. Pin A0, which was the sunset sensor's. The pin drives a transistor that drives the gate. That transistor's input needs a resistor to ground, so the MOSFET stays off until the menorah has started.
+
+**Right when:** No flash when it goes on or off, and the strips draw nothing while off.
+
+**In the code:** `firmware/power_switch.h`, and the checks in `firmware/power_checks.h`. WLED says whether the lights are on, the switching is ours. `power_order.py` checks the order.
+
 ### Editable pinout
 
 **Decided** · In firmware · Waits on: Next flash, final board and wiring
 
-On the Advanced page. Set the pin for each of 19 connections: 10 data lines, sunset sensor, 4 buttons, 2 button lights (blue and green), clock chip (2). Fixed Dec 30: the Brightness light and Night light that don't exist are out, so D0, D1 and A7 on the Nano are free. Only pins that can do the job are offered. Picking a taken pin swaps the two parts. The lights start again on the new pins by themselves. Factory pins button. Pin list for the Arduino Nano ESP32 and the regular ESP32. Only the 10 data lines are used so far, the other pins are just saved. A data line that can't start is named on the page.
+On the Advanced page. Set the pin for each of 21 connections: 10 data lines, the power switch (MOSFET), 4 buttons, 2 button lights (blue and green), the two shared wires of the chips, size switch, spare switch. Fixed Dec 30: the Brightness light and Night light that don't exist are out, so D0 and D1 on the Nano are free. The spare switch, a second DIP switch for later, is on D0 since Jan 1 (Aharon): with the size switch it makes four modes, and the two new ones do what the old ones do until they are decided. A pin list saved before it gets its factory pin, if that is free. Only pins that can do the job are offered. Picking a taken pin swaps the two parts. The lights start again on the new pins by themselves. Factory pins button. Pin list for the Arduino Nano ESP32 and the regular ESP32. Only the 10 data lines are used so far, the other pins are just saved. A data line that can't start is named on the page.
 
 **Right when:** Move one branch to another pin and it works after the restart. Wrong pins never lock you out of the page. Factory pins brings everything back.
 
@@ -689,7 +895,7 @@ Board: pins.
 
 Impossible values are refused by the page and by the menorah. Back to preset fills in the 10 ft or 6 ft numbers. A counted section keeps its LEDs when the shape changes.
 
-Not in yet, because nothing uses them: bulb type and sensor threshold. A strip chip that WLED doesn't support still needs new firmware.
+Not in yet, because nothing uses it: bulb type. A strip chip that WLED doesn't support still needs new firmware.
 
 The page needs a 9-digit code, see Code for factory settings.
 
@@ -764,6 +970,10 @@ Decided Dec 30: our code is public, so cover WLED's license (EUPL 1.2) first. A 
 **In the code:** `make_page.py` makes `firmware/license_text.h` from NOTICE.md and LICENSE. A new library in the build: add it to NOTICE.md.
 
 ## Cut
+
+### Dimmer at night
+
+Lowered brightness by 20% after sunset, turned on by holding the green button. Dropped by Aharon, Dec 31. A menorah that had it on goes to off.
 
 Decided against. Don't bring them back without asking.
 

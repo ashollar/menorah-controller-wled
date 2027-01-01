@@ -1,9 +1,12 @@
 # Builds the menorah firmware on GitHub. It only runs when someone presses the button:
 # Actions > Build menorah firmware > Run workflow. It builds the branch next, unless another one is typed in.
-#   Version empty:  a test build. The file is at the bottom of the run's page for 30 days.
+#   Version empty:  a test build. The file is at the bottom of the run's page for 30 days. From next it is also the test build that Any version on the Advanced page
+#                   offers, always only the newest one: the release "beta". No menorah hears about it by itself.
 #   Version 0.5.0:  anything under 1.0.0 is a release marked "pre-release", for us and for testing.
 #   Version 1.0.0:  and up is a release for customers. The newest one is always at
 #                   https://github.com/ashollar/menorah-controller-wled/releases/latest/download/menorah-update.bin
+#   A numbered build is not offered to any menorah by itself. It shows under Any version on the Advanced page. The menorahs offer only the version in
+#   usermods/menorah/ready.txt on next, and it gets there when Aharon says it is ready (see menorah-page.yml).
 # GitHub adds the exact source to every release by itself, which WLED's licence asks for.
 name: Build menorah firmware
 
@@ -49,6 +52,9 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           if [[ "$VERSION" != 0.* ]]; then echo "CUSTOMERS=yes" >> "$GITHUB_ENV"; fi
 
+      - name: What it calls itself
+        run: echo "LABEL=${VERSION:-beta-$(git rev-parse HEAD | cut -c1-8)}" >> "$GITHUB_ENV"
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -62,7 +68,13 @@ jobs:
         run: |
           python usermods/menorah/make_page.py check
           cd nano-flash/menorah-tests
+          python rules.py
+          python power_order.py | tail -1
           for f in t inputs; do g++ -std=gnu++17 -fsanitize=address,undefined -I. $f.cpp -o /tmp/$f 2>/dev/null; (cd /tmp && ./$f | tail -1); done
+          g++ -std=gnu++17 -O1 -I. current.cpp -o /tmp/current 2>/dev/null
+          for kind in '0 0' '1 0' '0 1'; do /tmp/current $kind | tail -2; done
+          g++ -std=gnu++17 -O2 -I. check.cpp -o /tmp/check 2>/dev/null
+          for kind in "0 0" "1 0" "0 1"; do (cd /tmp && ./check $kind | tail -1); done
           g++ -std=gnu++17 -O1 -I. match.cpp -o /tmp/match 2>/dev/null
           /tmp/match | node match.js | tee /tmp/match.txt | tail -1
           grep -q ', 0 not the same' /tmp/match.txt
@@ -77,19 +89,25 @@ jobs:
 
       - name: Build
         run: |
-          if [ -n "$VERSION" ]; then export PLATFORMIO_BUILD_FLAGS="-D MENORAH_VERSION=\\\"$VERSION\\\""; fi
+          export PLATFORMIO_BUILD_FLAGS="-D MENORAH_VERSION=\\\"$LABEL\\\""
           npm ci
           pip install -r requirements.txt
           pio run -e menorah_nano
-          if [ -n "$VERSION" ]; then grep -aqF "$VERSION" .pio/build/menorah_nano/firmware.bin || { echo "::error::The version number is not in the firmware"; exit 1; }; fi
+          grep -aqF "$LABEL" .pio/build/menorah_nano/firmware.bin || { echo "::error::The version number is not in the firmware"; exit 1; }
 
       - name: Name the files
         run: |
           mkdir out
           cp .pio/build/menorah_nano/firmware.bin out/menorah-update.bin
-          jq -n --arg version "${VERSION:-test}" --arg commit "$(git rev-parse HEAD)" --arg made "$(date -u +%F)" --arg sha256 "$(sha256sum out/menorah-update.bin | cut -d' ' -f1)" --argjson bytes "$(stat -c %s out/menorah-update.bin)" \
+          jq -n --arg version "$LABEL" --arg commit "$(git rev-parse HEAD)" --arg made "$(date -u +%F)" --arg sha256 "$(sha256sum out/menorah-update.bin | cut -d' ' -f1)" --argjson bytes "$(stat -c %s out/menorah-update.bin)" \
             '{version: $version, file: "menorah-update.bin", board: "Arduino Nano ESP32", bytes: $bytes, sha256: $sha256, made: $made, commit: $commit}' > out/menorah-update.json
+          # what changed, for the message on the homepage. "next" in the file is this version
+          jq -s --arg version "$LABEL" '.[0] + {news: ((.[1] | del(.next)) + (if .[1].next and (.[1][$version] | not) then {($version): .[1].next} else {} end))}' out/menorah-update.json usermods/menorah/whats_new.json > with-news.json
+          mv with-news.json out/menorah-update.json
+          jq -r --arg version "$LABEL" '.news[$version].en // [] | map("- " + .) | join("\n")' out/menorah-update.json > whats-new.txt
+          grep -q . whats-new.txt || echo "::warning::whats_new.json says nothing about this version, so the message on the homepage has no list of changes"
           cp LICENSE NOTICE.md out/
+          gzip -c .pio/build/menorah_nano/firmware.elf > out/firmware.elf.gz # turns the numbers of a crash in the menorah's log into lines of code, see HANDOFF.md
           cat out/menorah-update.json | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
@@ -102,5 +120,14 @@ jobs:
         if: inputs.version != ''
         run: |
           if [ "$CUSTOMERS" = yes ]; then kind=--latest; else kind=--prerelease; fi
-          gh release create "v$VERSION" out/menorah-update.bin out/menorah-update.json out/LICENSE out/NOTICE.md --target "$(git rev-parse HEAD)" --title "Menorah firmware $VERSION" --notes "To install: download menorah-update.bin, join the menorah's Wi-Fi, open Settings and choose it under Update firmware. Built from $(git rev-parse --short HEAD). Based on WLED, open source under the EUPL 1.2, see NOTICE.md." $kind
-          gh workflow run menorah-page.yml --ref next # every menorah on Wi-Fi offers it a few minutes later
+          gh release create "v$VERSION" out/menorah-update.bin out/menorah-update.json out/firmware.elf.gz out/LICENSE out/NOTICE.md --target "$(git rev-parse HEAD)" --title "Menorah firmware $VERSION" --notes "$(cat whats-new.txt)
+
+          To install: download menorah-update.bin, join the menorah's Wi-Fi, open Settings and choose it under Update firmware. Built from $(git rev-parse --short HEAD). Based on WLED, open source under the EUPL 1.2, see NOTICE.md." $kind
+          gh workflow run menorah-page.yml --ref next # for Any version. The menorahs still offer what ready.txt says
+
+      - name: Put the test build where the Advanced page finds it
+        if: inputs.version == '' && inputs.branch == 'next'
+        run: |
+          gh release delete beta --yes --cleanup-tag || true
+          gh release create beta out/menorah-update.bin out/menorah-update.json out/firmware.elf.gz out/LICENSE out/NOTICE.md --target "$(git rev-parse HEAD)" --title "Test build $LABEL" --notes "The newest test build. Nobody tried it yet. The next one replaces it." --prerelease
+          gh workflow run menorah-page.yml --ref next

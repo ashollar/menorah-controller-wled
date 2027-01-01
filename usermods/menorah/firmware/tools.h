@@ -1,23 +1,18 @@
 #pragma once
-// Count LEDs, self-test and line up the lights: what the page asked for, and lighting it
+// Count LEDs, line up the lights and the alignment check: what the page asked for, and lighting it
 
 /*
  * The tools on the Advanced page light the real strips, whatever the lights were doing. Settings are not touched.
  * POST /tool  s=8&n=20    Count LEDs: the first 20 of section 8
- *             t=12        Self-test, step 12. 0-8 = one bulb, then 4 steps for each arm: red, green, blue, white
  *             s=8&v=...   Line up the lights: a level line on the whole menorah, section 8 in yellow. v = the settings being tried, see readAdjust
  *             nothing     stop
+ * The visual check (Aharon, Jan 1) is not asked for here: POST /menorah visual=1 from Advanced, and by itself after the self-check of a new menorah's first start
+ * or after a hard reset. It runs on its own, nothing to press, only to look at: 10 seconds of level lines a few rows apart, all moving up, 10 seconds of upright lines,
+ * all moving left to right, then 10 seconds of a red dot on the lowest and the highest LED of every branch and the stem. A bend, a step or a gap in a line,
+ * or a dot that is hidden or short of the end, means that strip needs Line up the lights. The preview draws the same, see visualC() in line_up.js.
  * The page repeats this every 2 seconds. If it goes quiet, the menorah goes back to normal by itself.
  * While counting or lining up, the section's line is made longer than its set length, so a longer strip works too. That is never saved.
  */
-constexpr uint32_t TOOL_TIMEOUT = 10000;
-constexpr int TEST_STEPS = 9 + 9 * 4;
-enum ToolKind : uint8_t { NO_TOOL, COUNT, TEST, LINE_UP };
-struct Tool { uint8_t kind = NO_TOOL; int8_t section = 0; uint16_t n = 0; uint32_t at = 0; };
-static Tool toolAsked;                  // set by the request, carried out by the loop
-static Adjust triedAsked[SECTIONS];     // for LINE_UP
-static volatile bool triedNew = false;
-
 static Tool tool;                       // what is lit now
 static std::vector<Pixel> tried;        // LINE_UP: the map with the settings being tried
 static int16_t  triedFirst[SECTIONS];
@@ -27,20 +22,31 @@ static bool     wasOff = false;         // lights were off before counting
 static std::vector<BusConfig> lines;    // the data lines as they are set, to go back to
 
 static bool toolOn() { return tool.kind != NO_TOOL; }
+constexpr uint32_t VISUAL_PART = 10000;                       // ms for each of the three parts of the visual check
+constexpr float VISUAL_LEVEL = 0.03f, VISUAL_UPRIGHT = 0.04f; // how thick a line is, in the map's measures (height 0 to 1, width -1 to 1)
+constexpr float VISUAL_GAP_Y = 1 / 6.0f, VISUAL_GAP_X = 0.4f; // how far apart the lines are
+constexpr uint32_t VISUAL_MOVE = 3000;                        // ms for the lines to move on by one gap
+static uint32_t visualSince = 0;
+static bool visualWanted = false;
+
+// how far p is from the nearest of lines every gap apart, moved on by off
+static float toLines(float p, float off, float gap) { float d = fmodf(p - off, gap); if (d < 0) d += gap; return min(d, gap - d); }
 
 static void turnLights(bool on) { if (on != (bri > 0)) toggleOnOff(); }
 
 // Starts the data lines again with one of them long enough to count on. -1 = all as they are set.
 // This goes around WLED's settings on purpose, so nothing of it is saved.
-static void stretch(int line) {
-  if (line == countLine) return;
+static int      longerBy = 0;           // by so many LEDs
+static void stretch(int line, int more = COUNT_MAX + 1) {
+  if (line == countLine && (line < 0 || more == longerBy)) return;
   countLine = line;
+  longerBy = more;
   busConfigs = lines;
   unsigned moved = 0;
   for (int i = 0; i < (int)busConfigs.size(); i++) {
     busConfigs[i].start += moved;
     if (i != line) continue;
-    const unsigned room = busConfigs[i].count + COUNT_MAX + 1;
+    const unsigned room = busConfigs[i].count + more;
     moved = room - busConfigs[i].count;
     busConfigs[i].count = room;
   }
@@ -48,7 +54,16 @@ static void stretch(int line) {
   BusManager::setBrightness(scaledBri(bri));
 }
 
-static void startTool() {
+static unsigned busLength(int line) { return lines[line].count + (line == countLine ? longerBy : 0); }
+// For self_check.h: the line that is longer now, how many LEDs it has, and the first LED after it
+static unsigned longLength() { return busLength(countLine); }
+static unsigned longEnds() { return lines[countLine].start + longLength(); }
+// What changes in the meantime, for when the tool ends
+static void toolLeaves(bool on) { wasOff = !on; }
+static void toolLeavesOrder(uint8_t order) { for (BusConfig& line : lines) line.colorOrder = order; }
+static bool toolLeavesOn() { return !wasOff; }
+
+static void startTool(ToolKind kind) {
   lines.clear();
   for (size_t i = 0; i < BusManager::getNumBusses(); i++) {
     const Bus* bus = BusManager::getBus(i);
@@ -59,6 +74,7 @@ static void startTool() {
                        bus->isReversed(), bus->skippedLeds(), bus->getAutoWhiteMode(), bus->getFrequency(), bus->getLEDCurrent(),
                        bus->getMaxCurrent(), bus->getDriverType(), bus->getCustomText());
   }
+  tool.kind = kind;
   wasOff = bri == 0;
   turnLights(true);
 }
@@ -84,20 +100,23 @@ static void endTool() {
 }
 
 static void runTool() {
-  Tool t;
+  if (tool.kind == SELF_CHECK) return;
+  if (tool.kind == VISUAL) {
+    if (millis() - visualSince < 3 * VISUAL_PART) return;
+    endTool(); // over: back to what it was
+    stateChanged = true;
+    stateUpdated(CALL_MODE_BUTTON);
+    return;
+  }
   Adjust now[SECTIONS];
-  bool fresh = false;
-  portENTER_CRITICAL(&requestLock);
-  if (toolAsked.kind && millis() - toolAsked.at > TOOL_TIMEOUT) toolAsked = Tool(); // the page is gone
-  t = toolAsked;
-  if (t.kind == LINE_UP && (triedNew || tool.kind != LINE_UP)) { fresh = true; triedNew = false; for (int i = 0; i < SECTIONS; i++) now[i] = triedAsked[i]; }
-  portEXIT_CRITICAL(&requestLock);
+  bool fresh = tool.kind != LINE_UP;
+  const Tool t = toolWanted(now, fresh);
   if (fresh) buildMap(0, now, tried, triedFirst);
   if (t.kind == tool.kind && t.section == tool.section) { tool.n = t.n; return; }
   if (!t.kind) endTool();
   else {
-    if (!toolOn()) startTool();
-    if (t.kind == TEST) stretch(-1); else aim(t.section);
+    if (!toolOn()) startTool((ToolKind)t.kind);
+    aim(t.section);
     tool = t;
   }
   stateChanged = true;
@@ -119,17 +138,33 @@ static void drawTool() {
     }
     return;
   }
-  if (tool.kind == TEST) { // one bulb, or one arm in one color. A test strip on the bench stands in for every arm
-    const uint32_t color[4] = {RGBW32(255, 0, 0, 0), RGBW32(0, 255, 0, 0), RGBW32(0, 0, 255, 0), white};
-    const bool bulbs = tool.n < 9;
-    const int arm = bulbs ? tool.n : (tool.n - 9) / 4;
+  for (unsigned i = 0; i < n; i++) strip.setPixelColor(i, BLACK);
+  if (tool.kind == VISUAL) {
+    const uint32_t at = millis() - visualSince;
+    const int part = min(2, (int)(at / VISUAL_PART));
+    if (part < 2) {
+      const float moved = (float)(at % VISUAL_MOVE) / VISUAL_MOVE;
+      for (unsigned i = 0; i < n; i++) {
+        const Pixel p = pixelAt(i, n);
+        if (part == 0 ? toLines(p.y, moved * VISUAL_GAP_Y, VISUAL_GAP_Y) < VISUAL_LEVEL : toLines(p.x, moved * VISUAL_GAP_X, VISUAL_GAP_X) < VISUAL_UPRIGHT)
+          strip.setPixelColor(i, white);
+      }
+      return;
+    }
+    int low[9], high[9]; // the ends: the lowest and the highest LED of every arm, bulbs left out
+    for (int a = 0; a < 9; a++) low[a] = high[a] = -1;
     for (unsigned i = 0; i < n; i++) {
-      const bool bulb = shared.oneStrip ? shared.bulbFirst && i == 0 : pixels[i].bulb, mine = shared.oneStrip || pixels[i].arm == arm;
-      strip.setPixelColor(i, !mine || bulb != bulbs ? BLACK : bulbs ? white : color[(tool.n - 9) % 4]);
+      const Pixel p = pixelAt(i, n);
+      if (p.bulb || p.arm > 8) continue;
+      if (low[p.arm] < 0 || p.u < pixelAt(low[p.arm], n).u) low[p.arm] = i;
+      if (high[p.arm] < 0 || p.u > pixelAt(high[p.arm], n).u) high[p.arm] = i;
+    }
+    for (int a = 0; a < 9; a++) {
+      if (low[a] >= 0) strip.setPixelColor(low[a], RGBW32(255, 0, 0, 0));
+      if (high[a] >= 0) strip.setPixelColor(high[a], RGBW32(255, 0, 0, 0));
     }
     return;
   }
-  for (unsigned i = 0; i < n; i++) strip.setPixelColor(i, BLACK);
   const Model& m = shared.model;
   const float level = (96.5f + 4 * sinf((float)fmod(millis() / 1100.0, TWO_PI))) / 120;
   // the line in hand is longer now, so the lines after it moved
@@ -149,3 +184,18 @@ static void drawTool() {
     }
   }
 }
+
+// the visual check, see the top. It waits until nothing else is lit
+static void wantVisual() { if (tool.kind != SELF_CHECK && tool.kind != VISUAL) visualWanted = true; }
+static bool visualWaits() { return visualWanted; } // self_check.h starts it once nothing else runs: no tool, no calibration of the current
+static void startVisual() {
+  visualWanted = false;
+  if (toolOn()) return;
+  startTool(VISUAL);
+  stretch(-1);
+  visualSince = millis();
+  stateChanged = true;
+  stateUpdated(CALL_MODE_BUTTON);
+}
+static void stopVisual() { visualWanted = false; if (tool.kind == VISUAL) { endTool(); stateChanged = true; stateUpdated(CALL_MODE_BUTTON); } }
+static long visualAt() { return tool.kind == VISUAL ? (long)(millis() - visualSince) : visualWanted ? 0 : -1; } // ms since it started, for the page. -1 = not now

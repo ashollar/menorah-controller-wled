@@ -64,14 +64,16 @@ static String adjustText() {
   return text;
 }
 
-// All 20 or nothing: no pin twice, and at least one data line. 19 is from before the size switch: that one gets its factory pin, if it is free
+// All 21 or nothing: no pin twice, and at least one data line. 19 is from before the size switch, 20 from before the spare switch: the ones missing get their factory pin, if it is free
 static bool readPins(const char* text, int8_t* to) {
   int8_t p[PARTS];
   bool lines = false;
   for (int i = 0; i < PARTS; i++) {
-    if (i == PIN_SIZE_SWITCH && !*text) {
-      p[i] = FACTORY_PINS[i];
-      for (int k = 0; k < i; k++) if (p[k] == p[i]) p[i] = -1;
+    if (i >= PIN_SIZE_SWITCH && !*text) {
+      for (int j = i; j < PARTS; j++) {
+        p[j] = FACTORY_PINS[j];
+        for (int k = 0; k < j; k++) if (p[k] == p[j]) p[j] = -1;
+      }
       break;
     }
     char* end;
@@ -129,7 +131,7 @@ static String colorText(bool saving = false) {
   const Segment& seg = strip.getMainSegment();
   String text;
   char hex[9];
-  const bool before = saving && shared.demo; // the demo's own colors are not saved
+  const bool before = saving && shared.demo && !shared.favorites; // the demo's own colors are not saved
   for (int i = 0; i < (before ? shared.before.size : shared.themeSize); i++) {
     const uint32_t c = before ? shared.before.color[i] : shared.started ? (i < 2 ? seg.colors[i] : shared.moreColors[i - 2]) : shared.savedColor[i];
     snprintf(hex, sizeof(hex), "%s%06x", i ? "," : "", (unsigned)(c & 0xFFFFFF));
@@ -145,9 +147,96 @@ static String mineText() {
   return text;
 }
 
+// "1050,960,1095" = 17:30 on most evenings, 16:00 on Friday, 18:15 on Saturday night
+static String lightAtText() {
+  char text[20];
+  snprintf(text, sizeof(text), "%u,%u,%u", shared.lightAt[0], shared.lightAt[1], shared.lightAt[2]);
+  return text;
+}
+static bool readLightAt(const char* text, uint16_t* to) {
+  int v[3], used = 0;
+  if (sscanf(text, "%d,%d,%d%n", &v[0], &v[1], &v[2], &used) != 3 || text[used]) return false;
+  for (int n : v) if (n < 0 || n >= 1440) return false;
+  for (int i = 0; i < 3; i++) to[i] = v[i];
+  return true;
+}
+
+// Power save, as "0,5;0.5.1;1.5.1;1.5.1;1020.1.5.1;...": clock times or not, hours of Night; Day; Night; Late night as on.brightness.bulbs; the clock times with their minute in front
+static String scheduleText() {
+  const Schedule& s = shared.schedule;
+  char text[24];
+  snprintf(text, sizeof(text), "%d,%u", s.timed, s.nightHours);
+  String all = text;
+  for (const SaveRow& r : s.part) { snprintf(text, sizeof(text), ";%d.%u.%d", r.on, r.level, r.bulbs); all += text; }
+  for (int i = 0; i < s.times; i++) { const SaveRow& r = s.time[i]; snprintf(text, sizeof(text), ";%u.%d.%u.%d", r.at, r.on, r.level, r.bulbs); all += text; }
+  return all;
+}
+static bool readSchedule(const char* text, Schedule& to) { // all of it and all possible, or nothing
+  Schedule s;
+  int timed, hours, used = 0;
+  if (sscanf(text, "%d,%d%n", &timed, &hours, &used) != 2 || (timed & ~1) || hours < 1 || hours > 14) return false;
+  s.timed = timed;
+  s.nightHours = hours;
+  s.times = 0;
+  for (int i = 0; text += used, *text; i++) {
+    int on, level, bulbs, at = 0;
+    used = 0;
+    if (i >= DAY_PARTS + MOST_TIMES) return false;
+    if (i < DAY_PARTS ? sscanf(text, ";%d.%d.%d%n", &on, &level, &bulbs, &used) != 3 : sscanf(text, ";%d.%d.%d.%d%n", &at, &on, &level, &bulbs, &used) != 4) return false;
+    if (!used || (on & ~1) || level < 0 || level > 5 || (bulbs & ~1) || at < 0 || at >= 1440) return false;
+    SaveRow& r = i < DAY_PARTS ? s.part[i] : s.time[i - DAY_PARTS];
+    r.on = on; r.level = level; r.bulbs = bulbs; r.at = at;
+    if (i < DAY_PARTS) continue;
+    if (i > DAY_PARTS && s.time[i - DAY_PARTS - 1].at >= at) return false; // in order, and no two at the same time
+    s.times++;
+  }
+  if (!s.times) return false;
+  to = s;
+  return true;
+}
+
+// The battery, as "1,0,1000,1": used or not, chemistry, tenths of an amp hour, protection
+static String batteryText() {
+  char text[24];
+  snprintf(text, sizeof(text), "%d,%u,%u,%u", shared.battery.used, shared.battery.chemistry, shared.battery.capacity, shared.battery.protection);
+  return text;
+}
+static bool readBattery(const char* text, Battery& to) {
+  int used, chemistry, capacity, protection, end = 0;
+  if (sscanf(text, "%d,%d,%d,%d%n", &used, &chemistry, &capacity, &protection, &end) != 4 || text[end]) return false;
+  if ((used & ~1) || chemistry < 0 || chemistry >= CHEMISTRIES || capacity < 0 || capacity > 20000 || protection < 0 || protection > 2 || (used && !capacity)) return false;
+  to.used = used; to.chemistry = chemistry; to.capacity = capacity; to.protection = protection;
+  return true;
+}
+
+// The numbers of the current check, as "1,100,40,...". The page has the same order, see js/current.js. New ones only at the end
+static Tune* const TUNE[] = {&measureAtStart, &stepTime, &settleTime, &idleTime, &readEvery, &meterLag, &leastBranch, &boxTakes, &watchLeast, &watchPercent, &watchSteady, &watchAgain, &probeFrames, &tripAt, &tripWait, &tripLooks, &nightLength, &inrushWait, &inrushMost, &voltLeast, &voltMost, &batteryDrop, &stuckMost, &pixelTime, &deadBelow};
+static_assert(sizeof(TUNE) / sizeof(TUNE[0]) == TUNES, "TUNES in requests.h");
+static String tunesText() {
+  String text;
+  char part[8];
+  for (const Tune* t : TUNE) { snprintf(part, sizeof(part), "%s%u", text.length() ? "," : "", t->value); text += part; }
+  return text;
+}
+static bool readTunes(const char* text, uint16_t* to, bool older = false) { // all of them and all possible, or nothing. older = saved by a firmware that had fewer of them: the rest are the factory numbers
+  uint16_t v[TUNES];
+  for (int i = 0; i < TUNES; i++) {
+    char* end;
+    const long n = strtol(text, &end, 10);
+    if (end == text || !TUNE[i]->allows(n)) return false;
+    v[i] = n;
+    if (older && !*end) { while (++i < TUNES) v[i] = TUNE[i]->start; break; }
+    if (*end != (i < TUNES - 1 ? ',' : 0)) return false;
+    text = end + 1;
+  }
+  memcpy(to, v, sizeof(v));
+  return true;
+}
+static void useTunes(const uint16_t* v) { for (int i = 0; i < TUNES; i++) TUNE[i]->value = v ? v[i] : TUNE[i]->start; } // nullptr = as on a new menorah
+
 static void saveSettings(JsonObject& root) {
   if (shared.started) {
-    shared.effect = shared.demo ? DEMO : toNumber(strip.getMainSegment().mode);
+    shared.effect = nowOn();
   }
   JsonObject top = root.createNestedObject(F("Menorah"));
   top[F("model")] = shared.size;
@@ -158,13 +247,27 @@ static void saveSettings(JsonObject& root) {
   top[F("before")] = shared.before.effect;
   top[F("nightMode")] = shared.nightMode;
   top[F("delay")] = shared.delay;
-  top[F("nextNight")] = shared.nightMode == EVERY_24H && clockNow() ? clockNow() + timerLeft() / 1000 : shared.nextNightAt;
+  top[F("lightAt")] = lightAtText();
+  top[F("zone")] = shared.zone;
+  top[F("nextNight")] = shared.nightMode == EVERY_24H && steadyNow() ? steadyNow() + timerLeft() / 1000 : shared.nextNightAt; // also in the chip's made-up time, see clock.h
   top[F("saving")] = shared.saving;
+  top[F("schedule")] = scheduleText();
+  top[F("levelBefore")] = shared.levelBefore;
+  top[F("nightfall")] = shared.nightfallAt;
+  top[F("battery")] = batteryText();
   top[F("sunLevel")] = shared.sunLevel;
+  top[F("shunt")] = shared.shunt;
+  top[F("current")] = tunesText();
   top[F("lockRemotes")] = (bool)shared.lockRemotes;
   top[F("lockBox")] = shared.lockBox;
+  top[F("seen")] = seenText();
+  top[F("hotPlug")] = shared.hotPlug;
+  top[F("alarm")] = shared.alarmOn;
+  top[F("checked")] = String(shared.checkedVersion);
+  top[F("checkTries")] = shared.checkTries;
+  top[F("clockWasSet")] = shared.clockWasSet;
   top[F("theme")] = colorText(true);
-  top[F("smooth")] = shared.demo ? shared.before.smooth : shared.themeSmooth;
+  top[F("smooth")] = shared.demo && !shared.favorites ? shared.before.smooth : shared.themeSmooth;
   top[F("mine")] = mineText();
   top[F("cal")] = adjustText();
   top[F("paired")] = pairedText();
@@ -183,24 +286,41 @@ static bool loadSettings(JsonObject& root) { // false = something was missing, s
   ok &= getJsonValue(top[F("nightMode")], shared.nightMode, AT_SUNSET);
   ok &= getJsonValue(top[F("delay")], shared.delay, 0);
   ok &= getJsonValue(top[F("saving")], shared.saving, NO_SAVING);
+  ok &= getJsonValue(top[F("levelBefore")], shared.levelBefore, 5);
+  if (shared.levelBefore > 5) shared.levelBefore = 5;
+  ok &= getJsonValue(top[F("nightfall")], shared.nightfallAt, 0);
   ok &= getJsonValue(top[F("sunLevel")], shared.sunLevel, 0);
+  ok &= getJsonValue(top[F("shunt")], shared.shunt, 20);
   bool lock = false;
   ok &= getJsonValue(top[F("lockRemotes")], lock, false);
   shared.lockRemotes = lock;
   ok &= getJsonValue(top[F("lockBox")], shared.lockBox, false);
+  ok &= getJsonValue(top[F("clockWasSet")], shared.clockWasSet, false);
+  ok &= getJsonValue(top[F("hotPlug")], shared.hotPlug, 0);
+  ok &= getJsonValue(top[F("alarm")], shared.alarmOn, false);
+  ok &= getJsonValue(top[F("checkTries")], shared.checkTries, 0);
   uint32_t next = 0;
   ok &= getJsonValue(top[F("nextNight")], next, 0);
   if (!shared.started) shared.nextNightAt = next;
-  if (shared.nightMode > EVERY_24H) shared.nightMode = AT_SUNSET;
+  if (shared.nightMode > BY_DATE) shared.nightMode = AT_SUNSET;
   if (shared.delay > 8) shared.delay = 0;
-  if (shared.saving > DIMMER_AT_NIGHT) shared.saving = NO_SAVING;
+  if (shared.saving > ECO) shared.saving = NO_SAVING;
   if (shared.size > ONE_BRANCH) shared.size = 0;
   String text;
+  if (!getJsonValue(top[F("schedule")], text) || !readSchedule(text.c_str(), shared.schedule)) ok = false;
+  if (!getJsonValue(top[F("battery")], text) || !readBattery(text.c_str(), shared.battery)) ok = false;
+  if (getJsonValue(top[F("checked")], text)) strlcpy(shared.checkedVersion, text.c_str(), sizeof(shared.checkedVersion));
+  else { ok = false; if (!top.isNull()) strlcpy(shared.checkedVersion, "older", sizeof(shared.checkedVersion)); } // a menorah in use that gets this by update: not a first start
+  if (getJsonValue(top[F("seen")], text)) readSeen(text.c_str()); else ok = false;
+  if (!getJsonValue(top[F("lightAt")], text) || !readLightAt(text.c_str(), shared.lightAt)) ok = false;
+  ok &= getJsonValue(top[F("zone")], shared.zone, NO_ZONE);
   Shape shape = PRESETS[shared.size < ONE_BRANCH ? shared.size : 0];
   if (shared.size < ONE_BRANCH && (!getJsonValue(top[F("shape")], text) || !readShape(text.c_str(), shape))) ok = false;
   useShape(shape);
   if (getJsonValue(top[F("mine")], text)) { const uint8_t n = readMine(text.c_str(), shared.mine); if (n) shared.mineCount = n; } else ok = false;
   if (getJsonValue(top[F("cal")], text)) readAdjust(text.c_str(), shared.adjust); else ok = false;
+  uint16_t tunes[TUNES];
+  if (getJsonValue(top[F("current")], text) && readTunes(text.c_str(), tunes, true)) useTunes(tunes); else ok = false;
   if (getJsonValue(top[F("paired")], text)) setPaired(readPaired(text.c_str())); else ok = false;
   if (!getJsonValue(top[F("pins")], text) || !readPins(text.c_str(), shared.pins)) ok = false; // the ones from before stay, at first the factory pins
   uint32_t color[6];

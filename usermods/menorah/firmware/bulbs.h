@@ -24,7 +24,7 @@ static bool drawForBox() {
 static void drawBulbs() {
   const unsigned n = strip.getLengthTotal();
   const bool test = bench();
-  const uint8_t level = levelNow();
+  const uint8_t level = shared.level;
   if (level < 5) {
     // WLED corrects colors for the eye after this, so undo that here: 20% is then really 20% of the light
     const float k = level == 0 ? 0 : gammaCorrectCol ? powf(level / 5.0f, 1 / gammaCorrectVal) : level / 5.0f;
@@ -47,6 +47,6 @@ static void drawBulbs() {
     if (!pixels[i].bulb) continue;
     const int k = NIGHT_OF_ARM[pixels[i].arm];
     const bool waits = seg.mode == 19 && !counted && counting < countBulbAt(k);
-    strip.setPixelColor(i, (shared.night > 0 && k <= shared.night && !waits) ? RGBW32(255, 255, 255, 0) : BLACK);
+    strip.setPixelColor(i, (shared.bulbs && shared.night > 0 && k <= shared.night && !waits) ? RGBW32(255, 255, 255, 0) : BLACK);
   }
 }

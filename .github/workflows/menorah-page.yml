@@ -1,7 +1,9 @@
 # Puts the homepage online for people to try, by itself, every time it changes on the branch next.
 #   https://ashollar.github.io/menorah-controller-wled/         the preview, for us
 #   https://ashollar.github.io/menorah-controller-wled/?demo    for customers: without our review tool and the technical pages
-#   https://ashollar.github.io/menorah-controller-wled/update/  the newest release, where the button "Update to version" on every menorah looks. Never move or rename it
+#   https://ashollar.github.io/menorah-controller-wled/update/  the release that is ready, where the button "Update to version" on every menorah looks. Never move or rename it
+#   Which release is ready is the one version in usermods/menorah/ready.txt on next, and nothing else (Aharon, Dec 31). A new numbered build is only a test until then:
+#   it shows under Any version on the Advanced page, and no menorah offers it. To make one ready, put its number in that file on next, this runs by itself then.
 # The build bot starts it after every release, if it was run from next (or from main, once main has that version of it).
 # It only fills the branch gh-pages. GitHub shows that branch when Settings > Pages is set to it.
 name: Put the homepage online
@@ -9,7 +11,7 @@ name: Put the homepage online
 on:
   push:
     branches: [next]
-    paths: [usermods/menorah/homepage.html, LICENSE, NOTICE.md, .github/workflows/menorah-page.yml]
+    paths: [usermods/menorah/homepage.html, usermods/menorah/ready.txt, LICENSE, NOTICE.md, .github/workflows/menorah-page.yml]
   workflow_dispatch:
 
 permissions:
@@ -37,14 +39,30 @@ jobs:
           grep -q noindex site/index.html
           cp LICENSE NOTICE.md site/
           touch site/.nojekyll
-          # the highest version there is. A menorah only offers it when it is higher than its own
+          # the version that is ready, from ready.txt. A menorah only offers it when it is higher than its own. Not the highest there is: that may be a test
           mkdir site/update
-          tag=$(gh release list --limit 200 --json tagName,isDraft --jq '.[] | select(.isDraft | not) | .tagName' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)
-          if [ -n "$tag" ]; then
-            gh release download "$tag" -p menorah-update.bin -p menorah-update.json -D site/update
-            [ "$(jq -r .sha256 site/update/menorah-update.json)" = "$(sha256sum site/update/menorah-update.bin | cut -d' ' -f1)" ]
-          else echo '{}' > site/update/menorah-update.json; fi
-          echo "Update folder: ${tag:-no release yet}"
+          ready=$(tr -d ' \r\n' < usermods/menorah/ready.txt)
+          [[ "$ready" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::ready.txt has to hold one version, like 0.5.5"; exit 1; }
+          tag="v$ready"
+          gh release view "$tag" --json isDraft --jq '.isDraft' | grep -qx false || { echo "::error::ready.txt says $ready, and there is no such release"; exit 1; }
+          gh release download "$tag" -p menorah-update.bin -p menorah-update.json -D site/update
+          [ "$(jq -r .sha256 site/update/menorah-update.json)" = "$(sha256sum site/update/menorah-update.bin | cut -d' ' -f1)" ]
+          [ "$(jq -r .version site/update/menorah-update.json)" = "$ready" ]
+          echo "Update folder: $tag, from ready.txt"
+          # every version, for Any version on the Advanced page: the test build first, then the 25 newest releases
+          mkdir site/update/all
+          for t in beta $(gh release list --limit 200 --json tagName,isDraft --jq '.[] | select(.isDraft | not) | .tagName' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -rV | head -25); do
+            rm -rf one
+            gh release download "$t" -p menorah-update.bin -p menorah-update.json -D one || continue
+            [ "$(jq -r .sha256 one/menorah-update.json)" = "$(sha256sum one/menorah-update.bin | cut -d' ' -f1)" ] || continue
+            name=$(jq -r .version one/menorah-update.json)
+            [[ "$name" =~ ^[A-Za-z0-9.-]+$ ]] || continue
+            mv one/menorah-update.bin "site/update/all/$name.bin"
+            jq '{version, made, bytes, sha256, commit, file: ("all/" + .version + ".bin"), news: (.news[.version] // null)}' one/menorah-update.json >> list.txt
+          done
+          touch list.txt
+          jq -s . list.txt > site/update/all.json
+          jq -r '.[].version' site/update/all.json
           cd site
           git init -q -b gh-pages
           git config user.name "Menorah page bot"

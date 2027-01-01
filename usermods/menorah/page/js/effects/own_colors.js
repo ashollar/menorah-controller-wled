@@ -105,4 +105,3 @@ DRAW.fireworks=(p,t,s)=>{let o=[0,0,0];const k=Math.floor(t/2.9);for(let n=k-2;n
 
 /* 39 God Bless America */
 DRAW.america=(p,t,s)=>{const k=strength(s,.03,.28,.45),w=1-k+k*Math.sin(p.x*5-t*2.4+p.y*2);if(p.x<-.02&&p.y>.62){const tw=p.r2<strength(s,.04,.2,1)?Math.max(0,Math.sin(frac(t*(.25+p.r*.3)+p.r*9)*PI*2))**2:0;return mix(mul([0,20,255],w),[255,255,255],tw)}return Math.floor((p.y+.012*Math.sin(p.x*5-t*2.4))*13)%2?mul([255,255,255],w):mul([255,0,0],w)};
-

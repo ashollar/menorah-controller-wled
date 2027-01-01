@@ -10,7 +10,7 @@ with sync_playwright() as p:
         q('home');g.click('#k5');g.click('#k4');g.click('#k1');g.locator('#so').scroll_into_view_if_needed();y=g.evaluate('scrollY');q('nav');g.click('#so');g.wait_for_timeout(300);q('set');o1=ov()
         g.locator('#ao').scroll_into_view_if_needed();g.click('#ao');assert not g.is_visible('#lg');g.fill('#fi','250836044');g.click('#fc button');g.wait_for_timeout(300);q('adv');o2=ov()
         g.click('#lf [data-k=remote]');print(w,'log:',g.inner_text('#lg').replace('\n',' | '));g.click('#lf [data-k=all]');print(g.inner_text('#lg').replace('\n',' | '))
-        g.locator('#st').scroll_into_view_if_needed();q('tools');g.click('#st');g.wait_for_timeout(1500);print(g.inner_text('#pos'),'/',g.inner_text('#st').replace('\n',' '));g.click('#st')
+        g.locator('#st').scroll_into_view_if_needed();q('tools');g.click('#st');g.wait_for_timeout(1500);print(g.inner_text('#pos'),'/',g.inner_text('#st').replace('\n',' '));g.wait_for_timeout(4500);assert g.is_enabled('#st')
         g.click('#cn1');g.wait_for_timeout(200);q('cnt0');g.click('[data-n="10"]');g.click('[data-n="1"]');print('n',g.input_value('#ni'),g.inner_text('#pos'))
         g.click('#na');g.wait_for_timeout(1000);g.click('#na');n=g.input_value('#ni');g.wait_for_timeout(400);print('auto',n,n==g.input_value('#ni'));g.fill('#ni','18');g.wait_for_timeout(200);q('cnt1');g.click('#ng');print(g.inner_text('#ne'),'|',g.inner_text('#np').replace('\n',' '))
         g.fill('#ni','60');g.keyboard.press('Enter');g.wait_for_timeout(200);q('cnt2');print('dlg overflow',g.evaluate("(d=>d.scrollWidth-d.clientWidth)(document.querySelector('#nd'))"));g.click('#ng');g.click('#nx');print('len',g.inner_text('#fp').replace('\n',' '))

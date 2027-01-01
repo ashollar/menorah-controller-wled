@@ -1,6 +1,7 @@
 #pragma once
 // Demo: one round of every effect, in a new random order each time, each in a theme that suits it, until someone stops it.
 // Which theme suits which effect is "demo" in page/effects.json. js/demo.js does the same in the preview, match.js checks that both agree.
+// Favorites is the same for My effects only: in their own order, in the owner's colors, and each for at least 30 seconds.
 // This part only keeps the time and asks for the next one, apply.h does it. Turning the lights off pauses it.
 
 struct DemoTheme { bool smooth; uint8_t n; uint32_t color[6]; };
@@ -60,15 +61,24 @@ static float roundOf(uint8_t number) {
   return s * ceilf(7.9f / s);
 }
 
+constexpr float LEAST_FAVORITE = 29.5f; // seconds
+
 static void runDemo() {
   static uint32_t last = 0;
   static uint8_t playing = 0; // which one the time below is about
-  static float played = 0;
+  static float played = 0, seconds = 0; // played runs faster when the effect does
+  static bool favorites = false;
   const uint32_t now = millis(), passed = min(now - last, (uint32_t)1000);
   last = now;
-  if (shared.demo != playing) { playing = shared.demo; played = 0; return; }
+  if (shared.demo != playing || shared.favorites != favorites) { playing = shared.demo; favorites = shared.favorites; played = seconds = 0; return; }
   if (!playing || !bri) return;
   const Segment& seg = strip.getMainSegment();
+  seconds += passed / 1000.0f;
   played += passed / 1000.0f * fxRate(toNumber(seg.mode), seg.speed);
-  if (played >= roundOf(toNumber(seg.mode))) { played = 0; leave(NEXT_IN_DEMO); }
+  if (played >= roundOf(toNumber(seg.mode))) { // always at the end of a round
+    played = 0;
+    if (favorites && seconds < LEAST_FAVORITE) return;
+    seconds = 0;
+    leave(NEXT_IN_DEMO);
+  }
 }
