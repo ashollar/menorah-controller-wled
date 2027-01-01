@@ -284,6 +284,11 @@ int main(){
   // more detail: from the page, for 24 hours, then off by itself
   {post({{"ld","1"}});pass(2);assert(detailed()&&has("log           more detail: on, for 24 hours"));AsyncWebServerRequest g;server.m.at("/menorah")(&g);assert(g.r.body.find("\"ld\":8639")!=std::string::npos);
    pass(24*3600+5,60000);assert(!detailed()&&has("more detail: ended by itself"));post({{"ld","1"}});pass(1);post({{"ld","0"}});pass(1);assert(has("more detail: off")&&count("ended by itself")==1);puts("more detail ok");}
+  // the sensor recorder: two files at most, the oldest goes, and it ends by itself after 24 hours
+  {post({{"rec","15"},{"re","1"}});pass(2);assert(rec.mask==15&&has("recorder      on for 24 hours: voltage, current, UV and light, chip temperature, every 1 s"));
+   for(size_t i=0;i<REC_FILE/25*2+2000;i++)pass(1);assert(FILES.count(REC_OLD)&&FILES[REC_NOW].size()<=REC_FILE+1100&&FILES[REC_OLD].size()<=REC_FILE+1100);
+   AsyncWebServerRequest c;c.a["csv"]="1";server.m.at("/record")(&c);const size_t lines=std::count(c.r.body.begin(),c.r.body.end(),'\n');assert(lines>REC_FILE/25&&lines<REC_FILE/25*2+100);
+   pass(24*3600,60000);assert(!rec.mask&&has("recorder      off by itself, after 24 hours"));puts("the sensor recorder, files and its end, ok");}
   // the chip is full: goes on, and never writes past its memory
   FSFULL=true;for(int i=0;i<200;i++){leave(NEXT_NIGHT,BY_BOX);pass(1);}assert(unsaved.used<=sizeof(unsaved.text));FSFULL=false;pass(30);assert(!unsaved.used);
   // two files, never more, and the end is always there

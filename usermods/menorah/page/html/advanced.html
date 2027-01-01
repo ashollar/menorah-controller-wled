@@ -46,7 +46,12 @@
   <div class="card"><h3>Sensors</h3><p>Three small chips share two wires. They are looked for when the menorah starts, so unplug it before you connect one.</p><div id="nl2"></div>
     <label class="cq"><span>Night starts below this UV, 0 = off</span><input id="nv" type="text" inputmode="numeric" autocomplete="off"></label><div class="row"><button id="nw">Use the UV of right now</button></div><p class="soft" id="nst" role="status"></p>
     <label class="cq"><span>Resistor on the power meter, milliohms. R002 = 2</span><input id="nr" type="text" inputmode="decimal" autocomplete="off"></label></div>
-  <div class="card"><h3>Graphs</h3><p class="soft">The last 10 minutes, while this page is open. Nothing is kept on the menorah.</p><div id="grs"></div></div>
+  <div class="card"><h3>Graphs</h3><p class="soft" id="grn">The last 10 minutes, while this page is open.</p>
+    <div class="row" id="grw" role="group" aria-label="How far back"><button data-w="live" aria-pressed="true">Live, 10 minutes</button><button data-w="3600">Recorded, 1 hour</button><button data-w="86400">Recorded, 24 hours</button></div>
+    <div id="grs"></div>
+    <h3>Recording on the menorah</h3><p class="soft">For testing: the menorah keeps the sensors you pick, so the graphs can go back 1 or 24 hours, also from before this page was opened. A new recording replaces the last one. It turns itself off after 24 hours and at a restart.</p>
+    <div class="row" id="grk" role="group" aria-label="What to record"><button data-b="1" aria-pressed="true">Voltage</button><button data-b="2" aria-pressed="true">Current</button><button data-b="4" aria-pressed="false">UV and light</button><button data-b="8" aria-pressed="false">Chip temperature</button></div>
+    <div class="row"><select id="gre" class="sel" aria-label="How often"><option value="1">Every second</option><option value="5" selected>Every 5 seconds</option><option value="30">Every 30 seconds</option></select><button class="go" id="grb">Start recording</button><button id="grd">Download the table</button></div><p class="soft" id="grm" role="status"></p></div>
   <div class="card"><h3>Sensor test</h3><p>Made-up readings go where the real ones go, so you can see what the menorah does with them. Leave a box empty to keep the real reading.</p><p class="soft">It stops by itself after 10 minutes, and when the menorah starts again. The box's own 16 A cut-off still only reacts to the real current.</p>
     <label class="cq"><span>Voltage, V</span><input id="sxv" type="text" inputmode="decimal" autocomplete="off"></label>
     <label class="cq"><span>Current, A</span><input id="sxi" type="text" inputmode="decimal" autocomplete="off"></label>
