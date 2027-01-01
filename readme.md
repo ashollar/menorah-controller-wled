@@ -53,7 +53,7 @@ flowchart TB
   S <--> M[settings.h<br>kept for a power loss]
   P -.-> K[logbook.h<br>the log on the chip]
   S -.-> K
-  W[The current, below] -- what is wrong --> R
+  W[Power sensing module<br>power_meter.h, power_checks.h, overcurrent.h,<br>current_monitor.h, branch_probe.h, branch_watch.h<br>at the start, every frame and every loop, see The current below] -- readings, faults --> R
 ```
 
 1. **An input only asks.** A press on the remote leaves a note like "next night". It changes nothing by itself.
