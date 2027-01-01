@@ -204,7 +204,8 @@ static void sendState(AsyncWebServerRequest* request) {
   text += part;
   int candle = 0;
   const int32_t next = knowsDate() ? nextLighting(localMinutes(), candle) : 0; // ck = clock chip, 0 none 1 lost its time 2 ok 3 runs without the real time, nw = the time, nx = when it lights the next candle by date, nc = which
-  snprintf(part, sizeof(part), ",\"tl\":\"%s\",\"ck\":%u,\"nw\":%lu,\"nx\":%lu,\"nc\":%d", lightAtText().c_str(), clockChip, (unsigned long)clockNow(), next ? (unsigned long)(next - shared.zone) * 60 : 0UL, candle);
+  snprintf(part, sizeof(part), ",\"tl\":\"%s\",\"ck\":%u,\"nw\":%lu,\"nx\":%lu,\"nc\":%d,\"tn\":%ld", lightAtText().c_str(), clockChip, (unsigned long)clockNow(), next ? (unsigned long)(next - shared.zone) * 60 : 0UL, candle,
+           shared.nightMode == EVERY_24H ? (long)(timerLeft() / 1000) : -1L); // tn = seconds until the 24-hour timer moves the night on, -1 = another way
   text += part;
   snprintf(part, sizeof(part), ",\"sl\":%u,\"sr\":%u,\"uv\":%ld,\"lx\":%ld,\"mv\":%ld,\"ma\":%ld,\"mm\":%ld", shared.sunLevel, shared.shunt, (long)uvNow, (long)lightNow, (long)meter.milliVolts, (long)meter.milliAmps, (long)meter.most);
   text += part;

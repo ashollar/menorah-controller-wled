@@ -1,5 +1,10 @@
 {
   "next": {
+    "en": ["By date shows on every menorah, also without a clock chip", "Settings says when the next night comes"],
+    "he": ["לפי תאריך מופיע בכל חנוכייה, גם בלי שבב שעון", "ההגדרות אומרות מתי מגיע הלילה הבא"],
+    "zh": ["“按日期”在每个烛台上都会显示，即使没有时钟芯片", "设置页会显示下一晚何时开始"]
+  },
+  "0.5.9": {
     "en": ["The visual check runs by itself, nothing to press: moving lines, then a red dot on every end. A new menorah shows it after its first self-check", "A hard reset starts the menorah like a new one: it reads the size switch, checks itself again, then shows the visual check"],
     "he": ["הבדיקה החזותית רצה לבד, בלי ללחוץ: קווים בתנועה, ואז נקודה אדומה בכל קצה. חנוכייה חדשה מראה אותה אחרי הבדיקה העצמית הראשונה", "איפוס מלא מפעיל את החנוכייה כמו חדשה: היא קוראת את מתג הגודל, בודקת את עצמה שוב, ואז מראה את הבדיקה החזותית"],
     "zh": ["目视检查自动运行，无需操作：移动的线，然后每个末端一个红点。新烛台在首次自检后显示", "硬重置让烛台像新的一样启动：读取尺寸开关，重新自检，然后显示目视检查"]
