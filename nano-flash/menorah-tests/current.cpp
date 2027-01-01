@@ -4,7 +4,7 @@
 #include <random>
 Strip strip;Srv server;Wf WiFi;
 static std::mt19937 dice(7);static double rnd(){return dice()/4294967296.0;}
-static std::vector<uint32_t> shown;static double TRUE_[SECTIONS][5],own=80,each=1.1;static bool gone[SECTIONS];static bool stuck=false;static double extra=0;static bool deadBulb[SECTIONS];static bool shorted=false;static double soft=0,leak[SECTIONS];static bool stuckOn[SECTIONS];static double jitter=1,leaky=0;
+static std::vector<uint32_t> shown;static double TRUE_[SECTIONS][5],own=80,each=1.1;static bool gone[SECTIONS],noData[SECTIONS];static int popK=-1;static uint32_t popAt=0;static bool stuck=false;static double extra=0;static bool deadBulb[SECTIONS];static bool shorted=false;static double soft=0,leak[SECTIONS];static bool stuckOn[SECTIONS];static double jitter=1,leaky=0;
 // for check.cpp: what is really there. Every section has two strips on its line, half of the current each. realLen 0 = as long as set, chips = one bit for each color of strip 0, and 16 times that of strip 1
 static bool realStrips=false;static int realLen[SECTIONS][2];static std::map<std::pair<int,int>,int> chips;static int powered=0;
 // what this menorah takes with this picture
@@ -12,7 +12,9 @@ static double takes(const std::vector<uint32_t>&px){double mA=own+extra;const bo
   if(realStrips){const int len=(line<(int)BUSES.size()?BUSES[line].c.count:0);const int first=line<(int)BUSES.size()?BUSES[line].c.start:0;double p=0;for(int i=0;i<len;i++){channelsOf(px[first+i],white,c);sum+=c[0]+c[1]+c[2]+c[3];high+=max(c[0],max(c[1],c[2]));if(i<bulb){p+=(c[0]+c[1]+c[2])/765.0*TRUE_[k][4];continue;}const int led=i-bulb+1;for(int z=0;z<2;z++)if(led<=realLen[k][z]){const auto d=chips.find({k,led});for(int q=0;q<4;q++)if(d==chips.end()||!(d->second>>(z*4+q)&1))p+=c[q]/510.0*TRUE_[k][q];}}
    mA+=(realLen[k][0]+realLen[k][1])*each/2+p*limiterOf(busOf(line),sum,high,white);continue;}
   for(int i=0;i<n+bulb;i++){channelsOf(px[lineFirst[line]+i],white,c);sum+=c[0]+c[1]+c[2]+c[3];high+=max(c[0],max(c[1],c[2]));if(i<bulb)part+=deadBulb[k]?0:(c[0]+c[1]+c[2])/765.0*TRUE_[k][4];else for(int q=0;q<4;q++)part+=c[q]/255.0*TRUE_[k][q];}
-  mA+=n*each+(stuckOn[k]?(TRUE_[k][0]+TRUE_[k][1]+TRUE_[k][2])*n*.6:part*limiterOf(busOf(line),sum,high,white)*(1+leak[k]));}return mA;}
+  if(k==popK){if(part>50&&calibration.ready){if(!popAt)popAt=MS;if(MS-popAt<25)mA+=3000;}if(!popAt)goto lit;continue;} // a short that trips the branch's own fuse when it is lit alone in the calibration: a spike, then nothing
+  lit:
+  mA+=n*each+(noData[k]?0:stuckOn[k]?(TRUE_[k][0]+TRUE_[k][1]+TRUE_[k][2])*n*.6:part*limiterOf(busOf(line),sum,high,white)*(1+leak[k]));}return mA;}
 static void frame(){strip.now=MS;Segment&s=strip.s;if(strip.fx.count(s.mode))strip.fx[s.mode]();s.call++;menorah.handleOverlayDraw();}
 static bool fresh_=true;static double said=0;static int frames=0;static std::vector<std::pair<uint32_t,int>> events;static uint32_t counted_=0;
 static void run(double seconds){static uint32_t nextFrame=0,showAt=0;static std::vector<uint32_t> next;static double chip=0;static int ticks=0;static double add=0;
@@ -88,6 +90,12 @@ int main(int argc,char**argv){setvbuf(stdout,0,_IONBF,0);
  {events.clear();powered=0;shorted=true;run(.1);shorted=false;run(.2);assert(shared.anomalyKind==OVERCURRENT&&!PINOUT[1]&&strip.quiet&&!canPredict()&&lastReading.alert&&(findErrors(),worstError==SEVERE_ERROR));run(1.5);assert(!PINOUT[1]);run(8);assert(powered==1&&PINOUT[1]&&!strip.quiet&&!lastReading.alert&&!(findErrors(),worstError==SEVERE_ERROR)&&!shared.anomaly&&shared.anomalyKind==ALL_NORMAL&&events.size()==2);puts("a short that went away ok");}
  {events.clear();powered=0;shorted=true;run(.1);gone[3]=true;shorted=false;run(12);printf("a branch with a short: %skind %d, power %d times\n",kinds().c_str(),shared.anomalyKind,powered);assert(shared.anomaly==placeOf(3)&&shared.anomalyKind==BRANCH_DAMAGED&&powered==1);run(20);assert(shared.anomalyKind==BRANCH_DAMAGED);gone[3]=false;run(12);assert(!shared.anomaly&&shared.anomalyKind==ALL_NORMAL);
   run(10);gone[3]=true;run(6);assert(shared.anomaly==placeOf(3)&&shared.anomalyKind==BRANCH_GONE);gone[3]=false;run(8);assert(!shared.anomaly);} // much later it is only gone
+ // its own fuse trips on a short under 16 A: a spike, then it is gone (Aharon, Jan 1). Has power but no data: its dark LEDs still take current
+ {run(5);events.clear();extra=3000;run(.3);extra=0;gone[3]=true;run(12);printf("a spike, then gone: %skind %d\n",kinds().c_str(),shared.anomalyKind);assert(shared.anomaly==placeOf(3)&&shared.anomalyKind==BRANCH_DAMAGED);gone[3]=false;run(8);assert(!shared.anomaly);
+  noData[7]=true;run(12);printf("no data: %skind %d\n",kinds().c_str(),shared.anomalyKind);assert(shared.anomaly==placeOf(7)&&(watching.idleEach*ledsOf(7)>(float)watchLeast?shared.anomalyKind==BRANCH_NO_DATA&&!(shared.branches.taken>>7&1):shared.anomalyKind==BRANCH_GONE));noData[7]=false;run(8);assert(!shared.anomaly); // too few LEDs to see their idle: only gone
+  gone[7]=true;run(12);printf("taken off: %skind %d\n",kinds().c_str(),shared.anomalyKind);assert(shared.anomaly==placeOf(7)&&shared.anomalyKind==BRANCH_GONE);gone[7]=false;run(8);printf("back: %d\n",shared.anomaly);assert(!shared.anomaly); // taken off is still gone
+  post({{"fx","9"},{"c","ffffff,0028ff"},{"bri","5"}});run(3);post({{"measure","1"}});popK=7;popAt=0;run(9);assert(currents.missing==1<<7);run(3);assert(shared.anomaly==placeOf(7)&&shared.anomalyKind==BRANCH_DAMAGED);
+  popK=-1;post({{"measure","1"}});run(9);assert(!currents.missing);run(3);assert(!shared.anomaly);puts("popped fuse, no data ok");}
  {post({{"measure","1"}});run(2);events.clear();shorted=true;run(.1);gone[6]=true;shorted=false;run(.5);assert(calibrating()&&shared.anomalyKind==OVERCURRENT);run(12);printf("a short while it measures: %skind %d\n",kinds().c_str(),shared.anomalyKind);assert(!calibrating()&&currents.missing==1<<6&&shared.anomaly==placeOf(6)&&shared.anomalyKind==BRANCH_DAMAGED);gone[6]=false;run(12);assert(!shared.anomaly);post({{"measure","1"}});run(9);assert(!currents.missing);}
  {events.clear();powered=0;shorted=true;run(60);printf("a hard short: %skind %d, power %d times\n",kinds().c_str(),shared.anomalyKind,powered);assert(shared.anomalyKind==OVERCURRENT&&shared.flags&HARD_SHORT&&shared.anomaly==-1&&powered==1&&!PINOUT[1]&&strip.quiet);
   post({{"on","0"}});run(1);post({{"on","1"}});post({{"fx","10"}});post({{"measure","1"}});run(20);assert(powered==1&&!PINOUT[1]&&shared.flags&HARD_SHORT);post({{"restart","1"}});assert(doReboot);

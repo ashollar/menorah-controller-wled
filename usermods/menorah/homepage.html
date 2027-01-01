@@ -508,7 +508,10 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Power save: how long a night is, hours","חיסכון בחשמל: אורך הלילה, שעות","省电：夜晚长度，小时"],
 ["The voltage is wrong, so the lights stay off: {0} V. Only 12 volts.","המתח לא נכון, ולכן האורות נשארים כבויים: {0} וולט. רק 12 וולט.","电压不正确，因此灯保持关闭：{0} V。仅限 12 伏。"],
 ["More than one branch is damaged: {0}.","יותר מקנה אחד פגום: {0}.","不止一个灯臂损坏：{0}。"],
-["Branch {0} from the right is damaged, unplug it: {1}.","קנה {0} מימין פגום, נתקו אותו: {1}.","从右数第 {0} 个灯臂已损坏，请拔下：{1}。"],
+["Branch {0} from the right is damaged, unplug it: {1}. Its fuse resets once it cools.","קנה {0} מימין פגום, נתקו אותו: {1}. הנתיך שלו חוזר לפעול כשהוא מתקרר.","从右数第 {0} 个灯臂已损坏，请拔下：{1}。冷却后它的保险丝会自动复位。"],
+["A branch gets no data","קנה לא מקבל נתונים","一个灯臂收不到数据"],
+["Branch {0} from the right has power but no data: {1}. Check its plug and the data wire.","לקנה {0} מימין יש חשמל אבל אין נתונים: {1}. בדקו את התקע ואת חוט הנתונים.","从右数第 {0} 个灯臂有电但没有数据：{1}。请检查插头和数据线。"],
+["More than one branch has power but no data: {0}.","ליותר מקנה אחד יש חשמל אבל אין נתונים: {0}.","不止一个灯臂有电但没有数据：{0}。"],
 ["The lights are on, but nothing gets power. Check the plugs of the branches.","האורות דולקים, אבל שום דבר לא מקבל חשמל. בדקו את התקעים של הקנים.","灯已打开，但没有供电。请检查灯臂的插头。"],
 ["The power meter sees no voltage. Its V+ wire is missing.","מד החשמל לא רואה מתח. חסר החוט V+ שלו.","功率计检测不到电压。V+ 线缺失。"],
 ["After the power goes on, wait, ms","אחרי חיבור החשמל, המתנה, ms","通电后等待，毫秒"],
@@ -1999,11 +2002,12 @@ const names=bits=>SEC.map((q,i)=>bits>>i&1?q.n:'').filter(Boolean).join(', ');
 const esOf=t=>t?t.split(',').map(e=>e.split('.').map(Number)):[],one1=b=>{const L=SEC.map((q,i)=>i).filter(i=>b>>i&1);return L.length===1?L[0]===9?5:9-L[0]:0};
 const ERR={101:()=>['Wrong voltage',_`The voltage is wrong, so the lights stay off: ${num1(sense.mv/1000)} V. Only 12 volts.`],102:()=>['Short circuit',tr('Short circuit. The strips stay without power. Find the short, then start the menorah again.')],103:()=>['Too much current',tr('Too much current, so the power was cut. It tries once more in a moment.')],
   106:()=>['The power switch is stuck on',tr('The strips get power while they should not. The lights may not turn off all the way, and a short can not be cut off. Unplug the menorah, and change the MOSFET in the box.')],
-  201:b=>['A branch is damaged',one1(b)?_`Branch ${one1(b)} from the right is damaged, unplug it: ${place(one1(b))}.`:_`More than one branch is damaged: ${names(b)}.`],202:b=>['A branch is missing',one1(b)?_`Branch ${one1(b)} from the right is gone: ${place(one1(b))}.`:_`More than one branch is gone: ${names(b)}.`],
+  201:b=>['A branch is damaged',one1(b)?_`Branch ${one1(b)} from the right is damaged, unplug it: ${place(one1(b))}. Its fuse resets once it cools.`:_`More than one branch is damaged: ${names(b)}.`],202:b=>['A branch is missing',one1(b)?_`Branch ${one1(b)} from the right is gone: ${place(one1(b))}.`:_`More than one branch is gone: ${names(b)}.`],
   203:b=>['A bulb is dead',one1(b)?_`The bulb of branch ${one1(b)} from the right is dead or missing: ${place(one1(b))}.`:_`More than one bulb is dead or missing: ${names(b)}.`],204:()=>['Something is off',tr('Something is off, but it is not one missing branch.')],205:()=>['No branch takes any current',tr('Measured, but no branch takes any current. Nothing is plugged in, or the power meter is wired wrong.')],
   104:()=>['No voltage at the power meter',tr('The power meter sees no voltage. Its V+ wire is missing.')],105:()=>['Nothing gets power',tr('The lights are on, but nothing gets power. Check the plugs of the branches.')],301:()=>['Power meter not found',tr('The power meter in the box does not answer. The menorah still lights, but it can not notice a missing branch or a short.')],
   302:()=>['Clock chip not found',tr('The clock chip in the box does not answer. The menorah still lights, but it forgets the date when the plug comes out.')],303:()=>["The clock's battery is empty",tr('The menorah forgets the time when the plug comes out. Change the small round battery in the box (CR2032).')],
   206:()=>['Dead LEDs',tr('Some LEDs are dead, or miss a color. The menorah works without them. LED 1 is the first one after the bulb.')],207:()=>['Plugged in while on',tr('Please assemble the menorah unplugged to reduce the risk of damaging its components.')],
+  209:b=>['A branch gets no data',one1(b)?_`Branch ${one1(b)} from the right has power but no data: ${place(one1(b))}. Check its plug and the data wire.`:_`More than one branch has power but no data: ${names(b)}.`],
   208:()=>['A leak',tr('The menorah takes much more current than it should, and no branch is it. Water in a plug, or a damaged cable. Unplug the branches one at a time, until this stops.')],
   305:b=>['A data line could not start',_`${names(b)}: pick another pin, in Advanced.`]};
 const errText=e=>ERR[e[0]]?.(e[3])||['',''];

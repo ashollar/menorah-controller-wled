@@ -18,6 +18,7 @@ struct PowerMeter {
   volatile uint8_t at = 0;                      // its address, 0 = none. Only for talking to it: whether it works is meterLive in chips.h
   volatile uint8_t found = 0;                   // counts how often it was found: it forgot its limit then
   volatile int32_t milliVolts = -1, milliAmps = 0, most = 0; // for people: the average of the last second, and the most since it was plugged in
+  volatile int32_t peak = 0;                    // the most since takePeak(), for current_calibration.h: a spike of a short right before a fuse trips
 };
 static PowerMeter meter;
 
@@ -81,6 +82,7 @@ static void readMeter() { // once. Returns how it went only through "meter"
     meterAll.n++;
     const MeterTotal now = meterAll;
     portEXIT_CRITICAL(&meterLock);
+    meter.peak = max((int32_t)meter.peak, (int32_t)((int16_t)shunt * 25 / max(1, (int)shared.shunt)));
     if (millis() - secondAt >= 1000 || meter.milliVolts < 0) { secondAt = millis(); meter.milliVolts = volts * 5 / 4; const float a = milliAmpsBetween(before, now); if (a >= 0) meter.milliAmps = (int32_t)a; before = now; }
     fails = 0;
     faked = true;
@@ -101,7 +103,9 @@ static void readMeter() { // once. Returns how it went only through "meter"
   meterAll.n++;
   const MeterTotal now = meterAll;
   portEXIT_CRITICAL(&meterLock);
-  meter.most = max((int32_t)meter.most, (int32_t)(abs((int16_t)shunt) * 25 / max(1, (int)shared.shunt)));
+  const int32_t nowMa = abs((int16_t)shunt) * 25 / max(1, (int)shared.shunt);
+  meter.most = max((int32_t)meter.most, nowMa);
+  meter.peak = max((int32_t)meter.peak, nowMa);
   if (!second) return;
   secondAt = millis();
   meter.milliVolts = volts * 5 / 4; // steps of 1.25 mV
@@ -109,6 +113,8 @@ static void readMeter() { // once. Returns how it went only through "meter"
   if (average >= 0) meter.milliAmps = (int32_t)average;
   before = now;
 }
+
+static int32_t takePeak() { const int32_t p = meter.peak; meter.peak = 0; return p; } // mA, and it starts over
 
 static bool meterWasReset() { // from the loop: did it start over by itself? Then it gets its setup again. Reading this doesn't touch the alert, reading register 6 would let go of it
   static uint32_t at = 0;
