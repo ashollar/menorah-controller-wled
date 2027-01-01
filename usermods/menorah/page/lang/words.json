@@ -817,5 +817,15 @@
 ["Nothing like that.", "אין דבר כזה.", "没有这类情况。"],
 ["Support file downloaded", "קובץ התמיכה הורד", "支持文件已下载"],
 ["Support file downloaded, but without the log", "קובץ התמיכה הורד, אבל בלי היומן", "支持文件已下载，但不含日志"],
-["The file didn't come through. Try again.", "הקובץ לא הגיע. נסו שוב.", "文件未收到。请重试。"]
+["The file didn't come through. Try again.", "הקובץ לא הגיע. נסו שוב.", "文件未收到。请重试。"],
+["Custom", "מותאם אישית", "自定义"],
+["Percent that stays in the battery", "אחוז שנשאר בסוללה", "电池中保留的百分比"],
+["Your own protection level", "רמת הגנה משלך", "自定义保护等级"],
+["Running a battery lower than its maker allows can damage it for good, and it may not take a full charge again. Keep at least 10% in LiFePO4 and lithium-ion batteries, and at least 50% in lead-acid ones.", "פריקת סוללה מתחת למה שהיצרן מתיר עלולה להזיק לה לצמיתות, וייתכן שלא תיטען שוב עד הסוף. השאירו לפחות 10% בסוללות LiFePO4 וליתיום-יון, ולפחות 50% בסוללות עופרת-חומצה.", "电池放电低于厂家允许的程度可能会造成永久损坏，之后可能无法再充满。LiFePO4 和锂离子电池至少保留 10%，铅酸电池至少保留 50%。"],
+["I understand", "הבנתי", "我明白了"],
+["This can damage your battery", "זה עלול להזיק לסוללה", "这可能会损坏电池"],
+["Keeping only {0}% in a {1} battery is less than its maker allows, {2}%. Running it that low can damage it for good.", "להשאיר רק {0}% בסוללת {1} זה פחות ממה שהיצרן מתיר, {2}%. פריקה עד לשם עלולה להזיק לה לצמיתות.", "{1} 电池只保留 {0}%，低于厂家允许的 {2}%。放电到这么低可能会造成永久损坏。"],
+["Keep it", "להשאיר כך", "保持不变"],
+["Go back to {0}%", "לחזור ל-{0}%", "恢复为 {0}%"],
+["Type a number from {0} to {1}.", "הקלידו מספר בין {0} ל-{1}.", "请输入 {0} 到 {1} 之间的数字。"]
 ]

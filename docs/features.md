@@ -243,7 +243,7 @@ Aharon, Dec 31. Off by default. A branch disappears while the lights are on: the
 
 **Decided** · Written, not on the board yet · Waits on: Power meter
 
-Power supply or Battery, always set by hand. Battery asks for the type and the capacity right away. Only 12 V. Protection level: how much stays in it. Low, medium, high = 10, 20, 30% for LiFePO4 and lithium-ion, 50, 60, 70% for lead-acid (chosen by Claude, Aharon left it open). It only counts for how long it lasts: turning everything off at that point is not written yet.
+Power supply or Battery, always set by hand. Battery asks for the type and the capacity right away. Only 12 V. Protection level: how much stays in it. Low, medium, high = 10, 20, 30% for LiFePO4 and lithium-ion, 50, 60, 70% for lead-acid (chosen by Claude, Aharon left it open). Custom (Aharon, Jan 1): the owner's own percent, 5 to 95. Choosing it starts at what Low keeps and shows a warning pop-up once: running a battery lower than its maker allows can damage it for good. Setting less than Low keeps for that type warns again, with a button to go back to Low's number. The firmware keeps it as a fifth number in the battery setting ("1,0,1000,3,15"). Whatever is set here, the strips are cut at 9 V, see Error levels. It only counts for how long it lasts: turning everything off at that point is not written yet.
 
 If it looks like a battery, the homepage asks once: at the start the voltage isn't the one of a 12 V supply (over 12.4 or under 11.7 V), and later it goes down by 0.08 V, slowly and only down. It never sets anything by itself.
 
