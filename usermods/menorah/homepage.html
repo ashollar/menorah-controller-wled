@@ -19,6 +19,7 @@ button{touch-action:manipulation}input:disabled{opacity:.3}button:hover{backgrou
 .soft{color:var(--soft);font-size:15px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.go{background:var(--sun);color:#03050b;font-weight:700}.go:hover{background:#ffe07a}
 section{--g:16px;padding:28px var(--g)}.wrap{display:grid;gap:16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#simgo{position:fixed;left:12px;bottom:12px;z-index:50;padding:9px 14px;border-radius:20px;background:#ffb400;color:#000;font-weight:600;text-decoration:none;box-shadow:0 2px 8px #0006}
 /* The menorah on top */
 /* the menorah is pinned: above everything on a phone, beside everything on a wide screen */
 .pin{position:sticky;top:0;z-index:5;background:linear-gradient(#03050b,#0c1f49);box-shadow:0 8px 22px #000b}
@@ -211,9 +212,9 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
     <button id="st" class="nav"></button>
     <button id="cn1" class="nav"><span>2. Count LEDs<small>Light up a strip one LED at a time to find its length</small></span></button>
     <button id="cal" class="nav"><span>3. Line up the lights<small>Only if effects don't look level across the menorah</small></span></button>
-    <button id="vis" class="nav"><span>4. Visual check<small>30 seconds, only to look at: level lines moving up, upright lines moving across, then a red dot on every end</small></span></button>
+    <button id="vis" class="nav"><span>4. Visual check<small>30 seconds, only to look at: level lines moving up, upright lines moving across, then the ends of every strip</small></span></button>
     <p id="vis1" role="status" hidden></p><button id="vis2" style="justify-self:start" hidden>Stop</button>
-    <p class="soft">Every line should stay straight across the whole menorah, with no bend, step or gap, and every red dot should sit right at the end of its branch, where you see it. If not, that strip needs Line up the lights. A new menorah shows this by itself after its first self-check.</p>
+    <p class="soft">Every line should stay straight across the whole menorah, with no bend, step or gap. Then every strip should show green on its first and last LED, and no red. Red on a strip means it is longer than set, a missing green means it is shorter, and green or red in the wrong place means the LEDs to skip are set wrong. If the lines aren't straight, that strip needs Line up the lights. A new menorah shows this by itself after its first self-check.</p>
   </div>
   <div class="card"><h3>Self-check</h3><p>Lights every LED alone, in every color, and measures it. It finds dead LEDs, and how long every strip is. The menorah is nearly dark while it runs, some minutes.</p><p class="soft">A new menorah does it once by itself, at its very first start, and again after a hard reset.</p>
     <p id="fk1" role="status"></p><progress id="fk2" max="100" value="0" aria-label="Self-check" hidden></progress><div class="row"><button id="fk3" class="go">Start the self-check</button><button id="fk4" hidden>Cancel</button></div><div id="fk5"></div><button id="fk6" style="justify-self:start" hidden>Use these lengths</button></div>
@@ -935,6 +936,7 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Size switch","מתג גודל","尺寸开关"],
 ["Spare switch","מתג רזרבי","备用开关"],
 ["DIP switches","מתגי DIP","拨码开关"],
+["Try it on a simulated menorah","נסו על חנוכייה מדומה","在模拟烛台上试试"],
 ["The size switch in the box decides this when the menorah starts: open is 10 ft, closed is 6 ft. To pick the size here instead, set the Size switch pin below to Not used.","מתג הגודל שבקופסה קובע את זה כשהחנוכייה נדלקת: פתוח = 10 רגל, סגור = 6 רגל. כדי לבחור כאן, הגדירו למטה את הפין של מתג הגודל כלא בשימוש.","启动时由盒内的尺寸开关决定：断开为 10 英尺，闭合为 6 英尺。若要在此选择，请把下方尺寸开关的引脚设为“未使用”。"],
 ["Sensors","חיישנים","传感器"],
 ["Three small chips share two wires. They are looked for when the menorah starts, so unplug it before you connect one.","שלושה שבבים קטנים חולקים שני חוטים. החנוכייה מחפשת אותם כשהיא נדלקת, לכן נתקו אותה מהחשמל לפני שמחברים שבב.","三个小芯片共用两根线。烛台启动时会查找它们，所以连接前请先拔掉电源。"],
@@ -1055,9 +1057,9 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Log, any version, export, hard reset","יומן, כל גרסה, ייצוא, איפוס מלא","日志、任意版本、导出、完全重置"],
 ["Visual check","בדיקה חזותית","目视检查"],
 ["4. Visual check","4. בדיקה חזותית","4. 目视检查"],
-["30 seconds, only to look at: level lines moving up, upright lines moving across, then a red dot on every end","30 שניות, רק להסתכל: קווים אופקיים שעולים, קווים אנכיים שזזים לרוחב, ואז נקודה אדומה בכל קצה","30 秒，仅供目视：水平线向上移动，竖直线横向移动，然后每个末端亮一个红点"],
-["Every line should stay straight across the whole menorah, with no bend, step or gap, and every red dot should sit right at the end of its branch, where you see it. If not, that strip needs Line up the lights. A new menorah shows this by itself after its first self-check.","כל קו צריך להישאר ישר לכל רוחב החנוכייה, בלי עיקום, מדרגה או רווח, וכל נקודה אדומה צריכה להיות ממש בקצה הקנה שלה, במקום שרואים אותה. אם לא, את הרצועה הזו צריך לכוון בעזרת יישור האורות. חנוכייה חדשה מראה את זה לבד אחרי הבדיקה העצמית הראשונה שלה.","每条线都应在整个烛台上保持笔直，没有弯曲、错位或缺口；每个红点都应正好在分支末端、看得见的位置。否则，这条灯带需要用“对齐灯光”调整。新烛台在第一次自检后会自动显示这个检查。"],
-["A red dot on every end","נקודה אדומה בכל קצה","每个末端一个红点"],
+["30 seconds, only to look at: level lines moving up, upright lines moving across, then the ends of every strip","30 שניות, רק להסתכל: קווים אופקיים שעולים, קווים אנכיים שזזים לרוחב, ואז הקצוות של כל רצועה","30 秒，仅供目视：水平线向上移动，竖直线横向移动，然后显示每条灯带的两端"],
+["Every line should stay straight across the whole menorah, with no bend, step or gap. Then every strip should show green on its first and last LED, and no red. Red on a strip means it is longer than set, a missing green means it is shorter, and green or red in the wrong place means the LEDs to skip are set wrong. If the lines aren't straight, that strip needs Line up the lights. A new menorah shows this by itself after its first self-check.","כל קו צריך להישאר ישר לכל רוחב החנוכייה, בלי עיקום, מדרגה או רווח. אחר כך בכל רצועה הלד הראשון והאחרון צריכים להיות ירוקים, ובלי אדום. אדום על הרצועה אומר שהיא ארוכה ממה שהוגדר, ירוק חסר אומר שהיא קצרה יותר, וירוק או אדום במקום הלא נכון אומר שמספר הלדים לדלג בהתחלה הוגדר לא נכון. אם הקווים לא ישרים, את הרצועה הזו צריך לכוון בעזרת יישור האורות. חנוכייה חדשה מראה את זה לבד אחרי הבדיקה העצמית הראשונה שלה.","每条线都应在整个烛台上保持笔直，没有弯曲、错位或缺口。然后每条灯带的第一个和最后一个 LED 应为绿色，且不应出现红色。灯带上出现红色表示它比设置的长，缺少绿色表示它更短，绿色或红色位置不对表示开头跳过的 LED 数量设置有误。如果线不直，这条灯带需要用“对齐灯光”调整。新烛台在第一次自检后会自动显示这个检查。"],
+["Green on every end, red past it","ירוק בכל קצה, אדום אחריו","每端绿色，外侧红色"],
 ["{0} seconds left","נשארו {0} שניות","剩余 {0} 秒"],
 ["the self-check: it checks itself again like a new menorah, then shows the visual check","הבדיקה העצמית: היא בודקת את עצמה שוב כמו חנוכייה חדשה, ואז מראה את הבדיקה החזותית","自检结果：它会像新烛台一样重新自检，然后显示目视检查"],
 ["Level lines moving up","קווים אופקיים שעולים למעלה","向上移动的水平线"],
@@ -1958,9 +1960,9 @@ $('kx').onclick=()=>$('kd').close();$('kg').onclick=()=>{S.cal=cal.v;if(S.cnt)fo
 let vis=null,visEnds=null,visFor=null;const VP=10000,VMOVE=3000,VGY=1/6,VGX=.4;
 const visNear=(v,off,gap)=>{const d=((v-off)%gap+gap)%gap;return Math.min(d,gap-d)};
 const visPart=()=>Math.min(2,Math.floor((performance.now()-vis.at)/VP));
-const visualC=p=>{const t=performance.now()-vis.at,part=visPart();if(part===2){if(visFor!==LED){const lo={},hi={};for(const q of LED){if(!lo[q.a]||q.u<lo[q.a].u)lo[q.a]=q;if(!hi[q.a]||q.u>hi[q.a].u)hi[q.a]=q}visEnds=new Set([...Object.values(lo),...Object.values(hi)]);visFor=LED}return visEnds.has(p)?[255,0,0]:[0,0,0]}
+const visualC=p=>{const t=performance.now()-vis.at,part=visPart();if(part===2){if(visFor!==LED){const lo={},hi={};for(const q of LED){if(!lo[q.a]||q.u<lo[q.a].u)lo[q.a]=q;if(!hi[q.a]||q.u>hi[q.a].u)hi[q.a]=q}visEnds=new Set([...Object.values(lo),...Object.values(hi)]);visFor=LED}return visEnds.has(p)?[0,255,0]:[0,0,0]}
   const m=t%VMOVE/VMOVE;return(part===0?visNear(p.y,m*VGY,VGY)<.03:visNear(p.x,m*VGX,VGX)<.04)?W3:[0,0,0]};
-const visUi=()=>{$('vis').disabled=!!vis;$('vis1').hidden=$('vis2').hidden=!vis;if(!vis)return;const left=Math.max(0,Math.ceil((3*VP-(performance.now()-vis.at))/1000));$('vis1').textContent=`${[tr('Level lines moving up'),tr('Upright lines moving across'),tr('A red dot on every end')][visPart()]} · ${_`${left} seconds left`}`};
+const visUi=()=>{$('vis').disabled=!!vis;$('vis1').hidden=$('vis2').hidden=!vis;if(!vis)return;const left=Math.max(0,Math.ceil((3*VP-(performance.now()-vis.at))/1000));$('vis1').textContent=`${[tr('Level lines moving up'),tr('Upright lines moving across'),tr('Green on every end, red past it')][visPart()]} · ${_`${left} seconds left`}`};
 /* from the menorah: vc = ms since it started, -1 = not now. It may wait a moment for the current to be measured first */
 const visTake=vc=>{if(vc===undefined)return;const was=!!vis;if(vc>=0){const at=performance.now()-vc;if(!vis||Math.abs(vis.at-at)>1500)vis={at}}else vis=null;if(was!==!!vis)setTimeout(ui)};
 let visEnd=0;const visLocal=on=>{clearTimeout(visEnd);vis=on?{at:performance.now()}:null;if(on)visEnd=setTimeout(()=>visLocal(false),3*VP);ui()}; // the preview without a menorah
@@ -2444,9 +2446,11 @@ const still=matchMedia('(prefers-reduced-motion:reduce)').matches;let last=0;if(
 const frame=n=>{const dt=Math.min(.05,(n-last)/1000||0);last=n;if(!still)T+=dt*rate(tune(S.fx)[0],S.fx);else T=2.4;if(test&&!DEV){test.t+=dt;if(test.t>=(test.p?.1:.5))calPlay(test.i+1)}else if(demo&&S.on&&!DEV){demo.t+=dt*rate(tune(S.fx)[0],S.fx);demo.r+=dt;if(demo.t>=E.round(S.fx)){demo.t=0;if(!demo.fav||demo.r>=29.5)demoAt(demo.i+1)}}draw();requestAnimationFrame(frame)};
 const devText=()=>{if(DEV){$('hl').textContent=tr("tonight's number, speed, intensity, colors and brightness")}};
 if(DEV){for(const e of document.querySelectorAll('.pre'))e.hidden=true;$('rv').hidden=true;$('later').hidden=false;$('hw').hidden=$('prt').hidden=true;poll()}
-if(DEV)$('lic').href='/license';
+if(DEV)$('lic').href=window.SIM?'../LICENSE':'/license';
 /* ?demo at the end of the address: for people to play with, on the store. Without our own review tool and what only makes sense on a real menorah */
-if(!DEV&&/[?&]demo\b/.test(location.search)){$('rv').hidden=$('ao').hidden=$('ub').closest('.card').hidden=$('hwt').closest('.card').hidden=true;for(const e of document.querySelectorAll('[data-lk]'))e.hidden=true}
+if((!DEV||window.SIM)&&/[?&]demo\b/.test(location.search)){$('rv').hidden=$('ao').hidden=$('ub').closest('.card').hidden=$('hwt').closest('.card').hidden=true;for(const e of document.querySelectorAll('[data-lk]'))e.hidden=true}
+/* online: the same page on a simulated menorah, the real firmware in the browser (Aharon, Jan 1), see usermods/menorah/sim/README.md */
+if(!DEV&&/github\.io$/.test(location.hostname)){const a=document.createElement('a');a.id='simgo';a.href='sim/'+location.search;a.textContent=tr('Try it on a simulated menorah');document.body.appendChild(a)}
 speak(lang);const ro=new ResizeObserver(size);ro.observe(cv);requestAnimationFrame(frame);
 }
 </script>
