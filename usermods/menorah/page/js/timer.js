@@ -8,10 +8,10 @@ function setup(){
   $('dt').textContent=m==='sun'&&noSun?tr('This menorah has no UV sensor, so nothing happens at sunset. Pick another way.'):m==='date'?tr('Knows by itself which night of Chanukah it is, and lights it at the time you set. The lights go on too, if they were off. After the eighth night everything stays on for a month.'):m==='off'?tr('The night changes only when someone presses the moon button.'):m==='sun'?(d>1?_`Skips the next ${d} sunsets, then adds a night at each one. Good for setting up early.`:d?tr('Skips the next sunset, then adds a night at each one. Good for setting up early.'):tr('Adds a night at every sunset.')):d?_`Waits ${24+d} hours the first time, then 24 hours each time.`:tr('Adds a night every 24 hours, counting from when you turn this on.');
   powUi();
 }
-/* by date. Shown also without a clock chip (Aharon, Jan 1): then it says that the date is gone when the plug comes out, and the phone sets it again each time it connects. clk = the chip: 0 none, 1 lost its time, 2 ok, 3 runs, but without the real time yet. now, next = seconds since 1970, candle = the one it lights next */
+/* by date. Without a clock chip it shows greyed out (Aharon, Jan 1), because without one the date is gone when the plug comes out. One that is already on stays usable, so it can be changed. clk = the chip: 0 none, 1 lost its time, 2 ok, 3 runs, but without the real time yet. now, next = seconds since 1970, candle = the one it lights next */
 let clk={chip:0,now:0,next:0,candle:0};
 const when=(t,o)=>new Date(t*1000).toLocaleString(lang==='he'?'he-IL':lang==='zh'?'zh-CN':'en-US',o);
-const dateUi=()=>{const on=S.mode==='date';$('dd').hidden=!on;nextUi();if(!on)return;
+const dateUi=()=>{const on=S.mode==='date',noChip=!!DEV&&!clk.chip;$('bd').disabled=noChip&&!on;$('bdn').hidden=!noChip;$('dd').hidden=!on;nextUi();if(!on)return;
   for(const e of document.querySelectorAll('[data-at]'))if(e!==document.activeElement){const v=S.light[e.dataset.at];e.value=String(v/60|0).padStart(2,'0')+':'+String(v%60).padStart(2,'0')}
   $('dc').textContent=(clk.now?_`The menorah's clock: ${when(clk.now,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}. The phone sets it each time this page connects, and the internet when the menorah is on Wi-Fi.`:'')+(DEV&&!clk.chip?' '+tr("No clock chip found. The date is gone when the plug comes out."):'')};
 /* when the next night comes, in every way (Aharon, Jan 1). tn = seconds until the 24-hour timer moves it on, from the menorah, tnAt = when that came */

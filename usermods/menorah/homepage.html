@@ -147,7 +147,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
 <!-- Settings -->
 <div class="rest" id="setp" hidden><section><div class="wrap">
   <div class="row" style="flex-wrap:nowrap"><button class="bk" aria-label="Back to the homepage">← Back</button><h2 id="sh" tabindex="-1" style="outline:0">Settings</h2></div>
-  <div class="card"><h3>When the night moves on</h3><div class="row" role="group" aria-label="When the night moves on"><button data-m="sun">At sunset</button><button data-m="24">Every 24 hours</button><button data-m="date" id="bd">By date</button><button data-m="off">By hand</button></div><p id="nn" role="status"></p>
+  <div class="card"><h3>When the night moves on</h3><div class="row" role="group" aria-label="When the night moves on"><button data-m="sun">At sunset</button><button data-m="24">Every 24 hours</button><button data-m="date" id="bd">By date</button><button data-m="off">By hand</button></div><p id="nn" role="status"></p><p class="soft" id="bdn" hidden>By date needs a clock chip in the box, and none was found.</p>
     <div id="dd" hidden><b>When to light</b><label>Most evenings<input type="time" data-at="0"></label><label>Friday, before Shabbos<input type="time" data-at="1"></label><label>Saturday night, after Shabbos<input type="time" data-at="2"></label><p class="soft" id="dc"></p></div>
     <div class="row" id="dl"><b>Delay</b><button id="dm" aria-label="Less delay">−</button><b id="dv" aria-live="polite" style="min-width:76px;text-align:center"></b><button id="dp" aria-label="More delay">+</button></div><p class="soft" id="dt"></p></div>
   <div class="card" id="bac"><h3>Battery</h3><div class="row" role="group" aria-label="Runs on"><button data-src="0">Power supply</button><button data-src="1">Battery</button></div>
@@ -337,6 +337,7 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Friday, before Shabbos","יום שישי, לפני שבת","周五，安息日之前"],
 ["Saturday night, after Shabbos","מוצאי שבת","周六晚，安息日之后"],
 ["Knows by itself which night of Chanukah it is, and lights it at the time you set. The lights go on too, if they were off. After the eighth night everything stays on for a month.","יודעת לבד איזה לילה של חנוכה היום, ומדליקה בשעה שקבעתם. גם האורות נדלקים, אם היו כבויים. אחרי הלילה השמיני הכול נשאר דולק חודש.","自动判断今天是光明节的第几晚，并在您设定的时间点亮。如果灯是关着的，也会打开。第八晚之后，全部灯光会继续亮一个月。"],
+["By date needs a clock chip in the box, and none was found.","לפי תאריך צריך שבב שעון בקופסה, ולא נמצא כזה.","“按日期”需要盒子里有时钟芯片，但没有找到。"],
 ["Next night: {0}, {1}","הלילה הבא: {0}, {1}","下一晚：第 {0} 晚，{1}"],
 ["Next night: {0}","הלילה הבא: {0}","下一晚：{0}"],
 ["Next night: 24 hours after the menorah was turned on.","הלילה הבא: 24 שעות אחרי שהחנוכייה הודלקה.","下一晚：烛台打开 24 小时后。"],
@@ -1835,10 +1836,10 @@ function setup(){
   $('dt').textContent=m==='sun'&&noSun?tr('This menorah has no UV sensor, so nothing happens at sunset. Pick another way.'):m==='date'?tr('Knows by itself which night of Chanukah it is, and lights it at the time you set. The lights go on too, if they were off. After the eighth night everything stays on for a month.'):m==='off'?tr('The night changes only when someone presses the moon button.'):m==='sun'?(d>1?_`Skips the next ${d} sunsets, then adds a night at each one. Good for setting up early.`:d?tr('Skips the next sunset, then adds a night at each one. Good for setting up early.'):tr('Adds a night at every sunset.')):d?_`Waits ${24+d} hours the first time, then 24 hours each time.`:tr('Adds a night every 24 hours, counting from when you turn this on.');
   powUi();
 }
-/* by date. Shown also without a clock chip (Aharon, Jan 1): then it says that the date is gone when the plug comes out, and the phone sets it again each time it connects. clk = the chip: 0 none, 1 lost its time, 2 ok, 3 runs, but without the real time yet. now, next = seconds since 1970, candle = the one it lights next */
+/* by date. Without a clock chip it shows greyed out (Aharon, Jan 1), because without one the date is gone when the plug comes out. One that is already on stays usable, so it can be changed. clk = the chip: 0 none, 1 lost its time, 2 ok, 3 runs, but without the real time yet. now, next = seconds since 1970, candle = the one it lights next */
 let clk={chip:0,now:0,next:0,candle:0};
 const when=(t,o)=>new Date(t*1000).toLocaleString(lang==='he'?'he-IL':lang==='zh'?'zh-CN':'en-US',o);
-const dateUi=()=>{const on=S.mode==='date';$('dd').hidden=!on;nextUi();if(!on)return;
+const dateUi=()=>{const on=S.mode==='date',noChip=!!DEV&&!clk.chip;$('bd').disabled=noChip&&!on;$('bdn').hidden=!noChip;$('dd').hidden=!on;nextUi();if(!on)return;
   for(const e of document.querySelectorAll('[data-at]'))if(e!==document.activeElement){const v=S.light[e.dataset.at];e.value=String(v/60|0).padStart(2,'0')+':'+String(v%60).padStart(2,'0')}
   $('dc').textContent=(clk.now?_`The menorah's clock: ${when(clk.now,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}. The phone sets it each time this page connects, and the internet when the menorah is on Wi-Fi.`:'')+(DEV&&!clk.chip?' '+tr("No clock chip found. The date is gone when the plug comes out."):'')};
 /* when the next night comes, in every way (Aharon, Jan 1). tn = seconds until the 24-hour timer moves it on, from the menorah, tnAt = when that came */
