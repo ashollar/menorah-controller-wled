@@ -183,7 +183,7 @@ flowchart TB
 ```
 
 - **An update is not a first boot.** The settings stay, and there is no self-check. Only a new menorah does the full self-check by itself, once (Aharon, Dec 31). If it is interrupted, it starts over at the next start, at most 3 times. After that it is started from the Advanced page.
-- **The made-up date is never used.** Until the phone or the internet brings the real time, the menorah doesn't know the date. It is only there to notice an empty battery: then the chip has lost it at the next start.
+- **The clock chip carries the time over a restart.** Once a phone or the internet has set it, the chip's time is read at every start, so the 24-hour timer goes on where it was and By date knows the date, before any phone connects. A chip that never got the real time gets a made-up date from 2001, so that it runs. Nothing goes by that made-up date. It is only there to notice an empty battery: then the chip has lost it at the next start.
 - **The loop doesn't stand still while it starts.** From the first rounds on, the remote, the page and the box are heard. If the voltage is wrong, everything but the strips goes on.
 - **The size switch** is read at the end of the first full round. If it says another size than the settings, the data lines are made again for that one.
 

@@ -197,7 +197,8 @@ flowchart LR
 ```
 
 - **No RTC, or it stops answering:** the board clock runs on millis() from the last sync. After a power loss without an RTC the time is unknown until a phone or the internet brings it.
-- **An RTC that lost its time** gets a made-up date from 2001 so that it runs. Nothing goes by it. At the next start, a lost date means the battery is empty (E303).
+- **After a restart** the RTC's time is used as soon as the board starts, if a phone or the internet set it once: the 24-hour timer goes on where it was and catches up on nights that went by, without waiting for a phone.
+- **An RTC that never got the real time** gets a made-up date from 2001 so that it runs. Nothing goes by it, so the 24-hour timer then counts again from the restart. At the next start, a lost date means the battery is empty (E303).
 
 ## The numbers
 
