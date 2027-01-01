@@ -303,7 +303,7 @@ static void stepCalibration() {
   if (shared.flags & HARD_SHORT) return endCalibration(); // the power doesn't come back
   const uint32_t now = millis();
   if (shared.powerCut || shared.powerSettles || !stripsOn()) { // see overcurrent.h
-    if (c.ready) leaveLog("calibration", "waits, the strips' power %s. It starts over once it is back", shared.powerCut ? "is cut" : shared.powerSettles ? "was just cut" : "is off");
+    if (c.ready) leaveStep("calibration", "waits, the strips' power %s. It starts over once it is back", shared.powerCut ? "is cut" : shared.powerSettles ? "was just cut" : "is off");
     c.ready = false; c.since = now; return;
   }
   if (!c.ready) {
@@ -331,7 +331,7 @@ static void stepCalibration() {
   c.drawnAt = 0;
   takePeak();
   if (c.spiked != spiked) { // a branch's own fuse just tripped: what was measured before it has that branch's idle in it. Once more from the start, it stays in spiked
-    for (int k = 0; k < SECTIONS; k++) if ((c.spiked ^ spiked) >> k & 1) leaveLog("calibration", "starts over: a SPIKE in the step of branch %d, its own fuse may have tripped", k == 9 ? 5 : 9 - k);
+    for (int k = 0; k < SECTIONS; k++) if ((c.spiked ^ spiked) >> k & 1) leaveFault("calibration", "starts over: a SPIKE in the step of branch %d, its own fuse may have tripped", k == 9 ? 5 : 9 - k);
     c.table = CurrentTable();
     c.failed = false;
     c.step = 0;

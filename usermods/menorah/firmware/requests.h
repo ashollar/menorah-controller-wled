@@ -212,19 +212,29 @@ struct LogLine { uint32_t at = 0; char who[14] = ""; char text[200] = ""; }; // 
 static LogLine logWaiting[LOG_WAITING];
 static uint8_t logFirst = 0, logCount = 0;
 static uint16_t logDropped = 0;
-static void leaveLog(const char* who, const char* format, ...) {
+// An incident: one problem, from the part that first notices it to the end. Its number is on every line of every part that handles it, "#14 ...", so it can be
+// followed through the branch watch, a probe, the overcurrent and the errors, also with other lines in between. One at a time: what goes wrong while one is open is part of it.
+// logbook.h ends it once everything is normal again for 5 seconds, or when nothing new came for 2 minutes (a branch that stays unplugged). Only from the loop
+static uint16_t incident = 0, incidents = 0; // the open one, 0 = none. And how many there were since the start
+static uint32_t incidentSince = 0, incidentLast = 0; // ms: when it began, and its last line
+static void openIncident() { if (!incident) { incident = ++incidents; incidentSince = millis(); } incidentLast = millis(); }
+static void closeIncident() { incident = 0; }
+
+static void leaveText(const char* who, bool tagged, const char* format, va_list values) {
   LogLine l;
   l.at = millis();
   strlcpy(l.who, who, sizeof(l.who));
-  va_list values;
-  va_start(values, format);
-  vsnprintf(l.text, sizeof(l.text), format, values);
-  va_end(values);
+  int n = tagged && incident ? snprintf(l.text, sizeof(l.text), "#%u ", (unsigned)incident) : 0;
+  if (n) incidentLast = l.at;
+  vsnprintf(l.text + n, sizeof(l.text) - n, format, values);
   portENTER_CRITICAL(&requestLock);
   if (logCount < LOG_WAITING) logWaiting[(logFirst + logCount++) % LOG_WAITING] = l;
   else logDropped++;
   portEXIT_CRITICAL(&requestLock);
 }
+static void leaveLog(const char* who, const char* format, ...) { va_list v; va_start(v, format); leaveText(who, false, format, v); va_end(v); }
+static void leaveFault(const char* who, const char* format, ...) { openIncident(); va_list v; va_start(v, format); leaveText(who, true, format, v); va_end(v); } // something is wrong: it starts an incident, or is part of the open one
+static void leaveStep(const char* who, const char* format, ...) { va_list v; va_start(v, format); leaveText(who, true, format, v); va_end(v); } // a step in handling it: with the number of the open incident, if there is one
 static bool nextLog(LogLine& l, uint16_t& dropped) { // the oldest first. dropped = how many were left out before it
   portENTER_CRITICAL(&requestLock);
   const bool any = logCount > 0;
