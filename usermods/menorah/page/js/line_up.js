@@ -15,9 +15,9 @@ $('kx').onclick=()=>$('kd').close();$('kg').onclick=()=>{S.cal=cal.v;if(S.cnt)fo
 let vis=null,visEnds=null,visFor=null;const VP=10000,VMOVE=3000,VGY=1/6,VGX=.4;
 const visNear=(v,off,gap)=>{const d=((v-off)%gap+gap)%gap;return Math.min(d,gap-d)};
 const visPart=()=>Math.min(2,Math.floor((performance.now()-vis.at)/VP));
-const visualC=p=>{const t=performance.now()-vis.at,part=visPart();if(part===2){if(visFor!==LED){const lo={},hi={};for(const q of LED){if(!lo[q.a]||q.u<lo[q.a].u)lo[q.a]=q;if(!hi[q.a]||q.u>hi[q.a].u)hi[q.a]=q}visEnds=new Set([...Object.values(lo),...Object.values(hi)]);visFor=LED}return visEnds.has(p)?[255,0,0]:[0,0,0]}
+const visualC=p=>{const t=performance.now()-vis.at,part=visPart();if(part===2){if(visFor!==LED){const lo={},hi={};for(const q of LED){if(!lo[q.a]||q.u<lo[q.a].u)lo[q.a]=q;if(!hi[q.a]||q.u>hi[q.a].u)hi[q.a]=q}visEnds=new Set([...Object.values(lo),...Object.values(hi)]);visFor=LED}return visEnds.has(p)?[0,255,0]:[0,0,0]}
   const m=t%VMOVE/VMOVE;return(part===0?visNear(p.y,m*VGY,VGY)<.03:visNear(p.x,m*VGX,VGX)<.04)?W3:[0,0,0]};
-const visUi=()=>{$('vis').disabled=!!vis;$('vis1').hidden=$('vis2').hidden=!vis;if(!vis)return;const left=Math.max(0,Math.ceil((3*VP-(performance.now()-vis.at))/1000));$('vis1').textContent=`${[tr('Level lines moving up'),tr('Upright lines moving across'),tr('A red dot on every end')][visPart()]} · ${_`${left} seconds left`}`};
+const visUi=()=>{$('vis').disabled=!!vis;$('vis1').hidden=$('vis2').hidden=!vis;if(!vis)return;const left=Math.max(0,Math.ceil((3*VP-(performance.now()-vis.at))/1000));$('vis1').textContent=`${[tr('Level lines moving up'),tr('Upright lines moving across'),tr('Green on every end, red past it')][visPart()]} · ${_`${left} seconds left`}`};
 /* from the menorah: vc = ms since it started, -1 = not now. It may wait a moment for the current to be measured first */
 const visTake=vc=>{if(vc===undefined)return;const was=!!vis;if(vc>=0){const at=performance.now()-vc;if(!vis||Math.abs(vis.at-at)>1500)vis={at}}else vis=null;if(was!==!!vis)setTimeout(ui)};
 let visEnd=0;const visLocal=on=>{clearTimeout(visEnd);vis=on?{at:performance.now()}:null;if(on)visEnd=setTimeout(()=>visLocal(false),3*VP);ui()}; // the preview without a menorah
