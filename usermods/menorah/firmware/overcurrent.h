@@ -49,6 +49,7 @@ static void armMeter() { // tells the chip its limit, and again when that change
   if (chipSend(meter.at, level, 3) && chipSend(meter.at, mask, 3)) { found = meter.found; armed = limit; }
 }
 
+static float litBefore = -1; // mA, the last reading before the current went away, for the log
 static int currentIsGone() { // 1 = the strips are on, but nothing goes through. 0 = all well, -1 = not known yet
   static MeterTotal before;
   static uint32_t at = 0;
@@ -63,7 +64,7 @@ static int currentIsGone() { // 1 = the strips are on, but nothing goes through.
   static float level = 0; // what it was when it went away. It has to rise from there to count as back: the more branches are known to be gone, the less idleNow() is
   if (gone == 1 && mA < level * 1.3f + 15) return 1;
   gone = mA < (currentsFit() ? idleNow() * 0.6f : boxTakes + 50.0f);
-  if (gone) level = mA;
+  if (gone) level = mA; else litBefore = mA;
   return gone;
 }
 
@@ -72,7 +73,13 @@ static bool tripped() { // cuts the power, then asks the chip. Not an alert: giv
   uint16_t flags = 0;
   bool read = false;
   for (int i = 0; i < 3 && !read; i++) read = meterGet(6, flags);
-  if (read && flags & 0x10) return true;
+  if (read && flags & 0x10) {
+    leaveLog("power", "E103 OVERCURRENT: the current was gone while lit, and it was the meter's alert (flags %04x). So the hardware cut it, over %d mA. Before that %ld mA, the picture should take %ld. Power back in %d ms, once",
+             flags, (int)tripAt, lroundf(litBefore), lroundf(lastReading.predicted), (int)tripWait);
+    return true;
+  }
+  if (read) leaveLog("power", "the current was gone while lit, but it wasn't the meter's alert (flags %04x): power given back, and not cut for this again for 60 seconds. Everything unplugged?", flags);
+  else leaveLog("power", "the current was gone while lit, and THE POWER METER DIDN'T ANSWER whether it was its alert: power given back, not cut for this again for 60 seconds");
   restorePower();
   trip.ignoreUntil = max(1UL, (unsigned long)millis() + 60000); // all branches are unplugged, maybe. Don't cut the power over and over for that
   return false;
@@ -100,17 +107,20 @@ static void runOvercurrent() {
         if (!tripped()) { leaveFlag(NO_CURRENT, true); return; } // nothing goes through, and it wasn't the alert
       }
       shared.powerSettles = true;
+      keepBlackBox("the power was cut");
       goTo(TRIPPED);
       return;
     }
     case TRIPPED:
       if (t < (uint32_t)tripWait) return;
       restorePower();
+      leaveLog("power", "power back after %lu ms. If it trips again within %d ms, it is a hard short", (unsigned long)t, (int)tripLooks);
       goTo(RETRIED);
       return;
     case RETRIED:
-      if (tooMuch() || (!trip.ignoreUntil && currentIsGone() == 1 && tripped())) { goTo(SHORTED); leaveFlag(HARD_SHORT, true); return; }
+      if (tooMuch() || (!trip.ignoreUntil && currentIsGone() == 1 && tripped())) { leaveLog("power", "E102 HARD SHORT: it tripped again %lu ms after the power came back. The strips stay without power until a restart", (unsigned long)t); keepBlackBox("E102 hard short"); goTo(SHORTED); leaveFlag(HARD_SHORT, true); return; }
       if (t < (uint32_t)tripLooks) return;
+      leaveLog("power", "the power stays on: it was one trip. A branch that is gone in the next %lu seconds has a tripped fuse of its own", (unsigned long)(FRESH_BREAK / 1000));
       shared.powerSettles = false;
       shared.freshTrip.start(FRESH_BREAK);
       goTo(POWER_OK);

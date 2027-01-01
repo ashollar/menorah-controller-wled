@@ -13,3 +13,9 @@ $('lc').onclick=async()=>{const t=LOG.filter(e=>logK==='all'||e.k===logK).map(e=
 for(const b of document.querySelectorAll('[data-book]'))b.onclick=async()=>{if(!DEV)return toast(tr('Preview only: the file downloads from the menorah itself'),null);b.disabled=true;
   try{const name=`menorah-log-${new Date().toLocaleDateString('en-CA')}.txt`;getFile('/logbook?dl='+encodeURIComponent(name),name);toast(tr('Log downloaded'),null)}
   catch(e){toast(tr("The log didn't come through. Try again."),null)}b.disabled=false};
+/* more detail in the menorah's own log for 24 hours, see detailed() in firmware/requests.h. ld = seconds left from the menorah, -1 = off */
+let ld=-1,ldAt=0;
+const ldLeft=()=>ld<0?-1:Math.max(0,ld-((performance.now()-ldAt)/1000|0));
+const ldUi=()=>{const on=ld>=0;press('ldb',on);$('lds').textContent=on?_`On, ${Math.max(1,Math.ceil(ldLeft()/3600))} hours left`:''};
+const ldTake=v=>{if(v===undefined)return;const was=ld;ld=v;ldAt=performance.now();if((was<0)!==(v<0)||!$('advp').hidden)ldUi()};
+$('ldb').onclick=async()=>{if(!DEV)return toast(tr('Preview only: the file downloads from the menorah itself'),null);const on=ld<0;try{await ask({method:'POST',body:new URLSearchParams({ld:on?1:0})});ldTake(on?86400:-1);log('system',tr(on?'More detail in the log: on':'More detail in the log: off'))}catch(e){toast(tr(LOST),null)}};

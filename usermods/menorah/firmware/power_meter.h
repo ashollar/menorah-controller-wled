@@ -39,6 +39,43 @@ static float milliAmpsBetween(const MeterTotal& a, const MeterTotal& b) { // -1 
 
 static float milliVoltsBetween(const MeterTotal& a, const MeterTotal& b) { return a.n == b.n ? -1 : (float)((double)(b.volts - a.volts) / (uint32_t)(b.n - a.n)) * 1.25f; }
 
+// ---- the black box: the last BOX_READINGS readings, always, about 5 seconds. When something goes wrong with the power, keepBlackBox() keeps them, with BOX_AFTER more after it,
+// and logbook.h writes them down. One at a time: while one is kept and not written yet, a new one is left out. 2 KB each, the recording and the copy
+constexpr int BOX_READINGS = 512, BOX_AFTER = 50;
+struct BoxReading { uint16_t volts; int16_t shunt; };   // the chip's own steps, as in MeterTotal
+struct BlackBox { BoxReading r[BOX_READINGS]; uint16_t next = 0; uint32_t n = 0; }; // next = where the next one goes, n = all so far
+static BlackBox recording;                               // only inside meterLock
+static BlackBox keptBox;                                 // the copy, for the log. Only read while keptReady
+static const char* keptWhy = "";
+static uint32_t keptEvent = 0, keepAt = 0, keptAskedAt = 0; // keptEvent = recording.n when it happened. keepAt = copy once n is there, 0 = nothing asked
+static std::atomic<bool> keptReady{false};
+static void record(uint16_t volts, int16_t shunt) { // inside meterLock
+  recording.r[recording.next] = {volts, shunt};
+  recording.next = (recording.next + 1) % BOX_READINGS;
+  recording.n++;
+}
+static void keepBlackBox(const char* why) { // from the loop
+  if (keepAt || keptReady || !meterLive) return;
+  portENTER_CRITICAL(&meterLock);
+  keptEvent = recording.n;
+  portEXIT_CRITICAL(&meterLock);
+  keptWhy = why;
+  keptAskedAt = max(1UL, (unsigned long)millis());
+  keepAt = keptEvent + BOX_AFTER;
+}
+static void runBlackBox() { // from the loop
+  if (!keepAt) return;
+  const bool late = millis() - keptAskedAt > 2000; // the meter went quiet: what there is
+  portENTER_CRITICAL(&meterLock);
+  const bool there = recording.n >= keepAt || late;
+  if (there) keptBox = recording;
+  portEXIT_CRITICAL(&meterLock);
+  if (!there) return;
+  keepAt = 0;
+  keptReady = true;
+}
+static void blackBoxWritten() { keptReady = false; } // logbook.h has it
+
 static bool meterGet(uint8_t reg, uint16_t& value) { // big end first
   uint8_t b[2];
   if (!chipGet(meter.at, reg, b, 2)) return false;
@@ -80,6 +117,7 @@ static void readMeter() { // once. Returns how it went only through "meter"
     meterAll.sum += (int16_t)shunt;
     meterAll.volts += volts;
     meterAll.n++;
+    record(volts, (int16_t)shunt);
     const MeterTotal now = meterAll;
     portEXIT_CRITICAL(&meterLock);
     meter.peak = max((int32_t)meter.peak, (int32_t)((int16_t)shunt * 25 / max(1, (int)shared.shunt)));
@@ -101,6 +139,7 @@ static void readMeter() { // once. Returns how it went only through "meter"
   meterAll.sum += (int16_t)shunt;
   meterAll.volts += volts;
   meterAll.n++;
+  record(volts, (int16_t)shunt);
   const MeterTotal now = meterAll;
   portEXIT_CRITICAL(&meterLock);
   const int32_t nowMa = abs((int16_t)shunt) * 25 / max(1, (int)shared.shunt);

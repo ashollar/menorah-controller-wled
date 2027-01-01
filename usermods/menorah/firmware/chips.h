@@ -27,16 +27,22 @@ struct ChipTurn {
 struct ChipTurn { ChipTurn() {} };
 #endif
 
+// For the log: questions to a chip that got no answer, since the start. Looking whether a chip is there doesn't count. 0 = the power meter, 1 = the clock, 2 = the UV sensor
+static std::atomic<uint32_t> chipFails[3];
+static void chipFailed(uint8_t address) { chipFails[address == 0x53 ? 2 : address == 0x68 || address == 0x51 ? 1 : 0]++; }
 static bool chipSend(uint8_t address, const uint8_t* bytes, int n) {
   const ChipTurn turn;
   Wire.beginTransmission(address);
   for (int i = 0; i < n; i++) Wire.write(bytes[i]);
-  return Wire.endTransmission() == 0;
+  const bool ok = Wire.endTransmission() == 0;
+  if (!ok && n) chipFailed(address);
+  return ok;
 }
 static bool chipSet(uint8_t address, uint8_t reg, uint8_t value) { const uint8_t both[] = {reg, value}; return chipSend(address, both, 2); }
 static bool chipGet(uint8_t address, uint8_t reg, uint8_t* to, int n) {
   const ChipTurn turn;
-  if (!chipSend(address, &reg, 1) || Wire.requestFrom((int)address, n) != n) return false;
+  if (!chipSend(address, &reg, 1)) return false;
+  if (Wire.requestFrom((int)address, n) != n) { chipFailed(address); return false; }
   for (int i = 0; i < n; i++) to[i] = Wire.read();
   return true;
 }

@@ -699,9 +699,16 @@ Asked for Dec 31. On the Advanced page: a list of all versions, also older ones,
 
 Asked for Dec 31, for troubleshooting. The menorah writes down what happens to it, in a file on its own chip: every start and why (plugged in, restarted itself, crash and where, voltage too low), who changed what and from what to what (which remote, page, box, timer, sensor, date), presses that did nothing and why, Wi-Fi, updates, chips that come and go, and once an hour how it is doing (memory, chip temperature, speed, volts and amps, UV). It stays through a power loss, an update and a hard reset, and the hard reset itself is in it. Only a flash by cable that erases everything takes it away. At most 128 KB of the 9.8 MB for files, then the oldest half goes. No Wi-Fi names or passwords. The button Download the log is in Settings, where a customer finds it without the code, and under the log on the Advanced page. Also at 4.3.2.1/logbook. The times are winter time. Files are never saved from a blob any more (Aharon, Jan 1: the phone's pop-up browser for the menorah's Wi-Fi says blob download not supported). The log comes straight from 4.3.2.1/logbook?dl=name, and the setup and support files go to the menorah first (POST /download) and come back from 4.3.2.1/download as a file to save.
 
-**In the code:** `firmware/logbook.h` and the end of `page/js/log.js`.
+For debugging the prototype (Aharon, Jan 1, options 1 to 3 of the logging audit):
+- Every step with its numbers of that moment: turning the power on (volts and amps before the MOSFET, the current after the rush and its limit, why it waits), an overcurrent trip (the meter's alert flags, the current before it, back on or hard short), the wrong voltage while lit, the stuck MOSFET, how the branch watch decided (spikes, suspects, which branch answered and how clearly), the calibration (start, restarts, waits, time, idle), who set the clock and how far off it was, the 24-hour timer after a restart, both DIP switches, the UV value at dark and light, box presses that did nothing, "the firmware is new: A > B" after an update, and in the hourly line the longest loop and unanswered chip questions.
+- Other parts leave their lines in a queue of 12 (requests.h, leaveLog). A full queue says how many were left out.
+- Every line also goes out on the USB cable (serial, 115200). It never waits for it.
+- More detail in the log: a button under the log on the Advanced page, 24 hours, off by itself and at a restart. Adds every probe, every calibration step, every box press, the UV every minute and the power every 10 seconds.
+- Black box: the meter's last 512 readings (10 ms each, about 5 seconds) are always kept. After a cut, a hard short, a wrong voltage while lit, a stuck MOSFET or a spike, they are written in with half a second after it, about 2.5 KB each time. 4 KB of memory.
 
-**Right when:** After a week of use someone can read in it what went wrong and when.
+**In the code:** `firmware/logbook.h`, leaveLog and detailed() in `firmware/requests.h`, the black box in `firmware/power_meter.h`, and the end of `page/js/log.js`.
+
+**Right when:** After a week of use someone can read in it what went wrong and when. On the prototype: each fault on the bench can be followed in it step by step, with its numbers.
 
 ### Count LEDs
 

@@ -12,7 +12,7 @@
  * Anything that could repeat all day has a Budget, so it can't push the rest out.
  * This part only looks: at the shared values, and at what the loop just carried out. Everything here runs in the loop, only sendLogbook is on another task.
  */
-static const char LOG_NOW[] = "/menorah-log.txt", LOG_OLD[] = "/menorah-log-old.txt";
+static const char LOG_NOW[] = "/menorah-log.txt", LOG_OLD[] = "/menorah-log-old.txt", LOG_VERSION[] = "/menorah-log-version.txt"; // the last one: the firmware of the last start, to see an update
 constexpr size_t LOG_FILE = 64 * 1024;
 constexpr uint32_t LOG_MAGIC = 0x4D4C4F47, SAVE_LOG_AFTER = 10000; // ms
 
@@ -58,6 +58,27 @@ static int logTime(char* to, size_t room) {
   return snprintf(to, room, "%04d-%02d-%02d %02d:%02d:%02d ", y, m, d, s / 3600, s / 60 % 60, s % 60);
 }
 
+// ---- every line also goes out on the USB cable (the serial port, 115200), to watch it live on the bench. It never waits for it: what doesn't fit right now waits here, and goes
+// out bit by bit from the loop. Nobody listening, or the buffer full: it is left out there, never in the file
+static char serialOut[2048];
+static size_t serialUsed = 0;
+static uint32_t serialLost = 0;
+static void sendSerial() {
+  if (!serialUsed || !serialCanTX) return;
+  const int room = Serial.availableForWrite();
+  if (room <= 0) return;
+  const size_t n = Serial.write((const uint8_t*)serialOut, min(serialUsed, (size_t)room));
+  memmove(serialOut, serialOut + n, serialUsed - n);
+  serialUsed -= n;
+}
+static void toSerial(const char* line, size_t n) {
+  if (!serialCanTX) return;
+  if (serialUsed + n > sizeof(serialOut)) { serialLost++; return; }
+  memcpy(serialOut + serialUsed, line, n);
+  serialUsed += n;
+  sendSerial();
+}
+
 static void note(const char* who, const char* format, ...) {
   static char line[1100];
   size_t n = logTime(line, sizeof(line));
@@ -73,6 +94,7 @@ static void note(const char* who, const char* format, ...) {
     unsaved.used = 0;
     portEXIT_CRITICAL(&logLock);
   }
+  toSerial(line, n);
   portENTER_CRITICAL(&logLock);
   memcpy(unsaved.text + unsaved.used, line, n);
   unsaved.used += n;
@@ -179,7 +201,7 @@ static uint32_t pageAt = 0, pageSince = 0; // 0 = nothing to write
 static void pageChanged() { pageAt = max(1UL, (unsigned long)millis()); if (!pageSince) pageSince = pageAt; }
 static void settlePage() { if (pageAt) logChange("page"); pageAt = pageSince = 0; }
 
-static void logStep(int step) { // right after it was carried out. asked = who wanted it
+static void logStep(int step, const char* skipped = nullptr) { // right after it was carried out. asked = who wanted it. skipped = why it wasn't
   static const char* const NAMES[] = {"on", "off", "brighter", "dimmer", "next night", "effect back", "next effect", "faster", "slower", "intensity", "color A", "color B",
     "brightness", "night by hand", "night at sunset", "night every 24 hours", "delay", "saving off", "eco", "HARD RESET",
     "", "measure the current", "restart", "self-check", "cancel the self-check", "use the lengths it found", "use the lengths that match the preset", "visual check", "stop the visual check", "24 hours are over", "sunset", "sunrise", "it was dark already", "time to light", "the date"};
@@ -189,6 +211,8 @@ static void logStep(int step) { // right after it was carried out. asked = who w
   if (asked.who == BY_PAGE) strcpy(who, "page");
   else if (asked.who == BY_REMOTE) snprintf(who, sizeof(who), "remote %02x%02x%02x", asked.id[0], asked.id[1], asked.id[2]);
   else if (asked.who == BY_ITSELF) strcpy(who, step == NIGHT_PASSED ? "timer" : step == CANDLE_TIME || step == DATE_SAYS ? "date" : step == TURN_ON || step == TURN_OFF ? "eco" : "sensor");
+  if (skipped && asked.who == BY_REMOTE) return; // logIgnored() has it already
+  if (skipped) { note(who, "%s: did nothing, %s", NAMES[step], skipped); return; }
   logChange(who, NAMES[step]);
 }
 
@@ -245,20 +269,29 @@ static void startLog() {
   char before[40] = "";
   if (kept) snprintf(before, sizeof(before), " It ran %lu:%02lu:%02lu before.", (unsigned long)(ran / 3600), (unsigned long)(ran / 60 % 60), (unsigned long)(ran % 60));
   note("==== START", "%s (%d).%s Firmware %s, board %s %s", whyStarted(why), (int)why, before, MENORAH_VERSION, BOARD, escapedMac.c_str() + 6);
+  char had[24] = "";
+  if (File file = WLED_FS.open(LOG_VERSION, "r")) { had[file.read((uint8_t*)had, sizeof(had) - 1)] = 0; file.close(); }
+  if (strcmp(had, MENORAH_VERSION)) {
+    if (had[0]) note("update", "the firmware is new: %s > %s", had, MENORAH_VERSION);
+    if (File file = WLED_FS.open(LOG_VERSION, "w")) { file.write((const uint8_t*)MENORAH_VERSION, strlen(MENORAH_VERSION)); file.close(); }
+  }
   if (crashed(why)) logCrash();
 }
 
 // ---- once a second
 static int32_t leastVolts = -1, mostVolts = -1; // mV, since the last line about how it is doing
+static uint32_t longestLoop = 0;                 // ms between two loops, the longest since the last line about how it is doing
 
 static void logHealth() {
   char power[80] = "", wifi[40] = "", sun[40] = "";
   if (meter.milliVolts >= 0) snprintf(power, sizeof(power), ". Power %ld mV (%ld to %ld), %ld mA, most %ld", (long)meter.milliVolts, (long)leastVolts, (long)mostVolts, (long)meter.milliAmps, (long)meter.most);
   if (shared.homeWifi == HOME_ON) snprintf(wifi, sizeof(wifi), ". Home Wi-Fi %d dBm", (int)WiFi.RSSI());
   if (uvNow >= 0) snprintf(sun, sizeof(sun), ". UV %ld, %ld lux", (long)uvNow, (long)lightNow);
-  note("health", "runs %lu h. Memory free %lu, least %lu, biggest piece %lu. Chip %d C. %u pictures a second. Phones on its Wi-Fi: %d%s%s%s", (unsigned long)(unsaved.up / 3600),
-       (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getMinFreeHeap(), (unsigned long)ESP.getMaxAllocHeap(), (int)temperatureRead(), (unsigned)strip.getFps(), (int)WiFi.softAPgetStationNum(), wifi, power, sun);
+  note("health", "runs %lu h. Memory free %lu, least %lu, biggest piece %lu. Chip %d C. %u pictures a second, the longest loop %lu ms. Phones on its Wi-Fi: %d%s%s%s. Unanswered chip questions since the start: meter %lu, clock %lu, UV %lu. Lines not on the cable: %lu",
+       (unsigned long)(unsaved.up / 3600), (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getMinFreeHeap(), (unsigned long)ESP.getMaxAllocHeap(), (int)temperatureRead(), (unsigned)strip.getFps(), (unsigned long)longestLoop,
+       (int)WiFi.softAPgetStationNum(), wifi, power, sun, (unsigned long)chipFails[0], (unsigned long)chipFails[1], (unsigned long)chipFails[2], (unsigned long)serialLost);
   leastVolts = mostVolts = meter.milliVolts;
+  longestLoop = 0;
 }
 
 static void logSettings() { // everything, so that the log can be understood by itself
@@ -276,6 +309,42 @@ static String placesText(uint32_t sections, const char* what, const char* how) {
   return String(what) + " " + text + " IS " + how + " (from the right, 5 = shamash)";
 }
 
+// The black box of power_meter.h: the 5 seconds around something that went wrong with the power. mV/mA, the older part as the average of every 10 readings, the last half second before it
+// and the half second after it each one, the reading when it happened marked with >. About 2.5 KB each time, so it has a Budget
+static void logBlackBox() {
+  static Budget budget;
+  if (!keptReady) return;
+  if (!budget.allows()) { blackBoxWritten(); return; }
+  const BlackBox& b = keptBox;
+  const uint32_t have = min((uint32_t)BOX_READINGS, b.n), first = b.n - have, close = keptEvent >= first + BOX_AFTER ? keptEvent - BOX_AFTER : first;
+  auto at = [&](uint32_t i) -> const BoxReading& { return b.r[(b.next + BOX_READINGS - (b.n - i)) % BOX_READINGS]; };
+  auto mV = [](const BoxReading& x) { return (long)x.volts * 5 / 4; };
+  auto mA = [](const BoxReading& x) { return (long)abs(x.shunt) * 25 / max(1, (int)shared.shunt); };
+  long leastV = 1L << 30, mostV = 0, leastA = 1L << 30, mostA = 0;
+  for (uint32_t i = first; i < b.n; i++) { leastV = min(leastV, mV(at(i))); mostV = max(mostV, mV(at(i))); leastA = min(leastA, mA(at(i))); mostA = max(mostA, mA(at(i))); }
+  if (!have) { note("BLACK BOX", "%s, but there are no readings", keptWhy); blackBoxWritten(); return; }
+  note("BLACK BOX", "%s. %lu readings, one every %d ms: %ld to %ld mV, %ld to %ld mA. mV/mA, > = when it happened", keptWhy, (unsigned long)have, (int)readEvery, leastV, mostV, leastA, mostA);
+  String line;
+  int inLine = 0;
+  char part[24];
+  auto flush = [&](const char* title) { if (inLine) note("BLACK BOX", "%s%s", title, line.c_str()); line = ""; inLine = 0; };
+  for (uint32_t i = first; i + 10 <= close; i += 10) {
+    long v = 0, a = 0;
+    for (uint32_t j = i; j < i + 10; j++) { v += mV(at(j)); a += mA(at(j)); }
+    snprintf(part, sizeof(part), " %ld/%ld", v / 10, a / 10);
+    line += part;
+    if (++inLine == 20) flush("every 10:");
+  }
+  flush("every 10:");
+  for (uint32_t i = close; i < b.n; i++) {
+    snprintf(part, sizeof(part), " %s%ld/%ld", i == keptEvent ? ">" : "", mV(at(i)), mA(at(i)));
+    line += part;
+    if (++inLine == 20) flush("each:");
+  }
+  flush("each:");
+  blackBoxWritten();
+}
+
 static void logParts() { // what comes and goes by itself
   static const char* const WIFI[] = {"not set", "trying to join", "joined", "lost, trying again", "wrong password", "not found", "could not join"};
   static const char* const CLOCK[] = {"no clock chip", "E303 clock chip lost its time, is the battery empty?", "clock chip is right", "clock chip runs, but nobody told it the real time yet"};
@@ -286,6 +355,7 @@ static void logParts() { // what comes and goes by itself
   static uint32_t time = 0, timeAt = 0;
   static Budget wifiBudget, chipBudget, otherBudget;
   static bool told = false;
+  logBlackBox();
   if (!told) { // once at every start: which of the three chips are there. After this only what changes
     told = true;
     chip = clockChip; uv = uvLive; volts = meterLive;
@@ -304,9 +374,8 @@ static void logParts() { // what comes and goes by itself
   if (error != errorFlag) { error = errorFlag; if (error && chipBudget.allows()) note("WLED", "error %u", error); }
   // the time: when it becomes known, and when the phone moves it
   const uint32_t now = clockNow();
-  const int64_t off = (int64_t)now - time - (int32_t)(unsaved.up - timeAt);
   if (now && (!time || unsaved.up < timeAt)) note("clock", "knows the time now, %lu seconds after the start", (unsigned long)unsaved.up);
-  else if (now && (off > 60 || off < -60)) note("clock", "was set, %ld seconds difference", (long)off);
+  // when it moves, clock.h says by how much and who moved it
   time = now;
   timeAt = unsaved.up;
   if (meter.milliVolts >= 0) {
@@ -319,7 +388,7 @@ static void logParts() { // what comes and goes by itself
   static Budget currentBudget;
   if (anomalies != shared.anomalyCount && currentBudget.allows()) {
     anomalies = shared.anomalyCount;
-    String what = shared.anomalyKind == OVERCURRENT && shared.flags & HARD_SHORT ? "E102 HARD SHORT, the strips stay without power" : shared.anomalyKind == OVERCURRENT ? "E103 OVERCURRENT, the hardware cut the strips' power" : "";
+    String what = shared.anomalyKind == OVERCURRENT && shared.flags & HARD_SHORT ? "E102 HARD SHORT, the strips stay without power" : shared.anomalyKind == OVERCURRENT ? "E103 OVERCURRENT, the strips' power was cut (the power lines before say by what)" : "";
     if (!what.length() && shared.branches.leaks) what = placesText(shared.branches.leaks, "E201 BRANCH", "DAMAGED, it takes too much");
     else if (!what.length() && shared.branches.damaged) what = placesText(shared.branches.damaged, "E201 BRANCH", "DAMAGED, a short");
     else if (!what.length() && shared.branches.gone & ~shared.branches.noData) what = placesText(shared.branches.gone & ~shared.branches.noData, "E202 BRANCH", "GONE");
@@ -337,7 +406,7 @@ static void logParts() { // what comes and goes by itself
   static uint16_t flags = 0;
   if (flags != shared.flags) {
     static const char* const FLAG[] = {"E105 nearly no current", "E104 nearly no voltage", "looks like a battery", "E102 hard short", "E101 WRONG VOLTAGE, the strips get no power", "E301 THE POWER METER DOESN'T ANSWER", "E205 measured, but NO BRANCH TAKES ANY CURRENT: nothing is plugged in, or the meter is wired wrong", "E106 THE MOSFET IS STUCK ON, current flows while it is off"};
-    for (int i = 0; i < 8; i++) if ((flags ^ shared.flags) >> i & 1) note("power", "%s%s. %ld mV, %ld mA", FLAG[i], shared.flags >> i & 1 ? "" : ": over", (long)meter.milliVolts, (long)meter.milliAmps);
+    for (int i = 0; i < 8; i++) if ((flags ^ shared.flags) >> i & 1) note("power", "%s%s. Now %ld mV, %ld mA", FLAG[i], shared.flags >> i & 1 ? "" : ": over", (long)meter.milliVolts, (long)meter.milliAmps);
     flags = shared.flags;
   }
   static uint32_t done = 0;
@@ -356,20 +425,38 @@ static void logParts() { // what comes and goes by itself
   static uint16_t hot = 0;
   if (shared.hotPlug & ~hot) note("power", "%s", placesText(shared.hotPlug & ~hot, "E207 BRANCH", "PLUGGED IN WHILE THE MENORAH WAS ON").c_str());
   hot = shared.hotPlug;
-  if (const char* checkNote = nextNote(NOTE_CHECK)) note("check", "%s", checkNote);
-  if (const char* powerNote = nextNote(NOTE_POWER)) note("power", "%s", powerNote);
-  if (const char* fakeNote = nextNote(NOTE_FAKE)) note("sensor test", "%s", fakeNote);
   static uint32_t checks = 0;
   if (checks != checksDone) {
     checks = checksDone;
     note("check", "self-check done, %u dead pixels%s. rows [section,LEDs found,the shorter strip ends at,preset,as it was set]: %s", checked.deadCount, checked.deadCount ? " (E206)" : "", checkText().c_str());
+  }
+  // more detail: the power every 10 seconds, with the lowest and highest second in between. And when it ends by itself
+  static int32_t detailLeast = -1, detailMost = -1, detailLeastMa = -1, detailMostMa = -1;
+  static uint32_t detailAt = 0;
+  static bool detailWas = false;
+  if (detailWas && !detailed() && detailSince) note("log", "more detail: ended by itself, after 24 hours");
+  detailWas = detailed();
+  if (detailWas && meter.milliVolts >= 0) {
+    auto widen = [](int32_t& least, int32_t& most, int32_t v) { least = least < 0 ? v : min(least, v); most = max(most, v); };
+    widen(detailLeast, detailMost, meter.milliVolts);
+    widen(detailLeastMa, detailMostMa, meter.milliAmps);
+    if (unsaved.up - detailAt >= 10) {
+      static const char* const STRIPS[] = {"off", "check", "rise", "on"};
+      const bool fresh = lastReading.at && millis() - lastReading.at < 2000;
+      note("power", "%ld mV (%ld to %ld), %ld mA (%ld to %ld), should be %ld. Strips %s%s%s, most since plugged in %ld mA", (long)meter.milliVolts, (long)detailLeast, (long)detailMost, (long)meter.milliAmps, (long)detailLeastMa, (long)detailMostMa,
+           fresh ? lroundf(lastReading.predicted) : -1L, STRIPS[shared.strips & 3], shared.powerCut ? ", CUT" : "", shared.powerSettles ? ", settling" : "", (long)meter.most);
+      detailAt = unsaved.up;
+      detailLeast = detailMost = detailLeastMa = detailMostMa = -1;
+    }
   }
   // set by something else than us, like WLED's own page or app
   if (!pageAt && !toolOn() && unsaved.up % 5 == 0 && toldSettings) logChange("other", "", &otherBudget);
 }
 
 static void runLog() {
-  static uint32_t at = 0, healthAt = 0;
+  static uint32_t at = 0, healthAt = 0, loopAt = 0;
+  if (loopAt && !shared.updating) longestLoop = max(longestLoop, (uint32_t)(millis() - loopAt));
+  loopAt = millis();
   static bool updating = false;
   if (updating != shared.updating) {
     updating = shared.updating;
@@ -380,6 +467,17 @@ static void runLog() {
   if (updating) return;
   if (pageAt && (millis() - pageAt >= 1500 || millis() - pageSince >= 15000)) settlePage();
   logIgnored();
+  LogLine l;
+  uint16_t dropped;
+  while (nextLog(l, dropped)) {
+    if (dropped) note("log", "%u lines were left out here, too many at once", dropped);
+    if (!l.at) continue;
+    const uint32_t ago = millis() - l.at;
+    if (ago >= 2000) note(l.who, "%s (%lu.%lu s ago)", l.text, (unsigned long)(ago / 1000), (unsigned long)(ago / 100 % 10));
+    else note(l.who, "%s", l.text);
+    l.at = 0;
+  }
+  sendSerial();
   if (unsavedSince && millis() - unsavedSince >= SAVE_LOG_AFTER) unsavedSince = saveLog() ? 0 : millis();
   const uint32_t seconds = (millis() - at) / 1000;
   if (!seconds || !shared.started) return;

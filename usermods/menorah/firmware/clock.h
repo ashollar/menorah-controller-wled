@@ -87,7 +87,10 @@ static uint32_t steadyNow() {
   return clockChip == CHIP_NO_DATE && madeUpTime ? madeUpTime + (millis() - madeUpAt) / 1000 : 0;
 }
 
-static void setClock(uint32_t time) {
+static void setClock(uint32_t time, const char* from) { // from = who brought it, for the log
+  const uint32_t before = realNow();
+  const long off = before ? (long)((int64_t)time - before) : 0;
+  if (!before || off > 2 || off < -2 || detailed()) leaveLog("clock", before ? "the time from %s, %ld seconds off" : "the time from %s, it didn't know it before", from, off);
   knowTime(time);
   if (!time) return;
   writeChip(time);
@@ -119,7 +122,7 @@ static void takeInternetTime() {
   const uint32_t time = toki.second();
   if (time < 1700000000) return;
   if (!clockTime && shared.nightMode == EVERY_24H) saveSoon();
-  setClock(time);
+  setClock(time, "the internet");
   internetAt = max(1UL, (unsigned long)millis());
 }
 
@@ -147,7 +150,7 @@ static void runClock() {
   if (internetAt && millis() - internetAt > 86400000) internetAt = 0;
   if (phone > 1700000000 && !internetAt) { // later than 2023, so it is a real time. The internet is right more often than a phone, so for a day after it the phone only brings the time zone
     if (!clockTime && shared.nightMode == EVERY_24H) saveSoon(); // from now on the next night can be saved with its time
-    setClock(phone);
+    setClock(phone, "a phone");
   }
   // millis() starts over after 49 days, so don't count from too long ago
   const uint32_t madeHours = (millis() - madeUpAt) / 3600000;
@@ -160,5 +163,9 @@ static void runClock() {
   if (!clockTime || !hours) return;
   clockTime += hours * 3600;
   clockAt += hours * 3600000;
-  if (clockChip == CHIP_OK) if (const uint32_t exact = readChip()) knowTime(exact); // it runs better than the board does
+  if (clockChip == CHIP_OK) if (const uint32_t exact = readChip()) { // it runs better than the board does
+    const long off = (long)((int64_t)exact - realNow());
+    if (off > 2 || off < -2 || detailed()) leaveLog("clock", "the clock chip moved the board's clock by %ld seconds (once an hour)", off);
+    knowTime(exact);
+  }
 }
