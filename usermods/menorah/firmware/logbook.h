@@ -7,13 +7,18 @@
  * the customer's Wi-Fi, updates, chips that come and go, and once an hour how it is doing.
  * Never in it: Wi-Fi names and passwords.
  *
- * Space: two files of at most 64 KB. When the first is full it becomes the old one, and the old one goes. The Nano has 9.8 MB for files, the regular ESP32 1 MB.
+ * Space: two files of at most LOG_FILE, 512 KB on the Nano, 64 KB on the regular ESP32. When the first is full it becomes the old one, and the old one goes. The Nano has 9.8 MB for files, the regular ESP32 1 MB.
+ * ?tail=N sends only the newest N bytes, for the support file: it goes to the menorah and back (POST /download, at most 400 KB), and the whole log is its own download.
  * Every line first goes to a piece of memory that survives a crash or a restart, and to the file within 10 seconds. So pulling the plug loses 10 seconds at most, and a crash nothing.
  * Anything that could repeat all day has a Budget, so it can't push the rest out.
  * This part only looks: at the shared values, and at what the loop just carried out. Everything here runs in the loop, only sendLogbook is on another task.
  */
 static const char LOG_NOW[] = "/menorah-log.txt", LOG_OLD[] = "/menorah-log-old.txt", LOG_VERSION[] = "/menorah-log-version.txt"; // the last one: the firmware of the last start, to see an update
-constexpr size_t LOG_FILE = 64 * 1024;
+#ifdef CONFIG_IDF_TARGET_ESP32S3
+constexpr size_t LOG_FILE = 512 * 1024; // the Nano: 1 MB of its 9.8 MB for files (Aharon, Jan 1), so that More detail keeps about 8 hours
+#else
+constexpr size_t LOG_FILE = 64 * 1024;  // the regular ESP32 has 1 MB for files in all
+#endif
 constexpr uint32_t LOG_MAGIC = 0x4D4C4F47, SAVE_LOG_AFTER = 10000; // ms
 
 struct Unsaved { // not in the file yet
@@ -504,8 +509,8 @@ static void asFile(AsyncWebServerResponse* r, const char* name) {
   r->addHeader("Content-Disposition", text);
 }
 
-static void sendLogbook(AsyncWebServerRequest* request) { // ?dl=menorah-log-2027-01-01.txt: as a file with that name
-  struct Sending { File file[2]; size_t left[2] = {0, 0}; std::vector<uint8_t> rest; size_t sent = 0; };
+static void sendLogbook(AsyncWebServerRequest* request) { // ?dl=menorah-log-2027-01-01.txt: as a file with that name. ?tail=N: only the newest N bytes
+  struct Sending { File file[2]; size_t left[2] = {0, 0}; std::vector<uint8_t> rest; size_t sent = 0; bool skipLine = false; };
   auto s = std::make_shared<Sending>();
   s->rest.resize(sizeof(unsaved.text));
   portENTER_CRITICAL(&logLock);
@@ -515,7 +520,22 @@ static void sendLogbook(AsyncWebServerRequest* request) { // ?dl=menorah-log-202
   s->rest.resize(rest);
   const char* const names[2] = {LOG_OLD, LOG_NOW};
   for (int i = 0; i < 2; i++) if (WLED_FS.exists(names[i]) && (s->file[i] = WLED_FS.open(names[i], "r"))) s->left[i] = s->file[i].size(); // as it is now, more may come
+  if (request->hasArg("tail")) { // from the front: whole lines only, so the first one that was cut is skipped too
+    const size_t want = strtoul(request->arg("tail").c_str(), nullptr, 10), all = s->left[0] + s->left[1] + s->rest.size();
+    size_t skip = want < all ? all - want : 0;
+    for (int i = 0; i < 2 && skip; i++) { const size_t n = min(skip, s->left[i]); if (n) { s->file[i].seek(s->file[i].position() + n); s->left[i] -= n; skip -= n; } }
+    s->sent = min(skip, s->rest.size());
+    s->skipLine = want < all;
+  }
   AsyncWebServerResponse* r = request->beginChunkedResponse("text/plain; charset=utf-8", [s](uint8_t* to, size_t room, size_t) -> size_t {
+    while (s->skipLine) { // up to and with the end of the line that was cut
+      uint8_t c;
+      if (s->left[0]) { if (s->file[0].read(&c, 1) != 1) { s->left[0] = 0; continue; } s->left[0]--; }
+      else if (s->left[1]) { if (s->file[1].read(&c, 1) != 1) { s->left[1] = 0; continue; } s->left[1]--; }
+      else if (s->sent < s->rest.size()) c = s->rest[s->sent++];
+      else break;
+      if (c == '\n') s->skipLine = false;
+    }
     for (int i = 0; i < 2; i++) if (s->left[i]) {
       const size_t n = s->file[i].read(to, min(room, s->left[i]));
       s->left[i] = n ? s->left[i] - n : 0;

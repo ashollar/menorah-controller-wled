@@ -143,7 +143,7 @@ static char apSSID[33]="Menorah";static std::string escapedMac="f412faa1b2c3";
 #include <memory>
 #define RTC_NOINIT_ATTR
 static std::map<std::string,std::string>FILES;static bool FSFULL=false;static int fileWrites=0;
-struct File{std::string n;size_t at=0;bool ok=false;operator bool()const{return ok;}size_t size(){return FILES[n].size();}void close(){ok=false;}size_t write(const uint8_t*b,size_t k){if(FSFULL)return 0;fileWrites++;FILES[n].append((const char*)b,k);return k;}size_t read(uint8_t*b,size_t k){k=std::min(k,FILES[n].size()-at);memcpy(b,FILES[n].data()+at,k);at+=k;return k;}};
+struct File{std::string n;size_t at=0;bool ok=false;operator bool()const{return ok;}size_t size(){return FILES[n].size();}void close(){ok=false;}size_t write(const uint8_t*b,size_t k){if(FSFULL)return 0;fileWrites++;FILES[n].append((const char*)b,k);return k;}bool seek(size_t p){at=std::min(p,FILES[n].size());return true;}size_t position(){return at;}size_t read(uint8_t*b,size_t k){k=std::min(k,FILES[n].size()-at);memcpy(b,FILES[n].data()+at,k);at+=k;return k;}};
 static struct{File open(const char*n,const char*m){File f;f.n=n;f.ok=*m!='r'||FILES.count(n);if(*m=='a'&&!FSFULL)FILES[n];if(*m=='w'&&!FSFULL)FILES[n]="";return f;}bool exists(const char*n){return FILES.count(n);}bool remove(const char*n){return FILES.erase(n);}bool rename(const char*a,const char*b){FILES[b]=FILES[a];FILES.erase(a);return true;}}WLED_FS;
 // the USB cable: what the log sends there. room = how much fits right now, as on the board
 static bool serialCanTX=true;static struct{std::string out;int room=1<<20;int availableForWrite(){return room;}size_t write(const uint8_t*b,size_t n){n=std::min(n,(size_t)room);out.append((const char*)b,n);return n;}}Serial;
