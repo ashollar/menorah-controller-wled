@@ -92,4 +92,12 @@ if __name__ == '__main__':
         assert len(found) == 1 and says in found[0], (bad, found)
     late = files | {'requests.h': files['requests.h'].replace('  int8_t   alarm = -1;', '  int8_t   alarm = -1, extra = -1;')}
     assert check(late) == ['requests.h: Change::add() forgets extra'], check(late)
+    # every error code is in the readme's table and in docs/error-codes.md
+    codes = re.findall(r'\{(\d{3}), \w+_ERROR|\{(\d{3}), APP_ONLY', files['errors.h'])
+    codes = [a or b for a, b in codes]
+    assert len(codes) >= 20, codes
+    for doc in ('../../readme.md', '../../docs/error-codes.md'):
+        text = open(DIR + doc).read()
+        missing = [c for c in codes if f'| E{c} |' not in text]
+        assert not missing, f'{doc} has no row for ' + ', '.join(missing)
     print('RULES OK')

@@ -216,6 +216,39 @@ flowchart TB
 
 **The shape.** There is no grid. From the real measures (height, width, arm angle, LED counts) the firmware works out where every LED is: how high, how far to the side, on which arm, and how far light travels to reach it. An effect is a formula that gets this place and the time, and answers with a color. Places are fractions, so the same effect fits both sizes.
 
+## Error codes
+
+Every code the menorah can show. The list and the level of each is `ERRORS` in `firmware/errors.h`, the words on the page are `ERR` in `page/js/current.js`, and the log writes each one with its code. A number is never used for something else. More about each one: [docs/error-codes.md](docs/error-codes.md).
+
+- **Severe:** the blue and green buttons on the box flash until it is over. The page shows a pop-up.
+- **Minor:** the box flashes for 3 minutes after the plug goes in, every time, until it is over or someone pressed Got it on the page (that counts for every phone). The page shows a pop-up.
+- **App only:** the box doesn't flash. Only the page shows it.
+
+| Code | Name | Level | What starts it | Found by | What to do |
+| --- | --- | --- | --- | --- | --- |
+| E101 | Wrong voltage | Severe | Under 9 V or over 15.5 V. Lit, it cuts after 3 seconds, and the voltage must be right for 30 seconds before the lights come back | `power_checks.h` | Use a 12 V supply or battery |
+| E102 | Short circuit | Severe | Too much current twice in a row. The strips stay without power | `overcurrent.h` | Find the short, then start the menorah again |
+| E103 | Too much current | Severe | The power meter's alert cut the power. It tries once more | `overcurrent.h`, `branch_watch.h` | Wait 2 seconds. If it was only a moment, all is well again |
+| E106 | The power switch is stuck on | Severe | Current flows while the MOSFET is off | `power_checks.h` | Unplug the menorah, change the MOSFET |
+| E201 | A branch is damaged | Severe | That branch takes too much current, or was gone right after a short or spike: its own fuse tripped | `branch_watch.h` | Unplug it. The fuse resets once it cools |
+| E208 | A leak | Severe | About 3 A more than it should for a minute, and no branch is it: water in a plug or a damaged cable. The lights stay on | `branch_watch.h` | Unplug the branches one at a time until it stops |
+| E301 | Power meter not found | Minor | No power meter, or it stopped answering | `power_meter.h` | Check its wires. Without it, missing branches and shorts can't be noticed |
+| E302 | Clock chip not found | Minor | No clock chip | `clock.h` | Check its wires. Without it the date is gone when the plug comes out |
+| E303 | The clock's battery is empty | Minor | The clock chip lost the time | `clock.h` | Change the CR2032 in the box |
+| E203 | A bulb is dead | Minor | That branch's bulb takes no current | `branch_watch.h`, `current_calibration.h` | Change the bulb |
+| E209 | A branch gets no data | Minor | That branch has power but doesn't light: a loose data wire or a dead first LED | `branch_watch.h` | Check its plug and the data wire |
+| E206 | Dead LEDs | Minor | The full self-check found dead LEDs or colors. The page lists the branch and the LED | `self_check.h` | Change the strip, or press Got it. A new check that finds none ends it |
+| E207 | Plugged in while on | App only | A branch was plugged in while the menorah was on | `branch_watch.h` | Unplug the menorah before putting it together. Got it ends it |
+| E305 | A data line could not start | App only | A data line couldn't start on its pin | `lines.h` | Pick another pin, in Advanced |
+| E205 | No branch takes any current | App only | Calibration measured, but no branch took any current | `current_calibration.h` | Nothing is plugged in, or the meter is wired wrong |
+| E105 | Nothing gets power | App only | The lights are on, but no current flows, and it wasn't the alert | `overcurrent.h` | Check the plugs of the branches, and the MOSFET |
+| E202 | A branch is missing | App only | That branch takes no current | `branch_watch.h` | Plug it in |
+| E104 | No voltage at the power meter | App only | The meter reads no voltage | `power_checks.h` | Its V+ wire is missing |
+| E204 | Something is off | App only | The current is not what it should be, and no test explains it | `branch_watch.h` | Get the log |
+| E304 | No UV sensor | App only | No UV sensor. The page shows no message, only that At sunset can't be picked | `sensor.h` | Check its wires |
+
+The table is in the order the page shows them, the most urgent first. Branches are counted from the right, seen from the front. The shamash is 5. `rules.py` checks before every build that each code in `errors.h` is here.
+
 ## Where do I change...
 
 Paths start in `usermods/menorah`.
