@@ -1,5 +1,10 @@
 {
   "next": {
+    "en": ["The alignment check shows many lines at once, all moving, then one line at a time if one bends", "Calibration has an ends check: a red dot on the lowest and the highest LED of every branch and the stem"],
+    "he": ["בדיקת היישור מראה הרבה קווים בבת אחת, כולם בתנועה, ואחר כך קו אחד בכל פעם אם אחד מתעקם", "בכיול יש בדיקת קצוות: נקודה אדומה על הנורית הנמוכה והגבוהה ביותר בכל קנה ובגזע"],
+    "zh": ["对齐检查同时显示许多线，全部在移动；如有弯曲，再逐条查看", "校准中新增末端检查：每个分支和主干最低和最高的 LED 上各亮一个红点"]
+  },
+  "0.5.7": {
     "en": ["Advanced is a menu now: each button opens one page of it", "Calibration has an alignment check: level lines, then upright lines, one at a time, then moving", "The log, the setup file and the support file download on phones too, also in the pop-up for the menorah's Wi-Fi"],
     "he": ["מתקדם הוא עכשיו תפריט: כל כפתור פותח דף משלו", "בכיול יש בדיקת יישור: קווים אופקיים, אחר כך קווים אנכיים, אחד בכל פעם, ואז בתנועה", "היומן, קובץ ההגדרות וקובץ התמיכה יורדים גם בטלפונים, גם בחלון שנפתח ב-Wi-Fi של החנוכייה"],
     "zh": ["高级页面现在是菜单：每个按钮打开其中一页", "校准中新增对齐检查：先水平线，再竖直线，一次一条，然后移动", "日志、设置文件和支持文件在手机上也能下载，包括连接烛台 Wi-Fi 时弹出的窗口"]

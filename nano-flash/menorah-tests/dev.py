@@ -190,7 +190,7 @@ with sync_playwright() as p:
     down=True;w(4500);chk('lost','Lost' in T('pos'),T('pos'));do('PRESS 19');down=False;w(1500);chk('back','Lost' not in T('pos'),T('pos'))
     # the log on the board: real presses, once each, newest on top
     g.goto('http://127.0.0.1:8099/');w();g.click('#gear');g.click('#ao');g.fill('#fi','250836044');g.click('#fc button');w(300);vis=lambda k,*q:(ap(g,k),all(g.is_visible(x) for x in q))[1]
-    chk('board shows the tools',vis('cal','#cn1','#st','#cal','#aln') and vis('size','#co','#fp','#fts') and vis('pins','#pl') and not g.is_visible('#bds') and vis('fw','#hb'));ap(g,'cal');print('  card:',g.inner_text('#cn1').replace(chr(10),' | '));ap(g,'fw');g.click('#lf [data-k=remote]');g.click('#lx')
+    chk('board shows the tools',vis('cal','#cn1','#st','#cal','#aln','#edo') and vis('size','#co','#fp','#fts') and vis('pins','#pl') and not g.is_visible('#bds') and vis('fw','#hb'));ap(g,'cal');print('  card:',g.inner_text('#cn1').replace(chr(10),' | '));ap(g,'fw');g.click('#lf [data-k=remote]');g.click('#lx')
     from pathlib import Path;codes=[1,2,1,3,8,9,16,17,18,19,20,21,22,77]
     for q in codes:do(f'PRESS {q}');w(120)
     w();L=g.inner_text('#lg').split(chr(10));print('  '+chr(10).join(L).replace(chr(10),chr(10)+'  '));got=[int(m) for m in re.findall(r'code (\d+)',chr(10).join(L))]
@@ -258,10 +258,12 @@ with sync_playwright() as p:
     for _ in range(3):g.click('#kc1');g.click('#ku1')
     g.click('#kf');w(300);n8=int(g.inner_text('#kn'));a=col();m=sum(int(v) for v in re.findall(r'\*(\d+)',a.split(']')[0]));chk('longer right away',m==n8,m,n8);g.screenshot(path='/tmp/dev_cal.png');g.click('#kg');w(900)
     print('  cal',st()['cal']);chk('calibration kept on the menorah',re.search(r'8:3:-?\d+:1:',st()['cal']) and int(do('LINES 0').split()[0].split(':')[1])==n8+1,do('LINES 0'))
-    # the alignment check: one line at a time, only to look at
-    ap(g,'cal');n=len(counts);g.click('#aln');w(500);chk('alignment check: the first level line',g.is_visible('#ad') and counts[n:n+1]==['a=0'] and 'Level line 1 of 8' in T('ads') and g.is_disabled('#adb'),counts[n:],T('ads'))
-    g.click('#adh');g.click('#adn');w(400);chk('held, then the next one',counts[-1]=='a=1' and g.inner_text('#adh')=='Go on',counts[n:]);w(2000);chk('held: it stays',counts[-1]=='a=1' and 'Level line 2' in T('ads'),T('ads'))
+    # the alignment check: many lines moving, then one at a time; the ends check. Only to look at
+    ap(g,'cal');n=len(counts);g.click('#aln');w(500);chk('alignment check: level lines moving',g.is_visible('#ad') and counts[n:n+1]==['a=0'] and T('ads')=='Level lines moving up' and g.is_disabled('#adb') and not g.is_visible('#adh'),counts[n:],T('ads'))
+    w(2500);chk('moving lines wait for Next',counts[-1]=='a=0',counts[n:]);g.click('#adn');w(400);chk('upright lines moving',counts[-1]=='a=1' and 'Upright lines' in T('ads') and g.is_visible('#adm'),T('ads'))
+    g.click('#adn');w(400);chk('then one line at a time',counts[-1]=='a=2' and 'Level line 1 of 8' in T('ads') and g.is_visible('#adh'),T('ads'));g.click('#adh');w(2000);chk('held: it stays',counts[-1]=='a=2' and g.inner_text('#adh')=='Go on',counts[n:])
     g.click('#adx');w(600);chk('done: the tool stops',not g.is_visible('#ad') and counts[-1]=='',counts[n:])
+    g.click('#edo');w(600);chk('ends check',g.is_visible('#ed') and counts[-1]=='e=1' and T('now')=='Ends check',counts[-3:]);g.click('#edx');w(600);chk('ends check stops',not g.is_visible('#ed') and counts[-1]=='',counts[-3:])
     # technical settings
     ap(g,'size');val=lambda k:g.input_value(f'[data-t="{k}"]');L0=do('LINES 0').split();chk('preset is shown',[val(k) for k in('H','W','angle','tip','stem','foot','top','density','per','limit')]==['120','92','39.5','105','110.7','5','12','60','1','5000'] and st()['sh']=='120,92,39.5,105,110.7,5,12,60,1',st()['sh'])
     bad=lambda k,v:(g.fill(f'[data-t="{k}"]',v),g.is_visible('#te') and g.is_disabled('#tg') and T('te'))[1]

@@ -10,12 +10,19 @@ $('kd1').onclick=()=>calSet(0,Math.max(-20,cal.v[cal.s][0]-1));$('ku1').onclick=
 $('kr0').onclick=()=>{cal.v[cal.s]=[0,0,0,cal.v[cal.s][3]];calUi()};$('kra').onclick=()=>{cal.v=fresh().map((v,i)=>[0,0,0,cal.v[i][3]]);cal.z=1;calUi()};
 $('kx').onclick=()=>$('kd').close();$('kg').onclick=()=>{S.cal=cal.v;if(S.cnt)for(const i in S.cnt)if(!cal.v[i][1]&&!cal.v[i][0]&&!cal.v[i][2]&&cal.z)delete S.cnt[i];$('kd').close();toast(tr('Calibration saved'),null)};$('kd').onclose=()=>{cal=null;ui()};
 /* the alignment check: level lines low to high, upright lines left to right, then one of each moving. Only to look at. The same drawing as drawTool() in firmware/tools.h */
-let aln=null;const AL=8,ALS=2*AL+2,ALT=[1500,8000];
-const alnAt=(n,t)=>{const w=Math.sin(t%4000/4000*2*Math.PI);return n<AL?(n+1)/(AL+1):n<2*AL?-1+2*(n-AL+1)/(AL+1):n===2*AL?.5+.45*w:.95*w},alnLevel=n=>n<AL||n===2*AL;
-const alnC=p=>{const at=alnAt(aln.n,performance.now());return(alnLevel(aln.n)?Math.abs(p.y-at)<.03:Math.abs(p.x-at)<.04)?W3:[0,0,0]};
-const alnUi=()=>{const n=aln.n;$('ads').textContent=n<AL?_`Level line ${n+1} of ${AL}`:n<2*AL?_`Upright line ${n-AL+1} of ${AL}`:n===2*AL?tr('A level line moving up and down'):tr('An upright line moving from side to side');$('adp').value=n;$('adh').textContent=aln.hold?tr('Go on'):tr('Hold');$('adb').disabled=!n;$('adn').disabled=n>=ALS-1;push();ui()};
-const alnTick=()=>{clearTimeout(aln.w);if(aln.hold)return;aln.w=setTimeout(()=>{if(!aln||aln.hold)return;if(aln.n>=ALS-1)return $('ad').close();aln.n++;alnUi();alnTick()},aln.n<2*AL?ALT[0]:ALT[1])};
+/* the alignment check (Aharon, Jan 1), only to look at: 0 = level lines a few rows apart, all moving up, 1 = upright lines, all moving across. Then one still line at a time, to find where a bend is. The same drawing is in firmware/tools.h */
+let aln=null;const AM=2,AL=8,ALS=AM+2*AL,AGY=1/6,AGX=.4,APER=3000,ALT=1500;
+const alnNear=(v,off,gap)=>{const d=((v-off)%gap+gap)%gap;return Math.min(d,gap-d)};
+const alnOn=(n,p,t)=>{const m=t%APER/APER;return n===0?alnNear(p.y,m*AGY,AGY)<.03:n===1?alnNear(p.x,m*AGX,AGX)<.04:n<AM+AL?Math.abs(p.y-(n-AM+1)/(AL+1))<.03:Math.abs(p.x-(-1+2*(n-AM-AL+1)/(AL+1)))<.04};
+const alnC=p=>alnOn(aln.n,p,performance.now())?W3:[0,0,0];
+const alnUi=()=>{const n=aln.n;$('ads').textContent=n===0?tr('Level lines moving up'):n===1?tr('Upright lines moving across'):n<AM+AL?_`Level line ${n-AM+1} of ${AL}`:_`Upright line ${n-AM-AL+1} of ${AL}`;$('adm').hidden=n!==1;$('adp').value=n;$('adh').hidden=n<AM;$('adh').textContent=aln.hold?tr('Go on'):tr('Hold');$('adb').disabled=!n;$('adn').disabled=n>=ALS-1;push();ui()};
+const alnTick=()=>{clearTimeout(aln.w);if(aln.hold||aln.n<AM)return;aln.w=setTimeout(()=>{if(!aln||aln.hold)return;if(aln.n>=ALS-1)return $('ad').close();aln.n++;alnUi();alnTick()},ALT)};
 const alnGo=n=>{aln.n=Math.max(0,Math.min(ALS-1,n));alnUi();alnTick()};
-$('aln').onclick=()=>{test=null;demoStop();aln={n:0,hold:false,w:0};alnUi();alnTick();$('ad').showModal();$('ad').scrollTop=0};
+$('aln').onclick=()=>{test=null;demoStop();ends=false;aln={n:0,hold:false,w:0};alnUi();alnTick();$('ad').showModal();$('ad').scrollTop=0};
 $('adb').onclick=()=>alnGo(aln.n-1);$('adn').onclick=()=>alnGo(aln.n+1);$('adh').onclick=()=>{aln.hold=!aln.hold;alnUi();alnTick()};
 $('adx').onclick=()=>$('ad').close();$('ad').onclose=()=>{if(aln)clearTimeout(aln.w);aln=null;push();ui()};
+/* the ends check (Aharon, Jan 1): a red dot on the lowest and the highest LED of every branch and the stem. The same is in firmware/tools.h */
+let ends=false,endSet=new Set();
+const endC=p=>endSet.has(p)?[255,0,0]:[0,0,0];
+$('edo').onclick=()=>{test=null;demoStop();const lo={},hi={};for(const p of LED){if(!lo[p.a]||p.u<lo[p.a].u)lo[p.a]=p;if(!hi[p.a]||p.u>hi[p.a].u)hi[p.a]=p}endSet=new Set([...Object.values(lo),...Object.values(hi)]);ends=true;push();ui();$('ed').showModal()};
+$('edx').onclick=()=>$('ed').close();$('ed').onclose=()=>{ends=false;push();ui()};

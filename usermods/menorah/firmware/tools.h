@@ -5,8 +5,10 @@
  * The tools on the Advanced page light the real strips, whatever the lights were doing. Settings are not touched.
  * POST /tool  s=8&n=20    Count LEDs: the first 20 of section 8
  *             s=8&v=...   Line up the lights: a level line on the whole menorah, section 8 in yellow. v = the settings being tried, see readAdjust
- *             a=3         The alignment check (Aharon, Jan 1): only to look at. Steps 0 to 7 are one level line each, from low to high, 8 to 15 one upright line each, from left to right,
- *                         16 a level line that moves up and down, 17 an upright one that moves from side to side. The page moves the steps on. The same drawing is alignC() in line_up.js
+ *             a=0         The alignment check (Aharon, Jan 1): only to look at. 0 = level lines a few rows apart, all moving up together, 1 = upright lines, all moving left to right.
+ *                         2 to 9 one level line each, still, from low to high, 10 to 17 one upright line each, from left to right, to find where a bend is. The page moves the steps on.
+ *                         The same drawing is alnC() in line_up.js
+ *             e=1         The ends check (Aharon, Jan 1): a red dot on the lowest and the highest LED of every branch and the stem, so you see that each end is where it should be
  *             nothing     stop
  * The page repeats this every 2 seconds. If it goes quiet, the menorah goes back to normal by itself.
  * While counting or lining up, the section's line is made longer than its set length, so a longer strip works too. That is never saved.
@@ -20,8 +22,13 @@ static bool     wasOff = false;         // lights were off before counting
 static std::vector<BusConfig> lines;    // the data lines as they are set, to go back to
 
 static bool toolOn() { return tool.kind != NO_TOOL; }
-constexpr int ALIGN_LINES = 8, ALIGN_STEPS = 2 * ALIGN_LINES + 2; // level lines, and as many upright ones, then the two that move
-constexpr float ALIGN_LEVEL = 0.03f, ALIGN_UPRIGHT = 0.04f, ALIGN_PERIOD = 4000; // how thick, in the map's measures, and ms for the moving ones to go there and back
+constexpr int ALIGN_MOVING = 2, ALIGN_LINES = 8, ALIGN_STEPS = ALIGN_MOVING + 2 * ALIGN_LINES; // the two moving steps, then the still lines: level ones, and as many upright ones
+constexpr float ALIGN_LEVEL = 0.03f, ALIGN_UPRIGHT = 0.04f;   // how thick, in the map's measures (height 0 to 1, width -1 to 1)
+constexpr float ALIGN_GAP_Y = 1 / 6.0f, ALIGN_GAP_X = 0.4f;   // how far apart the moving lines are
+constexpr uint32_t ALIGN_PERIOD = 3000;                      // ms for the moving lines to move on by one gap
+
+// how far p is from the nearest of lines every gap apart, moved on by off
+static float toLines(float p, float off, float gap) { float d = fmodf(p - off, gap); if (d < 0) d += gap; return min(d, gap - d); }
 
 static void turnLights(bool on) { if (on != (bri > 0)) toggleOnOff(); }
 
@@ -100,7 +107,7 @@ static void runTool() {
   if (!t.kind) endTool();
   else {
     if (!toolOn()) startTool((ToolKind)t.kind);
-    if (t.kind == ALIGN) stretch(-1); // all lines as they are set
+    if (t.kind == ALIGN || t.kind == ENDS) stretch(-1); // all lines as they are set
     else aim(t.section);
     tool = t;
   }
@@ -125,13 +132,31 @@ static void drawTool() {
   }
   for (unsigned i = 0; i < n; i++) strip.setPixelColor(i, BLACK);
   if (tool.kind == ALIGN) {
-    const float wave = sinf((float)(fmod(millis() / (double)ALIGN_PERIOD, 1.0) * TWO_PI));
-    const int s = tool.n;
-    const bool level = s < ALIGN_LINES || s == 2 * ALIGN_LINES;
-    const float at = s < ALIGN_LINES ? (s + 1.0f) / (ALIGN_LINES + 1) : s < 2 * ALIGN_LINES ? -1 + 2 * (s - ALIGN_LINES + 1.0f) / (ALIGN_LINES + 1) : level ? 0.5f + 0.45f * wave : 0.95f * wave;
+    const int st = tool.n;
+    const float moved = (float)fmod(millis() / (double)ALIGN_PERIOD, 1.0);
     for (unsigned i = 0; i < n; i++) {
       const Pixel p = pixelAt(i, n);
-      if (level ? fabsf(p.y - at) < ALIGN_LEVEL : fabsf(p.x - at) < ALIGN_UPRIGHT) strip.setPixelColor(i, white);
+      bool on;
+      if (st == 0) on = toLines(p.y, moved * ALIGN_GAP_Y, ALIGN_GAP_Y) < ALIGN_LEVEL;
+      else if (st == 1) on = toLines(p.x, moved * ALIGN_GAP_X, ALIGN_GAP_X) < ALIGN_UPRIGHT;
+      else if (st < ALIGN_MOVING + ALIGN_LINES) on = fabsf(p.y - (st - ALIGN_MOVING + 1.0f) / (ALIGN_LINES + 1)) < ALIGN_LEVEL;
+      else on = fabsf(p.x - (-1 + 2 * (st - ALIGN_MOVING - ALIGN_LINES + 1.0f) / (ALIGN_LINES + 1))) < ALIGN_UPRIGHT;
+      if (on) strip.setPixelColor(i, white);
+    }
+    return;
+  }
+  if (tool.kind == ENDS) { // the lowest and the highest LED of every arm, bulbs left out
+    int low[9], high[9];
+    for (int a = 0; a < 9; a++) low[a] = high[a] = -1;
+    for (unsigned i = 0; i < n; i++) {
+      const Pixel p = pixelAt(i, n);
+      if (p.bulb || p.arm > 8) continue;
+      if (low[p.arm] < 0 || p.u < pixelAt(low[p.arm], n).u) low[p.arm] = i;
+      if (high[p.arm] < 0 || p.u > pixelAt(high[p.arm], n).u) high[p.arm] = i;
+    }
+    for (int a = 0; a < 9; a++) {
+      if (low[a] >= 0) strip.setPixelColor(low[a], RGBW32(255, 0, 0, 0));
+      if (high[a] >= 0) strip.setPixelColor(high[a], RGBW32(255, 0, 0, 0));
     }
     return;
   }

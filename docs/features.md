@@ -609,7 +609,15 @@ On the Advanced page. For each of the 10 sections (9 on the 6 ft): move the ligh
 
 **Decided** · Written, not on the board yet
 
-Aharon, Jan 1. The fourth calibration tool, only to look at. Eight level lines one at a time, from low to high, then eight upright lines from left to right, 1.5 seconds each, then a level line that moves up and down and an upright one that moves from side to side, 8 seconds each. Back, Next and Hold on the page. It uses the map of where every LED is, so a crooked branch or a wrong LED count shows as a bend or a jump in the line. The page moves the steps on and the menorah draws them (POST /tool a=0 to 17), in the preview too.
+Aharon, Jan 1. The fourth calibration tool, only to look at. First many level lines a few rows apart (every sixth of the height), all moving up together, then many upright lines, all moving left to right, until Next. A crooked branch or a wrong LED count shows as a bend, a step or a gap in a moving line. If one bends, Next goes on to one still line at a time, eight level ones from low to high, then eight upright ones, 1.5 seconds each, with Hold, to find where. Changed the same day after Aharon tried 0.5.7: one line at a time first was slower to read. The page moves the steps on and the menorah draws them (POST /tool a=0 to 17), in the preview too.
+
+**In the code:** `drawTool()` in `firmware/tools.h`, the end of `page/js/line_up.js`.
+
+### Ends check
+
+**Decided** · Written, not on the board yet
+
+Aharon, Jan 1. The fifth calibration tool, only to look at: a red dot on the lowest and the highest LED of every branch and the stem, bulbs left out. Each dot should sit right at the end, where you see it. A dot that is hidden, or short of the end, means that strip needs Line up the lights. POST /tool e=1, in the preview too.
 
 **In the code:** `drawTool()` in `firmware/tools.h`, the end of `page/js/line_up.js`.
 
@@ -617,7 +625,7 @@ Aharon, Jan 1. The fourth calibration tool, only to look at. Eight level lines o
 
 **Decided** · In firmware · Waits on: Next flash
 
-A page of its own, opened from the bottom of Settings, with a warning on top. Only for factory settings and technical things, decided Dec 30. Since Jan 1 it is a menu (Aharon's Job 2, first part: today's settings, the new options come page by page): Menorah & strips (size, strips, technical settings), Calibration (measure the current, count LEDs, line up the lights, alignment check, self-check), Current check, Sensors & clock, Pins, and Firmware & reset (log, any version, export setup, hard reset). Each button opens its page, and ← Advanced or the phone's back button goes back to the menu. The factory code opens all of them, and leaving Advanced locks them again. The menorah stays in view.
+A page of its own, opened from the bottom of Settings, with a warning on top. Only for factory settings and technical things, decided Dec 30. Since Jan 1 it is a menu (Aharon's Job 2, first part: today's settings, the new options come page by page): Menorah & strips (size, strips, technical settings), Calibration (measure the current, count LEDs, line up the lights, alignment check, ends check, self-check), Current check, Sensors & clock, Pins, and Firmware & reset (log, any version, export setup, hard reset). Each button opens its page, and ← Advanced or the phone's back button goes back to the menu. The factory code opens all of them, and leaving Advanced locks them again. The menorah stays in view.
 
 **Right when:** Opens and goes back to the same spot on iPhone and Android.
 
