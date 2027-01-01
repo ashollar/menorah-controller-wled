@@ -1,3 +1,4 @@
+#include <set>
 // The parts that make things happen by themselves: timer, clock, sunset sensor, power saving, and the box buttons
 #include "../../usermods/menorah/menorah.cpp"
 #include <cassert>
@@ -297,4 +298,8 @@ int main(){
   {AsyncWebServerRequest r;r.a["tail"]="5000";server.m.at("/logbook")(&r);const std::string t=r.r.body,all=book();assert(t.size()<=5000&&t.size()>4000&&all.substr(all.size()-t.size())==t&&all[all.size()-t.size()-1]=='\n');
    AsyncWebServerRequest w;w.a["tail"]="99999999";server.m.at("/logbook")(&w);assert(w.r.body==all);puts("the newest part ok");}
   if(getenv("SHOW"))puts(before.c_str());puts("the log ok");}
+ {const std::string j=get();std::set<std::string> keys;int depth=0;bool inText=false;size_t from=0; // every name in the page's poll only once: JSON keeps only the last of two (rm was the recorder's and the reset mark's once)
+  for(size_t i=0;i<j.size();i++){char c=j[i];if(inText){if(c=='\\')i++;else if(c=='"'){inText=false;if(depth==1&&i+1<j.size()&&j[i+1]==':'){const std::string k=j.substr(from,i-from);if(!keys.insert(k).second){printf("the poll has \"%s\" twice\n",k.c_str());assert(false);}}}continue;}
+   if(c=='"'){inText=true;from=i+1;}else if(c=='{'||c=='[')depth++;else if(c=='}'||c==']')depth--;}
+  assert(keys.count("rk")&&keys.count("rm")&&keys.size()>40);puts("poll names once ok");}
  puts("INPUTS ALL OK");}

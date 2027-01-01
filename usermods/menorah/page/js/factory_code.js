@@ -1,7 +1,7 @@
 /* Advanced: the 9-digit code that opens the page */
 /* only to make people think twice. The code is right here for anyone to read, and the menorah itself doesn't ask for it. To change it, change this line */
 const FACTORY_CODE='250836044'; /* 25 Kislev, 8 nights, 36 lights, 44 with the shamash */
-/* once the code is right, this phone stays open for 30 days, or until a hard reset from any phone. The menorah makes a new mark at each hard reset (rm, apply.h resetAll) */
+/* once the code is right, this phone stays open for 30 days, or until a hard reset from any phone. The menorah makes a new mark at each hard reset (rk, apply.h resetAll) */
 const OPEN_KEY='bol-adv',OPEN_FOR=30*864e5;let resetMark=null;
 const openWas=()=>{try{const o=JSON.parse(localStorage.getItem(OPEN_KEY));return o&&Date.now()<o.u?o:null}catch(e){return null}},
 openKeep=o=>{try{localStorage.setItem(OPEN_KEY,JSON.stringify(o))}catch(e){}},openForget=()=>{try{localStorage.removeItem(OPEN_KEY)}catch(e){}};
