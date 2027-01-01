@@ -147,8 +147,8 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
 <!-- Settings -->
 <div class="rest" id="setp" hidden><section><div class="wrap">
   <div class="row" style="flex-wrap:nowrap"><button class="bk" aria-label="Back to the homepage">← Back</button><h2 id="sh" tabindex="-1" style="outline:0">Settings</h2></div>
-  <div class="card"><h3>When the night moves on</h3><div class="row" role="group" aria-label="When the night moves on"><button data-m="sun">At sunset</button><button data-m="24">Every 24 hours</button><button data-m="date" id="bd">By date</button><button data-m="off">By hand</button></div>
-    <div id="dd" hidden><p id="dn"></p><b>When to light</b><label>Most evenings<input type="time" data-at="0"></label><label>Friday, before Shabbos<input type="time" data-at="1"></label><label>Saturday night, after Shabbos<input type="time" data-at="2"></label><p class="soft" id="dc"></p></div>
+  <div class="card"><h3>When the night moves on</h3><div class="row" role="group" aria-label="When the night moves on"><button data-m="sun">At sunset</button><button data-m="24">Every 24 hours</button><button data-m="date" id="bd">By date</button><button data-m="off">By hand</button></div><p id="nn" role="status"></p>
+    <div id="dd" hidden><b>When to light</b><label>Most evenings<input type="time" data-at="0"></label><label>Friday, before Shabbos<input type="time" data-at="1"></label><label>Saturday night, after Shabbos<input type="time" data-at="2"></label><p class="soft" id="dc"></p></div>
     <div class="row" id="dl"><b>Delay</b><button id="dm" aria-label="Less delay">−</button><b id="dv" aria-live="polite" style="min-width:76px;text-align:center"></b><button id="dp" aria-label="More delay">+</button></div><p class="soft" id="dt"></p></div>
   <div class="card" id="bac"><h3>Battery</h3><div class="row" role="group" aria-label="Runs on"><button data-src="0">Power supply</button><button data-src="1">Battery</button></div>
     <div id="ba1"><label class="cq"><span>Battery type</span><select id="ba2" class="sel"></select></label><label class="cq"><span>Capacity in amp hours (Ah)</span><input id="ba3" type="text" inputmode="decimal" autocomplete="off"></label>
@@ -337,7 +337,12 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Friday, before Shabbos","יום שישי, לפני שבת","周五，安息日之前"],
 ["Saturday night, after Shabbos","מוצאי שבת","周六晚，安息日之后"],
 ["Knows by itself which night of Chanukah it is, and lights it at the time you set. The lights go on too, if they were off. After the eighth night everything stays on for a month.","יודעת לבד איזה לילה של חנוכה היום, ומדליקה בשעה שקבעתם. גם האורות נדלקים, אם היו כבויים. אחרי הלילה השמיני הכול נשאר דולק חודש.","自动判断今天是光明节的第几晚，并在您设定的时间点亮。如果灯是关着的，也会打开。第八晚之后，全部灯光会继续亮一个月。"],
-["Next: candle {0}, {1}","הבא: נר {0}, {1}","下一次：第 {0} 支，{1}"],
+["Next night: {0}, {1}","הלילה הבא: {0}, {1}","下一晚：第 {0} 晚，{1}"],
+["Next night: {0}","הלילה הבא: {0}","下一晚：{0}"],
+["Next night: 24 hours after the menorah was turned on.","הלילה הבא: 24 שעות אחרי שהחנוכייה הודלקה.","下一晚：烛台打开 24 小时后。"],
+["Next night: at the next sunset.","הלילה הבא: בשקיעה הבאה.","下一晚：下一次日落时。"],
+["Next night: at sunset number {0} from now.","הלילה הבא: בשקיעה מספר {0} מעכשיו.","下一晚：从现在起第 {0} 次日落时。"],
+["Next night: when someone presses the moon button.","הלילה הבא: כשמישהו לוחץ על כפתור הירח.","下一晚：有人按下月亮按钮时。"],
 ["The menorah doesn't know the date yet.","החנוכייה עדיין לא יודעת את התאריך.","烛台还不知道日期。"],
 ["The menorah's clock: {0}. The phone sets it each time this page connects, and the internet when the menorah is on Wi-Fi.","השעון של החנוכייה: {0}. הטלפון מכוון אותו בכל פעם שהדף מתחבר, והאינטרנט כשהחנוכייה מחוברת ל-Wi-Fi.","烛台时钟：{0}。每次此页面连接时由手机校准；烛台连接 Wi-Fi 时由互联网校准。"],
 ["No clock chip found. The date is gone when the plug comes out.","לא נמצא שבב שעון. התאריך נמחק כשמנתקים מהחשמל.","未找到时钟芯片。拔掉电源后日期会丢失。"],
@@ -1830,13 +1835,20 @@ function setup(){
   $('dt').textContent=m==='sun'&&noSun?tr('This menorah has no UV sensor, so nothing happens at sunset. Pick another way.'):m==='date'?tr('Knows by itself which night of Chanukah it is, and lights it at the time you set. The lights go on too, if they were off. After the eighth night everything stays on for a month.'):m==='off'?tr('The night changes only when someone presses the moon button.'):m==='sun'?(d>1?_`Skips the next ${d} sunsets, then adds a night at each one. Good for setting up early.`:d?tr('Skips the next sunset, then adds a night at each one. Good for setting up early.'):tr('Adds a night at every sunset.')):d?_`Waits ${24+d} hours the first time, then 24 hours each time.`:tr('Adds a night every 24 hours, counting from when you turn this on.');
   powUi();
 }
-/* by date. Only when the menorah has a clock chip, because without one it forgets the date when the plug comes out. clk = the chip: 0 none, 1 lost its time, 2 ok, 3 runs, but without the real time yet. now, next = seconds since 1970, candle = the one it lights next */
+/* by date. Shown also without a clock chip (Aharon, Jan 1): then it says that the date is gone when the plug comes out, and the phone sets it again each time it connects. clk = the chip: 0 none, 1 lost its time, 2 ok, 3 runs, but without the real time yet. now, next = seconds since 1970, candle = the one it lights next */
 let clk={chip:0,now:0,next:0,candle:0};
 const when=(t,o)=>new Date(t*1000).toLocaleString(lang==='he'?'he-IL':lang==='zh'?'zh-CN':'en-US',o);
-const dateUi=()=>{const on=S.mode==='date';$('bd').hidden=DEV&&!clk.chip&&!on;$('dd').hidden=!on;if(!on)return;
-  $('dn').textContent=clk.next?_`Next: candle ${clk.candle}, ${when(clk.next,{weekday:'long',month:'long',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})}`:DEV&&!clk.now?tr("The menorah doesn't know the date yet."):'';
+const dateUi=()=>{const on=S.mode==='date';$('dd').hidden=!on;nextUi();if(!on)return;
   for(const e of document.querySelectorAll('[data-at]'))if(e!==document.activeElement){const v=S.light[e.dataset.at];e.value=String(v/60|0).padStart(2,'0')+':'+String(v%60).padStart(2,'0')}
   $('dc').textContent=(clk.now?_`The menorah's clock: ${when(clk.now,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}. The phone sets it each time this page connects, and the internet when the menorah is on Wi-Fi.`:'')+(DEV&&!clk.chip?' '+tr("No clock chip found. The date is gone when the plug comes out."):'')};
+/* when the next night comes, in every way (Aharon, Jan 1). tn = seconds until the 24-hour timer moves it on, from the menorah, tnAt = when that came */
+let tn=-1,tnAt=0;const nightTake=v=>{if(v===undefined)return;const was=tn;tn=v;tnAt=performance.now();if((was<0)!==(v<0)||Math.abs(was-v)>90)nextUi()};
+const nextUi=()=>{const m=S.mode,d=S.delay,full={weekday:'long',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'};let t='';
+  if(m==='date')t=clk.next?_`Next night: ${clk.candle}, ${when(clk.next,full)}`:DEV&&!clk.now?tr("The menorah doesn't know the date yet."):'';
+  else if(m==='24')t=DEV&&tn>=0?_`Next night: ${when(Date.now()/1000+tn-(performance.now()-tnAt)/1000,full)}`:tr('Next night: 24 hours after the menorah was turned on.');
+  else if(m==='sun')t=DEV&&!!link&&sense.uv<0?'':d?_`Next night: at sunset number ${d+1} from now.`:tr('Next night: at the next sunset.');
+  else t=tr('Next night: when someone presses the moon button.');
+  $('nn').textContent=t;$('nn').hidden=!t};
 const dateTake=(chip,now,next,candle)=>{const m=t=>Math.floor(t/60),new_=chip!==clk.chip||m(now)!==m(clk.now)||next!==clk.next;clk={chip,now,next,candle};if(new_)dateUi()};
 for(const e of document.querySelectorAll('[data-at]'))e.onchange=()=>{const v=e.value.split(':').map(Number);if(v.length<2||v.some(isNaN))return dateUi();S.light=S.light.map((x,i)=>i===+e.dataset.at?v[0]*60+v[1]:x);if(!DEV)clkSay();ui()};
 /* the preview has no menorah to ask, so it looks in this device's own Jewish calendar */
@@ -1879,7 +1891,7 @@ const take=s=>{const no=n=>FX.find(f=>f.no===n&&!cut.has(f.id)),f=no(s.fx);demo=
 /* the menorah numbers every press it hears, from any remote. Fetch the ones this page hasn't seen, with how long ago each was */
 let seen=0,newest=0;const heard=async()=>{const q=JSON.parse(await ask({},'/log?after='+seen));seen=q.n;for(const[ago,code,from,raw]of q.p){const i=CODE.indexOf(code),k=REM[i],who=' · '+_`remote ${from.toUpperCase()}`;
   log('remote',k?`${tr(k[3]||k[0])}, ${tr(k[1])} · ${_`code ${code}`}${who}`:code<0?`${tr('Unknown message')} · ${raw}${who}`:`${tr('Unknown button')} · ${_`code ${code}`}${who}`,newest=Math.max(newest,Date.now()-ago));}};
-const poll=async()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]:not(#po)')&&performance.now()>quiet){try{const j=JSON.parse(await ask()),lg=j.lg;delete j.lg;board=j.board;if(j.bad!==badL||j.sw!==sizeSw){badL=j.bad;sizeSw=j.sw;setTimeout(ui)}ver=j.ver;homeTake(j.wi,j.wn,j.wa);dateTake(j.ck,j.nw,j.nx,j.nc);chipTake({uv:j.uv,lx:j.lx,mv:j.mv,ma:j.ma,mm:j.mm});curTake({an:j.an,ac:j.ac,li:j.li,pr:j.pr,cm:j.cm,cv:j.cv,gb:j.gb,ak:j.ak,bb:j.bb,fl:j.fl,es:esOf(j.es)},j.cl);powTake({sn:j.sn,nf:j.nf,lm:j.lm,ed:j.ed,er:j.er,eb:j.eb,ei:j.ei});checkTake(j.fc,j.fa,j.fn);visTake(j.vc);autoSoon();for(const k of['fc','fa','fn','ag','uv','lx','mv','ma','mm','an','ac','li','pr','cm','cv','gb','ak','bb','fl','es','sn','nf','lm','ed','er','eb','ei','cl','wi','wn','wa','ck','nw','nx','nc','ver','board','bad','one','sw'])delete j[k];const t=JSON.stringify(j);miss=0;if(link!==true){link=true;raw='';ask({method:'POST',body:new URLSearchParams({tm:Math.floor(Date.now()/1000),tz:-new Date(new Date().getFullYear(),11,15).getTimezoneOffset()})}).catch(()=>{})} /* the phone sets the menorah's clock */
+const poll=async()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]:not(#po)')&&performance.now()>quiet){try{const j=JSON.parse(await ask()),lg=j.lg;delete j.lg;board=j.board;if(j.bad!==badL||j.sw!==sizeSw){badL=j.bad;sizeSw=j.sw;setTimeout(ui)}ver=j.ver;homeTake(j.wi,j.wn,j.wa);dateTake(j.ck,j.nw,j.nx,j.nc);nightTake(j.tn);chipTake({uv:j.uv,lx:j.lx,mv:j.mv,ma:j.ma,mm:j.mm});curTake({an:j.an,ac:j.ac,li:j.li,pr:j.pr,cm:j.cm,cv:j.cv,gb:j.gb,ak:j.ak,bb:j.bb,fl:j.fl,es:esOf(j.es)},j.cl);powTake({sn:j.sn,nf:j.nf,lm:j.lm,ed:j.ed,er:j.er,eb:j.eb,ei:j.ei});checkTake(j.fc,j.fa,j.fn);visTake(j.vc);autoSoon();for(const k of['fc','fa','fn','ag','uv','lx','mv','ma','mm','an','ac','li','pr','cm','cv','gb','ak','bb','fl','es','sn','nf','lm','ed','er','eb','ei','cl','wi','wn','wa','ck','nw','nx','nc','ver','board','bad','one','sw'])delete j[k];const t=JSON.stringify(j);miss=0;if(link!==true){link=true;raw='';ask({method:'POST',body:new URLSearchParams({tm:Math.floor(Date.now()/1000),tz:-new Date(new Date().getFullYear(),11,15).getTimezoneOffset()})}).catch(()=>{})} /* the phone sets the menorah's clock */
   if(!busy&&performance.now()>quiet&&t!==raw){const same=dev&&raw===''&&Object.entries(JSON.parse(t)).every(([k,v])=>dev[k]===v);raw=t;if(!same)take(j)}if(lg!==seen)await heard()}catch(e){if(++miss>2&&link!==false){link=false;dev=null;ui()}}
   for(const e of document.querySelectorAll('[data-lk]'))e.textContent=tr(link?'Connected to the menorah. Changes from the remote show here too.':"Not connected. Join the menorah's Wi-Fi, then come back to this page.")}setTimeout(poll,400)};
 /* on the controller: tell the menorah what to light, and repeat it every 2 seconds. If this page goes away, the menorah stops by itself after 10 */

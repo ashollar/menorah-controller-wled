@@ -1,8 +1,8 @@
 <!-- Settings -->
 <div class="rest" id="setp" hidden><section><div class="wrap">
   <div class="row" style="flex-wrap:nowrap"><button class="bk" aria-label="Back to the homepage">← Back</button><h2 id="sh" tabindex="-1" style="outline:0">Settings</h2></div>
-  <div class="card"><h3>When the night moves on</h3><div class="row" role="group" aria-label="When the night moves on"><button data-m="sun">At sunset</button><button data-m="24">Every 24 hours</button><button data-m="date" id="bd">By date</button><button data-m="off">By hand</button></div>
-    <div id="dd" hidden><p id="dn"></p><b>When to light</b><label>Most evenings<input type="time" data-at="0"></label><label>Friday, before Shabbos<input type="time" data-at="1"></label><label>Saturday night, after Shabbos<input type="time" data-at="2"></label><p class="soft" id="dc"></p></div>
+  <div class="card"><h3>When the night moves on</h3><div class="row" role="group" aria-label="When the night moves on"><button data-m="sun">At sunset</button><button data-m="24">Every 24 hours</button><button data-m="date" id="bd">By date</button><button data-m="off">By hand</button></div><p id="nn" role="status"></p>
+    <div id="dd" hidden><b>When to light</b><label>Most evenings<input type="time" data-at="0"></label><label>Friday, before Shabbos<input type="time" data-at="1"></label><label>Saturday night, after Shabbos<input type="time" data-at="2"></label><p class="soft" id="dc"></p></div>
     <div class="row" id="dl"><b>Delay</b><button id="dm" aria-label="Less delay">−</button><b id="dv" aria-live="polite" style="min-width:76px;text-align:center"></b><button id="dp" aria-label="More delay">+</button></div><p class="soft" id="dt"></p></div>
   <div class="card" id="bac"><h3>Battery</h3><div class="row" role="group" aria-label="Runs on"><button data-src="0">Power supply</button><button data-src="1">Battery</button></div>
     <div id="ba1"><label class="cq"><span>Battery type</span><select id="ba2" class="sel"></select></label><label class="cq"><span>Capacity in amp hours (Ah)</span><input id="ba3" type="text" inputmode="decimal" autocomplete="off"></label>
