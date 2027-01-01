@@ -45,6 +45,12 @@
   <div class="card"><h3>Sensors</h3><p>Three small chips share two wires. They are looked for when the menorah starts, so unplug it before you connect one.</p><div id="nl2"></div>
     <label class="cq"><span>Night starts below this UV, 0 = off</span><input id="nv" type="text" inputmode="numeric" autocomplete="off"></label><div class="row"><button id="nw">Use the UV of right now</button></div><p class="soft" id="nst" role="status"></p>
     <label class="cq"><span>Resistor on the power meter, milliohms. R002 = 2</span><input id="nr" type="text" inputmode="decimal" autocomplete="off"></label></div>
+  <div class="card"><h3>Sensor test</h3><p>Made-up readings go where the real ones go, so you can see what the menorah does with them. Leave a box empty to keep the real reading.</p><p class="soft">It stops by itself after 10 minutes, and when the menorah starts again. The box's own 16 A cut-off still only reacts to the real current.</p>
+    <label class="cq"><span>Voltage, V</span><input id="sxv" type="text" inputmode="decimal" autocomplete="off"></label>
+    <label class="cq"><span>Current, A</span><input id="sxi" type="text" inputmode="decimal" autocomplete="off"></label>
+    <label class="cq"><span>UV</span><input id="sxu" type="text" inputmode="numeric" autocomplete="off"></label>
+    <label class="cq"><span>Date and time</span><input id="sxt" type="datetime-local"></label>
+    <p id="sxs" role="status"></p><div class="row"><button id="sxg" class="go">Start the test</button><button id="sxh" hidden>Stop</button></div></div>
   </div>
   <div data-apg="pins" hidden>
   <div class="row" style="flex-wrap:nowrap"><button class="bk2" aria-label="Back to Advanced">← Advanced</button><h3 tabindex="-1" style="outline:0;margin:0">Pins</h3></div>

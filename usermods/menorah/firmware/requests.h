@@ -137,6 +137,21 @@ struct Change {
 };
 static std::atomic<uint32_t> phoneTime{0}; // from the phone's clock, for clock.h. 0 = nothing new
 static std::atomic<int> phoneZone{NO_ZONE};      // minutes ahead of UTC in December, also from the phone
+// ---- the sensor test on the Advanced page (Aharon, Jan 1): made-up readings go into the same values that the real chips fill, so everything after them works as usual.
+// The owners take them: power_meter.h the volts and amps, sensor.h the UV, clock.h the time. It ends by itself after FAKE_LASTS, or at a restart, since it is only in memory
+constexpr uint32_t FAKE_LASTS = 600000; // ms
+struct Fake { int32_t milliVolts = -1, milliAmps = -1, uv = -1; uint32_t time = 0; uint32_t since = 0; bool on = false; }; // -1 or 0 = the real one
+static Fake fakeAsked;
+static void leaveFake(const Fake& f) { portENTER_CRITICAL(&requestLock); fakeAsked = f; fakeAsked.since = millis(); portEXIT_CRITICAL(&requestLock); }
+static Fake fakeNow() { // also from the meter's task
+  portENTER_CRITICAL(&requestLock);
+  if (fakeAsked.on && millis() - fakeAsked.since >= FAKE_LASTS) fakeAsked = Fake();
+  const Fake f = fakeAsked;
+  portEXIT_CRITICAL(&requestLock);
+  return f;
+}
+static long fakeLeft() { const Fake f = fakeNow(); return f.on ? (long)((FAKE_LASTS - (millis() - f.since)) / 1000) : -1; } // seconds, for the page. -1 = off
+
 static void leaveTime(uint32_t time, int zone) { if (zone >= -720 && zone <= 840) phoneZone = zone; phoneTime = time; }
 static uint32_t nextTime() { return phoneTime.exchange(0); }
 static int nextZone() { return phoneZone.exchange(NO_ZONE); }
@@ -191,7 +206,7 @@ static Tool toolWanted(Adjust* tried, bool& fresh) { // fresh = give me what is 
 }
 
 // ---- one line for the log, from parts that come before logbook.h
-enum NoteFrom : uint8_t { NOTE_ALARM, NOTE_CHECK, NOTE_POWER, NOTES };
+enum NoteFrom : uint8_t { NOTE_ALARM, NOTE_CHECK, NOTE_POWER, NOTE_FAKE, NOTES };
 static const char* notesLeft[NOTES] = {nullptr};
 static void leaveNote(NoteFrom from, const char* text) { notesLeft[from] = text; }
 static const char* nextNote(NoteFrom from) { const char* text = notesLeft[from]; notesLeft[from] = nullptr; return text; }

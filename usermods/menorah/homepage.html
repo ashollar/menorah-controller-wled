@@ -123,7 +123,7 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
 <main>
 <!-- The menorah on top, with the Settings and language buttons -->
 <div class="pin" id="pin" aria-label="Your menorah now"><canvas id="cv" role="img" aria-label="The menorah as it looks now"></canvas><div id="tb"><button id="lb" aria-haspopup="true" aria-expanded="false" aria-controls="lm"></button><button id="gear" aria-label="Settings" title="Settings"></button><div id="lm" role="group" hidden></div></div>
-  <div class="hd"><div aria-live="polite"><b id="now"></b><span class="soft" id="pos"></span></div><h1 class="soft">Beams of Light</h1><button id="dst" class="go" aria-label="Stop demo" hidden>Stop</button></div><div id="rvb" role="group" aria-label="Review effects" hidden><button id="rp" aria-label="Previous effect">←</button><button id="rd">Delete</button><button id="rn" aria-label="Next effect">→</button></div></div>
+  <div class="hd"><div aria-live="polite"><b id="now"></b><span class="soft" id="pos"></span></div><h1 class="soft">Beams of Light</h1><button id="dst" class="go" aria-label="Stop demo" hidden>Stop</button></div><div id="sxb" class="row" role="status" hidden style="justify-content:space-between;padding:6px 14px;background:var(--sun);color:#000"><b>Sensor test: the readings are made up</b><button id="sxx">Stop</button></div><div id="rvb" role="group" aria-label="Review effects" hidden><button id="rp" aria-label="Previous effect">←</button><button id="rd">Delete</button><button id="rn" aria-label="Next effect">→</button></div></div>
 <!-- Home: remote, colors, themes, effects -->
 <div class="rest" id="home">
 <section class="ton"><div class="rem" id="rem" role="group" aria-label="Remote"></div></section>
@@ -228,6 +228,12 @@ dialog{position:fixed;inset:var(--ph,0px) 0 var(--kb,0px) auto;margin:0;border:0
   <div class="card"><h3>Sensors</h3><p>Three small chips share two wires. They are looked for when the menorah starts, so unplug it before you connect one.</p><div id="nl2"></div>
     <label class="cq"><span>Night starts below this UV, 0 = off</span><input id="nv" type="text" inputmode="numeric" autocomplete="off"></label><div class="row"><button id="nw">Use the UV of right now</button></div><p class="soft" id="nst" role="status"></p>
     <label class="cq"><span>Resistor on the power meter, milliohms. R002 = 2</span><input id="nr" type="text" inputmode="decimal" autocomplete="off"></label></div>
+  <div class="card"><h3>Sensor test</h3><p>Made-up readings go where the real ones go, so you can see what the menorah does with them. Leave a box empty to keep the real reading.</p><p class="soft">It stops by itself after 10 minutes, and when the menorah starts again. The box's own 16 A cut-off still only reacts to the real current.</p>
+    <label class="cq"><span>Voltage, V</span><input id="sxv" type="text" inputmode="decimal" autocomplete="off"></label>
+    <label class="cq"><span>Current, A</span><input id="sxi" type="text" inputmode="decimal" autocomplete="off"></label>
+    <label class="cq"><span>UV</span><input id="sxu" type="text" inputmode="numeric" autocomplete="off"></label>
+    <label class="cq"><span>Date and time</span><input id="sxt" type="datetime-local"></label>
+    <p id="sxs" role="status"></p><div class="row"><button id="sxg" class="go">Start the test</button><button id="sxh" hidden>Stop</button></div></div>
   </div>
   <div data-apg="pins" hidden>
   <div class="row" style="flex-wrap:nowrap"><button class="bk2" aria-label="Back to Advanced">← Advanced</button><h3 tabindex="-1" style="outline:0;margin:0">Pins</h3></div>
@@ -337,6 +343,21 @@ const WORDS=[["Your menorah now","החנוכייה שלך עכשיו","烛台现
 ["Friday, before Shabbos","יום שישי, לפני שבת","周五，安息日之前"],
 ["Saturday night, after Shabbos","מוצאי שבת","周六晚，安息日之后"],
 ["Knows by itself which night of Chanukah it is, and lights it at the time you set. The lights go on too, if they were off. After the eighth night everything stays on for a month.","יודעת לבד איזה לילה של חנוכה היום, ומדליקה בשעה שקבעתם. גם האורות נדלקים, אם היו כבויים. אחרי הלילה השמיני הכול נשאר דולק חודש.","自动判断今天是光明节的第几晚，并在您设定的时间点亮。如果灯是关着的，也会打开。第八晚之后，全部灯光会继续亮一个月。"],
+["Sensor test: the readings are made up","בדיקת חיישנים: הקריאות מומצאות","传感器测试：读数是模拟的"],
+["Sensor test","בדיקת חיישנים","传感器测试"],
+["Made-up readings go where the real ones go, so you can see what the menorah does with them. Leave a box empty to keep the real reading.","קריאות מומצאות נכנסות במקום האמיתיות, כדי לראות מה החנוכייה עושה איתן. השאירו תיבה ריקה כדי להשאיר את הקריאה האמיתית.","模拟读数会替代真实读数，这样你可以看到烛台如何处理它们。留空的框保持真实读数。"],
+["It stops by itself after 10 minutes, and when the menorah starts again. The box's own 16 A cut-off still only reacts to the real current.","היא נעצרת לבד אחרי 10 דקות, וכשהחנוכייה מופעלת מחדש. הניתוק של 16 אמפר בקופסה עדיין מגיב רק לזרם האמיתי.","10 分钟后或烛台重新启动时会自动停止。盒子自带的 16 A 断电仍只对真实电流起作用。"],
+["Voltage, V","מתח, וולט","电压，V"],
+["Current, A","זרם, אמפר","电流，A"],
+["UV","UV","紫外线"],
+["Date and time","תאריך ושעה","日期和时间"],
+["Start the test","התחלת הבדיקה","开始测试"],
+["Start with these numbers","התחלה עם המספרים האלה","用这些数字开始"],
+["On, {0} minutes left","פועל, נשארו {0} דקות","进行中，剩余 {0} 分钟"],
+["One of the numbers isn't right.","אחד המספרים לא נכון.","其中一个数字不对。"],
+["Fill in at least one reading.","מלאו לפחות קריאה אחת.","请至少填写一个读数。"],
+["Sensor test on","בדיקת חיישנים פועלת","传感器测试已开启"],
+["Sensor test off","בדיקת חיישנים כבויה","传感器测试已关闭"],
 ["By date needs a clock chip in the box, and none was found.","לפי תאריך צריך שבב שעון בקופסה, ולא נמצא כזה.","“按日期”需要盒子里有时钟芯片，但没有找到。"],
 ["Next night: {0}, {1}","הלילה הבא: {0}, {1}","下一晚：第 {0} 晚，{1}"],
 ["Next night: {0}","הלילה הבא: {0}","下一晚：{0}"],
@@ -1892,7 +1913,7 @@ const take=s=>{const no=n=>FX.find(f=>f.no===n&&!cut.has(f.id)),f=no(s.fx);demo=
 /* the menorah numbers every press it hears, from any remote. Fetch the ones this page hasn't seen, with how long ago each was */
 let seen=0,newest=0;const heard=async()=>{const q=JSON.parse(await ask({},'/log?after='+seen));seen=q.n;for(const[ago,code,from,raw]of q.p){const i=CODE.indexOf(code),k=REM[i],who=' · '+_`remote ${from.toUpperCase()}`;
   log('remote',k?`${tr(k[3]||k[0])}, ${tr(k[1])} · ${_`code ${code}`}${who}`:code<0?`${tr('Unknown message')} · ${raw}${who}`:`${tr('Unknown button')} · ${_`code ${code}`}${who}`,newest=Math.max(newest,Date.now()-ago));}};
-const poll=async()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]:not(#po)')&&performance.now()>quiet){try{const j=JSON.parse(await ask()),lg=j.lg;delete j.lg;board=j.board;if(j.bad!==badL||j.sw!==sizeSw){badL=j.bad;sizeSw=j.sw;setTimeout(ui)}ver=j.ver;homeTake(j.wi,j.wn,j.wa);dateTake(j.ck,j.nw,j.nx,j.nc);nightTake(j.tn);chipTake({uv:j.uv,lx:j.lx,mv:j.mv,ma:j.ma,mm:j.mm});curTake({an:j.an,ac:j.ac,li:j.li,pr:j.pr,cm:j.cm,cv:j.cv,gb:j.gb,ak:j.ak,bb:j.bb,fl:j.fl,es:esOf(j.es)},j.cl);powTake({sn:j.sn,nf:j.nf,lm:j.lm,ed:j.ed,er:j.er,eb:j.eb,ei:j.ei});checkTake(j.fc,j.fa,j.fn);visTake(j.vc);autoSoon();for(const k of['fc','fa','fn','ag','uv','lx','mv','ma','mm','an','ac','li','pr','cm','cv','gb','ak','bb','fl','es','sn','nf','lm','ed','er','eb','ei','cl','wi','wn','wa','ck','nw','nx','nc','ver','board','bad','one','sw'])delete j[k];const t=JSON.stringify(j);miss=0;if(link!==true){link=true;raw='';ask({method:'POST',body:new URLSearchParams({tm:Math.floor(Date.now()/1000),tz:-new Date(new Date().getFullYear(),11,15).getTimezoneOffset()})}).catch(()=>{})} /* the phone sets the menorah's clock */
+const poll=async()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]:not(#po)')&&performance.now()>quiet){try{const j=JSON.parse(await ask()),lg=j.lg;delete j.lg;board=j.board;if(j.bad!==badL||j.sw!==sizeSw){badL=j.bad;sizeSw=j.sw;setTimeout(ui)}ver=j.ver;homeTake(j.wi,j.wn,j.wa);dateTake(j.ck,j.nw,j.nx,j.nc);nightTake(j.tn);fakeTake(j.fk);chipTake({uv:j.uv,lx:j.lx,mv:j.mv,ma:j.ma,mm:j.mm});curTake({an:j.an,ac:j.ac,li:j.li,pr:j.pr,cm:j.cm,cv:j.cv,gb:j.gb,ak:j.ak,bb:j.bb,fl:j.fl,es:esOf(j.es)},j.cl);powTake({sn:j.sn,nf:j.nf,lm:j.lm,ed:j.ed,er:j.er,eb:j.eb,ei:j.ei});checkTake(j.fc,j.fa,j.fn);visTake(j.vc);autoSoon();for(const k of['fc','fa','fn','ag','uv','lx','mv','ma','mm','an','ac','li','pr','cm','cv','gb','ak','bb','fl','es','sn','nf','lm','ed','er','eb','ei','cl','wi','wn','wa','ck','nw','nx','nc','ver','board','bad','one','sw'])delete j[k];const t=JSON.stringify(j);miss=0;if(link!==true){link=true;raw='';ask({method:'POST',body:new URLSearchParams({tm:Math.floor(Date.now()/1000),tz:-new Date(new Date().getFullYear(),11,15).getTimezoneOffset()})}).catch(()=>{})} /* the phone sets the menorah's clock */
   if(!busy&&performance.now()>quiet&&t!==raw){const same=dev&&raw===''&&Object.entries(JSON.parse(t)).every(([k,v])=>dev[k]===v);raw=t;if(!same)take(j)}if(lg!==seen)await heard()}catch(e){if(++miss>2&&link!==false){link=false;dev=null;ui()}}
   for(const e of document.querySelectorAll('[data-lk]'))e.textContent=tr(link?'Connected to the menorah. Changes from the remote show here too.':"Not connected. Join the menorah's Wi-Fi, then come back to this page.")}setTimeout(poll,400)};
 /* on the controller: tell the menorah what to light, and repeat it every 2 seconds. If this page goes away, the menorah stops by itself after 10 */
@@ -2141,6 +2162,23 @@ const chipTake=c=>{const s=JSON.stringify(c);if(s!==JSON.stringify(sense)){const
 const chipSet=(id,k,max,by)=>$(id).onchange=()=>{const v=Math.round(+String($(id).value).replace(',','.')*by);if($(id).value.trim()!==''&&v>=(k==='sun'?0:1)&&v<=max)S[k]=v;else toast(tr('That number is not possible here'),null);$(id).blur();ui()};
 chipSet('nv','sun',60000,1);chipSet('nr','shunt',1000,10);
 $('nw').onclick=()=>{const was=S.sun;S.sun=Math.min(60000,sense.uv);ui();toast(_`Night starts below UV ${S.sun}`,()=>{S.sun=was;ui()})};
+/* Advanced: the sensor test (Aharon, Jan 1). Made-up volts, amps, UV and time go into the same values that the real chips fill, see fakeNow() in firmware/requests.h.
+   An empty box keeps the real reading. It ends by itself after 10 minutes and at a restart. While it is on, a bar on every page says so, with Stop. fk = seconds left from the menorah, -1 = off */
+let fk=-1,fkAt=0;
+const fakeLeftNow=()=>fk<0?-1:Math.max(0,fk-((performance.now()-fkAt)/1000|0));
+const fakeUi=()=>{const on=fk>=0;$('sxb').hidden=$('sxh').hidden=!on;$('sxg').textContent=on?tr('Start with these numbers'):tr('Start the test');$('sxs').textContent=on?_`On, ${Math.max(1,Math.ceil(fakeLeftNow()/60))} minutes left`:''};
+const fakeTake=v=>{if(v===undefined)return;const was=fk;fk=v;fkAt=performance.now();if((was<0)!==(v<0))fakeUi()};
+setInterval(()=>{if(fk>=0)fakeUi()},15000);
+const fakeNum=(id,k)=>{const t=$(id).value.trim().replace(',','.');if(!t)return null;const v=Number(t);return isFinite(v)&&v>=0?Math.round(v*k):NaN};
+$('sxg').onclick=async()=>{if(!DEV)return toast(tr('Only on the menorah itself'),null);
+  const v=fakeNum('sxv',1000),i=fakeNum('sxi',1000),u=fakeNum('sxu',1),d=$('sxt').value?new Date($('sxt').value).getTime():NaN,t=isFinite(d)?Math.floor(d/1000):null;
+  if([v,i,u].some(x=>Number.isNaN(x))||v>60000||i>40000||u>1000000)return toast(tr("One of the numbers isn't right."),null);
+  if(v==null&&i==null&&u==null&&t==null)return toast(tr('Fill in at least one reading.'),null);
+  const p={fake:1};if(v!=null)p.fv=v;if(i!=null)p.fi=i;if(u!=null)p.fu=u;if(t!=null)p.fz=t;
+  try{await ask({method:'POST',body:new URLSearchParams(p)});fakeTake(600);log('system',tr('Sensor test on'))}catch(e){toast(tr(LOST),null)}};
+const fakeStop=async()=>{try{await ask({method:'POST',body:new URLSearchParams({fake:0})});fakeTake(-1);log('system',tr('Sensor test off'))}catch(e){toast(tr(LOST),null)}};
+$('sxh').onclick=fakeStop;$('sxx').onclick=fakeStop;
+fakeUi();
 /* Advanced: the 9-digit code that opens the page */
 /* only to make people think twice. The code is right here for anyone to read, and the menorah itself doesn't ask for it. To change it, change this line */
 const FACTORY_CODE='250836044'; /* 25 Kislev, 8 nights, 36 lights, 44 with the shamash */

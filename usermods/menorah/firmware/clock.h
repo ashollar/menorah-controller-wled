@@ -66,8 +66,10 @@ static void writeChip(uint32_t time) {
 // ---- the time
 static uint32_t clockTime = 0, clockAt = 0; // it was this time at this many ms
 
-static void knowTime(uint32_t time) { clockTime = time; clockAt = millis(); clockLive = time; }
-static uint32_t clockNow() { return clockTime ? clockTime + (millis() - clockAt) / 1000 : 0; }
+static uint32_t fakeTime = 0, fakeAt = 0;  // the sensor test: a made-up time, only for clockNow(). The chip keeps the real one
+static void knowTime(uint32_t time) { clockTime = time; clockAt = millis(); clockLive = time || fakeTime; }
+static uint32_t realNow() { return clockTime ? clockTime + (millis() - clockAt) / 1000 : 0; }
+static uint32_t clockNow() { return fakeTime ? fakeTime + (millis() - fakeAt) / 1000 : realNow(); }
 
 static void setClock(uint32_t time) {
   knowTime(time);
@@ -83,7 +85,7 @@ static bool findClock() {
   clockChip = CHIP_LOST_TIME; // until it says a time
   const uint32_t time = readChip();
   if (time) knowTime(time);
-  else if (clockTime || clockChip == CHIP_LOST_TIME) writeChip(clockTime ? clockNow() : MADE_UP); // clockTime: a phone was here already
+  else if (clockTime || clockChip == CHIP_LOST_TIME) writeChip(clockTime ? realNow() : MADE_UP); // clockTime: a phone was here already
   if (clockChip == CHIP_LOST_TIME && !shared.clockWasSet) clockChip = CHIP_NO_DATE; // it never ran before
   if (!shared.clockWasSet) { shared.clockWasSet = true; saveSoon(); }
   return true;
@@ -114,7 +116,11 @@ static void watchChip() { // it can lose its wires, and get them back
 }
 
 static void runClock() {
-  clockLive = clockTime;
+  const Fake fake = fakeNow();
+  const uint32_t wanted = fake.on ? fake.time : 0;
+  static uint32_t had = 0;
+  if (wanted != had) { had = wanted; fakeTime = wanted; fakeAt = millis(); }
+  clockLive = clockTime || fakeTime;
   watchChip();
   takeInternetTime();
   const int zone = nextZone();
